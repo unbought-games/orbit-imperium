@@ -18,7 +18,7 @@ export function GameShellFrame({
   body,
   page,
   universeName,
-  unreadReports,
+  unreadMail,
   activity,
   blockers,
   onSelectBody,
@@ -33,7 +33,7 @@ export function GameShellFrame({
   body?: BoundView['bodies'][number]
   page: Page
   universeName: string
-  unreadReports: boolean
+  unreadMail: boolean
   activity: ReadonlySet<Page>
   blockers: ReadonlyMap<Page, string>
   onSelectBody: (id: string) => void
@@ -71,7 +71,7 @@ export function GameShellFrame({
           </header>
           <Navigation
             sidebar={sidebar}
-            hasUnreadReports={unreadReports}
+            hasUnreadMail={unreadMail}
             activity={activity}
             blockers={blockers}
             view={view}

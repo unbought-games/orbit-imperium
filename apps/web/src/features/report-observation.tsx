@@ -575,10 +575,8 @@ function ReportObservationContent({
         }
       >
         <Text>
-          {reportKindLabel(text(kind))}
           {kind === 'Delivered' || payload.origin_coordinates ? (
             <>
-              {' · '}
               {kind === 'Delivered' &&
                 typeof payload.origin_name === 'string' &&
                 `${payload.origin_name} `}
@@ -622,10 +620,12 @@ function ReportObservationContent({
             </>
           ) : payload.target ? (
             <>
-              {' · Destination '}
+              {'Destination '}
               <CoordinateLink at={payload.target} label="destination" />
             </>
-          ) : null}
+          ) : (
+            reportKindLabel(text(kind))
+          )}
         </Text>
         {kind === 'Harvested' && (
           <>

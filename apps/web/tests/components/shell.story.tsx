@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useStore } from 'zustand'
-import { hasUnreadReports } from '../../src/client-model/report-state'
+import { hasUnreadMail } from '../../src/client-model/inbox-unread'
 import { ScreenContext } from '../../src/shell/screen-context'
 import { resolveDestination } from '../../src/shell/routes'
 import { MenuScreen } from '../../src/features/menu'
@@ -158,7 +158,7 @@ function Shell({
   const [router] = useState(() => {
     function Sample() {
       const [{ model, view }] = useState(() => preparedModel(bodies, hostile))
-      const reportUnread = useStore(model.store, hasUnreadReports)
+      const inboxUnread = useStore(model.store, hasUnreadMail)
       useEffect(() => {
         if (!menuContent) return
         window.setShellReportCount = (count: number) =>
@@ -197,7 +197,7 @@ function Shell({
             body={bodies.find((b) => b.id === selected)}
             page={page}
             universeName="Andromeda"
-            unreadReports={menuContent ? reportUnread : unread}
+            unreadMail={menuContent ? inboxUnread : unread}
             activity={working ? new Set(['resources']) : new Set()}
             blockers={
               working

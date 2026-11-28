@@ -124,7 +124,7 @@ test('High Scores keeps one snapshot through search and paging, finds me, and op
   await page.evaluate(() => {
     window.rankingInput.failed = true
   })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(page.getByRole('alert')).toContainText(
     'Showing the previous snapshot',
   )
@@ -135,7 +135,7 @@ test('High Scores keeps one snapshot through search and paging, finds me, and op
   await page.evaluate(() => {
     window.rankingInput.data.players[80].points = '777'
   })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(table.locator('tr[data-self]')).toContainText('777')
   await page
     .getByRole('searchbox', { name: 'Find a player' })
@@ -164,7 +164,7 @@ test('High Scores has a retryable initial error and honest empty result', async 
   await page.evaluate(() => {
     window.rankingInput.failed = false
   })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.getByRole('button', { name: 'Retry rankings' }).click()
   await expect(page.getByText('No players are ranked yet.')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Around me' })).toBeDisabled()
 })
@@ -190,7 +190,7 @@ test('a refresh removing the selected player closes details, restores useful foc
   await expect(player).toBeVisible()
   await page.evaluate(() => window.holdRankings())
   try {
-    await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     await player.click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.evaluate(() => {
@@ -205,7 +205,7 @@ test('a refresh removing the selected player closes details, restores useful foc
   await page.evaluate((players) => {
     window.rankingInput.data.players = players
   }, players)
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(player).toBeVisible()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 })
@@ -303,14 +303,14 @@ test('rank movement is accessible, stable through filters and paging, and refres
   await page.evaluate(() => {
     window.rankingInput.data.players[54].rank = 50
   })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(
     table.locator('tr[data-self]').getByLabel('Up 5 places since the baseline'),
   ).toHaveText('(+5)')
   await page.evaluate(() => {
     window.rankingInput.data.baseline_at = null
   })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(
     table
       .locator('tr[data-self]')
@@ -405,7 +405,7 @@ test('alliance standings share one snapshot, search names and tags, and navigate
     window.rankingInput.data.alliance_baseline_at = null
     delete window.rankingInput.data.players[0].alliance
   })
-  await page.getByRole('button', { name: 'Refresh', exact: true }).click()
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
   await expect(
     page.getByRole('button', { name: 'Around my alliance' }),
   ).toBeDisabled()

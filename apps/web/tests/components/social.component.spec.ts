@@ -10,152 +10,180 @@ async function open(page: Page) {
   ).toBeVisible()
 }
 async function category(page: Page, name: string) {
-  if (page.viewportSize()!.width < 768) {
-    await page
-      .getByRole('button', { name: 'Message categories', exact: true })
-      .click()
+  if (['Friends', 'Requests', 'Blocks'].includes(name)) {
+    await page.getByRole('button', { name: 'Contacts', exact: true }).click()
     await page.getByRole('menuitemradio', { name, exact: true }).click()
   } else await page.getByRole('button', { name, exact: true }).click()
 }
 for (const width of [1440, 390]) {
   test.describe(`social components ${width}px`, () => {
     test.use({ viewport: { width, height: 900 } })
-    test('background delivery preserves composer focus, selection, geometry and older-history anchor', async ({
+    test('conversation shows each sender in chronological order and prepends older correspondence without losing the reply draft', async ({
       page,
       mount,
     }) => {
+      // The page must already scroll for an exact reading position to be reachable after a prepend.
+      await page.setViewportSize({ width, height: 680 })
       await mount('social-workspace')
       await open(page)
-      const history = page.getByLabel('Message history'),
-        composer = page.getByLabel('Message', { exact: true }),
-        older = page.getByRole('button', { name: 'Load older messages' })
+      const history = page.getByLabel('Message history')
+      const letters = history.getByRole('article')
+      await expect(letters).toHaveCount(3)
+      const fold = history.getByRole('button', {
+        name: 'Show 47 earlier messages',
+      })
+      await expect(fold).toHaveText('47', { useInnerText: true })
+      await expect(fold).toHaveAttribute('aria-expanded', 'false')
+      await expect(letters.first().getByRole('button')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      )
+      await expect(letters.first()).toHaveAccessibleName(
+        'Message from you to Nova',
+      )
+      await expect(
+        letters.first().getByText('You', { exact: true }),
+      ).toBeVisible()
+      await expect(letters.first()).toContainText('Message 16')
+      await expect(letters.last()).toHaveAccessibleName(
+        'Message from Nova to you',
+      )
+      await expect(
+        letters.last().getByText('Nova', { exact: true }),
+      ).toBeVisible()
+      await expect(letters.last().getByRole('button')).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      )
+      await expect(letters.last().locator('p')).toHaveText('Message 65')
+      await expect(
+        history.getByText('Message 64', { exact: true }),
+      ).toBeVisible()
+      const visibleMessages = letters.getByText(/^Message \d+$/)
+      const previous = letters.filter({ hasText: 'Message 64' })
+      await letters.first().getByRole('button').focus()
+      await page.keyboard.press('Tab')
+      await expect(fold).toBeFocused()
+      await expect(fold.getByText('47', { exact: true })).toBeHidden()
+      await expect(fold.locator('svg')).toBeVisible()
+      await page.keyboard.press('Tab')
+      await expect(previous.getByRole('button')).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(previous.locator('p')).toHaveText('Message 64')
+      await page.getByRole('button', { name: 'Reply', exact: true }).click()
+      const composer = page.getByLabel('Message', { exact: true })
       await composer.fill('An unfinished message')
       await composer.evaluate((el: HTMLTextAreaElement) =>
         el.setSelectionRange(3, 8),
       )
-      await history.evaluate((el) => {
-        el.scrollTop = 100
-        el.dispatchEvent(new Event('scroll'))
-      })
-      const position = () =>
-        page.evaluate(() => {
-          const history = document.querySelector(
-              '[aria-label="Message history"]',
-            )!,
-            composer = document.querySelector('textarea')!
-          return {
-            historyY: history.getBoundingClientRect().y,
-            composerY: composer.getBoundingClientRect().y,
-            top: history.scrollTop,
-            page: scrollY,
-            selection: [composer.selectionStart, composer.selectionEnd],
-          }
-        })
-      const before = await position()
-      await page.evaluate(() => {
-        window.socialScenario.hold()
-        void window.socialScenario.poll()
-      })
-      await expect(older).toBeEnabled()
-      await expect(composer).toBeFocused()
-      expect(await position()).toEqual(before)
+      const letterTop = () =>
+        previous.evaluate((el) => el.getBoundingClientRect().top)
+      await previous.evaluate((el) =>
+        el.scrollIntoView({ block: 'center', behavior: 'instant' }),
+      )
+      const beforeArrival = await letterTop()
       await page.evaluate(() => {
         window.socialScenario.incoming()
-        window.socialScenario.release()
+        return window.socialScenario.poll()
       })
       await expect(
         history.getByText('Message 66', { exact: true }),
-      ).toHaveCount(1)
-      await expect(composer).toBeFocused()
-      expect(await position()).toEqual(before)
-      await history.evaluate((el) => {
-        el.scrollTop = el.scrollHeight
-        el.dispatchEvent(new Event('scroll'))
-      })
-      await page.evaluate(async () => {
-        window.socialScenario.incoming()
-        await window.socialScenario.poll()
-      })
-      await expect(
-        history.getByText('Message 67', { exact: true }),
       ).toBeVisible()
+      await expect(previous.locator('p')).toHaveText('Message 64')
+      await expect(
+        letters.filter({ hasText: 'Message 65' }).getByRole('button'),
+      ).toHaveAttribute('aria-expanded', 'false')
+      await expect(letters.last().locator('p')).toHaveText('Message 66')
+      await expect(visibleMessages).toHaveText([
+        'Message 16',
+        'Message 64',
+        'Message 65',
+        'Message 66',
+      ])
+      expect(Math.abs((await letterTop()) - beforeArrival)).toBeLessThan(1)
+      await expect(composer).toBeFocused()
+      await expect(composer).toHaveValue('An unfinished message')
       expect(
-        await history.evaluate(
-          (el) => el.scrollHeight - el.scrollTop - el.clientHeight,
-        ),
-      ).toBeLessThan(2)
-      await history.evaluate((el) => {
-        el.scrollTop = 0
-        el.dispatchEvent(new Event('scroll'))
-      })
-      const anchor = history.getByText('Message 16', { exact: true })
-      const offset = () =>
-        anchor.evaluate(
-          (el) =>
-            el.getBoundingClientRect().top -
-            el
-              .closest('[aria-label="Message history"]')!
-              .getBoundingClientRect().top,
-        )
-      const anchored = await offset()
+        await composer.evaluate((el: HTMLTextAreaElement) => [
+          el.selectionStart,
+          el.selectionEnd,
+        ]),
+      ).toEqual([3, 8])
+      const older = history.getByRole('button', { name: 'Load older messages' })
       await page.evaluate(() => {
         window.socialScenario.hold()
         void window.socialScenario.poll()
       })
-      await older.click()
-      await expect(older).toBeDisabled()
-      await composer.fill('Still editing while history is queued')
-      await page.evaluate(() => window.socialScenario.release())
-      await expect(history.getByText('Message 1', { exact: true })).toHaveCount(
-        1,
-      )
-      expect(Math.abs((await offset()) - anchored)).toBeLessThan(1)
+      let anchored: number
+      try {
+        await expect
+          .poll(() =>
+            page.evaluate(
+              () =>
+                window.socialScenario.controller.store.getState()
+                  .historyRequest,
+            ),
+          )
+          .toBe('newer')
+        await expect(older).toBeEnabled()
+        await older.click()
+        await expect(older).toBeDisabled()
+        await expect(composer).toBeEditable()
+        await composer.fill('Edited while older mail is queued')
+        await previous.scrollIntoViewIfNeeded()
+        await expect(previous).toBeInViewport()
+        anchored = await letterTop()
+      } finally {
+        await page.evaluate(() => window.socialScenario.release())
+      }
+      await expect(letters.first()).toContainText('Message 1')
+      await expect(older).toHaveCount(0)
       await expect(composer).toBeFocused()
-      await expect(composer).toHaveValue(
-        'Still editing while history is queued',
+      await expect(composer).toHaveValue('Edited while older mail is queued')
+      await expect
+        .poll(async () => Math.abs((await letterTop()) - anchored))
+        .toBeLessThan(1)
+      await expect(fold).toHaveAttribute('aria-expanded', 'false')
+      await expect(previous.getByRole('button')).toHaveAttribute(
+        'aria-expanded',
+        'true',
       )
-      expect(
-        await history.evaluate((el) => el.scrollWidth <= el.clientWidth),
-      ).toBe(true)
+      await expect(previous.locator('p')).toBeVisible()
+      await expect(visibleMessages).toHaveText([
+        ...Array.from({ length: 16 }, (_, i) => `Message ${i + 1}`),
+        'Message 64',
+        'Message 65',
+        'Message 66',
+      ])
+      const divider = fold.locator('..')
+      const bounds = await divider.boundingBox()
+      await divider.click({
+        position: { x: bounds!.width - 4, y: bounds!.height / 2 },
+      })
+      await expect(fold).toBeVisible()
+      await fold.press('Enter')
+      await expect(
+        history.getByRole('button', { name: /earlier messages/i }),
+      ).toHaveCount(0)
+      await expect(
+        history.getByText('Earlier messages', { exact: true }),
+      ).toHaveCount(0)
+      await expect(
+        letters.filter({ hasText: 'Message 17' }).getByRole('button'),
+      ).toBeFocused()
+      await expect(visibleMessages).toHaveText(
+        Array.from({ length: 66 }, (_, i) => `Message ${i + 1}`),
+      )
     })
-    test('search, filters, message alignment, keyboard submission and menu focus use actual controls', async ({
+    test('mail reader preserves drafts, keyboard submission and options focus', async ({
       page,
       mount,
     }, info) => {
       await mount('social-workspace')
-      await expect(
-        page.getByRole('button', { name: /Open conversation with/ }),
-      ).toHaveCount(4)
-      await page.getByLabel('Search conversations').fill('missing')
-      await expect(page.getByText('No matching conversations')).toBeVisible()
-      await page.getByRole('button', { name: 'Clear filters' }).click()
-      const filters = page.getByRole('button', {
-        name: 'Conversation filters and sorting',
-      })
-      await filters.click()
-      await page.getByLabel('Sort by', { exact: true }).selectOption('name')
-      await page.getByLabel('Show', { exact: true }).selectOption('unread')
-      await page.keyboard.press('Escape')
-      await expect(filters).toBeFocused()
-      await expect(
-        page.getByRole('button', { name: /Open conversation with/ }),
-      ).toHaveCount(2)
-      await page.getByRole('button', { name: 'Show all', exact: true }).click()
       await open(page)
-      const history = page.getByLabel('Message history'),
-        composer = page.getByLabel('Message', { exact: true })
-      const left = await history
-          .getByRole('article', { name: 'Message from Nova to you' })
-          .last()
-          .boundingBox(),
-        right = await history
-          .getByRole('article', { name: 'Message from you to Nova' })
-          .last()
-          .boundingBox(),
-        box = await history.boundingBox()
-      expect(left!.x).toBeLessThan(right!.x)
-      expect(left!.width).toBeLessThanOrEqual(box!.width * 0.79)
-      expect(right!.width).toBeLessThanOrEqual(box!.width * 0.79)
+      const history = page.getByLabel('Message history')
+      await page.getByRole('button', { name: 'Reply', exact: true }).click()
+      const composer = page.getByLabel('Message', { exact: true })
       await composer.fill('See you there!')
       await page
         .getByRole('button', { name: 'Back to conversations', exact: true })
@@ -177,7 +205,8 @@ for (const width of [1440, 390]) {
       await expect(
         history.getByText('See you there!', { exact: true }),
       ).toBeVisible()
-      await expect(composer).toHaveValue('')
+      await expect(composer).toHaveCount(0)
+      await page.getByRole('button', { name: 'Reply', exact: true }).click()
       await composer.fill('🚀'.repeat(4001))
       await expect(
         page.getByRole('button', { name: 'Send message' }),
@@ -200,13 +229,32 @@ for (const width of [1440, 390]) {
           name: 'Conversation options',
           exact: true,
         })
-      await options.click()
-      await expect
-        .poll(() => menu.evaluate((el) => el.contains(document.activeElement)))
-        .toBe(true)
-      await page.keyboard.press('Escape')
-      await expect(menu).toBeHidden()
-      await expect(options).toBeFocused()
+      if (width >= 1024) {
+        const actions = page.getByRole('group', {
+          name: 'Conversation options',
+        })
+        await expect(options).toHaveCount(0)
+        const add = actions.getByRole('button', {
+          name: 'Add friend',
+          exact: true,
+        })
+        await expect(add).toHaveAttribute('title', 'Add friend')
+        await add.focus()
+        await page.keyboard.press('Tab')
+        await expect(
+          actions.getByRole('button', { name: 'Block player' }),
+        ).toBeFocused()
+      } else {
+        await options.click()
+        await expect
+          .poll(() =>
+            menu.evaluate((el) => el.contains(document.activeElement)),
+          )
+          .toBe(true)
+        await page.keyboard.press('Escape')
+        await expect(menu).toBeHidden()
+        await expect(options).toBeFocused()
+      }
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -228,7 +276,9 @@ for (const width of [1440, 390]) {
       await page
         .getByRole('button', { name: /Open conversation with Nova/ })
         .click()
-      await expect(page.getByRole('alert')).toHaveText('History unavailable')
+      await expect(page.getByRole('alert')).toHaveText(
+        'Messages couldn’t be updated. Try again.',
+      )
       await page.getByRole('button', { name: 'Retry messages' }).click()
       await expect(page.getByText('Start your conversation.')).toBeVisible()
       const composer = page.getByLabel('Message', { exact: true })
@@ -263,7 +313,9 @@ for (const width of [1440, 390]) {
         window.socialScenario.failHistory()
         await window.socialScenario.poll()
       })
-      await expect(page.getByRole('alert')).toHaveText('History unavailable')
+      await expect(page.getByRole('alert')).toHaveText(
+        'Messages couldn’t be updated. Try again.',
+      )
       await expect(composer).toBeFocused()
       await expect(composer).toHaveValue('First draft')
       await page.getByRole('button', { name: 'Retry messages' }).click()
@@ -282,38 +334,29 @@ for (const width of [1440, 390]) {
       expect(
         await history.evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true)
-      await page
-        .getByRole('button', { name: 'Conversation options', exact: true })
-        .click()
-      await page
-        .getByRole('menuitem', { name: 'Block player', exact: true })
-        .click()
+      async function action(name: string) {
+        if (width >= 1024)
+          return page
+            .getByRole('group', { name: 'Conversation options' })
+            .getByRole('button', { name, exact: true })
+        await page
+          .getByRole('button', { name: 'Conversation options', exact: true })
+          .click()
+        return page.getByRole('menuitem', { name, exact: true })
+      }
+      await (await action('Block player')).click()
       await expect(
         page.getByText(
           'This player is blocked. Unblock them to send messages.',
         ),
       ).toBeVisible()
       await expect(composer).toHaveCount(0)
-      await page
-        .getByRole('button', { name: 'Conversation options', exact: true })
-        .click()
-      await page
-        .getByRole('menuitem', { name: 'Unblock player', exact: true })
-        .click()
+      await (await action('Unblock player')).click()
+      await page.getByRole('button', { name: 'Reply', exact: true }).click()
       await expect(composer).toBeEnabled()
-      await page
-        .getByRole('button', { name: 'Conversation options', exact: true })
-        .click()
-      await page
-        .getByRole('menuitem', { name: 'Add friend', exact: true })
-        .click()
-      await page
-        .getByRole('button', { name: 'Conversation options', exact: true })
-        .click()
-      await expect(
-        page.getByRole('menuitem', { name: 'Cancel request', exact: true }),
-      ).toBeVisible()
-      await page.keyboard.press('Escape')
+      await (await action('Add friend')).click()
+      await expect(await action('Cancel request')).toBeVisible()
+      if (width < 1024) await page.keyboard.press('Escape')
     })
   })
 }
@@ -325,6 +368,7 @@ test('uncertain submission locks edits and retries the original body before clea
   await mount('social-workspace')
   await open(page)
   const composer = page.getByLabel('Message', { exact: true })
+  await page.getByRole('button', { name: 'Reply', exact: true }).click()
   await composer.fill('Original message')
   await page.evaluate(() => window.socialScenario.failSend())
   await page.getByRole('button', { name: 'Send message' }).click()
@@ -334,6 +378,8 @@ test('uncertain submission locks edits and retries the original body before clea
   await expect(
     page.getByLabel('Message history').getByText('Original message'),
   ).toBeVisible()
+  await expect(composer).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reply', exact: true }).click()
   await expect(composer).toHaveValue('')
   const commands = await page.evaluate(() =>
     window.socialScenario.commands.filter((c) => c.action.type === 'Send'),
@@ -342,7 +388,7 @@ test('uncertain submission locks edits and retries the original body before clea
   expect(commands[1]).toEqual(commands[0])
 })
 
-test('contact menus and one-way circular composer expose their resulting state', async ({
+test('contact menus accept, block, and open a private conversation', async ({
   page,
   mount,
 }) => {
@@ -357,7 +403,7 @@ test('contact menus and one-way circular composer expose their resulting state',
   await category(page, 'Friends')
   await expect(page.getByText('Nova', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Message Nova', exact: true }).click()
-  await expect(page.getByLabel('Message', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('Message history')).toBeVisible()
   await page
     .getByRole('button', { name: 'Back to conversations', exact: true })
     .click()
@@ -375,133 +421,4 @@ test('contact menus and one-way circular composer expose their resulting state',
     page.getByRole('menuitem', { name: 'Unblock player' }),
   ).toBeVisible()
   await page.keyboard.press('Escape')
-  await category(page, 'Circulars')
-  await page
-    .getByLabel('Alliance announcement')
-    .fill('**Meet at the outpost.**')
-  await page.getByRole('button', { name: 'Send circular', exact: true }).click()
-  await expect(
-    page
-      .getByRole('article')
-      .locator('strong')
-      .filter({ hasText: 'Meet at the outpost.' }),
-  ).toBeVisible()
-  await expect(
-    page.getByText('One-way announcement to current members. No reply-all.'),
-  ).toBeVisible()
-  await expect(page.getByRole('button', { name: /reply all/i })).toHaveCount(0)
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true)
-  await page.getByRole('button', { name: 'Hide circular', exact: true }).click()
-  await expect(page.getByRole('article')).toHaveCount(0)
-})
-
-test('message categories share the heading and collapse into a keyboard-accessible mobile menu', async ({
-  page,
-  mount,
-}) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await mount('social-workspace')
-  const title = page.getByRole('heading', {
-    name: 'Messages',
-    exact: true,
-    level: 2,
-  })
-  const categories = page.getByRole('group', {
-    name: 'Message categories',
-    exact: true,
-  })
-  await expect(categories).toBeVisible()
-  const [heading, group] = await Promise.all([
-    title.boundingBox(),
-    categories.boundingBox(),
-  ])
-  expect(
-    Math.abs(heading!.y + heading!.height / 2 - group!.y - group!.height / 2),
-  ).toBeLessThan(2)
-  expect(group!.x).toBeGreaterThan(heading!.x + heading!.width)
-  await category(page, 'Friends')
-  await expect(page.getByText(/No friends yet/)).toBeVisible()
-  await page.setViewportSize({ width: 390, height: 844 })
-  const trigger = page.getByRole('button', {
-    name: 'Message categories',
-    exact: true,
-  })
-  await expect(trigger).toHaveText('Friends')
-  await expect(categories).toHaveCount(0)
-  await trigger.focus()
-  await page.keyboard.press('Enter')
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Friends', exact: true }),
-  ).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Escape')
-  await expect(trigger).toBeFocused()
-  await trigger.press('Enter')
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Conversations', exact: true }),
-  ).toBeFocused()
-  await page.keyboard.press('End')
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Blocks', exact: true }),
-  ).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(trigger).toHaveText('Blocks')
-  await expect(page.getByText('No blocks yet.')).toBeVisible()
-  await page.setViewportSize({ width: 1440, height: 1000 })
-  await expect(
-    page.getByRole('button', { name: 'Blocks', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await page.setViewportSize({ width: 320, height: 740 })
-  await expect(trigger).toHaveText('Blocks')
-  await category(page, 'Conversations')
-  const [mobileHeading, mobileTrigger, refresh] = await Promise.all([
-    title.boundingBox(),
-    trigger.boundingBox(),
-    page.getByRole('button', { name: 'Refresh', exact: true }).boundingBox(),
-  ])
-  expect(
-    Math.abs(
-      mobileHeading!.y +
-        mobileHeading!.height / 2 -
-        mobileTrigger!.y -
-        mobileTrigger!.height / 2,
-    ),
-  ).toBeLessThan(2)
-  expect(
-    Math.abs(
-      mobileHeading!.y +
-        mobileHeading!.height / 2 -
-        refresh!.y -
-        refresh!.height / 2,
-    ),
-  ).toBeLessThan(2)
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-    ),
-  ).toBe(true)
-  const search = page.getByRole('textbox', { name: 'Search conversations' })
-  const icon = search.locator('..').locator('svg')
-  const [fieldBounds, iconBounds] = await Promise.all([
-    search.boundingBox(),
-    icon.boundingBox(),
-  ])
-  expect(iconBounds!.x).toBeGreaterThan(fieldBounds!.x)
-  expect(iconBounds!.x + iconBounds!.width).toBeLessThan(
-    fieldBounds!.x + fieldBounds!.width,
-  )
-  expect(
-    Math.abs(
-      iconBounds!.y +
-        iconBounds!.height / 2 -
-        fieldBounds!.y -
-        fieldBounds!.height / 2,
-    ),
-  ).toBeLessThan(1)
-  await search.locator('..').click({ position: { x: 20, y: 22 } })
-  await expect(search).toBeFocused()
 })

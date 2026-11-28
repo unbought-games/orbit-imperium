@@ -2,7 +2,7 @@
 
 High Scores ranks current players and alliances by the value of completed assets.
 The API reads one compact row per player in a repeatable-read transaction.
-Opening the page and pressing Refresh both read the current committed standings.
+Opening High Scores or returning to its browser tab reads the current committed standings.
 
 ## Current scores
 

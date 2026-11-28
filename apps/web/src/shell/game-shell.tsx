@@ -1,3 +1,5 @@
+import { SocialSession } from '../features/social/social-session'
+import { bindingKey } from '../client-model/commands'
 import { SettingsNavigation } from './settings-navigation'
 import { useOidcConfig } from '../client-model/use-oidc'
 import { useDispatchSession } from './dispatch-session-context'
@@ -9,7 +11,7 @@ import { VacationNotice } from '../features/vacation'
 import { EmpireDeletionNotice } from '../features/empire-deletion'
 import { ErrorBannerProvider, ErrorBannerSlot } from '../ui/error-banner'
 import { useStore } from 'zustand'
-import { hasUnreadReports } from '../client-model/report-state'
+import { hasUnreadMail } from '../client-model/inbox-unread'
 import { ContentColumn } from '../ui/content-column'
 import { CommandHud } from '../features/command-hud/command-hud'
 import { dispatchSearch } from './dispatch-location'
@@ -73,7 +75,7 @@ function GameShellContent() {
       ? accountConfig.config.account_url
       : undefined
   const { commands, view, model, logout, universeName } = useGameSession()
-  const unreadReports = useStore(model.store, hasUnreadReports)
+  const unreadMail = useStore(model.store, hasUnreadMail)
   const dispatchSession = useDispatchSession()
   const navigate = useNavigate()
   const location = useRouterState({ select: (state) => state.location })
@@ -174,6 +176,11 @@ function GameShellContent() {
       (document.activeElement?.closest('[data-galaxy-navigation]') ||
         location.search.site ||
         previousGalaxySite.current)
+    const narrowingInbox =
+      page === 'messages' &&
+      (document.activeElement?.closest('[data-inbox-search]') ||
+        (previousPathname.current === location.pathname &&
+          document.activeElement?.closest('[data-inbox-filters]')))
     const returningToReports =
       page === 'reports' &&
       /\/reports\/?$/.test(location.pathname) &&
@@ -185,7 +192,7 @@ function GameShellContent() {
         location.pathname.replace(/\/review\/?$/, '')
     previousPathname.current = location.pathname
     previousGalaxySite.current = location.search.site
-    if (browsingGalaxy || withinDispatch) return
+    if (browsingGalaxy || withinDispatch || narrowingInbox) return
     // Fragment links own their scroll destination; do not pull an editor link
     // back to the page heading after the router has scrolled to its section.
     if (location.hash) {
@@ -283,7 +290,7 @@ function GameShellContent() {
       body={body}
       page={page}
       universeName={universeName}
-      unreadReports={unreadReports}
+      unreadMail={unreadMail}
       activity={developmentActivity(model.store.getState(), body?.id)}
       blockers={developmentBlockers(model.store.getState(), body?.id)}
       onSelectBody={selectBody}
@@ -397,7 +404,11 @@ function GameShellContent() {
               universeName={universeName}
             />
             {/* Mount once at the canonical route, avoiding duplicate reads during redirects. */}
-            {!canonicalizing && <Outlet />}
+            {!canonicalizing && (
+              <SocialSession key={bindingKey(view.binding)} model={model}>
+                <Outlet />
+              </SocialSession>
+            )}
           </ScreenContext.Provider>
         )}
       </ContentColumn>

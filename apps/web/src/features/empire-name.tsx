@@ -123,7 +123,7 @@ function NameEditor({
             disabled={busy || loading}
             onClick={retry}
           >
-            Refresh
+            Try again
           </Button>
         </div>
       )}

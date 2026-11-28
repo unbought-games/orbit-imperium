@@ -1,3 +1,4 @@
+import { SocialSession } from '../../src/features/social/social-session'
 import { useEffect, useState } from 'react'
 import {
   createRootRoute,
@@ -43,10 +44,45 @@ async function prepare() {
   const { session, snapshot } = readyFixture(4),
     view = snapshot.view
   if (view.protocol !== 4) throw Error('Modern Messages required')
+  view.capabilities = [
+    { capability: 'Transport', enabled: true, reason: 'Available' },
+  ]
   view.bodies = [body]
   view.progression.production = [productionFixture(body)]
   const messages = [message(1), message(2)],
     requests: S['SocialQuery'][] = []
+  const circulars: S['SocialCircular'][] = new URLSearchParams(
+    location.search,
+  ).has('incoming')
+    ? [
+        {
+          id: id(557),
+          sender: peer,
+          sender_name: 'Nova',
+          alliance: id(555),
+          alliance_name: 'Starlight',
+          alliance_tag: 'STAR',
+          body: 'Escort assignments for tomorrow.',
+          sent_at: now,
+          read: false,
+        },
+      ]
+    : []
+  const alliance: S['AllianceDetail'] = {
+    summary: {
+      id: id(555),
+      universe: view.binding.universe,
+      name: 'Starlight',
+      tag: 'STAR',
+      member_count: 2,
+      recruitment: 'Open',
+    },
+    public_text: '',
+    revision: 1,
+    leader: view.binding.player,
+    permissions: ['SendCircular'],
+    grantable_permissions: [],
+  }
   const commands: S['SocialCommandRequest']['action'][] = []
   let sequence = 100,
     hidden = false,
@@ -64,12 +100,35 @@ async function prepare() {
     quote: unexpected,
     submit: unexpected,
     receipt: unexpected,
+    reports: async (context, cursor, _hidden, query) => {
+      if (
+        cursor ||
+        !query ||
+        query.kind !== null ||
+        query.filter.hidden !== false
+      )
+        return unexpected()
+      return {
+        ...context,
+        protocol: 4,
+        viewer_revision: '0',
+        sampled_at: now,
+        as_of_ms: now,
+        data: { items: [], has_more: false, next_cursor: null, as_of_ms: now },
+      }
+    },
+    rankings: async (context) => ({
+      ...context,
+      sampled_at: now,
+      processing_pending: false,
+      players: [{ player: peer, username: 'Nova', rank: 1, points: '10' }],
+    }),
     allianceQuery: async (context, query) => {
       if (query.type !== 'Mine') return unexpected()
       return {
         ...context,
         sampled_at: now,
-        alliance: null,
+        alliance,
         directory: [],
         directory_count: 0,
         applications: [],
@@ -109,8 +168,11 @@ async function prepare() {
               unread: messages.length > read,
             },
           ]
-      } else if (q.type === 'Contacts') data.contacts = [contact]
-      else if (q.type !== 'Circulars') return unexpected()
+      } else if (q.type === 'Contacts')
+        data.contacts = q.kind === 'Friends' ? [contact] : []
+      else if (q.type === 'Circulars')
+        data.circulars = structuredClone(circulars)
+      else return unexpected()
       return data
     },
     socialCommand: async (_context, req) => {
@@ -118,6 +180,26 @@ async function prepare() {
       if (req.action.type === 'Read') {
         const receipt = req.action.message
         read = messages.findIndex((m) => m.id === receipt) + 1
+      } else if (
+        req.action.type === 'Circular' &&
+        req.action.alliance === alliance.summary.id
+      ) {
+        circulars.push({
+          id: id(556),
+          alliance: alliance.summary.id,
+          alliance_name: 'Starlight',
+          alliance_tag: 'STAR',
+          sender: view.binding.player,
+          sender_name: 'Commander',
+          body: req.action.body,
+          sent_at: now,
+          read: true,
+        })
+      } else if (req.action.type === 'ReadCircular') {
+        const action = req.action
+        const item = circulars.find((c) => c.id === action.circular)
+        if (!item) return unexpected()
+        item.read = true
       } else if (req.action.type === 'Hide') hidden = true
       else return unexpected()
       return { command_id: req.command_id, message: null }
@@ -197,7 +279,9 @@ function Surface() {
       >
         <PlayerProfilesContext.Provider value={profiles}>
           <main>
-            <MessagesScreen />
+            <SocialSession model={scene.model}>
+              <MessagesScreen />
+            </SocialSession>
           </main>
         </PlayerProfilesContext.Provider>
       </ScreenContext.Provider>
@@ -216,7 +300,7 @@ export function MessagesScenario() {
       ]),
       history: createMemoryHistory({
         initialEntries: [
-          `/u/andromeda/b/${body.id}/messages${new URLSearchParams(location.search).has('list') ? '' : '?player=' + peer}`,
+          `/u/andromeda/b/${body.id}/messages${new URLSearchParams(location.search).has('list') ? '?folder=Conversations' : '?player=' + peer}`,
         ],
       }),
     })

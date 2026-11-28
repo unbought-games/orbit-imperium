@@ -47,7 +47,7 @@ export function EmpireProfilePage({ player }: { player: string }) {
       </nav>
       {error && (
         <div className={styles.error} role="alert">
-          {error} <Button onClick={retry}>Refresh</Button>
+          {error} <Button onClick={retry}>Try again</Button>
           {!session && (
             <a
               href={`/login?${new URLSearchParams({ redirect: `/profiles/empire/${player}` })}`}

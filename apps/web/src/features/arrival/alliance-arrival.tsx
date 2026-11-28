@@ -182,7 +182,7 @@ export function AllianceArrival({
         )}
         {!state.view && state.error && (
           <Button variant="secondary" onClick={() => void controller.refresh()}>
-            Refresh joining options
+            Retry joining options
           </Button>
         )}
       </LoadingRegion>

@@ -21,12 +21,15 @@ test('a fine pointer archives and restores at the row edge, and the detail toolb
     .getByRole('article')
     .filter({ has: page.locator(`a[href$="/${target}"]`) })
   const route = page.getByLabel('Mounted report route')
-  const clickEdge = async (button: import('@playwright/test').Locator) => {
+  const clickEdge = async (
+    button: import('@playwright/test').Locator,
+    size = 24,
+  ) => {
     await expect(button).toBeEnabled()
     await button.scrollIntoViewIfNeeded()
     const bounds = (await button.boundingBox())!
-    expect(bounds.width).toBe(24)
-    expect(bounds.height).toBe(24)
+    expect(bounds.width).toBe(size)
+    expect(bounds.height).toBe(size)
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(1440)
     expect((await button.locator('svg').boundingBox())!.width).toBe(16)
     await page.mouse.click(bounds.x + 2, bounds.y + bounds.height / 2)
@@ -54,7 +57,7 @@ test('a fine pointer archives and restores at the row edge, and the detail toolb
   const shareBox = (await share.boundingBox())!
   const archiveBox = (await archive.boundingBox())!
   expect(archiveBox.x).toBeGreaterThanOrEqual(shareBox.x + shareBox.width)
-  await clickEdge(archive)
+  await clickEdge(archive, 44)
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -460,6 +463,8 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
     name: 'Archive report',
     exact: true,
   })
+  const options = page.getByLabel('Report options', { exact: true })
+  await options.click()
   await expect(
     page.getByRole('button', { name: 'Unstar report' }),
   ).toHaveAttribute('aria-pressed', 'true')
@@ -499,7 +504,11 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
   const arrivals = () => page.evaluate(() => window.reportArchiveArrivals)
   const route = page.getByLabel('Mounted report route')
   try {
+    await options.click()
+    await expect(options).toHaveAttribute('aria-expanded', 'false')
     await page.keyboard.press('e')
+    await expect(dialog).toBeVisible()
+    await expect(options).toHaveAttribute('aria-expanded', 'true')
     await dialog
       .getByRole('button', { name: /Archive and stop sharing/i })
       .click()
@@ -530,6 +539,7 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
     await page.evaluate(() => window.reportTriage.submissions.length),
   ).toBe(1)
   await row.getByRole('link').first().click()
+  await page.getByRole('button', { name: 'Report options' }).click()
   await expect(
     page.getByRole('button', { name: 'Move to inbox', exact: true }),
   ).toBeEnabled()

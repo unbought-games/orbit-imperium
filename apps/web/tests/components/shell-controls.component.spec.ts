@@ -205,7 +205,7 @@ for (const width of [390, 1440]) {
     )
     const alert = page
       .getByRole('navigation', { name: 'Main navigation', exact: true })
-      .getByLabel('Unread reports', { exact: true })
+      .getByLabel('Unread inbox items', { exact: true })
     await expect(alert).toBeVisible()
     await blocked.click()
     await expect(page.locator('main h1')).toHaveText('Facilities')

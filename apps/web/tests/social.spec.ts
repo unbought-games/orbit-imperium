@@ -111,48 +111,52 @@ async function installThread(page: Page, bodies: (typeof body)[]) {
 }
 // Application gate: command wiring plus the direct-message route and its return link.
 // Isolated components own layout, draft editing, menus and keyboard permutations.
-test(
-  'submits a direct message from its deep link and returns to the conversation list',
-  async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 })
-    const selectedBody = { ...structuredClone(body), id: id(6), name: 'Beta' }
-    const f = await installThread(page, [body, selectedBody])
-    const list = `/u/andromeda/b/${selectedBody.id}/messages`
-    await withSocialResponse(page, 'Messages', () =>
-      page.goto(`${list}?player=${peer}#details`),
-    )
-    for (const width of [1440, 390]) {
-      await page.setViewportSize({ width, height: 900 })
-      await expect(
-        page.getByRole('button', { name: 'Send message', exact: true }),
-      ).toBeInViewport()
-      expect(
-        await page.evaluate(
-          () => document.documentElement.scrollWidth <= innerWidth,
-        ),
-      ).toBe(true)
-    }
-    await page
-      .getByLabel('Message', { exact: true })
-      .fill('Meet at the outpost.')
-    await withSocialResponse(page, 'Messages', () =>
-      page.getByRole('button', { name: 'Send message', exact: true }).click(),
-    )
+test('submits a direct message from its deep link and returns to the conversation list', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const selectedBody = { ...structuredClone(body), id: id(6), name: 'Beta' }
+  const f = await installThread(page, [body, selectedBody])
+  const list = `/u/andromeda/b/${selectedBody.id}/messages`
+  await withSocialResponse(page, 'Messages', () =>
+    page.goto(`${list}?player=${peer}#details`),
+  )
+  await page.getByRole('button', { name: 'Reply', exact: true }).click()
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 })
     await expect(
-      page
-        .getByLabel('Message history')
-        .getByText('Meet at the outpost.', { exact: true }),
-    ).toBeVisible()
-    await expect(page.getByLabel('Message', { exact: true })).toHaveValue('')
-    await page
-      .getByRole('button', { name: 'Back to conversations', exact: true })
-      .click()
-    await expect(page).toHaveURL(`${list}#details`)
-    await expect(
-      page.getByRole('button', { name: /Open conversation with Nova/ }),
-    ).toContainText('Meet at the outpost.')
+      page.getByRole('button', { name: 'Send message', exact: true }),
+    ).toBeInViewport()
     expect(
-      f.commands.filter((command) => command.action.type === 'Send'),
-    ).toHaveLength(1)
-  },
-)
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true)
+  }
+  await page.getByLabel('Message', { exact: true }).fill('Meet at the outpost.')
+  await withSocialResponse(page, 'Messages', () =>
+    page.getByRole('button', { name: 'Send message', exact: true }).click(),
+  )
+  await expect(
+    page
+      .getByLabel('Message history')
+      .getByText('Meet at the outpost.', { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: 'Reply', exact: true }),
+  ).toBeVisible()
+  await page
+    .getByRole('button', { name: 'Back to conversations', exact: true })
+    .click()
+  await expect(page).toHaveURL(`${list}?folder=Conversations#details`)
+  await expect(
+    page
+      .getByRole('article')
+      .filter({
+        has: page.getByRole('link', { name: /Open conversation with Nova/ }),
+      }),
+  ).toContainText('Meet at the outpost.')
+  expect(
+    f.commands.filter((command) => command.action.type === 'Send'),
+  ).toHaveLength(1)
+})

@@ -119,7 +119,7 @@ export function withRankingsResponse(
 
 export function withSocialResponse(
   page: Page,
-  type: 'Conversations' | 'Messages',
+  type: 'Conversations' | 'Messages' | 'Circulars',
   navigate: () => Promise<unknown>,
 ) {
   return withFixtureResponse(

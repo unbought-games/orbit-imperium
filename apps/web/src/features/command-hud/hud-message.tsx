@@ -100,7 +100,11 @@ export function HudMessage({
         )}
         <ButtonLink
           {...routeTarget(universe, 'messages', body)}
-          search={{ player: conversation?.contact.player }}
+          search={
+            circular
+              ? { circular: circular.id }
+              : { player: conversation?.contact.player }
+          }
           onClick={close}
         >
           {conversation ? 'Open conversation' : 'Open Messages'}

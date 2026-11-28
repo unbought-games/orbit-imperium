@@ -21,7 +21,17 @@ export function useRankings(model: Coordinator, player: string) {
   const [selected, select] = useState<string | null>(null)
   useEffect(() => {
     void controller.refresh()
-    return () => controller.cancel()
+    const wake = () => {
+      if (!document.hidden && !controller.store.getState().loading)
+        void controller.refresh()
+    }
+    window.addEventListener('focus', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      window.removeEventListener('focus', wake)
+      document.removeEventListener('visibilitychange', wake)
+      controller.cancel()
+    }
   }, [controller])
   const players = state.data?.players ?? []
   const alliances = state.data?.alliances ?? []

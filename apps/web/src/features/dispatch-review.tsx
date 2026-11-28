@@ -342,7 +342,7 @@ export function DispatchReview({
             variant="secondary"
             onClick={() => void reviewState.refresh()}
           >
-            Refresh review
+            Retry review
           </Button>
         </Text>
       )}

@@ -76,7 +76,7 @@ export function AllianceWelcome({
               publicAlliance.retry()
             }}
           >
-            Refresh joining options
+            Retry joining options
           </Button>
         </>
       )}

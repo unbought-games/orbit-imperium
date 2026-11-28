@@ -20,3 +20,22 @@ markdown.renderer.rules.link_open = (tokens, index, options, env, self) => {
 export function allianceMarkdown(source: string): string {
   return markdown.render(source)
 }
+
+export function markdownPreview(source: string): string {
+  return markdown
+    .parse(source, {})
+    .map((block) =>
+      block.children
+        ? block.children
+            .map((token) =>
+              token.type === 'softbreak' || token.type === 'hardbreak'
+                ? ' '
+                : token.content,
+            )
+            .join('')
+        : block.content,
+    )
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}

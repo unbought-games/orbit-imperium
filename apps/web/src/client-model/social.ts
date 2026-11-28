@@ -174,7 +174,10 @@ export class SocialController {
     })
     if (player) await this.history()
   }
-  async history(direction: 'latest' | 'older' | 'newer' = 'latest') {
+  async history(
+    direction: 'latest' | 'older' | 'newer' = 'latest',
+    retry = false,
+  ) {
     const player = this.player
     if (!player) return
     if (this.store.getState().historyRequest) {
@@ -217,7 +220,11 @@ export class SocialController {
               next_cursor:
                 direction === 'newer' ? old.next_cursor : view.next_cursor,
             }
-      this.store.setState({ history: merged, historyRequest: null })
+      this.store.setState({
+        history: merged,
+        historyRequest: null,
+        ...(retry && !this.store.getState().pending ? { error: '' } : {}),
+      })
       // Drain bounded forward pages in order. Never jump to the newest page and skip a gap.
       if (direction === 'newer' && after && view.next_cursor)
         this.newerRequested = true
@@ -265,6 +272,27 @@ export class SocialController {
     } catch {
       return false
     }
+  }
+  async markCircularRead(id: string) {
+    const gen = this.generation
+    const result = await this.ports.command({
+      command_id: this.ports.newId(),
+      action: { type: 'ReadCircular', circular: id },
+    })
+    if (!result || gen !== this.generation)
+      throw Error('Circular read receipt was not confirmed')
+    this.store.setState(({ list }) =>
+      list?.circulars.some((item) => item.id === id && !item.read)
+        ? {
+            list: {
+              ...list,
+              circulars: list.circulars.map((item) =>
+                item.id === id ? { ...item, read: true } : item,
+              ),
+            },
+          }
+        : {},
+    )
   }
   async run(action: SocialAction) {
     if (this.store.getState().busy || this.store.getState().pending)

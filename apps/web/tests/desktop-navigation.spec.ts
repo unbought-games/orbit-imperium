@@ -93,23 +93,21 @@ test(
     revision++
     await refreshGame(page)
     const reports = sidebar.getByRole('link', {
-      name: 'Reports — unread reports',
+      name: 'Messages — unread items',
       exact: true,
     })
     await reports.scrollIntoViewIfNeeded()
     await expect(
-      reports.getByLabel('Unread reports', { exact: true }),
+      reports.getByLabel('Unread inbox items', { exact: true }),
     ).toBeVisible()
     await reports.click()
-    await expect(page.locator('main h1')).toHaveText('Reports')
+    await expect(page.locator('main h1')).toHaveText('Messages')
     unread = false
     revision++
     await refreshGame(page)
-    await expect(
-      sidebar
-        .getByRole('link', { name: 'Reports', exact: true })
-        .getByLabel('Unread reports'),
-    ).toHaveCount(0)
+    const clean=sidebar.getByRole('link',{name:'Messages',exact:true})
+    await expect(clean).toBeVisible()
+    await expect(clean.getByLabel('Unread inbox items')).toHaveCount(0)
     expect(purchases()).toBe(0)
     await diagnosticScreenshot(page, {
       path: 'test-results/desktop-navigation/reports-1440x900-1.png',

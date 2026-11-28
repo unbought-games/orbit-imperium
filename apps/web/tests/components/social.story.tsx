@@ -1,3 +1,6 @@
+import {ContactNavigation} from '../../src/features/social/category-navigation'
+import { Button } from '../../src/ui/button'
+import { useMessageDrafts } from '../../src/features/social/use-message-drafts'
 import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import {
@@ -218,6 +221,7 @@ export function SocialStory() {
   const [player, setPlayer] = useState<string>()
   const [tab, setTab] = useState<MessageCategory>('Conversations')
   const state = useStore(scenario.controller.store)
+  const drafts = useMessageDrafts(state.completed)
   useEffect(() => {
     window.socialScenario = scenario
     void scenario.controller.list()
@@ -243,15 +247,15 @@ export function SocialStory() {
   }
   return (
     <main style={{ padding: 16 }}>
-      <MessagesView
+      <ContactNavigation value={tab} onChange={next=>{if(next==='Friends'||next==='Blocks'||next==='Requests')changeTab(next)}}/>
+      {tab==='Conversations' && !player?<Button onClick={()=>select(peer)}>Open conversation with Nova</Button>:<MessagesView drafts={drafts}
         controller={scenario.controller}
         state={state}
         self={self}
         player={player}
         tab={tab}
         select={select}
-        changeTab={changeTab}
-      />
+      />}
     </main>
   )
 }
