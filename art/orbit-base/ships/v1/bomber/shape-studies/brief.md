@@ -53,4 +53,3 @@ A tall narrow slab-sided tower ship shaped like a standing clothes iron, armored
 ### 10 Bombardier Beetle
 
 A squat six-lobed armored beetle outline formed by overlapping shell plates and three short lateral blister-pairs. Short blunt frontal wheelhouse tucked under thick curved brow. The near three armor shells visibly cant outward from the belly to expose one fat finned gravity bomb apiece, a toothlike rhythm along each side, visible noses below the hull. Broad rounded back and recessed stern impulse pack. Evoke the body shape of a pillbug in a wholly mechanical space navy vessel. No insect legs, anthropomorphic eyes or literal animal.
-

@@ -28,3 +28,9 @@ npm run test:ship-appearance
 The [local builder manifest](../../../../../apps/web/public/art/ship-skins/orbit-base-bomber/v1/manifest.json) binds the Bomber class, reference swatches, renderer, color space, input hashes and five runtime maps. The skin ID is `orbit-base-bomber`, revision `v1`. The reference reconstructs the prepared master exactly. A second preparation and compilation reproduced all package bytes, including the preview. Source and runtime art are free repository artwork, attributed to Orbit Imperium contributors / Unbought Games, LLC under CC BY-SA 4.0.
 
 The explicit local acceptance journey saves Green/Ivory through the Bomber editor, samples both paint channels and a bomb against the saved image, and reopens equipped art at desktop and mobile widths. The local package is ready for final visual review.
+
+## Local verification, November 28, 2026
+
+The final game and art revision was `b517412f`, based on `0f296c21` with the Dreadnought installed. All 19 ship appearance tests passed in 5.07 seconds. The explicit Make journey passed against a clean checkout with six distinct equipped artwork IDs and zero page errors. Service preparation took 14.031 seconds and the browser journey took 61.130 seconds. The disposable database, network and volume were cleaned up. The independent browser-test review passed.
+
+The Green/Ivory recipe differed from both initial dyes. The native saved art matched the live canvas at the dorsal shell, forward hood and forward bomb. The saved state and responsive image were inspected in the Hangar and Shipyard at 1440 × 1000 and 390 × 844. The [thumbnail comparison](thumbnail-comparison.png) shows the selected Beetle beside the Shipyard Bomber, Battlecruiser and Dreadnought. Ethan accepted the shape. Final paint and emblem approval remains open.
