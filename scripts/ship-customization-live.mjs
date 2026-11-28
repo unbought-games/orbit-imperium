@@ -543,6 +543,19 @@ try {
       ],
     ],
     [
+      'Destroyer',
+      'destroyer',
+      'Destroyer',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [890, 250],
+        [805, 553],
+        [572, 786],
+      ],
+    ],
+    [
       'Dreadnought',
       'dreadnought',
       'Dreadnought',
@@ -748,11 +761,12 @@ try {
     'Battlecruiser',
     'Battleship',
     'Cruiser',
+    'Destroyer',
     'Dreadnought',
     'HeavyFighter',
     'LightFighter',
   ])
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 6)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 7)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,

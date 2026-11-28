@@ -98,7 +98,8 @@ export function useDispatch({
       estimate?: Pick<S['FleetEstimate4'], 'fuel' | 'maximum_payload'>
     }>(() => ({
       draft: initialReview
-        ? restoredCargoDraft(initialReview.terms.intent)
+        ? (initialReview.cargoDraft ??
+          restoredCargoDraft(initialReview.terms.intent))
         : (draft?.cargo ?? emptyCargoDraft()),
       estimate: initialReview?.terms,
     })),
@@ -262,14 +263,13 @@ export function useDispatch({
     body.amounts,
     timing?.terms ?? editor.estimate,
   )
-  const authorization = reviewPanel.authorization
-  const command: Command | null = authorization
+  const command: Command | null = quote
     ? {
         type: 'World',
         action: {
           type: 'LaunchFleet',
-          intent: authorization.intent,
-          expected_terms_hash: authorization.terms_hash,
+          intent: quote.intent,
+          expected_terms_hash: quote.terms_hash,
         },
       }
     : null
@@ -336,7 +336,11 @@ export function useDispatch({
     ) {
       setSubmitted(null)
       if (reviewPanel.state)
-        navigation?.open(reviewPanel.state.reviewed, submitted.coordinates)
+        navigation?.open(
+          reviewPanel.state.reviewed,
+          submitted.coordinates,
+          editor.draft,
+        )
       void model.dismiss(receipt.command_id)
       void reviewPanel.refresh()
     } else if (
@@ -360,11 +364,11 @@ export function useDispatch({
   const canSend =
     !checkingReview &&
     !!command &&
-    !!authorization &&
+    !!quote &&
     !sending &&
     !reviewPanel.state?.refreshing &&
     !reviewPanel.state?.problem &&
-    canSubmitQuote(model.store.getState(), command, authorization)
+    canSubmitQuote(model.store.getState(), command, quote)
   const measuredReview = reviewTrace.current
   const markReviewReady = useCallback(() => {
     if (measuredReview) model.dispatchObservations.ready(measuredReview)
@@ -453,8 +457,8 @@ export function useDispatch({
     if (
       checkingReview ||
       !command ||
-      !authorization ||
-      authorization.intent.origin !== body.id ||
+      !quote ||
+      quote.intent.origin !== body.id ||
       !canSend
     )
       return
@@ -464,12 +468,18 @@ export function useDispatch({
       system: Number(system),
       position: Number(position),
     }
-    const id = await requests.submit(command, authorization, coordinates, {
+    // A later rejection compares against the terms the player just confirmed.
+    setQuote(quote)
+    const id = await requests.submit(command, quote, coordinates, {
       send: (command, quote, onRegistered) =>
-        model.send(command, quote, onRegistered, { clickedAt, coordinates }),
+        model.send(command, quote, onRegistered, {
+          clickedAt,
+          coordinates,
+          cargoDraft: editor.draft,
+        }),
       submitted: setSubmitted,
     })
-    if (!id) navigation?.open(authorization, coordinates)
+    if (!id) navigation?.open(quote, coordinates, editor.draft)
   }
 
   function review(fillCargo?: DispatchCargoFill, manual = true) {
@@ -481,7 +491,7 @@ export function useDispatch({
       setError('')
       setSubmitted(null)
       setQuote(prepared)
-      navigation?.open(prepared, destinationCoordinates)
+      navigation?.open(prepared, destinationCoordinates, editor.draft)
       return Promise.resolve()
     }
     return requests.review(
@@ -514,11 +524,15 @@ export function useDispatch({
           ),
         quote: (terms) => {
           setQuote(terms)
-          navigation?.open(terms, {
-            galaxy: Number(galaxy),
-            system: Number(system),
-            position: Number(position),
-          })
+          navigation?.open(
+            terms,
+            {
+              galaxy: Number(galaxy),
+              system: Number(system),
+              position: Number(position),
+            },
+            editor.draft,
+          )
         },
         cargo: (draft, estimate) => setEditor({ draft, estimate }),
         error: setError,
@@ -589,7 +603,7 @@ export function useDispatch({
     ships,
     setShips,
     cargo,
-    editCargo: (index: number, value: string) =>
+    editCargo: (index: number, value?: string) =>
       setEditor((old) => ({
         ...old,
         draft: editDispatchCargo(old.draft, index, value),

@@ -23,7 +23,7 @@ export function DispatchCargoControls({
   total: bigint | null
   message: string
   disabled: boolean
-  onNormalize: (index: number, value: string) => void
+  onNormalize: (index: number) => void
   onChange: (index: number, value: string) => void
   onFill: (resource: 'all' | (typeof resourceNames)[number]) => void
 }) {
@@ -43,11 +43,9 @@ export function DispatchCargoControls({
                 value={cargo[i]}
                 placeholder="0"
                 onBlur={(e) => {
-                  if (!e.target.value.trim()) onNormalize(i, '0')
+                  if (!e.target.value.trim()) onNormalize(i)
                 }}
-                onChange={(e) => {
-                  onChange(i, e.target.value)
-                }}
+                onInput={(e) => onChange(i, e.currentTarget.value)}
               />
             </Field>
             <FillButton
@@ -63,7 +61,7 @@ export function DispatchCargoControls({
           variant="secondary"
           size="small"
           disabled={disabled}
-          title="Keep entered cargo and split remaining space evenly, reserving deuterium for fuel"
+          title="Keep entered amounts and fill unedited resources after reserving fuel"
           onClick={() => onFill('all')}
         >
           Add all

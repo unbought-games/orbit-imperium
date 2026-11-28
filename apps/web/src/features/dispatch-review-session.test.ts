@@ -1,9 +1,17 @@
 import { expect, it, vi } from 'vitest'
+import { flightTermsChanged } from './dispatch-review-model'
+import {
+  cargoInstruction,
+  editDispatchCargo,
+  emptyCargoDraft,
+  selectDispatchCargo,
+} from '../client-model/dispatch-cargo'
 import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
 import {
   DispatchReviewSession,
   reviewedDraft,
+  draftFromFleetIntent,
   revalidateReview,
 } from './dispatch-review-session'
 
@@ -52,6 +60,23 @@ it('retires earlier reviews across origins, fresh preparations, sends and sessio
   const third = session.open('manual', terms, at)
   session.enterEditor()
   expect(session.match(third.id, 'home')).toBeUndefined()
+})
+
+it('preserves an entered zero when restoring Review or preparing a failed fleet again', () => {
+  const cargo = editDispatchCargo(emptyCargoDraft(), 0, '0')
+  const draft = selectDispatchCargo(cargo, 'crystal')
+  const intent = { ...terms.intent, cargo_fill: cargoInstruction(draft) }
+  const session = new DispatchReviewSession()
+  const review = session.open('editor', { ...terms, intent }, at, null, draft)
+  for (const restored of [
+    reviewedDraft(review),
+    draftFromFleetIntent(intent, at, draft),
+  ]) {
+    expect(selectDispatchCargo(restored.cargo!, 'all').groups).toEqual([
+      ['Crystal'],
+      ['Deuterium'],
+    ])
+  }
 })
 
 it.each<S['MissionDestination4']>([
@@ -141,7 +166,7 @@ it('requotes the exact hold manifest and rejects changed terms', async () => {
   })
 })
 
-it('restores an auto-fill review with fresh cargo while retaining its original target and flight conditions', async () => {
+it('restores new cargo estimates directly and flags a new flight cost against the original review', async () => {
   const original = {
     ...terms,
     intent: {
@@ -173,10 +198,11 @@ it('restores an auto-fill review with fresh cargo while retaining its original t
     .mockResolvedValueOnce(original.intent.destination)
     .mockResolvedValueOnce(latest)
   await expect(revalidateReview(reader, review)).resolves.toEqual(latest)
+  expect(flightTermsChanged(review.terms, latest)).toBe(false)
+  const changed = { ...latest, fuel: '1000000' }
   reader.world
     .mockResolvedValueOnce(original.intent.destination)
-    .mockResolvedValueOnce({ ...latest, fuel: '1000000' })
-  await expect(revalidateReview(reader, review)).rejects.toThrow(
-    'Fleet terms changed',
-  )
+    .mockResolvedValueOnce(changed)
+  const restored = await revalidateReview(reader, review)
+  expect(flightTermsChanged(review.terms, restored)).toBe(true)
 })

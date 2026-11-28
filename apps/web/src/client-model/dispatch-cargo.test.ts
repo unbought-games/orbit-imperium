@@ -3,7 +3,6 @@ import {
   emptyCargoDraft,
   cargoInstruction,
   editDispatchCargo,
-  materialCargoChanges,
   selectDispatchCargo,
   selectedFleetCapacity,
   projectDispatchCargo,
@@ -18,7 +17,7 @@ function allDispatchCargo(
   available: Available,
   maximum_payload: string,
   fuel: string,
-  entered: string[] = [],
+  entered: CargoDraft['entered'] = [],
 ) {
   return projectDispatchCargo(
     selectDispatchCargo({ entered, groups: [] }, 'all'),
@@ -198,20 +197,38 @@ it('maxes deuterium first, then shares the remaining space between metal and cry
     'deuterium',
   )
   expect(current).toEqual(['0', '0', '10'])
-  const filled = allDispatchCargo(stocks, '50000000', '1000000', current)
+  const filled = allDispatchCargo(stocks, '50000000', '1000000', [
+    undefined,
+    undefined,
+    current[2],
+  ])
   expect(filled).toEqual(['20', '20', '10'])
   expect(allDispatchCargo(stocks, '50000000', '1000000', filled)).toEqual(
     filled,
   )
 })
 
-it('adds equal shares on top of existing amounts and redistributes stock shortages', () => {
+it('keeps entered amounts exact and gives remaining space to unedited resources', () => {
   expect(
-    allDispatchCargo(stocks, '50000000', '1000000', ['10', '0', '5']),
-  ).toEqual(['25', '15', '10'])
+    allDispatchCargo(stocks, '50000000', '1000000', ['10', undefined, '5']),
+  ).toEqual(['10', '35', '5'])
   expect(
-    allDispatchCargo(stocks, '149000000', '1000000', ['0', '0', '10']),
+    allDispatchCargo(stocks, '149000000', '1000000', [
+      undefined,
+      undefined,
+      '10',
+    ]),
   ).toEqual(['99', '40', '10'])
+})
+
+it('preserves a typed zero across Add all until the player selects Max for that resource', () => {
+  const manual = editDispatchCargo(emptyCargoDraft(), 0, '0')
+  const all = selectDispatchCargo(manual, 'all')
+  expect(all.groups).toEqual([['Crystal', 'Deuterium']])
+  expect(selectDispatchCargo(all, 'metal').groups).toEqual([
+    ['Crystal', 'Deuterium'],
+    ['Metal'],
+  ])
 })
 
 it.each(['metal', 'crystal', 'deuterium'] as const)(
@@ -271,24 +288,6 @@ it('keeps a Max selection first when Add all follows, and a manual edit fixes on
     }),
   ).toEqual(['5', '10', '10'])
 })
-it('asks again at a 10% change in either direction per resource, including a newly available resource', () => {
-  const before = { metal: '100000000', crystal: '0', deuterium: '10000000' }
-  expect(
-    materialCargoChanges(before, {
-      metal: '109999999',
-      crystal: '0',
-      deuterium: '9000001',
-    }),
-  ).toEqual([])
-  expect(
-    materialCargoChanges(before, {
-      metal: '110000000',
-      crystal: '1000000',
-      deuterium: '9000000',
-    }),
-  ).toEqual(['metal', 'crystal', 'deuterium'])
-})
-
 it('clicking Max again preserves a full shared load', () => {
   const all = selectDispatchCargo(emptyCargoDraft(), 'all')
   const terms = { maximum_payload: '9000000', fuel: '1000000' }
@@ -298,10 +297,11 @@ it('clicking Max again preserves a full shared load', () => {
 })
 
 it('repeated Max keeps a valid entered floor and recovers when that stock is spent', () => {
-  const all = selectDispatchCargo(
-    { entered: ['0', '0', '7'], groups: [] },
-    'all',
-  )
+  // Previously saved Add all instructions can contain a manual floor in a fill group.
+  const all: CargoDraft = {
+    entered: ['0', '0', '7'],
+    groups: [['Metal', 'Crystal', 'Deuterium']],
+  }
   const terms = { maximum_payload: '10000000', fuel: '1000000' }
   const selected = prepareCargoFill(all, 'deuterium', stocks, terms)
   expect(projectDispatchCargo(selected, stocks, terms)).toEqual(['1', '1', '8'])

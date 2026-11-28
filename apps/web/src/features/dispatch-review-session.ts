@@ -2,7 +2,6 @@ import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
 import { commandId } from '../adapters/command-id'
 import { restoredCargoDraft } from '../client-model/dispatch-cargo'
-import { flightConditions } from './dispatch-review-model'
 import { canonical } from '../client-model/commands'
 import { dispatchSelection } from '../client-model/dispatch-timing'
 import { dispatchFailure } from '../client-model/dispatch-validation'
@@ -15,6 +14,7 @@ export type ReviewedFleet = {
   terms: S['FleetTerms4']
   coordinates: S['Coordinates']
   source: DispatchDraft | null
+  cargoDraft?: DispatchDraft['cargo']
 }
 
 export class DispatchReviewSession {
@@ -40,6 +40,7 @@ export class DispatchReviewSession {
     terms: S['FleetTerms4'],
     coordinates: S['Coordinates'],
     source: DispatchDraft | null = null,
+    cargoDraft?: DispatchDraft['cargo'],
   ) {
     this.active = {
       id: commandId(crypto),
@@ -47,6 +48,7 @@ export class DispatchReviewSession {
       terms,
       coordinates,
       source,
+      cargoDraft,
     }
     return this.active
   }
@@ -62,7 +64,11 @@ export class DispatchReviewSession {
 
 export function reviewedDraft(review: ReviewedFleet): DispatchDraft {
   return {
-    ...draftFromFleetIntent(review.terms.intent, review.coordinates),
+    ...draftFromFleetIntent(
+      review.terms.intent,
+      review.coordinates,
+      review.cargoDraft,
+    ),
     observedAt: review.source?.observedAt,
   }
 }
@@ -70,12 +76,13 @@ export function reviewedDraft(review: ReviewedFleet): DispatchDraft {
 export function draftFromFleetIntent(
   intent: S['FleetIntent4'],
   coordinates: S['Coordinates'],
+  cargoDraft?: DispatchDraft['cargo'],
 ): DispatchDraft {
   return {
     mission: intent.mission,
     coordinates,
     origin: intent.origin,
-    cargo: restoredCargoDraft(intent),
+    cargo: cargoDraft ?? restoredCargoDraft(intent),
     holdHours: intent.hold_hours ?? undefined,
     target: intent.destination,
     targetKind:
@@ -143,10 +150,9 @@ export async function revalidateReview(
     !terms ||
     !('terms_hash' in terms) ||
     !('slot_limit' in terms) ||
-    (terms.terms_hash !== review.terms.terms_hash &&
-      (!intent.cargo_fill ||
-        canonical(flightConditions(terms)) !==
-          canonical(flightConditions(review.terms)))) ||
+    // A flexible review restores the original baseline so a changed flight
+    // cost is shown for confirmation, just as it is while Review stays open.
+    (!intent.cargo_fill && terms.terms_hash !== review.terms.terms_hash) ||
     terms.profile_hash !== review.terms.profile_hash
   )
     throw Error('Fleet terms changed. Review your selections again.')
