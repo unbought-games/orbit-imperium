@@ -538,7 +538,7 @@ try {
       path: join(output, `fleet-inventory-${width}x${height}.png`),
     })
   }
-  // Preserve four independent equipment selections in one empire. Each new hull
+  // Preserve independent equipment selections in one empire. Each new hull
   // goes through the real editor once. Recover its saved art from a fresh page.
   const shipArtifacts = { LightFighter: state.equipment[0].artwork.id }
   for (const [target, slug, name, revision, primary, accent, points] of [
@@ -579,6 +579,19 @@ try {
         [664, 623],
         [1281, 315],
         [589, 332],
+      ],
+    ],
+    [
+      'Destroyer',
+      'destroyer',
+      'Destroyer',
+      'v1',
+      'Steel',
+      'Gold',
+      [
+        [890, 250],
+        [805, 553],
+        [572, 786],
       ],
     ],
   ]) {
@@ -656,7 +669,7 @@ try {
     ),
     shipArtifacts,
   )
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 4)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 5)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,
