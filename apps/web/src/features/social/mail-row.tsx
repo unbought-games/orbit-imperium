@@ -1,0 +1,98 @@
+import { useGameScreen } from '../../shell/screen-context'
+import { routeTarget } from '../../shell/route-target'
+import { Link } from '../../ui/link'
+import { ReportPreviewFacts } from '../report-preview-facts'
+import { ReportStarButton } from '../report-star-button'
+import { ReportVisibilityButton } from '../report-visibility-button'
+import { PlayerName } from '../player-name'
+import type { MailItem } from './mail-items'
+import type { MailScope } from './mail-folders'
+import { inboxTimestamp } from './presentation'
+import styles from './mailbox.module.css'
+
+export function MailRow({
+  item,
+  scope,
+  now,
+}: {
+  item: MailItem
+  scope: MailScope
+  now: number
+}) {
+  const { model, universeName, body } = useGameScreen()
+  const exactTime = new Date(item.at).toLocaleString()
+  const Icon = item.icon
+  const name =
+    item.kind === 'conversation'
+      ? 'Open conversation with ' + item.title
+      : item.title
+  const target =
+    item.kind === 'report'
+      ? { report: item.id }
+      : item.kind === 'circular'
+        ? { circular: item.id }
+        : { player: item.id }
+  const origin =
+    scope !== 'Inbox' || item.kind === 'conversation' ? { folder: scope } : {}
+  return (
+    <article className={styles.row} data-unread={item.unread}>
+      <span aria-hidden="true" className={styles.mark} data-tone={item.tone}>
+        {item.kind === 'conversation' ? (
+          Array.from(item.title.trim())[0]?.toLocaleUpperCase()
+        ) : (
+          <Icon size={16} />
+        )}
+      </span>
+      <div className={styles.rowBody}>
+        <Link
+          className={styles.rowLink}
+          title={exactTime}
+          {...routeTarget(universeName, 'messages', body?.id)}
+          search={{ ...target, ...origin }}
+          aria-label={name + (item.unread ? ' · Unread' : '')}
+        >
+          {item.kind === 'conversation' ? (
+            <PlayerName
+              player={item.id}
+              fallback={item.title}
+              interactive={false}
+              linkAlliance={false}
+            />
+          ) : (
+            item.title
+          )}
+        </Link>
+        <div className={styles.summaryLine}>
+          {item.preview && (
+            <span className={styles.rowSummary}>{item.preview}</span>
+          )}
+          <ReportPreviewFacts facts={item.facts} />
+        </div>
+      </div>
+      <span className={styles.typeLabel}>{item.label}</span>
+      <div className={styles.rowEnd}>
+        <time
+          dateTime={new Date(item.at).toISOString()}
+          title={exactTime}
+          aria-label={exactTime}
+        >
+          {inboxTimestamp(item.at, now)}
+        </time>
+        {item.kind === 'report' && (
+          <div className={styles.quickActions}>
+            <span className={styles.starAction}>
+              <ReportStarButton model={model} report={item.id} />
+            </span>
+            <ReportVisibilityButton
+              model={model}
+              report={item.id}
+              hidden={false}
+              disabled={false}
+              compact
+            />
+          </div>
+        )}
+      </div>
+    </article>
+  )
+}

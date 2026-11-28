@@ -875,7 +875,7 @@
     "file": "shell.spec.ts",
     "project": "",
     "titlePath": [
-      "unread reports light the menu and report link at 390px with 100% text and reconcile"
+      "unread reports light the menu and Messages link at 390px with 100% text and reconcile"
     ],
     "risk": "Reading reports must update the live Menu link and its capped badge across native navigation, Back and reload, while remaining usable on both sides of the shell breakpoint."
   },
@@ -950,6 +950,14 @@
       "iOS installed app keeps scrolling, fixed navigation and menu taps after resizing"
     ],
     "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
+  },
+  {
+    "file": "mail-inbox.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a report opened from a searched inbox returns to the same filtered list on the selected planet"
+    ],
+    "risk": "A report opened inside Messages must return to the searched scope on the selected body. Typing from report management must carry the search, caret and focus back to the inbox."
   },
   {
     "file": "empire-identity.spec.ts",

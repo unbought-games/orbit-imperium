@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { ExternalLink, MailCheck, MessageSquare } from 'lucide-react'
+import { ExternalLink, MailCheck } from 'lucide-react'
 import type { Coordinator } from '../../client-model/coordinator'
 import { Button, ButtonLink } from '../../ui/button'
 import { routeTarget } from '../../shell/route-target'
@@ -53,31 +53,21 @@ export function HudInbox({
         close={close}
       />
       <div className={inboxStyles.header}>
-        <h3 className={inboxStyles.heading}>Reports &amp; messages</h3>
+        <h3 className={inboxStyles.heading}>Messages</h3>
         <div
           className={inboxStyles.actions}
           role="group"
-          aria-label="Report and message actions"
+          aria-label="Inbox actions"
         >
-          <ButtonLink
-            {...routeTarget(universe, 'reports', body)}
-            variant="ghost"
-            size="icon-touch"
-            aria-label="All reports"
-            title="All reports"
-            onClick={close}
-          >
-            <ExternalLink size={16} aria-hidden="true" />
-          </ButtonLink>
           <ButtonLink
             {...routeTarget(universe, 'messages', body)}
             variant="ghost"
             size="icon-touch"
-            aria-label="Messages"
-            title="Messages"
+            aria-label="Open inbox"
+            title="Open inbox"
             onClick={close}
           >
-            <MessageSquare size={16} aria-hidden="true" />
+            <ExternalLink size={16} aria-hidden="true" />
           </ButtonLink>
           <Button
             variant="ghost"

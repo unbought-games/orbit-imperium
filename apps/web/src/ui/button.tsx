@@ -13,6 +13,7 @@ export type ButtonSize =
   | 'icon'
   | 'icon-small'
   | 'icon-touch'
+  | 'icon-large'
 export type ButtonPadding = 'default' | 'compact' | 'none'
 export type ButtonAppearance = {
   variant?: ButtonVariant

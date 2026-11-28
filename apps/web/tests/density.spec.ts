@@ -205,6 +205,9 @@ test(`fleet inventory leads the first viewport and traffic stays reachable acros
 test(`combat outcome and follow-up lead the first viewport across supported viewports`, async ({
   page,
 }) => {
+  const now = await page.evaluate(() =>
+    new Date(2026, 5, 9, 15, 45, 12).getTime(),
+  )
   await page.setViewportSize(viewportSizes[0])
   await page.clock.setFixedTime(now)
   const funding = {
@@ -218,6 +221,7 @@ test(`combat outcome and follow-up lead the first viewport across supported view
   }
   await installGameFixture(page, {
     bodies: [body, funding],
+    sampledAt: now,
     protocol: 4,
     catalog: [
       {
@@ -384,16 +388,27 @@ test(`combat outcome and follow-up lead the first viewport across supported view
   const back = page.getByRole('link', { name: 'Back to reports' })
   await expect(back).toHaveText('')
   await expect(back.locator('svg.lucide-arrow-left')).toBeVisible()
+  const options = page.getByRole('button', { name: 'Report options' })
+  await options.click()
   const remove = page.getByRole('button', { name: 'Archive report' })
-  await expect(remove).toHaveText('')
+  await expect(remove).toBeVisible()
   await expect(remove.locator('svg.lucide-archive')).toBeVisible()
   const timestamp = page.getByRole('button', { name: 'Report time details' })
-  await expect(timestamp).toHaveText('1 hour ago')
+  await expect(timestamp).toHaveText('Jun 9, 2026 · 2:45 PM', {
+    useInnerText: true,
+  })
+  await expect(timestamp.locator('time')).toHaveAttribute(
+    'datetime',
+    new Date(header.observed_at).toISOString(),
+  )
   await timestamp.click()
   const fullTime = page.getByRole('dialog', {
     name: 'Report time',
     exact: true,
   })
+  await expect(fullTime).toContainText('Jun 9, 2026')
+  await expect(fullTime).toContainText('02:45:12 PM')
+  await expect(fullTime).toContainText('1 hour ago')
   await expect(fullTime.locator('time')).toHaveAttribute(
     'datetime',
     new Date(header.observed_at).toISOString(),

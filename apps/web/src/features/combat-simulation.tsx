@@ -1,3 +1,4 @@
+import { ReportActionLabel } from './report-reader-actions'
 import { SimulationDisclosure } from './simulation-disclosure'
 import { allyFields, withSimulationAllies } from './simulation-allies'
 import { useEffect, useRef, useState } from 'react'
@@ -67,14 +68,15 @@ export function ReportSimulation({
   return (
     <>
       <Button
-        variant="secondary"
-        size="icon-small"
+        variant="ghost"
+        size="icon-large"
         ref={trigger}
         aria-label="Simulate combat"
         title="Simulate combat"
         onClick={() => setOpen(true)}
       >
-        <Swords size={18} aria-hidden="true" />
+        <Swords size={16} aria-hidden="true" />
+        <ReportActionLabel>Simulate combat</ReportActionLabel>
       </Button>
       {open && (
         <SimulationDialog

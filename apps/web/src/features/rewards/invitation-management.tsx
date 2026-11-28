@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Field, Select } from '../../ui/form'
 import { useAuthSession } from '../../shell/auth-context'
 import { AuthenticationPage } from '../../shell/authentication-page'
@@ -39,6 +39,24 @@ export function InvitationManagement({
 
   const { controller, owner, loading, busy, error, pending, visible } =
     useCommunityRewards()
+  useEffect(() => {
+    const wake = () => {
+      const current = controller.store.getState()
+      if (
+        !document.hidden &&
+        !current.loading &&
+        !current.busy &&
+        !current.pending
+      )
+        void controller.load()
+    }
+    window.addEventListener('focus', wake)
+    document.addEventListener('visibilitychange', wake)
+    return () => {
+      window.removeEventListener('focus', wake)
+      document.removeEventListener('visibilitychange', wake)
+    }
+  }, [controller])
   return (
     <PublicFrame>
       <Heading level={1}>Invite friends to Orbit Imperium</Heading>
@@ -46,7 +64,20 @@ export function InvitationManagement({
         Share your invitation to the galaxy. Your friend follows the link to
         start playing.
       </Text>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert">
+          {error}{' '}
+          {!pending && (
+            <Button
+              variant="secondary"
+              disabled={loading || busy}
+              onClick={() => void controller.load()}
+            >
+              Retry invitations
+            </Button>
+          )}
+        </p>
+      )}
       {pending && (
         <Button disabled={busy} onClick={() => void controller.retry()}>
           Retry pending change
@@ -83,15 +114,7 @@ export function InvitationManagement({
       ) : (
         <p>Invitations are not currently available on this server.</p>
       )}
-      <p>
-        <Button
-          variant="ghost"
-          disabled={busy || loading}
-          onClick={() => void controller.load()}
-        >
-          Refresh invitations
-        </Button>
-      </p>
+
       <p>
         <ButtonLinkAnchor variant="secondary" href="/">
           Continue to your empire

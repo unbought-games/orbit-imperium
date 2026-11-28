@@ -139,6 +139,12 @@ test('new conversation and alliance entries each open, acknowledge and return to
   )
   await toast.getByRole('button', { name: /Alliance transmission/ }).click()
   await expect(panel).toContainText('Defend the outpost.')
+  await expect(
+    panel.getByRole('link', { name: 'Open Messages' }),
+  ).toHaveAttribute(
+    'href',
+    `/u/andromeda/b/${id(5)}/messages?circular=${id(852)}`,
+  )
   await expect
     .poll(() => page.evaluate(() => window.hudInput!.circulars![0].read))
     .toBe(true)

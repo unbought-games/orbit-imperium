@@ -1,3 +1,4 @@
+.detail,
 .screen {
   overflow-wrap: anywhere;
 }
@@ -138,7 +139,7 @@
 .compactVisibility {
   display: contents;
 }
-.compactVisibility > button {
+.reportRow .compactVisibility > button {
   grid-column: 3;
   grid-row: 1;
 }
@@ -153,27 +154,6 @@
 .screen {
   padding-top: 12px;
 }
-.detailToolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-.detailHeading {
-  flex: 1;
-  min-width: 0;
-}
-.detailTitle {
-  margin: 0;
-  font:
-    400 clamp(1.3rem, 4vw, 1.8rem) / 1.15 Georgia,
-    serif;
-  color: #efdfc4;
-}
-.detailToolbar .controls {
-  flex-shrink: 0;
-  margin: 0 0 0 auto;
-}
 .timestamp {
   display: block;
   min-height: 20px;
@@ -181,7 +161,7 @@
   margin: 0;
   padding: 2px 0;
   border: 0;
-  font-size: 0.6875rem;
+  font-size: inherit;
   font-weight: 400;
   line-height: 1.25;
   text-align: left;
@@ -350,11 +330,21 @@
     gap: 8px 16px;
   }
 }
-@media (max-width: 359px) {
-  .detailToolbar {
-    gap: 4px;
+
+.detail {
+  min-width: 0;
+}
+.managementTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 767px) {
+  .headerHeading {
+    display: contents;
   }
-  .detailToolbar .controls {
-    gap: 4px;
+  .managementTitle {
+    flex-basis: 100%;
   }
 }

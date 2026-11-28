@@ -52,7 +52,7 @@ export function EmpireProfilePage({ player }: { player: string }) {
       {error && (
         <ErrorBannerMessage>
           <div className={styles.error} role="alert">
-            {error} <Button onClick={retry}>Refresh</Button>
+            {error} <Button onClick={retry}>Try again</Button>
             {dismissReview && (
               <Button onClick={dismissReview} disabled={busy || loading}>
                 Dismiss saved edit

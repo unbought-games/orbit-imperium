@@ -361,7 +361,7 @@ export function tutorialPages(
     pages.add('fleets')
     pages.add('dispatch')
   }
-  if (operations || view.reports.length) pages.add('reports')
+  if (operations || view.reports.length) pages.add('messages')
   if (
     (home?.levels.ResearchLab ?? 0) > 0 ||
     view.progression.research_operation
@@ -376,14 +376,7 @@ export function tutorialPages(
 export function tutorialMorePages(pages: ReadonlySet<Page> | null): Page[] {
   return pages
     ? (
-        [
-          'messages',
-          'alliance',
-          'reports',
-          'fleets',
-          'dispatch',
-          'facilities',
-        ] as Page[]
+        ['messages', 'alliance', 'fleets', 'dispatch', 'facilities'] as Page[]
       ).filter((page) => !pages.has(page))
     : []
 }
