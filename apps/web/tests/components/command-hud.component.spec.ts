@@ -88,6 +88,53 @@ test('orb boots from its center, types the complete label and clears it without 
   })
 })
 
+test('the first signal glitch visibly distorts the live orb and stops when reduced motion is enabled', async ({
+  page,
+  mount,
+}) => {
+  await page.clock.pauseAt(baseTime)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await mountHud(page, mount)
+  const face = page.getByTestId('command-orb').locator('[data-orb-face]')
+  await expect(face).toBeVisible()
+  const originalFace = await face.elementHandle()
+  await expect(face).toHaveCSS('animation-name', 'none')
+  await expect(face).toHaveCSS('transform', 'none')
+  // Sample the authored keyframe through CSS. Seeking a live CSSAnimation via
+  // the Web Animations API can leave its transform pinned after a media change.
+  const sample = await page.addStyleTag({
+    content: `[data-testid="command-orb"] [data-orb-face] {
+      animation-delay: -350ms !important;
+      animation-play-state: paused !important;
+    }`,
+  })
+  await page.clock.runFor(1850)
+  await expect(face).not.toHaveCSS('animation-name', 'none')
+  expect(
+    await face.evaluate((el) => {
+      const transform = getComputedStyle(el).transform
+      return transform !== 'none' && !new DOMMatrix(transform).isIdentity
+    }),
+  ).toBe(true)
+  await sample.evaluate((el) => {
+    el.parentNode!.removeChild(el)
+  })
+  await expect(face).toHaveCSS('animation-play-state', 'running')
+  // The sampled frame must occur before the 1200ms fault ends in normal play.
+  const delay = await face.evaluate(
+    (el) => el.getAnimations()[0].effect!.getTiming().delay ?? 0,
+  )
+  expect(delay + 350).toBeGreaterThanOrEqual(0)
+  expect(delay + 350).toBeLessThan(1200)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(face).toHaveCSS('transform', 'none')
+  await expect(face).toHaveCSS('animation-name', 'none')
+  expect(
+    await face.evaluate((el, original) => el === original, originalFace),
+  ).toBe(true)
+  await originalFace!.dispose()
+})
+
 test('every orb surface blends through the shared palette, including rapid retargets and reduced motion', async ({
   page,
   mount,
@@ -111,10 +158,12 @@ test('every orb surface blends through the shared palette, including rapid retar
   for (const tone of ['red', 'green', 'ice', 'champagne'] as const) {
     const frames = await orb.evaluate(async (el, tone) => {
       const dock = el.parentElement!
-      const outer = el.children[0],
-        inner = el.children[1],
-        core = el.children[2]
-      const shimmer = core.children[0],
+      const outer = el.querySelector(
+          '[data-orb-face] [data-orb-part="outer"]',
+        )!,
+        inner = el.querySelector('[data-orb-face] [data-orb-part="inner"]')!,
+        core = el.querySelector('[data-orb-face] [data-orb-part="core"]')!
+      const shimmer = core.querySelector('[data-orb-part="shimmer"]')!,
         icon = core.querySelector('svg')!
       const badge = el.querySelector('[data-testid="unread-count"]')!
       const slots = el.nextElementSibling!
@@ -270,10 +319,22 @@ test('orb hover charges every layer, preserves its hit area and palette, and sup
   await expect(page.getByTestId('orb-charge')).toHaveCSS('opacity', '1')
   expect(await orb.boundingBox()).toEqual(bounds)
   expect(
-    await orb.evaluate((el) => Number(getComputedStyle(el.children[0]).scale)),
+    await orb.evaluate((el) =>
+      Number(
+        getComputedStyle(
+          el.querySelector('[data-orb-face] [data-orb-part="outer"]')!,
+        ).scale,
+      ),
+    ),
   ).toBeGreaterThan(1)
   expect(
-    await orb.evaluate((el) => Number(getComputedStyle(el.children[2]).scale)),
+    await orb.evaluate((el) =>
+      Number(
+        getComputedStyle(
+          el.querySelector('[data-orb-face] [data-orb-part="core"]')!,
+        ).scale,
+      ),
+    ),
   ).toBeGreaterThan(1)
   expect(
     await orb.evaluate(
@@ -304,7 +365,13 @@ test('orb hover charges every layer, preserves its hit area and palette, and sup
   await page.mouse.down()
   await expect.poll(() => channel('press')).toBe(1)
   expect(
-    await orb.evaluate((el) => Number(getComputedStyle(el.children[2]).scale)),
+    await orb.evaluate((el) =>
+      Number(
+        getComputedStyle(
+          el.querySelector('[data-orb-face] [data-orb-part="core"]')!,
+        ).scale,
+      ),
+    ),
   ).toBeLessThan(1)
   expect(await orb.boundingBox()).toEqual(bounds)
   await diagnosticScreenshot(page, {
@@ -335,10 +402,20 @@ test('orb hover charges every layer, preserves its hit area and palette, and sup
   await orb.hover()
   await expect.poll(() => channel('charge')).toBe(1)
   expect(
-    await orb.evaluate((el) => getComputedStyle(el.children[2]).scale),
+    await orb.evaluate(
+      (el) =>
+        getComputedStyle(
+          el.querySelector('[data-orb-face] [data-orb-part="core"]')!,
+        ).scale,
+    ),
   ).toBe('1')
   expect(
-    await orb.evaluate((el) => getComputedStyle(el.children[2]).translate),
+    await orb.evaluate(
+      (el) =>
+        getComputedStyle(
+          el.querySelector('[data-orb-face] [data-orb-part="core"]')!,
+        ).translate,
+    ),
   ).toBe('none')
   expect(
     await orb.evaluate(
@@ -396,7 +473,11 @@ test.describe('orb touch feedback', () => {
     await expect.poll(() => channel('press')).toBe(1)
     expect(
       await orb.evaluate((el) =>
-        Number(getComputedStyle(el.children[2]).scale),
+        Number(
+          getComputedStyle(
+            el.querySelector('[data-orb-face] [data-orb-part="core"]')!,
+          ).scale,
+        ),
       ),
     ).toBeLessThan(1)
     await diagnosticScreenshot(page, {
