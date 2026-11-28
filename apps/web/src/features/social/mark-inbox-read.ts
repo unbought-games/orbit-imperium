@@ -1,6 +1,5 @@
 import type { Coordinator } from '../../client-model/coordinator'
 import { sameBinding } from '../../client-model/commands'
-import { commandId } from '../../adapters/command-id'
 import type { SocialAction } from '../../client-model/social'
 import type { MailItem } from './mail-items'
 
@@ -26,10 +25,11 @@ export async function markInboxRead(
   if (!binding) throw Error('Inbox membership is unavailable')
   if (targets.reports.length) await model.markReportsRead(targets.reports)
   for (const action of targets.messages) {
+    const command_id = await model.newCommandId()
     if (!model.binding || !sameBinding(binding, model.binding))
       throw Error('Inbox membership changed')
     const result = await model.socialCommand({
-      command_id: commandId(crypto),
+      command_id,
       action,
     })
     if (!result) throw Error('The message read receipt was not confirmed')

@@ -285,8 +285,10 @@ export class SocialController {
   }
   async markCircularRead(id: string) {
     const gen = this.generation
+    const command_id = await this.ports.newId()
+    if (gen !== this.generation) return
     const result = await this.ports.command({
-      command_id: this.ports.newId(),
+      command_id,
       action: { type: 'ReadCircular', circular: id },
     })
     if (!result || gen !== this.generation)
