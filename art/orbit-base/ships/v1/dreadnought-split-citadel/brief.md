@@ -26,7 +26,15 @@ npm run art:orbit-base:proof -- dreadnought
 npm run test:ship-appearance
 ```
 
-Local verification used Node 24.18.0 and Sharp 0.35.5. Recompiling took 1.12 seconds and reproduced all seven package files byte for byte. The renderer suite passed 18/18 after adding the new revision to its expected bundled registry. Per-pixel assertions cover reference reconstruction, both independent channels, unchanged alpha and protected materials. The exact source and output hashes are in the manifest. The local working branch registers the hull for development review. Owner acceptance and publication are separate decisions.
+Local verification used Node 24.18.0 and Sharp 0.35.5. Recompiling took 1.08 seconds and reproduced all seven package files byte for byte. The renderer suite passed 18/18 after adding the new revision to its expected bundled registry. Per-pixel assertions cover reference reconstruction, both independent channels, unchanged alpha and protected materials. The exact source and output hashes are in the manifest. The local working branch registers the hull for development review. Owner acceptance and publication are separate decisions.
+
+## Local Shipyard verification
+
+The explicit Make target passed at `87807cb2`. Independent review identified two gaps in the original case, a default accent and an image assertion that could accept a hidden element. The case now edits both dyes and checks the image’s visibility and loaded URL. The final review also required checking the equipped design ID and revision alongside each artwork ID. The focused independent review passed the corrected case.
+
+The live runner passed on clean revision `e9212d84f62e6500ab9de888bff726f1f5c8d3a7` using the same built renderer and server with a fresh disposable database. Preparation took 11.852 seconds and the browser flow took 55.779 seconds. The Dreadnought saved and equipped Blue/Ivory in the real Hangar. The live preview matched saved pixels on hull, accent and iris. The five equipped designs retained their own revisions and distinct artwork. The browser reported zero page errors. Inspected the saved Hangar and equipped Shipyard at 1440 × 1000 and 390 × 844. Both runs removed their Compose databases, volumes and networks. The renderer suite passed 18/18 on the final implementation revision.
+
+Local evidence is under `test-results/ship-customization/live/orbit_ship_2123a63e6c064bd6b69b787e3032857f/`. The [standard live-check instructions](../../../../../docs/verification/orbit-base-builder.md#real-local-verification) reproduce the journey. The Dreadnought manifest SHA-256 is `f57e794adecd9765d1d6cda1149e4e78cda220739eab98ac9017b1decfb4c8aa`. Ethan owns the next decision on the split bow, central aperture, bastion finish and foredeck marks.
 
 ## Generation prompt
 
