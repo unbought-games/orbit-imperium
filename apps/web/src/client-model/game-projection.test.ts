@@ -1349,7 +1349,13 @@ describe('galaxy fleet actions', () => {
       v = s.view as S['BoundView4']
     v.missions.fleets = [structuredClone(fleet)]
     expect(galaxyFlights(s, at)).toEqual([
-      { id: 'fleet', mission: 'Espionage', phase: 'en route', dueAt: 31000 },
+      {
+        id: 'fleet',
+        bodyKind: 'Planet',
+        mission: 'Espionage',
+        phase: 'en route',
+        dueAt: 31000,
+      },
     ])
     expect(
       galaxyFlights(s, { ...at, body: { ...at.body!, id: 'replacement' } }),
@@ -1360,7 +1366,13 @@ describe('galaxy fleet actions', () => {
     expect(
       galaxyFlights(s, { ...at, body: { ...at.body!, id: 'body' } }),
     ).toEqual([
-      { id: 'fleet', mission: 'Espionage', phase: 'returning', dueAt: 61000 },
+      {
+        id: 'fleet',
+        bodyKind: 'Planet',
+        mission: 'Espionage',
+        phase: 'returning',
+        dueAt: 61000,
+      },
     ])
     v.missions.fleets = []
     expect(galaxyFlights(s, at)).toEqual([])
@@ -1376,6 +1388,7 @@ describe('galaxy fleet actions', () => {
         id: 'command',
         mission: 'Espionage',
         phase: 'departure pending',
+        bodyKind: 'Planet',
         dueAt: null,
       },
     ])
@@ -1390,6 +1403,64 @@ describe('galaxy fleet actions', () => {
     attempt.reconciled = true
     ;(s.view as S['BoundView4']).missions.fleets = [fleet]
     expect(galaxyFlights(s, at)).toHaveLength(1)
+  })
+
+  it('counts both probes at a shared slot through departure, arrival and a return to a moon', () => {
+    const s = spyState()
+    const view = s.view as S['BoundView4']
+    const position = { ...at, moon: { id: 'target-moon', diameter_km: 8000 } }
+    const moonIntent: S['FleetIntent4'] = {
+      ...spyIntent,
+      origin: 'home-moon',
+      destination: {
+        type: 'Body',
+        id: 'target-moon',
+        expected_kind: 'Moon',
+        expected_owner: 'enemy',
+      },
+    }
+    view.missions.fleets = [structuredClone(fleet)]
+    const pending = intent(
+      s,
+      {
+        type: 'World',
+        action: { ...command.action, intent: moonIntent },
+      },
+      { ...terms, intent: moonIntent },
+    )
+    pending.status = 'uncertain'
+    const marker = () =>
+      galaxyFlights(s, position).map((f) => [f.id, f.bodyKind, f.phase])
+    expect(marker()).toEqual([
+      ['fleet', 'Planet', 'en route'],
+      ['command', 'Moon', 'departure pending'],
+    ])
+
+    pending.status = 'committed'
+    pending.reconciled = true
+    const moonFleet = { ...fleet, id: 'lunar-flight', intent: moonIntent }
+    view.missions.fleets.push(moonFleet)
+    expect(marker()).toEqual([
+      ['fleet', 'Planet', 'en route'],
+      ['lunar-flight', 'Moon', 'en route'],
+    ])
+    expect(
+      galaxyFlights(s, {
+        ...position,
+        moon: { ...position.moon, id: 'replacement' },
+      }),
+    ).toHaveLength(1)
+    moonFleet.leg = 'Returning'
+    expect(marker()).toEqual([['fleet', 'Planet', 'en route']])
+    expect(
+      galaxyFlights(s, {
+        ...at,
+        moon: { id: 'home-moon', diameter_km: 8000 },
+        body: { ...at.body!, id: 'home-planet' },
+      }),
+    ).toMatchObject([
+      { id: 'lunar-flight', bodyKind: 'Moon', phase: 'returning' },
+    ])
   })
 
   it('matches colonization and debris destinations by complete coordinates', () => {
@@ -1414,20 +1485,27 @@ describe('galaxy fleet actions', () => {
     }
   })
 
+  const spyGesture = { clickedAt: 10, coordinates: at.coordinates }
   it('sends one probe at full speed with no cargo using the server quote and durable command path', async () => {
     const store = createGameStore()
     store.setState(spyState())
+    const world = vi.fn(async () => terms)
     const model = {
       store,
-      world: vi.fn(async () => terms),
+      dispatchClickTime: () => (world.mock.calls.length ? 500 : 10),
+      world,
       send: vi.fn(async () => 'command'),
     }
-    await sendGalaxyProbe(model, 'body', at.body!, () => true)
+    await sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true)
     expect(model.world).toHaveBeenCalledExactlyOnceWith({
       type: 'FleetQuote',
       intent: spyIntent,
     })
-    expect(model.send).toHaveBeenCalledExactlyOnceWith(command, terms)
+    expect(model.send).toHaveBeenCalledExactlyOnceWith(
+      command,
+      terms,
+      spyGesture,
+    )
   })
 
   it('quick espionage preserves a moon target at its parent coordinates', async () => {
@@ -1445,10 +1523,11 @@ describe('galaxy fleet actions', () => {
     const moonTerms = { ...terms, intent: moonIntent }
     const model = {
       store,
+      dispatchClickTime: () => 10,
       world: vi.fn(async () => moonTerms),
       send: vi.fn(async () => 'command'),
     }
-    await sendGalaxyProbe(model, 'body', moon, () => true)
+    await sendGalaxyProbe(model, 'body', moon, at.coordinates, () => true)
     expect(model.world).toHaveBeenCalledExactlyOnceWith({
       type: 'FleetQuote',
       intent: moonIntent,
@@ -1463,6 +1542,7 @@ describe('galaxy fleet actions', () => {
         },
       },
       moonTerms,
+      spyGesture,
     )
   })
 
@@ -1471,10 +1551,18 @@ describe('galaxy fleet actions', () => {
     store.setState(spyState())
     const model = {
       store,
+      dispatchClickTime: () => 10,
       world: vi.fn(async () => terms),
       send: vi.fn(async () => 'command'),
     }
-    await sendGalaxyProbe(model, 'body', at.body!, () => true, '2')
+    await sendGalaxyProbe(
+      model,
+      'body',
+      at.body!,
+      at.coordinates,
+      () => true,
+      '2',
+    )
     expect(model.world.mock.calls[0]).toEqual([
       {
         type: 'FleetQuote',
@@ -1509,12 +1597,20 @@ describe('galaxy fleet actions', () => {
         },
       },
       terms,
+      spyGesture,
     ])
     model.world.mockClear()
     model.send.mockClear()
     for (const count of ['3', '9007199254740993', '0', '-1', '1.5']) {
       await expect(
-        sendGalaxyProbe(model, 'body', at.body!, () => true, count),
+        sendGalaxyProbe(
+          model,
+          'body',
+          at.body!,
+          at.coordinates,
+          () => true,
+          count,
+        ),
       ).rejects.toThrow()
     }
     expect(model.world).not.toHaveBeenCalled()
@@ -1529,6 +1625,7 @@ describe('galaxy fleet actions', () => {
       store.setState({ rateLimited: when === 'before' })
       const model = {
         store,
+        dispatchClickTime: () => 10,
         world: vi.fn(async () => terms),
         send: vi.fn(async () => {
           store.setState({ rateLimited: true })
@@ -1536,7 +1633,7 @@ describe('galaxy fleet actions', () => {
         }),
       }
       await expect(
-        sendGalaxyProbe(model, 'body', at.body!, () => true),
+        sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true),
       ).resolves.toBeUndefined()
       expect(model.send).toHaveBeenCalledTimes(when === 'before' ? 0 : 1)
     },
@@ -1548,13 +1645,20 @@ describe('galaxy fleet actions', () => {
     let current = true
     const model = {
       store,
+      dispatchClickTime: () => 10,
       world: vi.fn(async () => {
         current = false
         return terms
       }),
       send: vi.fn(async () => 'command'),
     }
-    await sendGalaxyProbe(model, 'body', at.body!, () => current)
+    await sendGalaxyProbe(
+      model,
+      'body',
+      at.body!,
+      at.coordinates,
+      () => current,
+    )
     expect(model.send).not.toHaveBeenCalled()
     current = true
     model.world.mockImplementation(async () => {
@@ -1563,7 +1667,7 @@ describe('galaxy fleet actions', () => {
       })
       return terms
     })
-    await sendGalaxyProbe(model, 'body', at.body!, () => true)
+    await sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true)
     expect(model.send).not.toHaveBeenCalled()
   })
 
@@ -1573,28 +1677,29 @@ describe('galaxy fleet actions', () => {
     store.setState(s)
     const model = {
       store,
+      dispatchClickTime: () => 10,
       world: vi.fn(async () => terms),
       send: vi.fn(async () => 'command'),
     }
     s.view!.bodies[0].inventories.at(-1)!.count = '0'
     await expect(
-      sendGalaxyProbe(model, 'body', at.body!, () => true),
+      sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true),
     ).rejects.toThrow('No espionage probes')
     expect(model.world).not.toHaveBeenCalled()
     s.view!.bodies[0].inventories.at(-1)!.count = '2'
     ;(s.view as S['BoundView4']).missions.fleet_slots = '0'
     await expect(
-      sendGalaxyProbe(model, 'body', at.body!, () => true),
+      sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true),
     ).rejects.toThrow('All fleet slots')
     ;(s.view as S['BoundView4']).missions.fleet_slots = '3'
     intent(s, command, terms)
     store.setState(s)
-    await sendGalaxyProbe(model, 'body', at.body!, () => true)
+    await sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true)
     expect(model.world).not.toHaveBeenCalled()
     store.setState(spyState())
     model.world.mockRejectedValue(new Error('InsufficientResources'))
     await expect(
-      sendGalaxyProbe(model, 'body', at.body!, () => true),
+      sendGalaxyProbe(model, 'body', at.body!, at.coordinates, () => true),
     ).rejects.toThrow('not enough resources')
     expect(model.send).not.toHaveBeenCalled()
   })

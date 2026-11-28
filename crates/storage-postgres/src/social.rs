@@ -60,6 +60,45 @@ async fn message_sequence(
         .map_err(db_error)?
         .ok_or(StoreError::NotFound)
 }
+// A read/hide is private to its actor. A send or relationship change affects
+// both participants. Circular delivery follows the stored recipient list.
+async fn invalidate_social(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    action: &SocialAction,
+    message: Option<Uuid>,
+) -> Result<(), StoreError> {
+    let mut recipients = std::collections::BTreeSet::from([b.player]);
+    match action {
+        SocialAction::Send { player, .. }
+        | SocialAction::RequestFriend { player }
+        | SocialAction::AcceptFriend { player, .. }
+        | SocialAction::RemoveFriend { player, .. }
+        | SocialAction::Block { player }
+        | SocialAction::Unblock { player } => {
+            recipients.insert(*player);
+        }
+        SocialAction::Circular { .. } => {
+            let players: Vec<Uuid> = sqlx::query_scalar(
+                "SELECT player FROM alliance_circular_recipients WHERE circular=$1",
+            )
+            .bind(message.ok_or(StoreError::CorruptData)?)
+            .fetch_all(&mut **tx)
+            .await
+            .map_err(db_error)?;
+            recipients.extend(players.into_iter().map(PlayerId));
+        }
+        SocialAction::Read { .. }
+        | SocialAction::Hide { .. }
+        | SocialAction::ReadCircular { .. }
+        | SocialAction::HideCircular { .. } => {}
+    }
+    for player in recipients {
+        crate::updates::invalidate_viewer(tx, b.universe, b.epoch, player).await?;
+    }
+    Ok(())
+}
+
 impl PgStore {
     pub(crate) async fn commit_social(
         &self,
@@ -74,14 +113,22 @@ impl PgStore {
         let mut tx = self.begin_tx(self.admission_pool()?).await?;
         lock(&mut tx, b).await?;
         let hash = orbit_engine::hash(&serde_json::json!({"binding":b,"action":q.action})).0;
-        if let Some(row)=sqlx::query("SELECT intent_hash,result FROM social_command_receipts WHERE universe=$1 AND epoch=$2 AND account=$3 AND player=$4 AND command_id=$5")
-            .bind(b.universe.0).bind(b.epoch.0).bind(b.account.0).bind(b.player.0).bind(q.command_id).fetch_optional(&mut *tx).await.map_err(db_error)? {
-            if row.try_get::<String,_>("intent_hash").map_err(db_error)?!=hash {return Err(StoreError::Conflict)}
-            return Ok(row.try_get::<sqlx::types::Json<SocialCommandResult>,_>("result").map_err(db_error)?.0);
+        let existing=sqlx::query("SELECT intent_hash,result FROM social_command_receipts WHERE universe=$1 AND epoch=$2 AND account=$3 AND player=$4 AND command_id=$5")
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.account.0).bind(b.player.0).bind(q.command_id).fetch_optional(&mut *tx).await.map_err(db_error)?;
+        crate::command_window::check(&mut tx, q.command_id).await?;
+        if let Some(row) = existing {
+            if row.try_get::<String, _>("intent_hash").map_err(db_error)? != hash {
+                return Err(StoreError::Conflict);
+            }
+            return Ok(row
+                .try_get::<sqlx::types::Json<SocialCommandResult>, _>("result")
+                .map_err(db_error)?
+                .0);
         }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
         let at = now(&mut tx).await?;
         let message = commands::apply(&mut tx, b, &q.action, at).await?;
+        invalidate_social(&mut tx, b, &q.action, message).await?;
         let result = SocialCommandResult {
             command_id: q.command_id,
             message,
@@ -97,6 +144,7 @@ impl PgStore {
             .execute(&mut *tx)
             .await
             .map_err(db_error)?;
+        crate::command_window::check(&mut tx, q.command_id).await?;
         tx.commit().await.map_err(db_error)?;
         Ok(result)
     }

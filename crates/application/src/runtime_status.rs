@@ -30,9 +30,11 @@ pub enum RuntimeStage {
     DependencyWait,
     Delivery,
     AdmissionCommit,
+    AdmissionAllianceWait,
+    AdmissionAllianceHold,
 }
 impl RuntimeStage {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 13] = [
         Self::Admission,
         Self::Read,
         Self::Settlement,
@@ -44,6 +46,8 @@ impl RuntimeStage {
         Self::DependencyWait,
         Self::Delivery,
         Self::AdmissionCommit,
+        Self::AdmissionAllianceWait,
+        Self::AdmissionAllianceHold,
     ];
     pub fn name(self) -> &'static str {
         match self {
@@ -58,6 +62,8 @@ impl RuntimeStage {
             Self::DependencyWait => "dependency_wait",
             Self::Delivery => "delivery",
             Self::AdmissionCommit => "admission_commit",
+            Self::AdmissionAllianceWait => "admission_alliance_wait",
+            Self::AdmissionAllianceHold => "admission_alliance_hold",
         }
     }
 }
@@ -98,6 +104,17 @@ impl RuntimeEvent {
     }
 }
 pub trait RuntimeObserver: Send + Sync {
+    /// Eligible groups at the start of a committed batch (capped at batch size) and
+    /// age in milliseconds since the oldest selected record’s creation, terminal or acknowledgement stamp.
+    fn retention(
+        &self,
+        _universe: Option<UniverseId>,
+        _kind: &'static str,
+        _sample: (i64, i64),
+        _scan_limited: bool,
+    ) {
+    }
+
     fn request(&self, _: crate::RequestObservation) {}
     fn admission(&self, _: crate::RequestAction, _: bool, _: crate::AdmissionOutcome, _: Duration) {
     }
@@ -117,6 +134,9 @@ pub struct RuntimeTimer {
     started: Instant,
 }
 impl RuntimeTimer {
+    pub fn elapsed(&self) -> Duration {
+        self.started.elapsed()
+    }
     pub fn new(observer: Arc<dyn RuntimeObserver>, stage: RuntimeStage) -> Self {
         Self {
             observer,

@@ -255,15 +255,16 @@ impl PgStore {
         let profile = identity(&mut tx, Some(account), player).await?;
         let intent =
             orbit_engine::hash(&json!({"action":q.action,"revision":q.expected_revision})).0;
-        if let Some((old, actor)) = sqlx::query_as::<_, (String, Uuid)>(
+        let existing = sqlx::query_as::<_, (String, Uuid)>(
             "SELECT intent,account FROM empire_profile_receipts WHERE player=$1 AND command=$2",
         )
         .bind(player)
         .bind(q.command_id)
         .fetch_optional(&mut *tx)
         .await
-        .map_err(db_error)?
-        {
+        .map_err(db_error)?;
+        crate::command_window::check(&mut tx, q.command_id).await?;
+        if let Some((old, actor)) = existing {
             return if old == intent && actor == account.0 {
                 Ok(())
             } else {
@@ -359,6 +360,7 @@ impl PgStore {
             .map_err(db_error)?;
         sqlx::query("INSERT INTO empire_profile_receipts(player,command,account,intent) VALUES($1,$2,$3,$4)")
             .bind(player).bind(q.command_id).bind(account.0).bind(intent).execute(&mut *tx).await.map_err(db_error)?;
+        crate::command_window::check(&mut tx, q.command_id).await?;
         tx.commit().await.map_err(db_error)
     }
 }
@@ -427,7 +429,7 @@ pub(crate) async fn capture_report(
                 .ok_or(StoreError::CorruptData)?
                 .records
                 .lots;
-            let values = |lots: &[orbit_engine::AssetLot]| {
+            let values = |lots: &[orbit_engine::CatalogHolding]| {
                 lots.iter().filter(|l|l.owner==*recipient).map(|l|json!({"item":l.item,"quantity":l.quantity,"unit_value_micro":l.unit_value_micro,"location":l.location})).collect::<Vec<_>>()
             };
             let identities: Value = sqlx::query_scalar("SELECT COALESCE(jsonb_object_agg(player,identity),'{}'::jsonb) FROM (SELECT DISTINCT ON(player) player,identity FROM empire_identity_history WHERE player=ANY($1) AND observed_at<=$2 ORDER BY player,observed_at DESC) i")

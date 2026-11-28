@@ -12,6 +12,7 @@ mod alliance_presentation;
 mod alliances;
 mod bots;
 mod colonization;
+mod destination;
 mod empire_deletion;
 mod holding;
 mod insignias;
@@ -34,6 +35,8 @@ mod migrations;
 pub use migrations::MigrationError;
 mod activity;
 mod analytics;
+mod retention;
+pub mod worker_observation;
 pub use activity::with_activity_collection;
 mod identity;
 mod oidc;
@@ -47,6 +50,7 @@ pub struct PgStore {
     admission_limit: i64,
     legacy_universe_config: bool,
     scan_cursors: std::sync::Arc<scoped_ordering::ScanCursors>,
+    retention_positions: std::sync::Arc<retention::ScanPositions>,
     observer: std::sync::Arc<dyn orbit_application::RuntimeObserver>,
     update_hub: std::sync::Arc<update_signals::UpdateHub>,
     refresh_waiters: std::sync::Arc<oidc_wait::Waiters>,
@@ -74,6 +78,7 @@ impl PgStore {
             refresh_waiters: Default::default(),
             update_hub: Default::default(),
             scan_cursors: Default::default(),
+            retention_positions: Default::default(),
             observer: std::sync::Arc::new(orbit_application::NoopRuntimeObserver),
         })
     }
@@ -160,9 +165,11 @@ pub use startup::{ServerGuard, StartupError};
 mod audit;
 pub use audit::AuditError;
 
+mod command_window;
 mod commit;
 mod facts;
 mod ordering;
+mod paired_activity;
 
 impl PgStore {
     pub async fn universes(&self) -> Result<Vec<orbit_engine::UniverseId>, StoreError> {

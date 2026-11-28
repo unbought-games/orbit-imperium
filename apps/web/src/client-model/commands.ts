@@ -22,6 +22,10 @@ export type BoundReports = Schemas['BoundReports4']
 export type BoundReport = Schemas['BoundReport4']
 export type Rankings = Schemas['Rankings']
 export interface GamePort {
+  observeDispatch?(
+    universe: string,
+    sample: import('./dispatch-observations').DispatchObservation,
+  ): void
   socialQuery?(
     context: QueryContext,
     query: Schemas['SocialQuery'],
@@ -74,6 +78,7 @@ export interface GamePort {
   receipt(binding: Binding, command_id: string): Promise<BoundReceipt>
 }
 export interface ClientPlatform {
+  pendingCommands?: import('./pending-commands').PendingCommands
   random?(): number
   scheduleOnce?(callback: () => void, delayMs: number): () => void
   newId(): string

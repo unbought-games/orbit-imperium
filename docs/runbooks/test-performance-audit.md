@@ -2464,6 +2464,24 @@ call using the extracted SQL. Bind the optional parent ID and exercise both the
 ordinary lookup and parent lookup with the existing buffer bound. All 18
 migration tests passed locally in 10.472 seconds.
 
+## November 25, 2026 — worker timing validation
+
+On `9f7a46f0` with the worker observability changes, adding an observed
+`GameService::step` to
+`planet_names_survive_restart_publish_to_other_players_and_retry_once` exhausted
+the native test stack (SIGABRT at 2.049 s). The original fixture on the same
+application code passed in 3.222 s. Moving the extra resolution into a boxed
+helper still overflowed at 2.536 s. Removed the added timing scenario and
+retained the original planet-name regression. No timeout or stack-size change.
+
+The focused inventory transaction test in `jump_gates` covers serial/scoped
+commit phases, affected rows, rollback and replay. Separately, a disposable
+API/worker run admitted and applied four fleet dispatches across both sources
+and modes, with an independently held advisory lock. PostgreSQL confirmed a
+waiting backend before release at admission and again at worker commit. Both
+endpoints exported the separate wait and hold phases, and the admission-cohort
+report recovered all four pairs and their phase durations.
+
 ### November 23, 2026 — single-read bootstrap fixture
 
 PR #500 run 45307445108 at `300b6620` failed the epoch-restart and
@@ -2473,3 +2491,111 @@ The fixture now returns EpochChanged from the bound read on the selected
 attempts, retaining restart and three-attempt exhaustion coverage. Each
 protocol must use exactly one world read and return matching view/settings
 speed and profile. A foreign binding must fail before any world read.
+
+### November 25, 2026 — fleet Review and launch feedback
+
+Local validation used `71e766e94dec452fdbbc95b1cdfa75ae74155485` plus the dispatch
+performance changes. The first 85-case Dispatch component run finished with
+84 passing cases. Its coordinate-validation case expected zero quote requests
+after the player had restored a valid destination. Preparing terms for that
+valid draft is now intended. The replacement checks that no review opened
+and no launch occurred. The invalid-coordinate cases still require zero
+reads. Auditing the other quote-count assertions found cases depending on
+prefetch timing. They now check the reviewed ship manifest, destination
+identity, or the exact held request, as appropriate.
+
+Separate application coverage holds the overview at a newer revision while
+the player receives a confirmed launch. It checks the visible HUD, inline
+feedback and the observation POST for the actual command. Browser Back
+revalidates the saved review. A normal warm Review checks the original quote
+count and reuse observation. A mounted recovery case retains the next draft
+while the player reopens a rejected order. Existing uncertainty coverage
+retains its original command ID and single submission.
+
+Independent reviews identified a stale quote after an A–B–A edit/refusal
+and missing gesture timing for Galaxy quick launches. Controlled controller
+tests now exercise those paths. The mobile Harvest application test then
+recorded acceptance and receipt delivery while its confirmation visibility
+observation was missing. The Harvest sheet covered the initial paint and
+its close did not change viewport intersection. The client now checks again
+when the native dialog closes and releases fleet submission after applying
+the receipt. The unchanged case passed in 3.4 seconds, with 4.2 seconds of
+bundle preparation and 4.1 seconds of suite execution. This was a product
+failure. The test and its existing repair history were retained.
+
+The full component run took 1.4 minutes, including the failed case, after
+6.8 seconds of bundle preparation. Affected component cases and application
+journeys were run again as each fix landed. The independent moon target case
+now reviews a named second moon with its own ID. Captures cover the Dispatch
+flow and quick launches in the running application at 1440 × 900 and 390 × 844.
+
+The final focused moon review passed. Playwright reported generated line 1064.
+Its cached source map contains the exact reviewed file at source line 956,
+blob `d1e84f973aa94a98d25c6d5974cc8bf685520031`. The one-case run finished
+in 1.6 seconds. All four independent review packets were read-only. The last
+packet's SHA-256 was
+`e1b61d7f520dfaa1f5bd1c567200e5ee08ca21602a2742d17cf2ae98da8e6544`.
+
+### November 25, 2026 — idle Messages recovery
+
+On `0656fc2d`, PR 506 CI run `45626381108` attempt 1 passed 735 of
+736 component cases. The Messages screen test still expected its third
+history request at five seconds. The recipient-driven implementation correctly
+kept the count at two. Its original migration in #490 used that interval
+to check that a passive refresh preserved the thread and composer.
+
+The updated case keeps the original initial refusal, explicit retry, held
+incremental read, focus and draft assertions. It checks that idle history and inbox reads stay quiet until the two-minute fallback, drives a recipient invalidation through the coordinator, and
+exercises the two-minute fallback after a later message has no wake. PostgreSQL
+coverage checks that a send wakes exactly its participants and read receipts
+only wake their owner. Other fake-clock advances in the component suite do not
+assert this Messages polling contract. The two focused Messages cases passed
+with 3.117 s bundle preparation and 1.0 s execution. Independent review of
+patch `7064fb8e62657c9429489114a3264359fba04689ba56906598a7c6aad324eb01`
+passed both cases after tightening the idle boundary and checking both request
+counts. All eight PostgreSQL social cases passed in 19.684 s.
+
+## November 28, 2026: exhausted observed-planet simulator journey
+
+Season sync PR522, head6b2da9c6, CI46167749284 attempt1, journey
+job141049037556 failed the final `withFixtureResponseStatus` at line391:
+expected422, received200. The saved failure DOM already shows “All fleet slots
+are occupied” in Dispatch and no confirmation. `usePreparedFleetQuote` can issue
+a background FleetQuote for the previous three-ship intent; the test's matcher
+selects only type/speed and can mistake that200 for the edited two-ship review.
+This is a test ordering defect, not evidence of an accepted invalid launch.
+The other120 journeys passed. No unchanged retry was run.
+
+This exact sequence already used its repair in the November2 creation-only moon
+entry above. Retired `combat-simulation.spec.ts` and its journey contract under
+the one-repair rule, without renaming/recreating it. Its case identity remains
+`5733571b35c1f6571f07-e7de8e2284af4666f891` in the historical migration inventory;
+this entry supersedes that inventory's retained disposition.
+
+Retained deterministic protection: `dispatch-requests.test.ts` checks occupied
+slots, stale/cancelled preparations, draft changes and fresh review;
+`dispatch-review-session.test.ts` checks binding review/commit;
+`dispatch-reads.test.ts` checks advisory read ordering. Mounted
+`observed-simulator.component.spec.ts` retains the actual report reader/modal,
+observed/unknown intelligence and editable simulation;
+`fleet-drafts.component.spec.ts` retains edited historical draft submission.
+The lost browser-specific coverage is the combined report → simulator → routed
+Dispatch handoff and its cross-screen focus/width checks. It is an explicit gap,
+not claimed replaced by unit tests. Shared response helpers remain unchanged;
+callers must match request identity/full intent when background reads overlap.
+
+The same follow-up fixes a real profile error: failed persistence before a new
+POST is now “not sent”, while prior uncertain commands remain uncertain. The
+new mounted storage-refusal case failed against the old product with the exact
+misleading message before the product repair; this is a regression demonstration,
+not a defective-test repair. No request is sent, the draft stays editable, a
+sanitized report is accessible, and saving works after storage is restored.
+
+Validation on b4322233 plus this follow-up:69 focused deterministic cases pass;
+two mounted profile cases pass (4.870s preparation,2.6s browser), then the affected
+storage case passed after shared Textarea styling (1.9s browser). Desktop1440 and
+mobile390 captures inspected after the final styling. Lint, formatting, component
+typecheck, news generation and both independent browser-inventory policy checks
+pass. Fresh browser_test_reviewer read the patch, original failure artifact and
+prior repair, and found no blockers. Runners cleaned up their own servers and
+ports. No unchanged simulator rerun, timeout increase or second repair was used.

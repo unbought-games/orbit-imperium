@@ -81,6 +81,7 @@ pub(crate) async fn existing_command(
 ) -> Result<Option<Receipt>, StoreError> {
     let row = sqlx::query("SELECT intent_hash,receipt FROM commands WHERE universe=$1 AND actor=$2 AND command_id=$3 AND epoch=$4")
         .bind(u.0).bind(player.0).bind(id.0).bind(epoch.0).fetch_optional(&mut **tx).await.map_err(db_error)?;
+    crate::command_window::check(tx, id.0).await?;
     row.map(|row| {
         if row.try_get::<String, _>("intent_hash").map_err(db_error)? != intent.0 {
             return Err(StoreError::Conflict);
@@ -92,10 +93,34 @@ pub(crate) async fn existing_command(
 pub(crate) async fn existing_pair(
     tx: &mut Tx<'_>,
     pair: &ForegroundAction,
+    machine: bool,
+) -> Result<Option<BoundReceipt>, StoreError> {
+    match lookup_pair(tx, pair).await {
+        // A pre-bridge server accepted any UUID and flipped the high bit for
+        // machine presence. Only recognize that format against *both* retained
+        // receipts and the exact original intent. New admissions never write it.
+        Err(StoreError::Conflict)
+            if machine && pair.gameplay.command_id.0.get_version_num() == 7 =>
+        {
+            let mut legacy = pair.clone();
+            let gameplay = legacy.gameplay.command_id.0.as_u128();
+            legacy.presence.command_id = uuid::Uuid::from_u128(gameplay ^ (1 << 127)).into();
+            lookup_pair(tx, &legacy)
+                .await?
+                .ok_or(StoreError::Conflict)
+                .map(Some)
+        }
+        result => result,
+    }
+}
+async fn lookup_pair(
+    tx: &mut Tx<'_>,
+    pair: &ForegroundAction,
 ) -> Result<Option<BoundReceipt>, StoreError> {
     let b = pair.gameplay.binding;
     let rows=sqlx::query("SELECT command_id,intent_hash,receipt FROM commands WHERE universe=$1 AND epoch=$2 AND actor=$3 AND command_id=ANY($4)")
         .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(vec![pair.presence.command_id.0,pair.gameplay.command_id.0]).fetch_all(&mut **tx).await.map_err(db_error)?;
+    crate::command_window::check(tx, pair.gameplay.command_id.0).await?;
     if rows.is_empty() {
         return Ok(None);
     }
@@ -124,16 +149,14 @@ pub(crate) async fn ensure_scopes(
     if keys.is_empty() {
         return Err(StoreError::CorruptData);
     }
-    for key in &keys {
-        sqlx::query(
-            "INSERT INTO execution_scopes(universe,key) VALUES($1,$2) ON CONFLICT DO NOTHING",
-        )
-        .bind(u.0)
-        .bind(key)
-        .execute(&mut **tx)
-        .await
-        .map_err(db_error)?;
-    }
+    sqlx::query(
+        "INSERT INTO execution_scopes(universe,key) SELECT $1,k FROM unnest($2::text[]) k ORDER BY k ON CONFLICT DO NOTHING",
+    )
+    .bind(u.0)
+    .bind(&keys)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_error)?;
     Ok(keys)
 }
 pub(crate) async fn stamp(
@@ -177,10 +200,9 @@ pub(crate) async fn register(
 ) -> Result<(), StoreError> {
     let mut scopes = scopes.clone();
     crate::admission::expand_player_scopes(tx, input.universe, &mut scopes).await?;
-    for key in ensure_scopes(tx, input.universe, &scopes).await? {
-        sqlx::query("INSERT INTO input_scopes(universe,input_id,scope_key) VALUES($1,$2,$3) ON CONFLICT DO NOTHING")
-            .bind(input.universe.0).bind(input.id.0).bind(key).execute(&mut **tx).await.map_err(db_error)?;
-    }
+    let keys = ensure_scopes(tx, input.universe, &scopes).await?;
+    sqlx::query("INSERT INTO input_scopes(universe,input_id,scope_key) SELECT $1,$2,k FROM unnest($3::text[]) k ORDER BY k ON CONFLICT DO NOTHING")
+        .bind(input.universe.0).bind(input.id.0).bind(keys).execute(&mut **tx).await.map_err(db_error)?;
     Ok(())
 }
 

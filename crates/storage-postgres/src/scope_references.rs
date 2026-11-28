@@ -13,6 +13,7 @@ pub(crate) async fn resolve_command(
     epoch: Epoch,
     actor: PlayerId,
     command: Command,
+    indexed: bool,
 ) -> Result<(Command, BTreeSet<ScopeKey>), StoreError> {
     let (id, table) = match &command {
         Command::World {
@@ -79,6 +80,9 @@ pub(crate) async fn resolve_command(
         }
         _ => return Ok((command, BTreeSet::new())),
     };
+    if !indexed {
+        return Ok((resolved, BTreeSet::new()));
+    }
     let keys: Vec<String> = sqlx::query_scalar(
         "SELECT scope_key FROM input_scopes WHERE universe=$1 AND input_id=$2 ORDER BY scope_key",
     )
@@ -97,6 +101,53 @@ pub(crate) async fn resolve_command(
             .scopes();
     }
     Ok((resolved, scopes))
+}
+
+/// A launch may add a participant to an already-declared deletion or lunar
+/// destruction. Pair discovery at admission with extension at launch commit.
+/// Owner and lunar endpoint keys are independent of alliance membership.
+pub(crate) async fn lock_fleet_dependencies(
+    tx: &mut Tx<'_>,
+    actor: PlayerId,
+    action: &WorldAction,
+    committing: bool,
+) -> Result<(), StoreError> {
+    let owner = match action {
+        WorldAction::EnterVacation
+        | WorldAction::ExitVacation
+        | WorldAction::RequestEmpireDeletion
+        | WorldAction::CancelEmpireDeletion => Some(actor),
+        WorldAction::LaunchFleet { .. } if committing => Some(actor),
+        _ => None,
+    };
+    if let Some(owner) = owner {
+        lock_fleet_owner(tx, owner).await?;
+    }
+    if let WorldAction::LaunchFleet { intent, .. } = action
+        && (committing || intent.mission == Mission::DestroyMoon)
+        && let MissionDestination::Body {
+            id,
+            expected_kind: BodyKind::Moon,
+            ..
+        } = intent.destination
+    {
+        // Every caller takes the owner key before the moon key.
+        sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 381431))")
+            .bind(id.to_string())
+            .execute(&mut **tx)
+            .await
+            .map_err(db_error)?;
+    }
+    Ok(())
+}
+
+pub(crate) async fn lock_fleet_owner(tx: &mut Tx<'_>, player: PlayerId) -> Result<(), StoreError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 381430))")
+        .bind(player.to_string())
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
+    Ok(())
 }
 
 pub(crate) async fn load(

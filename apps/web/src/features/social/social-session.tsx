@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from 'react'
 import { useStore } from 'zustand'
-import { commandId } from '../../adapters/command-id'
 import type { Coordinator } from '../../client-model/coordinator'
 import { SocialController } from '../../client-model/social'
 import { useMessageDrafts } from './use-message-drafts'
@@ -40,7 +39,7 @@ export function SocialSession({
         command: (q) => model.socialCommand(q),
         readAlliance: async () =>
           (await model.allianceQuery({ type: 'Mine' }))?.alliance ?? null,
-        newId: () => commandId(crypto),
+        newId: model.newCommandId,
       }),
   )
   const searchCaret = useRef<number | null>(null)

@@ -433,7 +433,7 @@ it.each([
   'rejected',
   'committed',
 ] as const)(
-  'only a committed current submission resets the draft: %s',
+  'only a durably accepted current submission resets the draft: %s',
   (status) => {
     const requests = new DispatchRequests()
     const submitted = {
@@ -443,18 +443,20 @@ it.each([
     }
     expect(requests.shouldResetDraft(null, status)).toBe(false)
     expect(requests.shouldResetDraft(submitted, status)).toBe(
-      status === 'committed',
+      status === 'pending' || status === 'committed',
     )
     requests.invalidate()
     expect(requests.shouldResetDraft(submitted, status)).toBe(false)
   },
 )
 it.each([false, true])(
-  'tracks its synchronously registered submission while delivery is pending; edited=%s',
+  'tracks its exact delayed registration and coordinates while delivery is pending; edited=%s',
   async (edited) => {
     const requests = new DispatchRequests()
     const held = deferred<string | undefined>()
-    let attempts = new Map<string, unknown>([['older-order', {}]])
+    const register = deferred<void>()
+    const registered = deferred<void>()
+    const coordinates = { ...at }
     const quote = terms({
       origin: 'home',
       destination,
@@ -472,24 +474,30 @@ it.each([false, true])(
       },
     }
     const submitted = vi.fn()
-    const closeReview = vi.fn()
     const send = vi.fn<
       import('./dispatch-requests').DispatchSubmitPorts['send']
-    >(() => {
-      attempts = new Map([...attempts, ['new-order', {}]])
+    >(async (_, __, onRegistered) => {
+      await register.promise
+      onRegistered!('new-order')
+      registered.resolve()
       return held.promise
     })
-    const pending = requests.submit(command, quote, at, {
-      attempts: () => attempts,
+    const pending = requests.submit(command, quote, coordinates, {
       send,
       submitted,
-      closeReview,
     })
+    coordinates.position = 99
+    expect(submitted).not.toHaveBeenCalled()
+    register.resolve()
+    await registered.promise
     expect(submitted.mock.calls).toEqual([
       [{ key: 'new-order', generation: 1, coordinates: at }],
     ])
-    expect(send).toHaveBeenCalledExactlyOnceWith(command, quote)
-    expect(closeReview).toHaveBeenCalledOnce()
+    expect(send).toHaveBeenCalledExactlyOnceWith(
+      command,
+      quote,
+      expect.any(Function),
+    )
     if (edited) requests.invalidate()
     held.resolve('new-order')
     await pending
@@ -499,6 +507,59 @@ it.each([false, true])(
     expect(submitted).toHaveBeenCalledTimes(1)
   },
 )
+it('a late registration from an earlier launch cannot replace a newer launch or its coordinates', async () => {
+  const requests = new DispatchRequests()
+  const quote = terms({
+    origin: 'home',
+    destination,
+    mission: 'Deploy',
+    ships: [],
+    cargo: { metal: '0', crystal: '0', deuterium: '0' },
+    speed_percent: 100,
+  })
+  const command = {
+    type: 'World' as const,
+    action: {
+      type: 'LaunchFleet' as const,
+      intent: quote.intent,
+      expected_terms_hash: quote.terms_hash,
+    },
+  }
+  const first = deferred<void>(),
+    second = deferred<void>()
+  const submitted = vi.fn()
+  const submit = (gate: Promise<void>, key: string, position: number) =>
+    requests.submit(
+      command,
+      quote,
+      { ...at, position },
+      {
+        send: async (_, __, onRegistered) => {
+          await gate
+          onRegistered!(key)
+          return key
+        },
+        submitted,
+      },
+    )
+  const prior = submit(first.promise, 'first', 4),
+    current = submit(second.promise, 'second', 5)
+  second.resolve()
+  await current
+  first.resolve()
+  await prior
+  expect(submitted.mock.calls).toEqual([
+    [{ key: 'second', generation: 2, coordinates: { ...at, position: 5 } }],
+  ])
+  // Admission now confirms launch immediately (#506); the current draft resets then.
+  expect(requests.shouldResetDraft(submitted.mock.calls[0][0], 'pending')).toBe(
+    true,
+  )
+  expect(
+    requests.shouldResetDraft(submitted.mock.calls[0][0], 'committed'),
+  ).toBe(true)
+})
+
 it.each([false, true])(
   'does not clear a newer draft when a send is refused; edited=%s',
   async (edited) => {
@@ -522,10 +583,8 @@ it.each([false, true])(
     }
     const submitted = vi.fn()
     const pending = requests.submit(command, quote, at, {
-      attempts: () => new Map(),
       send: () => held.promise,
       submitted,
-      closeReview: () => {},
     })
     expect(submitted).not.toHaveBeenCalled()
     if (edited) requests.invalidate()
@@ -650,4 +709,28 @@ it('requires a Dreadnought in a destruction draft before requesting its binding 
   expect(ports.world.mock.calls.map(([query]) => query.type)).toEqual([
     'ResolveDestination',
   ])
+})
+
+it('a refused replacement quote cannot reopen earlier terms at the same revision', async () => {
+  const { createFleetPreparation } = await import('./use-prepared-fleet-quote')
+  const preparation = createFleetPreparation()
+  const valid = terms({
+    origin: 'home',
+    destination,
+    mission: 'Deploy',
+    ships: [],
+    cargo: { metal: '0', crystal: '0', deuterium: '0' },
+    speed_percent: 100,
+  })
+  await preparation.load(async () => valid)
+  expect(preparation.valid('profile')).toEqual(valid)
+  const old = deferred<S['FleetTerms4']>()
+  const outstanding = preparation.load(() => old.promise)
+  preparation.cancel()
+  await preparation.load(async () => {
+    throw Error('NoFleetSlot')
+  })
+  old.resolve(valid)
+  await outstanding
+  expect(preparation.valid('profile')).toBeNull()
 })

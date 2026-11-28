@@ -1,3 +1,4 @@
+import { dispatchObservationPort } from './dispatch-observations'
 import { bootstrapTarget } from '../client-model/bootstrap-target'
 import { progressionOptionsLoader } from './progression-options'
 import { checkClientBuild } from './client-update'
@@ -202,14 +203,15 @@ export function gamePort(
     },
   )
   return {
+    observeDispatch: dispatchObservationPort(csrf),
     socialQuery: (context, query) =>
       socialQuery(context.binding, csrf, query, context.request_id),
     socialCommand: (context, command) =>
-      socialCommand(context.binding, csrf, command),
+      socialCommand(context.binding, csrf, command, context.request_id),
     allianceQuery: (context, query) =>
       allianceQuery(context.binding, csrf, query, context.request_id),
     allianceCommand: (context, command) =>
-      allianceCommand(context.binding, csrf, command),
+      allianceCommand(context.binding, csrf, command, context.request_id),
     async rankings(context) {
       return validate(
         'Rankings',
