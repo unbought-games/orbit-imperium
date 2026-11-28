@@ -23,6 +23,12 @@ const ships = {
     revision: 'v1',
     emblemMaterial: 'accent',
   },
+  battleship: {
+    directory: 'battleship-line',
+    target: 'Battleship',
+    revision: 'v1',
+    emblemMaterial: 'accent',
+  },
   battlecruiser: {
     directory: 'battlecruiser-foredeck-battery',
     target: 'Battlecruiser',
