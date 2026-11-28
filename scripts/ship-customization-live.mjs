@@ -586,8 +586,8 @@ try {
       'destroyer',
       'Destroyer',
       'v1',
-      'Steel',
-      'Gold',
+      'Blue',
+      'Ivory',
       [
         [890, 250],
         [805, 553],
@@ -659,6 +659,10 @@ try {
     await editor.screenshot({
       path: join(output, `${slug}-hangar-390x844.png`),
     })
+    await editor.getByRole('button', { name: 'Accent', exact: true }).click()
+    await expect(
+      editor.getByRole('button', { name: 'Accent: ' + accent, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
     await leave.click()
     await expect(editor).toHaveCount(0)
   }

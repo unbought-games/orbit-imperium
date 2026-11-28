@@ -573,3 +573,26 @@ for (const [id, revision, target, protectedPoints] of [
     assert.ok(hullChanges > 1000 && trimChanges > 1000)
   })
 }
+
+test('Destroyer shoulder receivers distinguish near-only and paired emblems', async () => {
+  const ship = await loadPackage('orbit-base-destroyer', 'v1')
+  const colors = { primary: '#315caa', accent: '#e5dfce' }
+  const texture = {
+    width: 1,
+    height: 1,
+    pixels: new Uint8ClampedArray([39, 10, 190, 255]),
+  }
+  const hull = renderShipPixels(ship, colors)
+  const mark = (placement) =>
+    renderShipPixels(ship, colors, { texture, treatment: 'layers', placement })
+  const near = mark('near-wing')
+  const paired = mark('paired')
+  const pixel = (image, x, y) => {
+    const offset = 4 * (y * ship.manifest.width + x)
+    return image.slice(offset, offset + 4)
+  }
+  assert.notDeepEqual(pixel(near, 1065, 365), pixel(hull, 1065, 365))
+  assert.deepEqual(pixel(paired, 1065, 365), pixel(near, 1065, 365))
+  assert.deepEqual(pixel(near, 535, 321), pixel(hull, 535, 321))
+  assert.notDeepEqual(pixel(paired, 535, 321), pixel(near, 535, 321))
+})
