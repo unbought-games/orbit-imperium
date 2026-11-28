@@ -28,5 +28,11 @@
     "revision": "v1",
     "name": "Orbit Base",
     "target": "Battlecruiser"
+  },
+  {
+    "id": "orbit-base-dreadnought",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "Dreadnought"
   }
 ]
