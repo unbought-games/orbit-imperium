@@ -29,6 +29,12 @@ const ships = {
     revision: 'v1',
     emblemMaterial: 'accent',
   },
+  destroyer: {
+    directory: 'destroyer-split-bow',
+    target: 'Destroyer',
+    revision: 'v1',
+    emblemMaterial: 'accent',
+  },
   'heavy-fighter': {
     directory: 'heavy-fighter-tandem',
     target: 'HeavyFighter',
