@@ -46,5 +46,11 @@
     "revision": "v1",
     "name": "Orbit Base",
     "target": "Battleship"
+  },
+  {
+    "id": "orbit-base-bomber",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "Bomber"
   }
 ]

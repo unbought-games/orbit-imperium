@@ -278,6 +278,7 @@ test('data-only installed registry loads a second independently authored package
     { id: 'orbit-base-destroyer', revision: 'v1' },
     { id: 'orbit-base-dreadnought', revision: 'v1' },
     { id: 'orbit-base-battleship', revision: 'v1' },
+    { id: 'orbit-base-bomber', revision: 'v1' },
   ])
   for (const entries of [
     [{ id: '../escape', revision: 'v1' }],
@@ -547,6 +548,19 @@ for (const [id, revision, target, protectedPoints] of [
       [996, 462],
       [582, 549],
       [716, 459],
+    ],
+  ],
+  [
+    'bomber',
+    'v1',
+    'Bomber',
+    [
+      [150, 652],
+      [686, 747],
+      [1040, 611],
+      [1306, 495],
+      [1453, 251],
+      [716, 635],
     ],
   ],
   [
