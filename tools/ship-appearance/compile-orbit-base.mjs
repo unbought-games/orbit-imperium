@@ -7,6 +7,11 @@ import { validateManifest } from '../../packages/ship-appearance/validation.mjs'
 import { compileDecalResponse } from '../ship-livery/emblem-authoring.mjs'
 
 const ships = {
+  dreadnought: {
+    directory: 'dreadnought-split-citadel',
+    target: 'Dreadnought',
+    revision: 'v1',
+  },
   'light-fighter': {
     directory: 'light-fighter-cannon-pods',
     target: 'LightFighter',
