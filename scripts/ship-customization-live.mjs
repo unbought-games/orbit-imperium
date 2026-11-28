@@ -541,6 +541,7 @@ try {
   // Preserve independent equipment selections in one empire. Each new hull
   // goes through the real editor once. Recover its saved art from a fresh page.
   const shipArtifacts = { LightFighter: state.equipment[0].artwork.id }
+  const mobileChecks = []
   for (const [target, slug, name, revision, primary, accent, points] of [
     [
       'HeavyFighter',
@@ -644,14 +645,39 @@ try {
     await page.screenshot({
       path: join(output, `${slug}-shipyard-1440x1000.png`),
     })
+    mobileChecks.push({
+      target,
+      slug,
+      name,
+      path,
+      primary,
+      accent,
+      artwork: equipment.artwork,
+    })
+  }
+  // Revisit older hulls with every assignment present, so a view rendering the
+  // first equipped ship cannot satisfy a different target's image assertion.
+  for (const {
+    target,
+    slug,
+    name,
+    path,
+    primary,
+    accent,
+    artwork,
+  } of mobileChecks) {
     await page.setViewportSize({ width: 390, height: 844 })
     await navigate(path, target)
-    await imageReady(art, equipment.artwork)
+    const art = page
+      .getByRole('figure', { name: name + ' illustration' })
+      .locator('img')
+    await imageReady(art, artwork)
     await art.scrollIntoViewIfNeeded()
     await page.screenshot({
       path: join(output, `${slug}-shipyard-390x844.png`),
     })
-    await enter.click()
+    await page.getByRole('button', { name: 'Customize', exact: true }).click()
+    const editor = page.getByRole('dialog', { name, exact: true })
     await expect(editor.locator('canvas')).toHaveCSS('opacity', '1')
     await expect(
       editor.getByRole('button', { name: 'Primary: ' + primary, exact: true }),
@@ -667,7 +693,9 @@ try {
     await expect(
       editor.getByRole('button', { name: 'Accent: ' + accent, exact: true }),
     ).toHaveAttribute('aria-pressed', 'true')
-    await leave.click()
+    await editor
+      .getByRole('button', { name: 'Back to Shipyard', exact: true })
+      .click()
     await expect(editor).toHaveCount(0)
   }
   const final = await act({ type: 'Load' })
