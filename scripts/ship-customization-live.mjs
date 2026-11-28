@@ -686,6 +686,7 @@ try {
       'aria-label',
       name + ' design — live ship preview',
     )
+    await expect(editor.locator('li[aria-current="step"]')).toHaveText('Saved')
     await editor.screenshot({
       path: join(output, `${slug}-hangar-390x844.png`),
     })
