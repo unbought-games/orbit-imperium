@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
-import { reviewDifferences } from './dispatch-review-model'
+import { flightTermsChanged } from './dispatch-review-model'
 import { dispatchFailure } from '../client-model/dispatch-validation'
 
 type Terms = components['schemas']['FleetTerms4']
@@ -90,11 +90,9 @@ export function useFleetReview(
       void refresh()
   }, [revision, reviewed, refresh, enabled])
   const latest = state?.latest
-  const differences = useMemo(
-    () => (reviewed && latest ? reviewDifferences(reviewed, latest) : null),
+  const flightChanged = useMemo(
+    () => !!(reviewed && latest && flightTermsChanged(reviewed, latest)),
     [reviewed, latest],
   )
-  // Minor refreshes never ratchet the baseline used by the launch transaction.
-  const authorization = differences?.changed ? state?.latest : reviewed
-  return { state, open, refresh, differences, authorization }
+  return { state, open, refresh, flightChanged }
 }

@@ -63,16 +63,20 @@ type Fill = S['FleetCargoFill4']
 type Space = Pick<S['FleetEstimate4'], 'fuel' | 'maximum_payload'>
 const kinds = ['Metal', 'Crystal', 'Deuterium'] as const
 
-export type CargoDraft = { entered: string[]; groups: Fill['groups'] }
+// An untouched field can be filled by Add all. A typed zero is an exact amount.
+export type CargoDraft = {
+  entered: (string | undefined)[]
+  groups: Fill['groups']
+}
 export const emptyCargoDraft = (): CargoDraft => ({
-  entered: ['0', '0', '0'],
+  entered: [undefined, undefined, undefined],
   groups: [],
 })
 
 export function editDispatchCargo(
   draft: CargoDraft,
   index: number,
-  value: string,
+  value: string | undefined,
 ): CargoDraft {
   return {
     entered: draft.entered.map((old, i) => (i === index ? value : old)),
@@ -88,7 +92,9 @@ export function selectDispatchCargo(
 ): CargoDraft {
   if (fill === 'all') {
     const remaining = kinds.filter(
-      (kind) => !draft.groups.some((group) => group.includes(kind)),
+      (kind, index) =>
+        !draft.entered[index] &&
+        !draft.groups.some((group) => group.includes(kind)),
     )
     return remaining.length
       ? { ...draft, groups: [...draft.groups, remaining] }
@@ -96,11 +102,11 @@ export function selectDispatchCargo(
   }
   const index = resourceNames.indexOf(fill)
   if (draft.groups.some((group) => group.includes(kinds[index]))) return draft
-  const next = editDispatchCargo(draft, index, '0')
+  const next = editDispatchCargo(draft, index, undefined)
   return { ...next, groups: [...next.groups, [kinds[index]]] }
 }
 
-export function cargoAmounts(values: string[]): S['Resources'] {
+export function cargoAmounts(values: CargoDraft['entered']): S['Resources'] {
   const micro = (i: number) =>
     String(BigInt(dispatchQuantity(values[i])) * 1000000n)
   return { metal: micro(0), crystal: micro(1), deuterium: micro(2) }
@@ -182,26 +188,16 @@ export function displayedCargo(
   available: S['Resources'],
   terms?: Space,
 ) {
-  if (!draft.groups.length || !terms) return draft.entered
+  const entered = resourceNames.map((_, i) => draft.entered[i] ?? '0')
+  if (!draft.groups.length || !terms) return entered
   try {
     const filled = projectDispatchCargo(draft, available, terms)
-    return draft.entered.map((text, i) =>
+    return entered.map((text, i) =>
       draft.groups.some((group) => group.includes(kinds[i])) ? filled[i] : text,
     )
   } catch {
-    return draft.entered
+    return entered
   }
-}
-
-export function materialCargoChanges(
-  before: S['Resources'],
-  after: S['Resources'],
-) {
-  return resourceNames.filter((resource) => {
-    const old = BigInt(before[resource]),
-      next = BigInt(after[resource])
-    return old !== next && (old > next ? old - next : next - old) * 10n >= old
-  })
 }
 
 export function matchesCargoInstruction(fill: Fill, loaded: S['Resources']) {
@@ -218,7 +214,9 @@ export function restoredCargoDraft(intent: S['FleetIntent4']): CargoDraft {
   const amounts = intent.cargo_fill?.minimum ?? intent.cargo
   return {
     entered: resourceNames.map((name) =>
-      String(BigInt(amounts[name]) / 1000000n),
+      amounts[name] === '0'
+        ? undefined
+        : String(BigInt(amounts[name]) / 1000000n),
     ),
     groups: intent.cargo_fill?.groups ?? [],
   }

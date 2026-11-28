@@ -1,5 +1,4 @@
 import { canonical } from '../client-model/commands'
-import { materialCargoChanges } from '../client-model/dispatch-cargo'
 import type { components } from '../contracts'
 import { coordinateText } from '../shell/location-address'
 import { shipManifest } from './mission-presentation'
@@ -112,7 +111,17 @@ export const missionReturn = {
   },
 } satisfies Record<S['Mission4'], { label: string; note: string }>
 
-export function flightConditions(quote: S['FleetTerms4']) {
+export function cargoEstimateNote(fill: S['FleetIntent4']['cargo_fill']) {
+  const resources = fill?.groups.flat()
+  if (!resources?.length) return undefined
+  if (resources.length === 3)
+    return 'Cargo amounts are estimates until departure.'
+  if (resources.length === 1)
+    return `${resources[0]} is estimated until departure.`
+  return `${resources[0]} and ${resources[1].toLowerCase()} are estimated until departure.`
+}
+
+function flightConditions(quote: S['FleetTerms4']) {
   return {
     ...quote,
     terms_hash: undefined,
@@ -120,21 +129,14 @@ export function flightConditions(quote: S['FleetTerms4']) {
   }
 }
 
-export function reviewDifferences(
+export function flightTermsChanged(
   reviewed: S['FleetTerms4'],
   latest: S['FleetTerms4'],
 ) {
-  const resources = materialCargoChanges(
-    reviewed.intent.cargo,
-    latest.intent.cargo,
-  )
-  const flightChanged =
-    reviewed.terms_hash !== latest.terms_hash &&
+  if (reviewed.terms_hash === latest.terms_hash) return false
+  return (
+    !reviewed.intent.cargo_fill ||
     canonical(flightConditions(reviewed)) !==
       canonical(flightConditions(latest))
-  return {
-    resources,
-    flightChanged,
-    changed: !!resources.length || flightChanged,
-  }
+  )
 }
