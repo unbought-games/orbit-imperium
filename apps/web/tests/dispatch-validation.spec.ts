@@ -524,7 +524,7 @@ test(
 )
 
 
-test('a launch-time cargo change preserves the routed review and Edit cargo reopens its dispatch', async ({ page }) => {
+test('Max cargo refreshes on return and a changed flight cost reopens its dispatch for editing', async ({ page }) => {
   const state = await setup(page)
   const dispatchPath = `/u/andromeda/b/${body.id}/dispatch`
   const terms = (units: number, hash: string) => ({
@@ -538,6 +538,10 @@ test('a launch-time cargo change preserves the routed review and Edit cargo reop
   }
   await page.getByRole('radio', {name:'Deploy',exact:true}).check()
   await selectDestinationPlanet(page, id(6))
+  const metal = page.getByRole('textbox', {name:'Metal', exact:true})
+  const crystal = page.getByRole('textbox', {name:'Crystal', exact:true})
+  await metal.fill('1')
+  await metal.fill('0')
   const original = terms(3000, 'a')
   await page.getByRole('button', {name:'Max deuterium', exact:true}).click()
   const field = page.getByRole('textbox', {name:'Deuterium', exact:true})
@@ -551,35 +555,58 @@ test('a launch-time cargo change preserves the routed review and Edit cargo reop
   await expect(page).toHaveURL(dispatchPath + '/review')
   await expect(cargo).toContainText('3,000')
 
-  state.liveQuote = terms(3200, 'c')
+  // Browser Back restores the fill instruction and samples the current stock.
+  await page.getByRole('link', {name:'Fleets',exact:true}).click()
+  await expect(page.getByRole('link', {name:'Dispatch Fleet'})).toBeVisible()
+  const refreshed = terms(1500, 'c')
+  state.liveQuote = refreshed
+  await withFixtureResponse(page, fleetQuote, () => page.goBack())
+  await expect(cargo).toContainText('1,500')
+  const send = panel.getByRole('button', {name:/^Deploy to/})
+  await expect(send).toBeEnabled()
+
+  state.fuel = '2000000'
+  state.maximumPayload = '4998000000'
+  const confirmed = terms(1499, 'e')
+  state.liveQuote = confirmed
   await withFixtureResponse(page, fleetQuote, () => page.evaluate(() => window.dispatchEvent(new Event('focus'))))
-  await expect(cargo).toContainText('3,200')
-  // A minor background refresh must not replace the player's consent baseline.
-  state.liveQuote = terms(1500, 'e')
+  await expect(panel.getByRole('status')).toContainText(/Flight fuel changed from.*1.*to.*2/)
+  const confirmChanges = panel.getByRole('button',{name:'Confirm changes and launch'})
+  await expect(confirmChanges).toBeEnabled()
+
+  // Fuel changes again after the player confirms the two-unit quote.
+  state.fuel = '3000000'
+  state.maximumPayload = '4997000000'
+  state.liveQuote = terms(1498, 'f')
   state.launchError = 'QuoteChanged'
   const command = page.waitForRequest(r => r.url().endsWith('/commands') && r.postDataJSON()?.gameplay?.command?.action?.type === 'LaunchFleet')
-  await withFixtureResponse(page, fleetQuote, () => panel.getByRole('button', {name:/^Deploy to/}).click())
+  await withFixtureResponse(page, fleetQuote, () => confirmChanges.click())
   expect((await command).postDataJSON().gameplay.command.action).toMatchObject({
     intent: {
-      cargo: original.cargo,
+      cargo: confirmed.cargo,
       cargo_fill: { minimum: {metal:'0', crystal:'0', deuterium:'0'}, groups:[['Deuterium']] },
     },
-    expected_terms_hash: original.hash,
+    expected_terms_hash: confirmed.hash,
   })
-  await expect(panel.getByRole('status')).toContainText(/3,000.*1,500/)
+  await expect(panel.getByRole('status')).toContainText(/Flight fuel changed from.*2.*to.*3/)
   await expect(panel.getByRole('button',{name:'Confirm changes and launch'})).toBeEnabled()
   await expect(page).toHaveURL(dispatchPath + '/review')
   expect(state.launches).toBe(1)
 
-  // Returning to this replacement entry retains the reviewed baseline.
+  // The rejected send replaced the history entry. Returning to that entry
+  // must preserve the cost warning and the player's explicit zero for editing.
   await page.getByRole('link', {name:'Fleets',exact:true}).click()
   await expect(page.getByRole('link', {name:'Dispatch Fleet'})).toBeVisible()
   await withFixtureResponse(page, fleetQuote, () => page.goBack())
-  await expect(panel.getByRole('status')).toContainText(/3,000.*1,500/)
+  await expect(panel.getByRole('status')).toContainText(/Flight fuel changed from.*2.*to.*3/)
   await expect(panel.getByRole('button',{name:'Confirm changes and launch'})).toBeEnabled()
 
-  await panel.getByRole('button', {name:'Edit cargo'}).click()
+  await panel.getByRole('button', {name:'Edit fleet'}).click()
   await expect(page).toHaveURL(dispatchPath)
+  await page.getByRole('group', {name:'Cargo', exact:true}).getByRole('button', {name:'Add all', exact:true}).click()
+  await expect(crystal).toHaveValue(/^[1-9]/)
+  await expect(metal).toHaveValue('0')
+  await crystal.fill('0')
   await withFixtureResponse(page,
     response => fleetQuote(response) && response.request().postDataJSON().intent.cargo.deuterium === '1000000000',
     () => field.fill('1000'))

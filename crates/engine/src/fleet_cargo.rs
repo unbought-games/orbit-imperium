@@ -62,7 +62,7 @@ pub(super) fn load(
     Ok(Resources::from_values(loaded.map(|v| v * SCALE)))
 }
 
-fn material_change(reviewed: Resources, current: Resources) -> bool {
+fn legacy_material_change(reviewed: Resources, current: Resources) -> bool {
     reviewed
         .values()
         .into_iter()
@@ -76,22 +76,21 @@ pub(super) fn authorize(
     terms: FleetTermsData,
     reviewed: &FleetIntent,
     expected: &Hash,
+    format: TransitionFormat,
 ) -> Result<FleetTerms, GameError> {
-    // Compare the hashed terms with the reviewed cargo restored; all flight
-    // conditions and the fill instruction must still match.
-    let mut concrete = terms;
-    let actual = concrete.intent.cargo;
-    if actual != reviewed.cargo {
-        if reviewed.cargo_fill.is_none() || material_change(reviewed.cargo, actual) {
-            return Err(GameError::QuoteChanged);
-        }
-        concrete.intent.cargo = reviewed.cargo;
-    }
     if reviewed.cargo_fill.is_none() {
-        let fixed = concrete.seal();
+        let fixed = terms.seal();
         return (fixed.terms_hash == *expected)
             .then_some(fixed)
             .ok_or(GameError::QuoteChanged);
+    }
+
+    // The hash binds the fill instruction and flight terms to the original
+    // preview. Only the resources allocated by that instruction may vary.
+    let mut concrete = terms;
+    let actual = std::mem::replace(&mut concrete.intent.cargo, reviewed.cargo);
+    if format != TransitionFormat::Current && legacy_material_change(reviewed.cargo, actual) {
+        return Err(GameError::QuoteChanged);
     }
     if concrete.clone().seal().terms_hash != *expected {
         return Err(GameError::QuoteChanged);
@@ -135,7 +134,7 @@ mod tests {
             load(&plan, available, SCALE, 10 * SCALE),
             Err(GameError::InsufficientResources)
         );
-        assert!(material_change(
+        assert!(legacy_material_change(
             Resources::default(),
             Resources::from_values([0, 0, SCALE])
         ));

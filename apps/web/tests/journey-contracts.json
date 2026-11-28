@@ -364,9 +364,9 @@
     "file": "dispatch-validation.spec.ts",
     "project": "",
     "titlePath": [
-      "a launch-time cargo change preserves the routed review and Edit cargo reopens its dispatch"
+      "Max cargo refreshes on return and a changed flight cost reopens its dispatch for editing"
     ],
-    "risk": "A material cargo change at launch time must preserve the review URL. Edit cargo must reopen the correct source draft with its original input."
+    "risk": "Returning to a flexible fleet review must accept a new cargo estimate. A launch-time flight cost change must preserve the review URL and allow editing the same dispatch."
   },
   {
     "file": "empire-deletion.spec.ts",

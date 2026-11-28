@@ -251,7 +251,7 @@ it.each(['all', 'deuterium'] as const)(
     await result
     const [draft, estimate] = ports.cargo.mock.lastCall!
     expect(projectDispatchCargo(draft, amounts(), estimate)).toEqual(
-      fill === 'all' ? ['6', '4', '2'] : ['2', '0', '2'],
+      fill === 'all' ? ['2', '4', '2'] : ['2', '0', '2'],
     )
     expect(ports.quote).not.toHaveBeenCalled()
   },

@@ -18,7 +18,11 @@ type S = components['schemas']
 export type DispatchNavigation = {
   restored?: ReviewedFleet
   expired: boolean
-  open: (terms: S['FleetTerms4'], coordinates: S['Coordinates']) => void
+  open: (
+    terms: S['FleetTerms4'],
+    coordinates: S['Coordinates'],
+    cargoDraft: ReviewedFleet['cargoDraft'],
+  ) => void
   claimSend: () => boolean
   finishSend: () => void
   close: (action: 'edit' | 'send') => boolean
@@ -118,7 +122,7 @@ export function RoutedDispatch({
   const navigation: DispatchNavigation = {
     restored,
     expired: !!dispatchExpired,
-    open: (terms, coordinates) => {
+    open: (terms, coordinates, cargoDraft) => {
       if (!current()) return
       // A replaced review retains the editor it came from, including a manual
       // entry with no prepared-source search parameters.
@@ -127,6 +131,7 @@ export function RoutedDispatch({
         terms,
         coordinates,
         restored ? restored.source : draft,
+        cargoDraft,
       )
       void navigate({
         ...routeTarget(universe, 'dispatch', body.id, 'review'),

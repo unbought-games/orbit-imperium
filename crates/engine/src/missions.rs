@@ -1045,7 +1045,7 @@ pub(crate) fn resolve(
                 return Err(GameError::PresenceUnavailable.into());
             }
             let q = quote_inner(s, owner, intent, i.at, r)?;
-            let q = crate::fleet_cargo::authorize(q, intent, expected_terms_hash)?;
+            let q = crate::fleet_cargo::authorize(q, intent, expected_terms_hash, format)?;
             let intent = &q.intent;
             let origin = body(s, intent.origin, r)?;
             let (coords, target_owner) = target(s, &intent.destination, r)?;

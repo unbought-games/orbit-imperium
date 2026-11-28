@@ -13,7 +13,7 @@ import {
   withinCommandWindow,
 } from './command-window'
 import { DispatchObservations } from './dispatch-observations'
-import { matchesCargoInstruction } from './dispatch-cargo'
+import { matchesCargoInstruction, type CargoDraft } from './dispatch-cargo'
 import { TutorialEngine } from './tutorial-engine'
 import {
   readStableMailbox,
@@ -86,6 +86,12 @@ type Failure = {
 }
 const failure = (e: unknown): Failure => (e && typeof e === 'object' ? e : {})
 type OrderRefresh = { work?: Promise<void> }
+
+type DispatchContext = {
+  clickedAt: number
+  coordinates: import('../contracts').components['schemas']['Coordinates']
+  cargoDraft?: CargoDraft
+}
 
 export class Coordinator {
   private mailboxReads = new Map<string, import('./social').SocialAction>()
@@ -1217,16 +1223,8 @@ export class Coordinator {
   async send(
     input: Command,
     proposal?: SubmittedQuote,
-    registrationOrDispatch?:
-      | ((key: string) => void)
-      | {
-          clickedAt: number
-          coordinates: import('../contracts').components['schemas']['Coordinates']
-        },
-    dispatchContext?: {
-      clickedAt: number
-      coordinates: import('../contracts').components['schemas']['Coordinates']
-    },
+    registrationOrDispatch?: ((key: string) => void) | DispatchContext,
+    dispatchContext?: DispatchContext,
   ): Promise<string | undefined> {
     const onRegistered =
       typeof registrationOrDispatch === 'function'
@@ -1288,7 +1286,12 @@ export class Coordinator {
     const intent: SubmittedIntent = {
       quote,
       submittedAt: Math.floor(currentServerTime(state)),
-      ...(dispatch ? { dispatchCoordinates: dispatch.coordinates } : {}),
+      ...(dispatch
+        ? {
+            dispatchCoordinates: dispatch.coordinates,
+            dispatchCargoDraft: dispatch.cargoDraft,
+          }
+        : {}),
       ...(parent ? { dependsOn: parent.envelope.command_id } : {}),
       baseRevision: state.view?.viewer_revision ?? '0',
     }
