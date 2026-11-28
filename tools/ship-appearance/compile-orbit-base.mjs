@@ -29,6 +29,14 @@ const ships = {
     revision: 'v1',
     emblemMaterial: 'accent',
   },
+  bomber: {
+    directory: 'bomber',
+    // This master was painted from the same registered drawing as its masks.
+    exactDrawing: true,
+    target: 'Bomber',
+    revision: 'v1',
+    emblemMaterial: 'accent',
+  },
   'heavy-fighter': {
     directory: 'heavy-fighter-tandem',
     target: 'HeavyFighter',
@@ -38,7 +46,8 @@ const ships = {
 const ship = process.argv[2] ?? 'light-fighter'
 if (!Object.hasOwn(ships, ship))
   throw Error('Choose one of ' + Object.keys(ships).join(', '))
-const { directory, target, revision, emblemMaterial } = ships[ship]
+const { directory, target, revision, emblemMaterial, exactDrawing } =
+  ships[ship]
 const sourceDirectory = 'art/orbit-base/ships/v1/' + directory
 const study = new URL('../../' + sourceDirectory + '/', import.meta.url)
 const id = 'orbit-base-' + ship
@@ -111,7 +120,7 @@ for (let i = 0; i < source.length; i += 4) {
     b = source[i + 2]
   const chroma = (b - r) / (r + b + 1)
   let coverage = guidePaint
-  if (nearbyPaint > 2 && nearbyPaint < 253) {
+  if (!exactDrawing && nearbyPaint > 2 && nearbyPaint < 253) {
     const cool = limits((chroma - 0.006) / 0.032) * limits((g - 40) / 35)
     const gold = limits((-chroma - 0.082) / 0.07) * limits((g - 48) / 34)
     coverage = Math.round(255 * Math.max(cool, gold))
@@ -121,7 +130,7 @@ for (let i = 0; i < source.length; i += 4) {
   coverage = Math.round(coverage * (1 - guide[i + 2] / 255))
   if (!coverage) continue
   let accent = guide[i + 1] / Math.max(guidePaint, 1)
-  if (edges[i + 1] > 2 && edges[i + 1] < 253)
+  if (!exactDrawing && edges[i + 1] > 2 && edges[i + 1] < 253)
     accent = limits((-chroma - 0.009) / 0.105)
   material[i] = Math.round(255 * (1 - accent))
   material[i + 1] = Math.round(255 * accent)

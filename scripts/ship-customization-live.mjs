@@ -597,6 +597,19 @@ try {
         [873, 441],
       ],
     ],
+    [
+      'Bomber',
+      'bomber',
+      'Bomber',
+      'v1',
+      'Green',
+      'Ivory',
+      [
+        [673, 241],
+        [735, 478],
+        [686, 747],
+      ],
+    ],
   ]) {
     const path = `/u/${slugOfUniverse}/b/${body}/shipyard/${slug}`
     const editor = page.getByRole('dialog', { name, exact: true })
@@ -681,7 +694,7 @@ try {
     ),
     shipArtifacts,
   )
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 5)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 6)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,

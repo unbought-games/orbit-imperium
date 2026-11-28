@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "id": "orbit-base-bomber",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "Bomber"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#8194a8",
+    "#cca66d"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "feed9a3aa7ec54f693b6aa568f3967b1ed9c5d1bfd67dcdd20b38b925846269a",
+      "bytes": 1664988
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "835b3aee5b4f5d3825eb9e35d791f1598c23cbd9cf3e4a08105d5c77d862ec18",
+      "bytes": 50965
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "5f7f08ccd8f3a1808ec6d6dd2d401486f53048b9d7e64d20e6b6ddf78ef093ef",
+      "bytes": 815876
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "25da77c318136b8fcea270674c4190f9705d5c6c8ae88c37e0aba81c6283d649",
+      "bytes": 22443
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "c7addd14dbd6a7d27a59ac57cfcedf3199009da770d554a01bee564ce1cd7cab",
+      "bytes": 1477006
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          474,
+          489
+        ],
+        [
+          558,
+          434
+        ],
+        [
+          605,
+          490
+        ],
+        [
+          508,
+          555
+        ]
+      ]
+    },
+    {
+      "id": "aft-hood",
+      "quad": [
+        [
+          1270,
+          259
+        ],
+        [
+          1320,
+          236
+        ],
+        [
+          1354,
+          281
+        ],
+        [
+          1300,
+          308
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-appearance/compile-orbit-base.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/bomber",
+    "inputs": {
+      "master.png": "feed9a3aa7ec54f693b6aa568f3967b1ed9c5d1bfd67dcdd20b38b925846269a",
+      "livery.svg": "27ea87dd580df83f923e9dcf07e5096fa857401969af0ddae6f9f1ce06b15d0b",
+      "emblem-slots.json": "1da84a13eb09e76a3eeed8e90149743462e04868ad0766bea692c75d45b56513",
+      "paint.json": "d9fb9edcb9d9846b09689e1c361df7ebc95564a3a7d886d7d1f8cc92414de5e0"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}
