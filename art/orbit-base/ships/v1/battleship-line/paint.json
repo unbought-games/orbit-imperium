@@ -1,0 +1,10 @@
+{
+  "masterSha256": "d157949182f2c6feebdcb50369d9339d4ab24689092cc0dfde6664dac25dfb91",
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#808995",
+    "#cfac7e"
+  ],
+  "backgroundAlphaFloor": 16
+}

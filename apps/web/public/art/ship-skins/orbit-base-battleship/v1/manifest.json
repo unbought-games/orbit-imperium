@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "id": "orbit-base-battleship",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "Battleship"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#808995",
+    "#cfac7e"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "15dfb5b2d47464b0ac80635fe763b352c31528c8ca1d0b3034fbe9616aa1e4a5",
+      "bytes": 1964348
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "baee6edf4a6c872358f5a2c472998073045772162f49e930e0a57f3ee871e44e",
+      "bytes": 141723
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "64dd5c281a111fd9b7bc158c00976c5e332908b139bb395f42a35f29eeaef5ea",
+      "bytes": 909524
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "8d3cc1e1e4de0a6bef87ffd31755522c0ebe07ce2999ec79ad2410d19455124b",
+      "bytes": 24606
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "0145809b2d71d4f5d9e720a345e1ab99de2ee2a337d8e24f410f71ed8379c6ce",
+      "bytes": 1486034
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          488,
+          697
+        ],
+        [
+          558,
+          707
+        ],
+        [
+          450,
+          765
+        ],
+        [
+          379,
+          751
+        ]
+      ]
+    },
+    {
+      "id": "far-wing",
+      "quad": [
+        [
+          160,
+          624
+        ],
+        [
+          205,
+          630
+        ],
+        [
+          146,
+          695
+        ],
+        [
+          99,
+          693
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-appearance/compile-orbit-base.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/battleship-line",
+    "inputs": {
+      "master.png": "d157949182f2c6feebdcb50369d9339d4ab24689092cc0dfde6664dac25dfb91",
+      "livery.svg": "ee91f439a9024e6d666197e3c66f7689771d920fed9558a8a6401b31d62c7f58",
+      "emblem-slots.json": "c32d4b986625c56277ec87779c10f534b1321b0b41b8fb203dc4730f64c0db11",
+      "paint.json": "e8e91ee4eda529649e42f73b90c12d4c036a8ca36af8bd3ff0b4b1e109cb9bcc"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}
