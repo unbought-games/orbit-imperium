@@ -41,23 +41,23 @@
     },
     "material": {
       "file": "material-mask.png",
-      "sha256": "baee6edf4a6c872358f5a2c472998073045772162f49e930e0a57f3ee871e44e",
-      "bytes": 141723
+      "sha256": "0c7f57644fb3f160ef64eec3b57ef639c8c4b9464f109166e53aa3abf1731adc",
+      "bytes": 140054
     },
     "response": {
       "file": "response-map.png",
-      "sha256": "64dd5c281a111fd9b7bc158c00976c5e332908b139bb395f42a35f29eeaef5ea",
-      "bytes": 909524
+      "sha256": "6ca933c97c2042c1fb2b298a6fad1181bcab4acef1f23bc0719c330336a8446a",
+      "bytes": 908029
     },
     "receiver": {
       "file": "receiver.png",
-      "sha256": "8d3cc1e1e4de0a6bef87ffd31755522c0ebe07ce2999ec79ad2410d19455124b",
-      "bytes": 24606
+      "sha256": "6c799a072767f871e4085838ca6cd82dff84d4481e20a8d66f0844c665336d95",
+      "bytes": 24585
     },
     "decalResponse": {
       "file": "decal-response.png",
-      "sha256": "0145809b2d71d4f5d9e720a345e1ab99de2ee2a337d8e24f410f71ed8379c6ce",
-      "bytes": 1486034
+      "sha256": "f60f28f603129e7cc7f891b3c29bed8fce81a6a82fdf9b3949362ce69e0dda89",
+      "bytes": 1483354
     }
   },
   "slots": [
@@ -116,7 +116,7 @@
     "sourceDirectory": "art/orbit-base/ships/v1/battleship-line",
     "inputs": {
       "master.png": "d157949182f2c6feebdcb50369d9339d4ab24689092cc0dfde6664dac25dfb91",
-      "livery.svg": "ee91f439a9024e6d666197e3c66f7689771d920fed9558a8a6401b31d62c7f58",
+      "livery.svg": "cf1ba353bb25670a41e0773ff1d9db38946ef2c68303e97321d9ee0674454694",
       "emblem-slots.json": "c32d4b986625c56277ec87779c10f534b1321b0b41b8fb203dc4730f64c0db11",
       "paint.json": "e8e91ee4eda529649e42f73b90c12d4c036a8ca36af8bd3ff0b4b1e109cb9bcc"
     },
