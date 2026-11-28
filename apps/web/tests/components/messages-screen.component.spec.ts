@@ -328,6 +328,14 @@ test('opening an unread circular displays its envelope and typing in its header 
   await expect(page.getByRole('button', { name: 'Hide circular' })).toHaveCount(
     0,
   )
+  await page.getByRole('button', { name: 'Reply privately' }).click()
+  await page.getByRole('button', { name: 'Back to circulars' }).click()
+  await expect(
+    folders.getByRole('button', { name: 'Circulars' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  const circular = page.getByRole('link', { name: 'Starlight', exact: true })
+  await expect(circular).toBeVisible()
+  await circular.click()
   await search.pressSequentially('Nova')
   await expect(search).toBeFocused()
   await expect(search).toHaveValue('Nova')
