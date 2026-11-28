@@ -97,24 +97,42 @@ test('the first signal glitch visibly distorts the live orb and stops when reduc
   await mountHud(page, mount)
   const face = page.getByTestId('command-orb').locator('[data-orb-face]')
   await expect(face).toBeVisible()
+  const originalFace = await face.elementHandle()
   await expect(face).toHaveCSS('animation-name', 'none')
   await expect(face).toHaveCSS('transform', 'none')
+  // Sample the authored keyframe through CSS. Seeking a live CSSAnimation via
+  // the Web Animations API can leave its transform pinned after a media change.
+  const sample = await page.addStyleTag({
+    content: `[data-testid="command-orb"] [data-orb-face] {
+      animation-delay: -350ms !important;
+      animation-play-state: paused !important;
+    }`,
+  })
   await page.clock.runFor(1850)
-  await expect
-    .poll(() =>
-      face.evaluate((el) => {
-        const animation = el.getAnimations()[0]
-        if (!animation || getComputedStyle(el).animationPlayState !== 'running')
-          return false
-        animation.pause()
-        animation.currentTime = 350
-        return !new DOMMatrix(getComputedStyle(el).transform).isIdentity
-      }),
-    )
-    .toBe(true)
+  await expect(face).not.toHaveCSS('animation-name', 'none')
+  expect(
+    await face.evaluate((el) => {
+      const transform = getComputedStyle(el).transform
+      return transform !== 'none' && !new DOMMatrix(transform).isIdentity
+    }),
+  ).toBe(true)
+  await sample.evaluate((el) => {
+    el.parentNode!.removeChild(el)
+  })
+  await expect(face).toHaveCSS('animation-play-state', 'running')
+  // The sampled frame must occur before the 1200ms fault ends in normal play.
+  const delay = await face.evaluate(
+    (el) => el.getAnimations()[0].effect!.getTiming().delay ?? 0,
+  )
+  expect(delay + 350).toBeGreaterThanOrEqual(0)
+  expect(delay + 350).toBeLessThan(1200)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(face).toHaveCSS('transform', 'none')
   await expect(face).toHaveCSS('animation-name', 'none')
+  expect(
+    await face.evaluate((el, original) => el === original, originalFace),
+  ).toBe(true)
+  await originalFace!.dispose()
 })
 
 test('every orb surface blends through the shared palette, including rapid retargets and reduced motion', async ({
