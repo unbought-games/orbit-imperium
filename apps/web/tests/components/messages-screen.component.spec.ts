@@ -354,16 +354,36 @@ test('opening an unread circular displays its envelope and typing in its header 
   ).toBeFocused()
 })
 
-test('saved message recovery refreshes the mounted thread without losing a newer draft', async ({page}) => {
+test('saved message recovery refreshes the mounted thread without losing a newer draft', async ({
+  page,
+}) => {
   await page.goto('/?scenario=messages-screen&recovery=1')
-  await expect(page.locator('html')).toHaveAttribute('data-component-ready', 'messages-screen')
+  await expect(page.locator('html')).toHaveAttribute(
+    'data-component-ready',
+    'messages-screen',
+  )
   const history = page.getByLabel('Message history')
-  await expect(history.getByText('Message 2', {exact: true})).toBeVisible()
+  await expect(history.getByText('Message 2', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Reply', exact: true }).click()
-  const draft = page.getByLabel('Message', {exact: true})
+  const draft = page.getByLabel('Message', { exact: true })
   await draft.fill('Keep my newer draft')
+  const listReads = () =>
+    page.evaluate(
+      () =>
+        window.messagesScreen.requests.filter(
+          (q) => q.type === 'Conversations' && q.limit === 30,
+        ).length,
+    )
+  const beforeRecovery = await listReads()
   await page.evaluate(() => window.messagesScreen.recover())
-  await expect(history.getByText('Recovered message', {exact: true})).toBeVisible()
+  await expect(
+    history.getByText('Recovered message', { exact: true }),
+  ).toBeVisible()
   await expect(draft).toHaveValue('Keep my newer draft')
-  expect(await page.evaluate(() => window.messagesScreen.commands.filter(c => c.type === 'Send'))).toHaveLength(2)
+  expect(await listReads()).toBe(beforeRecovery)
+  expect(
+    await page.evaluate(() =>
+      window.messagesScreen.commands.filter((c) => c.type === 'Send'),
+    ),
+  ).toHaveLength(2)
 })
