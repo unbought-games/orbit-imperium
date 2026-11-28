@@ -3,7 +3,12 @@ import { useRouter, useRouterState } from '@tanstack/react-router'
 import { routeTarget } from '../shell/route-target'
 
 /** Only return through history when this detail was opened from our list. */
-export function useReportReturn(universe: string, origin: string) {
+export function useReportReturn(
+  universe: string,
+  origin: string,
+  fromInbox = false,
+  returnToReportsFilter = false,
+) {
   const router = useRouter()
   const location = useRouterState({ select: (state) => state.location })
   const list = useRef<{
@@ -40,7 +45,10 @@ export function useReportReturn(universe: string, origin: string) {
       ) {
         router.history.back()
       } else {
-        void router.navigate(routeTarget(universe, 'reports', origin))
+        void router.navigate({
+          ...routeTarget(universe, fromInbox ? 'messages' : 'reports', origin),
+          search: returnToReportsFilter ? { folder: 'Reports' } : {},
+        })
       }
     },
   }

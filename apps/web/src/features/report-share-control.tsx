@@ -1,3 +1,4 @@
+import { ReportActionLabel } from './report-reader-actions'
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Share2, X } from 'lucide-react'
@@ -33,13 +34,14 @@ export function ReportShareControl({
       <Button
         ref={opener}
         variant="ghost"
-        size="icon"
+        size="icon-large"
         aria-label="Share report"
         title="Share report"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         <Share2 size={16} aria-hidden="true" />
+        <ReportActionLabel>Share report</ReportActionLabel>
       </Button>
       {open &&
         runtime.status === 'authenticated' &&

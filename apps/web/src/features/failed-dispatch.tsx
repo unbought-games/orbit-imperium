@@ -60,6 +60,7 @@ export function FailedDispatch({
               draft={draftFromFleetIntent(
                 intent,
                 submitted.dispatchCoordinates,
+                submitted.dispatchCargoDraft,
               )}
             />
           </Suspense>

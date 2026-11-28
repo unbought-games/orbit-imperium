@@ -2,7 +2,7 @@
 
 Protocol 4 provides one private conversation per player pair in a universe and
 epoch, a friend contact list, player blocks, and one-way alliance circulars.
-Galaxy, ranking profiles and visible report participants link to the conversation.
+Galaxy, ranking profiles and visible report participants link to the conversation. The reader shows the loaded correspondence oldest first, with the sender and time on each message. Load older messages retrieves the preceding page. Reply opens the editor below the conversation.
 
 Messages retain their immutable Markdown source indefinitely. Supported formatting
 uses the alliance renderer: HTML and images are disabled and link schemes are
@@ -28,7 +28,7 @@ configured permissions, and leaders can grant this new permission through Roles.
 Circulars capture recipients at send time, excluding blocked pairs. Joining later
 does not grant access, and leaving or disbanding does not remove delivered copies.
 The sender gets no delivery counts, block information or read receipts. Circulars
-have no reply-all; recipients can open a private conversation with the sender.
+have no reply-all. Opening a circular marks it read for the recipient. Reply privately opens a message addressed only to the sender.
 
 ## API and storage
 
@@ -39,7 +39,7 @@ The API follows the existing authenticated bound-query/command protocol:
 
 Both require the normal session, same-origin/CSRF checks and current binding.
 Responses are private/no-store. Query pages require a limit from 1 to 100. The UI
-uses 30 entries per inbox/contact page and 50 messages per history page.
+uses 30 entries per conversation, circular, or contact folder page and 50 messages per history page. The combined inbox joins the social mailbox with paged report headers, newest first. Inbox search covers conversations, circulars, and loaded reports.
 
 `Conversations`, `Circulars` and `Contacts` accept an optional opaque UUID cursor.
 `Messages` takes a peer player ID and either `before` or `after`, never both.

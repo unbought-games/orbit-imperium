@@ -239,7 +239,7 @@ for (const width of [320, 390, 1280]) {
   })
 }
 
-test('max deuterium keeps other cargo and Add all evenly fills the remaining space', async ({
+test('Max and Add all keep manually entered metal exact', async ({
   page,
   mount,
 }) => {
@@ -258,8 +258,8 @@ test('max deuterium keeps other cargo and Add all evenly fills the remaining spa
   await expect(crystal).toHaveValue('0')
   await page.getByRole('button', { name: 'Add all', exact: true }).click()
   const remaining = 4999n - fuelReserved - 100n
-  await expect(metal).toHaveValue(String(100n + (remaining + 1n) / 2n))
-  await expect(crystal).toHaveValue(String(remaining / 2n))
+  await expect(metal).toHaveValue('100')
+  await expect(crystal).toHaveValue(String(remaining))
   await expect(deuterium).toHaveValue(String(fuelReserved))
   await expect(page.getByRole('region', { name: 'Fleet quote' })).toHaveCount(0)
   expect((await counts(page)).launches).toBe(0)
@@ -1962,11 +1962,13 @@ for (const width of [390, 1440]) {
 
     await metal.fill('4999')
     await expect(capacity).toContainText('0 remaining')
+    await configure(page, { quoteError: 'CargoCapacity' })
     await metal.fill('5001')
     await expect(capacity).toContainText('2 over capacity')
-    await configure(page, { quoteError: 'CargoCapacity' })
     await review(page).click()
-    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('alert')).toContainText(
+      'The fleet cannot carry this cargo and fuel.',
+    )
     await expect(page.getByRole('region', { name: 'Fleet quote' })).toHaveCount(
       0,
     )
@@ -1980,6 +1982,15 @@ for (const width of [390, 1440]) {
     )
     await expect(capacity).not.toContainText('remaining')
     await metal.fill('100')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await expect(capacity).toContainText('4,899 remaining')
+    if (width === 390) {
+      await review(page).click()
+      const cargo = page.getByRole('region', { name: 'Fleet and cargo' })
+      await expect(cargo.getByText('100', { exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Back to edit mission' }).click()
+      await expect(metal).toHaveValue('100')
+    }
 
     // A different ship selection invalidates the old advisory result immediately.
     const before = (await counts(page)).estimates
@@ -2096,6 +2107,7 @@ test('attack protection is checked at review and launch races have readable rece
   )
   await configure(page, {
     blocker: 'BeginnerProtected',
+    quoteError: 'BeginnerProtected',
     launchOutcome: 'Rejected',
   })
   await page.getByRole('radio', { name: 'Attack', exact: true }).check()
@@ -2108,7 +2120,6 @@ test('attack protection is checked at review and launch races have readable rece
   expect((await counts(page)).launches).toBe(0)
   await expect(page.getByRole('region', { name: 'Fleet quote' })).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 900 })
-  await configure(page, { quoteError: 'BeginnerProtected' })
   await review(page).click()
   await expect(
     page.getByRole('alert').filter({ hasText: 'Beginner protection prevents' }),
@@ -2119,15 +2130,12 @@ test('attack protection is checked at review and launch races have readable rece
   await page.getByRole('textbox', { name: 'Metal', exact: true }).fill('42')
   await review(page).click()
   await expect(page.getByRole('region', { name: 'Fleet quote' })).toBeVisible()
-  await page
-    .getByRole('button', {
-      name: /^(Attack with|Spy with|Harvest with|Colonize with|Transport to|Deploy to) /,
-    })
-    .click()
+  await page.getByRole('button', { name: /^Attack with/ }).click()
   await expect(
     page.getByRole('complementary', { name: 'Action needs attention' }),
   ).toContainText('Fleet not sent: Beginner protection prevents')
   expect((await counts(page)).launches).toBe(1)
+  await expect(page.getByRole('radio', { name: 'Attack', exact: true })).toBeChecked()
   await expect(page.getByLabel('Small Cargo · 2 available')).toHaveValue('1')
   await expect(
     page.getByRole('textbox', { name: 'Metal', exact: true }),
@@ -2178,6 +2186,9 @@ test('a fleet rejected after acceptance can be prepared separately without repla
   await configure(page, {launchOutcome:'Pending'})
   const metal = page.getByRole('textbox', { name: 'Metal', exact: true })
   await metal.fill('42')
+  const crystal = page.getByRole('textbox', {name:'Crystal', exact:true})
+  await crystal.focus()
+  await crystal.press('0')
   await review(page).click()
   await page.getByRole('button', {name:/^Transport to/}).click()
   await expect(dispatchResult(page)).toContainText('Order accepted.')
@@ -2188,6 +2199,10 @@ test('a fleet rejected after acceptance can be prepared separately without repla
   const recovery = page.getByRole('dialog', {name:'Prepare failed fleet'})
   await expect(recovery.getByLabel('Small Cargo · 2 available')).toHaveValue('1')
   await expect(recovery.getByRole('textbox',{name:'Metal',exact:true})).toHaveValue('42')
+  await recovery.getByRole('group', {name:'Cargo', exact:true}).getByRole('button', {name:'Add all', exact:true}).click()
+  await expect(recovery.getByRole('textbox', {name:'Deuterium', exact:true})).toHaveValue(/^[1-9]/)
+  await expect(recovery.getByRole('textbox', {name:'Crystal', exact:true})).toHaveValue('0')
+  await expect(recovery.getByRole('textbox', {name:'Metal', exact:true})).toHaveValue('42')
   await recovery.getByRole('button', {name:'Dismiss sheet'}).click()
   await expect(recovery).toHaveCount(0)
   await expect(metal).toHaveValue('17')
@@ -2526,7 +2541,7 @@ test('holding duration has a visible field surface and supports keyboard selecti
   })
 })
 
-test('returning to Review refreshes Max cargo and confirms a material shipment against the original review', async ({
+test('returning to Review updates a Max estimate without requiring another confirmation', async ({
   page,
   mount,
 }) => {
@@ -2567,10 +2582,12 @@ test('returning to Review refreshes Max cargo and confirms a material shipment a
     liveQuote: { cargo: stock(3300), hash: 'd'.repeat(64) },
   })
   await page.clock.fastForward(15 * 60 * 1000)
-  await expect(panel.getByRole('status')).toContainText(/3,000.*3,300/)
+  await expect(cargo).toContainText('3,300')
+  await expect(cargo).toContainText('Deuterium is estimated until departure.')
+  await expect(panel.getByRole('button', { name: 'Confirm changes and launch' })).toHaveCount(0)
   expect((await counts(page)).launches).toBe(0)
   await panel
-    .getByRole('button', { name: 'Confirm changes and launch' })
+    .getByRole('button', { name: /^Transport to/ })
     .click()
   await expect(
     page.getByRole('group', { name: 'Fleet dispatch result' }),

@@ -22,6 +22,7 @@ const history: SocialView = {
 }
 function render(
   patch: Partial<ReturnType<SocialController['store']['getState']>>,
+  circular?: string,
 ) {
   const controller = new SocialController({
     newId: () => 'id',
@@ -30,13 +31,14 @@ function render(
   })
   return renderToStaticMarkup(
     createElement(MessagesView, {
+      drafts: { get: () => '', set: () => {} },
       controller,
       state: { ...controller.store.getState(), ...patch },
       self: 'self',
-      player: 'peer',
-      tab: 'Conversations',
+      player: circular ? undefined : 'peer',
+      circular,
+      tab: circular ? 'Circulars' : 'Conversations',
       select: () => {},
-      changeTab: () => {},
     }),
   )
 }
@@ -62,4 +64,26 @@ it('blocked history replaces the composer with an explanation', () => {
     'This player is blocked. Unblock them to send messages.',
   )
   expect(html).not.toContain('aria-label="Send message"')
+})
+
+it('opening the second circular by ID shows only that dispatch', () => {
+  const first = {
+    id: 'first',
+    alliance: 'a',
+    alliance_name: 'Meridian',
+    alliance_tag: 'MP',
+    sender: 'self',
+    sender_name: 'Atlas',
+    sent_at: 123,
+    read: true,
+    body: 'Meet the freighter.',
+  }
+  const second = { ...first, id: 'second', body: 'Escort returns tomorrow.' }
+  const html = render(
+    { list: { ...history, circulars: [first, second] } },
+    'second',
+  )
+  expect(html).toContain('Escort returns tomorrow.')
+  expect(html).not.toContain('Meet the freighter.')
+  expect(html).toContain('Back to inbox')
 })

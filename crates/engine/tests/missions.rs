@@ -3501,7 +3501,7 @@ mod site_execution;
 mod jump_gates;
 
 #[test]
-fn maximum_cargo_launch_checks_each_reviewed_amount_and_debits_the_actual_load() {
+fn maximum_cargo_debits_the_departure_load_and_protects_fixed_entries_and_flight_terms() {
     let (mut state, rules, player, origin, target) = fixture();
     let mut request = intent(&state, player, origin, target);
     request.cargo = Resources::default();
@@ -3518,41 +3518,28 @@ fn maximum_cargo_launch_checks_each_reviewed_amount_and_debits_the_actual_load()
         reviewed.intent.cargo,
         Resources::from_values([10 * SCALE, 0, 100 * SCALE])
     );
-    for (units, material) in [
-        (109, false),
-        (91, false),
-        (110, true),
-        (90, true),
-        (150, true),
-        (50, true),
-    ] {
+    let launch = |s: &mut GameState, requested: &FleetIntent, hash: &Hash| {
+        run(
+            s,
+            &rules,
+            player,
+            origin,
+            0,
+            97000,
+            Input::Command(Command::World {
+                action: WorldAction::LaunchFleet {
+                    intent: requested.clone(),
+                    expected_terms_hash: hash.clone(),
+                },
+            }),
+        )
+    };
+    for (before, after) in [(100, 0), (100, 90), (100, 110), (100, 300), (0, 300)] {
         let mut current = state.clone();
-        current.bodies.get_mut(&origin).unwrap().checkpoint.amounts = stock(units);
-        let launch = |s: &mut GameState, quote: &FleetTerms| {
-            run(
-                s,
-                &rules,
-                player,
-                origin,
-                0,
-                97000,
-                Input::Command(Command::World {
-                    action: WorldAction::LaunchFleet {
-                        intent: quote.intent.clone(),
-                        expected_terms_hash: quote.terms_hash.clone(),
-                    },
-                }),
-            )
-        };
-        let mut result = launch(&mut current, &reviewed);
-        if material {
-            assert_eq!(result, TransitionResult::Rejected(GameError::QuoteChanged));
-            assert!(current.world.as_ref().unwrap().records.fleets.is_empty());
-            assert_eq!(current.bodies[&origin].checkpoint.amounts, stock(units));
-            let refreshed = quote_fleet(&current, player, &reviewed.intent, 0, &rules).unwrap();
-            assert_eq!(refreshed.intent.cargo.deuterium, units * SCALE);
-            result = launch(&mut current, &refreshed);
-        }
+        current.bodies.get_mut(&origin).unwrap().checkpoint.amounts = stock(before);
+        let quote = quote_fleet(&current, player, &request, 0, &rules).unwrap();
+        current.bodies.get_mut(&origin).unwrap().checkpoint.amounts = stock(after);
+        let result = launch(&mut current, &quote.intent, &quote.terms_hash);
         apply(&mut current, result);
         let fleet = current
             .world
@@ -3565,7 +3552,7 @@ fn maximum_cargo_launch_checks_each_reviewed_amount_and_debits_the_actual_load()
             .unwrap();
         assert_eq!(
             fleet.cargo,
-            Resources::from_values([10 * SCALE, 0, units * SCALE])
+            Resources::from_values([10 * SCALE, 0, after * SCALE])
         );
         assert_eq!(fleet.cargo, fleet.terms.intent.cargo);
         assert!(fleet.intent.cargo_fill.is_none());
@@ -3573,6 +3560,40 @@ fn maximum_cargo_launch_checks_each_reviewed_amount_and_debits_the_actual_load()
             current.bodies[&origin].checkpoint.amounts.deuterium,
             SCALE / 2
         );
+    }
+
+    let mut edited = reviewed.intent.clone();
+    edited.speed_percent = 50;
+    let mut changed_floor = reviewed.intent.clone();
+    changed_floor.cargo_fill.as_mut().unwrap().minimum.metal = SCALE;
+    for (requested, available, expected) in [
+        (&edited, stock(300), GameError::QuoteChanged),
+        (&changed_floor, stock(300), GameError::QuoteChanged),
+        (
+            &reviewed.intent,
+            Resources {
+                metal: 9 * SCALE,
+                ..stock(300)
+            },
+            GameError::InsufficientResources,
+        ),
+        (
+            &reviewed.intent,
+            Resources {
+                deuterium: reviewed.fuel - 1,
+                ..stock(300)
+            },
+            GameError::InsufficientResources,
+        ),
+    ] {
+        let mut current = state.clone();
+        current.bodies.get_mut(&origin).unwrap().checkpoint.amounts = available;
+        assert_eq!(
+            launch(&mut current, requested, &reviewed.terms_hash),
+            TransitionResult::Rejected(expected)
+        );
+        assert!(current.world.as_ref().unwrap().records.fleets.is_empty());
+        assert_eq!(current.bodies[&origin].checkpoint.amounts, available);
     }
 }
 

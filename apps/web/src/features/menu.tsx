@@ -8,10 +8,7 @@ import {
 import { Disclosure } from '../ui/disclosure'
 import { ChevronRight, ExternalLink, LogOut } from 'lucide-react'
 import { useStore } from 'zustand'
-import {
-  hasUnreadReports,
-  unreadReportCount,
-} from '../client-model/report-state'
+import { hasUnreadMail, unreadInboxCount } from '../client-model/inbox-unread'
 import { pageIcons } from '../shell/navigation-icons'
 import { navigationGroups, pageTitles } from '../shell/navigation-model'
 import { routeTarget } from '../shell/route-target'
@@ -31,7 +28,10 @@ export function MenuScreen() {
   const groups: { title: string; pages: Page[] }[] = [
     ...navigationGroups.map((group) => ({
       ...group,
-      pages: group.pages.filter(
+      pages: (view.protocol !== 4 && group.title === 'Tools'
+        ? ['reports' as const, ...group.pages]
+        : group.pages
+      ).filter(
         (p) =>
           (!visible || visible.has(p)) &&
           (p !== 'briefing' || briefingEntryAvailable(tutorial, view.protocol)),
@@ -43,8 +43,8 @@ export function MenuScreen() {
       pages: [...(rewardsVisible ? ['rewards' as const] : []), 'settings'],
     },
   ]
-  const unread = useStore(model.store, hasUnreadReports)
-  const count = useStore(model.store, unreadReportCount)
+  const unread = useStore(model.store, hasUnreadMail)
+  const count = useStore(model.store, unreadInboxCount)
   const available = (page: Page) =>
     resolveDestination(
       { universe: view.binding.universe, page, body: body?.id },
@@ -64,8 +64,9 @@ export function MenuScreen() {
                 className={styles.row}
                 {...routeTarget(universeName, page, body?.id)}
                 aria-label={
-                  page === 'reports' && unread
-                    ? 'Reports — unread reports'
+                  page === (view.protocol === 4 ? 'messages' : 'reports') &&
+                  unread
+                    ? `${pageTitles[page]} — unread items`
                     : undefined
                 }
                 data-analytics={`navigate_${page}`}
@@ -82,19 +83,20 @@ export function MenuScreen() {
               >
                 <Icon size={16} aria-hidden="true" />
                 <span className={styles.rowLabel}>{pageTitles[page]}</span>
-                {page === 'reports' && unread && (
-                  <span
-                    className={styles.unread}
-                    aria-label={
-                      count
-                        ? `${count === 99 ? '99 or more' : count} unread reports`
-                        : 'Unread reports'
-                    }
-                    role="status"
-                  >
-                    {count ? (count === 99 ? '99+' : count) : null}
-                  </span>
-                )}
+                {page === (view.protocol === 4 ? 'messages' : 'reports') &&
+                  unread && (
+                    <span
+                      className={styles.unread}
+                      aria-label={
+                        count
+                          ? `${count === 99 ? '99 or more' : count} unread items`
+                          : 'Unread inbox items'
+                      }
+                      role="status"
+                    >
+                      {count ? (count === 99 ? '99+' : count) : null}
+                    </span>
+                  )}
                 <ChevronRight size={16} aria-hidden="true" />
               </ButtonLink>
             )

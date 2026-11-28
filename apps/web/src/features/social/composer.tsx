@@ -1,3 +1,4 @@
+import { useId, type Ref } from 'react'
 import { Send } from 'lucide-react'
 import type { SocialAction } from '../../client-model/social'
 import { Button } from '../../ui/button'
@@ -10,7 +11,11 @@ export function Composer({
   run,
   body,
   setBody,
+  focusOnMount = false,
+  inputRef,
 }: {
+  inputRef?: Ref<HTMLTextAreaElement>
+  focusOnMount?: boolean
   name?: string
   target: string
   kind: 'Send' | 'Circular'
@@ -19,6 +24,8 @@ export function Composer({
   body: string
   setBody: (body: string) => void
 }) {
+  const fieldId = useId()
+  const helpId = useId()
   const length = Array.from(body).length
   const canSend = !busy && !!body.trim() && length <= 4000
   return (
@@ -34,14 +41,13 @@ export function Composer({
           )
       }}
     >
-      <label
-        className={kind === 'Send' ? styles.srOnly : undefined}
-        htmlFor="message-body"
-      >
+      <label className={styles.srOnly} htmlFor={fieldId}>
         {kind === 'Send' ? 'Message' : 'Alliance announcement'}
       </label>
       <textarea
-        id="message-body"
+        autoFocus={focusOnMount}
+        id={fieldId}
+        ref={inputRef}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         rows={kind === 'Send' ? 2 : 4}
@@ -62,11 +68,11 @@ export function Composer({
           }
         }}
         disabled={busy}
-        aria-describedby="message-help"
+        aria-describedby={helpId}
       />
       <div className={styles.composerFooter}>
         <small
-          id="message-help"
+          id={helpId}
           className={length > 4000 ? styles.limitError : undefined}
         >
           Simple Markdown · {length.toLocaleString()} / 4,000
@@ -80,7 +86,7 @@ export function Composer({
           }
         >
           <Send size={16} aria-hidden="true" />
-          {kind === 'Send' ? 'Send' : 'Send circular'}
+          Send
         </Button>
       </div>
     </form>

@@ -6,7 +6,7 @@ import {
 } from '../shell/use-catalog-selection'
 import { Galaxy } from './galaxy'
 import { MissionFleets } from './missions'
-import { Reports } from './reports'
+import { MessagesScreen } from './social/screen'
 import { bindingKey } from '../client-model/commands'
 import { useGameScreen } from '../shell/screen-context'
 import { EmpireOverview } from './empire-overview'
@@ -100,16 +100,7 @@ export function OperationsScreen({
           item={route.item}
         />
       )
-    if (route.page === 'reports')
-      return (
-        <Reports
-          model={model}
-          universe={universeName}
-          origin={body.id}
-          item={route.item}
-          onDraft={prepareDispatch}
-        />
-      )
+    if (route.page === 'reports') return <MessagesScreen />
     return null
   }
   if (view.protocol !== 2) return null

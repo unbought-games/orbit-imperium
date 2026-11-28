@@ -78,7 +78,7 @@ export class SocialController {
   private historyGeneration = 0
   private player: string | null = null
   private expandedList = false
-  private newerRequested = false
+  private queuedNewer: 'poll' | 'retry' | null = null
   private query: SocialQuery = {
     type: 'Conversations',
     cursor: null,
@@ -100,7 +100,7 @@ export class SocialController {
     this.allianceGeneration++
     this.historyGeneration++
     this.player = null
-    this.newerRequested = false
+    this.queuedNewer = null
     this.store.setState({
       readPositions: {},
       alliance: null,
@@ -172,7 +172,7 @@ export class SocialController {
   }
   async open(player: string | null) {
     this.player = player
-    this.newerRequested = false
+    this.queuedNewer = null
     this.historyGeneration++
     this.store.setState({
       history: null,
@@ -182,7 +182,10 @@ export class SocialController {
     })
     if (player) await this.history()
   }
-  async history(direction: 'latest' | 'older' | 'newer' = 'latest') {
+  async history(
+    direction: 'latest' | 'older' | 'newer' = 'latest',
+    retry = false,
+  ) {
     const player = this.player
     if (!player) return
     if (this.store.getState().historyRequest) {
@@ -192,7 +195,8 @@ export class SocialController {
         this.store.getState().history?.next_cursor
       )
         this.store.setState({ olderRequested: true })
-      if (direction === 'newer') this.newerRequested = true
+      if (direction === 'newer')
+        this.queuedNewer = retry ? 'retry' : (this.queuedNewer ?? 'poll')
       return
     }
     const old = this.store.getState().history
@@ -225,10 +229,14 @@ export class SocialController {
               next_cursor:
                 direction === 'newer' ? old.next_cursor : view.next_cursor,
             }
-      this.store.setState({ history: merged, historyRequest: null })
+      this.store.setState({
+        history: merged,
+        historyRequest: null,
+        ...(retry && !this.store.getState().pending ? { error: '' } : {}),
+      })
       // Drain bounded forward pages in order. Never jump to the newest page and skip a gap.
       if (direction === 'newer' && after && view.next_cursor)
-        this.newerRequested = true
+        this.queuedNewer ??= 'poll'
     } catch (e) {
       if (gen === this.historyGeneration)
         this.store.setState({
@@ -241,9 +249,10 @@ export class SocialController {
     if (this.store.getState().olderRequested) {
       this.store.setState({ olderRequested: false })
       await this.history('older')
-    } else if (this.newerRequested) {
-      this.newerRequested = false
-      await this.history('newer')
+    } else if (this.queuedNewer) {
+      const retryQueued = this.queuedNewer === 'retry'
+      this.queuedNewer = null
+      await this.history('newer', retryQueued)
     }
   }
   // Read-position acknowledgements must not disable the composer or replace an
@@ -275,6 +284,29 @@ export class SocialController {
     } catch {
       return false
     }
+  }
+  async markCircularRead(id: string) {
+    const gen = this.generation
+    const command_id = await this.ports.newId()
+    if (gen !== this.generation) return
+    const result = await this.ports.command({
+      command_id,
+      action: { type: 'ReadCircular', circular: id },
+    })
+    if (!result || gen !== this.generation)
+      throw Error('Circular read receipt was not confirmed')
+    this.store.setState(({ list }) =>
+      list?.circulars.some((item) => item.id === id && !item.read)
+        ? {
+            list: {
+              ...list,
+              circulars: list.circulars.map((item) =>
+                item.id === id ? { ...item, read: true } : item,
+              ),
+            },
+          }
+        : {},
+    )
   }
   async run(action: SocialAction) {
     if (this.store.getState().busy || this.store.getState().pending)

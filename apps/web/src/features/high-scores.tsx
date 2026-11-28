@@ -152,17 +152,17 @@ function HighScores({ model, player }: { model: Coordinator; player: string }) {
         >
           {allianceMode ? 'Around my alliance' : 'Around me'}
         </Button>
-        <Button
-          variant="secondary"
-          onClick={ranking.refresh}
-          disabled={ranking.loading}
-        >
-          {ranking.loading ? 'Refreshing…' : 'Refresh'}
-        </Button>
       </div>
       {ranking.error && (
         <p role="alert">
-          {ranking.error} {ranking.data && 'Showing the previous snapshot.'}
+          {ranking.error} {ranking.data && 'Showing the previous snapshot.'}{' '}
+          <Button
+            variant="secondary"
+            disabled={ranking.loading}
+            onClick={ranking.refresh}
+          >
+            Retry rankings
+          </Button>
         </p>
       )}
       {ranking.data && (
@@ -171,7 +171,7 @@ function HighScores({ model, player }: { model: Coordinator; player: string }) {
           <time dateTime={new Date(ranking.data.sampled_at).toISOString()}>
             {new Date(ranking.data.sampled_at).toLocaleString()}
           </time>{' '}
-          · {number(ranking.total)} {ranking.scope}. Refresh to update.
+          · {number(ranking.total)} {ranking.scope}.
         </p>
       )}
       {ranking.data && (

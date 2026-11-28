@@ -445,3 +445,28 @@ it.each(['success', 'error'] as const)(
     expect(c.store.getState().alliance).toBeNull()
   },
 )
+
+it('clears a history error when an explicit retry is queued behind a passive read', async () => {
+  const inFlight = defer<SocialView>()
+  let reads = 0
+  const controller = new SocialController({
+    newId: () => 'id',
+    command: async () => null,
+    read: async () => {
+      reads++
+      if (reads === 2) throw Error('History unavailable')
+      if (reads === 3) return inFlight.promise
+      return view({ messages: [msg(reads)] })
+    },
+  })
+  await controller.open('peer')
+  await controller.history('newer')
+  expect(controller.store.getState().error).toContain('History unavailable')
+  const pending = controller.history('newer')
+  await controller.history('newer', true)
+  await controller.history('newer')
+  inFlight.resolve(view({ messages: [msg(3)] }))
+  await pending
+  expect(controller.store.getState().history?.messages.at(-1)?.id).toBe('m4')
+  expect(controller.store.getState().error).toBe('')
+})

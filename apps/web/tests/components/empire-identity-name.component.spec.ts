@@ -142,7 +142,7 @@ for (const width of [1440, 390]) {
         await expect(dialog.getByRole('alert')).toContainText('another window')
         await expect(input).toHaveValue('')
         await loaded(page, () =>
-          dialog.getByRole('button', { name: 'Refresh', exact: true }).click(),
+          dialog.getByRole('button', { name: 'Try again', exact: true }).click(),
         )
         await dialog
           .getByRole('button', { name: 'Use refreshed version' })

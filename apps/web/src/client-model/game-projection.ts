@@ -27,6 +27,7 @@ export type SubmittedQuote =
 // These are submission inputs and server facts, never a second resource balance.
 export type SubmittedIntent = S['SubmittedIntent'] & {
   dispatchCoordinates?: S['Coordinates']
+  dispatchCargoDraft?: import('./dispatch-cargo').CargoDraft
 }
 
 export function currentServerTime(state: GameState) {

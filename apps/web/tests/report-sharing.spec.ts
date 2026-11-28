@@ -46,74 +46,71 @@ const shared = {
   player_names: { 'participant-1': 'Player 1' },
   payload: { ...payload, target: { owner: 'participant-1', kind: 'Planet' } },
 }
-test(
-  'public report is readable without game initialization',
-  async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 1000 })
-    const requests: string[] = []
-    page.on('request', (request) => {
-      if (request.url().includes('/api/')) requests.push(request.url())
-    })
-    let revoked = false
-    await page.route(`**/api/v4/shared-reports/${token}`, (route) => {
-      if (route.request().method() !== 'GET') return route.fallback()
-      return route.fulfill(
-        revoked
-          ? { status: 404, json: { code: 'NotFound' } }
-          : { json: shared },
-      )
-    })
-    await page.route(`**/reports/shared/${token}`, async (route) => {
-      const response = await route.fetch()
-      await route.fulfill({
-        response,
-        body: (await response.text()).replace(
-          '<title>Orbit Imperium</title>',
-          '<title>Shared espionage report · Orbit Imperium</title>',
-        ),
-      })
-    })
-    await withSharedReportResponse(page, token, () =>
-      page.goto(`/reports/shared/${token}`),
+test('public report is readable without game initialization', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 1000 })
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) requests.push(request.url())
+  })
+  let revoked = false
+  await page.route(`**/api/v4/shared-reports/${token}`, (route) => {
+    if (route.request().method() !== 'GET') return route.fallback()
+    return route.fulfill(
+      revoked ? { status: 404, json: { code: 'NotFound' } } : { json: shared },
     )
-    await expect(
-      page.getByRole('heading', { name: 'Shared report', exact: true }),
-    ).toBeVisible()
-    await expect(page).toHaveTitle('Shared espionage report · Orbit Imperium')
-    await expect(page.getByText('Player 1', { exact: true })).toBeVisible()
-    await expect(
-      page.getByText('Unknown — this observation did not reveal this section.'),
-    ).toHaveCount(4)
-    await expect(page.getByText('100', { exact: true })).toBeVisible()
-    await expect(page.locator('a[href^="/alliances/"]')).toHaveCount(0)
-    expect(requests).toHaveLength(1)
-    expect(requests[0]).toContain(`/api/v4/shared-reports/${token}`)
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 1000 })
-      expect(
-        await page.evaluate(() => document.documentElement.scrollWidth),
-      ).toBeLessThanOrEqual(width)
-    }
-    revoked = true
-    await withFixtureResponseStatus(
-      page,
-      (response) =>
-        new URL(response.url()).pathname === `/api/v4/shared-reports/${token}`,
-      () => page.reload(),
-      404,
-    )
-    await expect(page.getByRole('alert')).toContainText(
-      'stopped sharing, or the report is no longer available',
-    )
-    await expect(
-      page.getByRole('button', { name: 'Retry', exact: true }),
-    ).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: 'Resources', exact: true }),
-    ).toHaveCount(0)
-    expect(requests).toHaveLength(2)
-  },
-)
+  })
+  await page.route(`**/reports/shared/${token}`, async (route) => {
+    const response = await route.fetch()
+    await route.fulfill({
+      response,
+      body: (await response.text()).replace(
+        '<title>Orbit Imperium</title>',
+        '<title>Shared espionage report · Orbit Imperium</title>',
+      ),
+    })
+  })
+  await withSharedReportResponse(page, token, () =>
+    page.goto(`/reports/shared/${token}`),
+  )
+  await expect(
+    page.getByRole('heading', { name: 'Shared report', exact: true }),
+  ).toBeVisible()
+  await expect(page).toHaveTitle('Shared espionage report · Orbit Imperium')
+  await expect(page.getByText('Player 1', { exact: true })).toBeVisible()
+  await expect(
+    page.getByText('Unknown — this observation did not reveal this section.'),
+  ).toHaveCount(4)
+  await expect(page.getByText('100', { exact: true })).toBeVisible()
+  await expect(page.locator('a[href^="/alliances/"]')).toHaveCount(0)
+  expect(requests).toHaveLength(1)
+  expect(requests[0]).toContain(`/api/v4/shared-reports/${token}`)
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width)
+  }
+  revoked = true
+  await withFixtureResponseStatus(
+    page,
+    (response) =>
+      new URL(response.url()).pathname === `/api/v4/shared-reports/${token}`,
+    () => page.reload(),
+    404,
+  )
+  await expect(page.getByRole('alert')).toContainText(
+    'stopped sharing, or the report is no longer available',
+  )
+  await expect(
+    page.getByRole('button', { name: 'Retry', exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('heading', { name: 'Resources', exact: true }),
+  ).toHaveCount(0)
+  expect(requests).toHaveLength(2)
+})
 
 async function openSharingDetail(page: Page) {
   const active = true
@@ -240,6 +237,7 @@ test.describe('touch sharing controls', () => {
     page,
   }) => {
     const fixture = await openSharingDetail(page)
+    await page.getByRole('button', { name: 'Report options' }).tap()
     const unstar = page.getByRole('button', {
       name: 'Unstar report',
       exact: true,
@@ -323,6 +321,7 @@ test.describe('touch sharing controls', () => {
     await withReportResponse(page, reportId, () =>
       page.goto(reportPath(reportId)),
     )
+    await page.getByRole('button', { name: 'Report options' }).tap()
     await expect(
       page.getByRole('button', { name: 'Move to inbox', exact: true }),
     ).toBeEnabled()

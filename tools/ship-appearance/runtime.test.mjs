@@ -275,6 +275,7 @@ test('data-only installed registry loads a second independently authored package
     { id: 'orbit-base-heavy-fighter', revision: 'v2' },
     { id: 'orbit-base-cruiser', revision: 'v1' },
     { id: 'orbit-base-battlecruiser', revision: 'v1' },
+    { id: 'orbit-base-destroyer', revision: 'v1' },
     { id: 'orbit-base-dreadnought', revision: 'v1' },
     { id: 'orbit-base-bomber', revision: 'v1' },
   ])
@@ -549,6 +550,18 @@ for (const [id, revision, target, protectedPoints] of [
       [716, 635],
     ],
   ],
+  [
+    'destroyer',
+    'v1',
+    'Destroyer',
+    [
+      [212, 741],
+      [572, 786],
+      [888, 197],
+      [1097, 143],
+      [1414, 198],
+    ],
+  ],
 ]) {
   test(`Orbit Base ${target} binds the selected master and protects its functional materials`, async () => {
     const ship = await loadPackage('orbit-base-' + id, revision)
@@ -587,3 +600,26 @@ for (const [id, revision, target, protectedPoints] of [
     assert.ok(hullChanges > 1000 && trimChanges > 1000)
   })
 }
+
+test('Destroyer shoulder receivers distinguish near-only and paired emblems', async () => {
+  const ship = await loadPackage('orbit-base-destroyer', 'v1')
+  const colors = { primary: '#315caa', accent: '#e5dfce' }
+  const texture = {
+    width: 1,
+    height: 1,
+    pixels: new Uint8ClampedArray([39, 10, 190, 255]),
+  }
+  const hull = renderShipPixels(ship, colors)
+  const mark = (placement) =>
+    renderShipPixels(ship, colors, { texture, treatment: 'layers', placement })
+  const near = mark('near-wing')
+  const paired = mark('paired')
+  const pixel = (image, x, y) => {
+    const offset = 4 * (y * ship.manifest.width + x)
+    return image.slice(offset, offset + 4)
+  }
+  assert.notDeepEqual(pixel(near, 1065, 365), pixel(hull, 1065, 365))
+  assert.deepEqual(pixel(paired, 1065, 365), pixel(near, 1065, 365))
+  assert.deepEqual(pixel(near, 535, 321), pixel(hull, 535, 321))
+  assert.notDeepEqual(pixel(paired, 535, 321), pixel(near, 535, 321))
+})

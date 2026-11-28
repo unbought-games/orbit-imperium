@@ -585,6 +585,19 @@ try {
       ],
     ],
     [
+      'Destroyer',
+      'destroyer',
+      'Destroyer',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [890, 250],
+        [805, 553],
+        [572, 786],
+      ],
+    ],
+    [
       'Dreadnought',
       'dreadnought',
       'Dreadnought',
@@ -675,6 +688,10 @@ try {
     await editor.screenshot({
       path: join(output, `${slug}-hangar-390x844.png`),
     })
+    await editor.getByRole('button', { name: 'Accent', exact: true }).click()
+    await expect(
+      editor.getByRole('button', { name: 'Accent: ' + accent, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
     await leave.click()
     await expect(editor).toHaveCount(0)
   }
@@ -694,7 +711,7 @@ try {
     ),
     shipArtifacts,
   )
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 6)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 7)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,

@@ -153,7 +153,7 @@ for (const width of [390]) {
     conflicting = true
     f.data.revision++
     await withFixtureResponseStatus(page, response => response.request().method() === 'POST' && response.url().includes('/empire-profiles/'),
-      () => alert.getByRole('button', {name:'Refresh'}).click(), 409)
+      () => alert.getByRole('button', {name:'Try again'}).click(), 409)
     await expect(alert).toContainText('First empire name')
     await expect(name).toHaveValue('Revised empire name')
     if (process.env.ORBIT_TEST_SCREENSHOTS === '1') await alert.scrollIntoViewIfNeeded()

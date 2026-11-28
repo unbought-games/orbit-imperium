@@ -1,3 +1,4 @@
+import { ReportActionLabel } from './report-reader-actions'
 import styles from './reports.module.css'
 import { Archive, Inbox } from 'lucide-react'
 import type { Coordinator } from '../client-model/coordinator'
@@ -39,7 +40,7 @@ export function ReportVisibilityButton({
       <div className={styles.compactVisibility}>
         <ConfirmationButton
           variant="ghost"
-          size="icon-touch"
+          size="icon-large"
           aria-label="Archive report"
           title="Archive report (E)"
           aria-keyshortcuts="e"
@@ -60,6 +61,7 @@ export function ReportVisibilityButton({
           }
         >
           <Archive size={16} aria-hidden="true" />
+          <ReportActionLabel>Archive report</ReportActionLabel>
         </ConfirmationButton>
       </div>
     )
@@ -67,7 +69,7 @@ export function ReportVisibilityButton({
     <div className={compact ? styles.compactVisibility : undefined}>
       <Button
         variant={compact ? 'ghost' : 'secondary'}
-        size={compact ? 'icon-touch' : undefined}
+        size={detail ? 'icon-large' : compact ? 'icon-touch' : undefined}
         aria-label={hidden ? 'Move to inbox' : 'Archive report'}
         disabled={disabled || visibility.disabled || (!hidden && !!starred)}
         title={
@@ -91,6 +93,11 @@ export function ReportVisibilityButton({
           'Move to inbox'
         ) : (
           'Archive report'
+        )}
+        {detail && compact && (
+          <ReportActionLabel>
+            {hidden ? 'Move to inbox' : 'Archive report'}
+          </ReportActionLabel>
         )}
       </Button>
     </div>

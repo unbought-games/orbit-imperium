@@ -11,7 +11,7 @@ for (const width of [320, 390, 768]) {
         content: `html { font-size: ${textScale * 100}% !important; }`,
       })
       const menu = page.getByRole('link', { name: 'Menu', exact: true })
-      const alert = menu.getByRole('status', { name: 'Unread reports' })
+      const alert = menu.getByRole('status', { name: 'Unread inbox items' })
       const assertLayout = async () => {
         const target = (await menu.boundingBox())!
         expect(target.width).toBeGreaterThanOrEqual(44)
@@ -46,25 +46,25 @@ for (const width of [320, 390, 768]) {
       await assertLayout()
       await page.evaluate(() => window.setShellReportCount!(12))
       await expect(alert).toBeVisible()
-      await expect(menu).toHaveAccessibleDescription('Unread reports')
+      await expect(menu).toHaveAccessibleDescription('Unread inbox items')
       await assertLayout()
       const destinations = page.getByRole('navigation', {
         name: 'Menu destinations',
       })
       const reports = destinations.getByRole('link', {
-        name: 'Reports — unread reports',
+        name: 'Messages — unread items',
       })
       await expect(reports).toBeVisible()
       await expect(reports.locator('svg')).toHaveCount(2)
       const badge = reports.getByRole('status')
       await expect(badge).toHaveText('12')
-      await expect(badge).toHaveAccessibleName('12 unread reports')
+      await expect(badge).toHaveAccessibleName('12 unread items')
       await expect(badge).toHaveCSS('background-color', 'rgb(203, 182, 141)')
       const assertBadgeLayout = async () => {
         const { badgeBox, label, chevron } = await reports.evaluate((row) => {
           const badge = row.querySelector('[role="status"]')!
           const label = [...row.querySelectorAll('span')].find(
-            (el) => el.textContent === 'Reports',
+            (el) => el.textContent === 'Messages',
           )!
           const icons = row.querySelectorAll('svg')
           return {
@@ -84,15 +84,15 @@ for (const width of [320, 390, 768]) {
       await assertBadgeLayout()
       await page.evaluate(() => window.setShellReportCount!(99))
       await expect(badge).toHaveText('99+')
-      await expect(badge).toHaveAccessibleName('99 or more unread reports')
+      await expect(badge).toHaveAccessibleName('99 or more unread items')
       await assertBadgeLayout()
       await page.evaluate(() => window.setShellReportCount!(0))
       await expect(alert).toHaveCount(0)
       await expect(
-        page.getByRole('link', { name: 'Reports', exact: true }),
+        page.getByRole('link', { name: 'Messages', exact: true }),
       ).toBeVisible()
       await expect(
-        page.getByRole('link', { name: 'Reports — unread reports' }),
+        page.getByRole('link', { name: 'Messages — unread items' }),
       ).toHaveCount(0)
       await assertLayout()
     })
