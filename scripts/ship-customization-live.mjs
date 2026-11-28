@@ -573,8 +573,8 @@ try {
       'battleship',
       'Battleship',
       'v1',
-      'Steel',
-      'Gold',
+      'Blue',
+      'Ivory',
       [
         [1012, 585],
         [538, 531],
