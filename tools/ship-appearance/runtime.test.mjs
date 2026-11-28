@@ -275,6 +275,7 @@ test('data-only installed registry loads a second independently authored package
     { id: 'orbit-base-heavy-fighter', revision: 'v2' },
     { id: 'orbit-base-cruiser', revision: 'v1' },
     { id: 'orbit-base-battlecruiser', revision: 'v1' },
+    { id: 'orbit-base-dreadnought', revision: 'v1' },
     { id: 'orbit-base-battleship', revision: 'v1' },
   ])
   for (const entries of [
@@ -488,6 +489,18 @@ test('Orbit Base reconstructs its approved master and dyes armor without coating
 })
 
 for (const [id, revision, target, protectedPoints] of [
+  [
+    'dreadnought',
+    'v1',
+    'Dreadnought',
+    [
+      [873, 441], // Recessed iris
+      [1475, 394], // Hyperspace drive
+      [976, 184], // Command windows
+      [1127, 739], // Freight bay
+      [1146, 444], // Bastion turret
+    ],
+  ],
   [
     'heavy-fighter',
     'v2',

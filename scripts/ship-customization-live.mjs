@@ -333,6 +333,7 @@ try {
       .toBe('ready')
     return snapshot
   }
+  const savedDesigns = {}
   function checkDesign(snapshot, target, slug, revision, primary, accent) {
     const equipment = snapshot.equipment.find((row) => row.target === target)
     const design = snapshot.library.find(
@@ -357,8 +358,10 @@ try {
         'free-' + accent.toLowerCase(),
       ],
     )
+    savedDesigns[target] = [design.id, design.revision]
   }
   async function imageReady(image, artwork) {
+    await expect(image).toBeVisible()
     const urls = artwork.variants.map((v) => new URL(v.url, origin).href)
     await expect
       .poll(() =>
@@ -595,6 +598,19 @@ try {
         [589, 332],
       ],
     ],
+    [
+      'Dreadnought',
+      'dreadnought',
+      'Dreadnought',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [932, 710],
+        [1067, 485],
+        [873, 441],
+      ],
+    ],
   ]) {
     const path = `/u/${slugOfUniverse}/b/${body}/shipyard/${slug}`
     const editor = page.getByRole('dialog', { name, exact: true })
@@ -702,11 +718,23 @@ try {
   const final = await act({ type: 'Load' })
   assert.deepEqual(
     Object.fromEntries(
+      final.equipment.map((row) => [
+        row.target,
+        [row.design_id, row.design_revision],
+      ]),
+    ),
+    savedDesigns,
+  )
+  assert.deepEqual(
+    Object.fromEntries(
       final.equipment.map((row) => [row.target, row.artwork?.id]),
     ),
     shipArtifacts,
   )
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 5)
+  assert.equal(
+    new Set(Object.values(shipArtifacts)).size,
+    1 + mobileChecks.length,
+  )
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,
