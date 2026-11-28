@@ -656,9 +656,17 @@ try {
     await expect(
       editor.getByRole('button', { name: 'Primary: ' + primary, exact: true }),
     ).toHaveAttribute('aria-pressed', 'true')
+    await expect(editor.locator('canvas')).toHaveAttribute(
+      'aria-label',
+      name + ' design — live ship preview',
+    )
     await editor.screenshot({
       path: join(output, `${slug}-hangar-390x844.png`),
     })
+    await editor.getByRole('button', { name: 'Accent', exact: true }).click()
+    await expect(
+      editor.getByRole('button', { name: 'Accent: ' + accent, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
     await leave.click()
     await expect(editor).toHaveCount(0)
   }
