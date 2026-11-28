@@ -329,7 +329,10 @@ test('opening an unread circular displays its envelope and typing in its header 
     0,
   )
   await page.getByRole('button', { name: 'Reply privately' }).click()
-  await page.getByRole('button', { name: 'Back to circulars' }).click()
+  await page
+    .getByRole('region', { name: 'Conversation', exact: true })
+    .getByRole('button', { name: 'Back to circulars' })
+    .click()
   await expect(
     folders.getByRole('button', { name: 'Circulars' }),
   ).toHaveAttribute('aria-pressed', 'true')
