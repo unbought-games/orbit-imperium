@@ -199,3 +199,15 @@ it('a returning flight points home but its destination link still opens the reco
     `href="/u/andromeda-prime/b/${body.id}/galaxy?galaxy=1&amp;system=5&amp;position=12"`,
   )
 })
+
+it('keeps the delivery kind beside the route when the surrounding view supplies no subject', () => {
+  const payload = reports.find(([kind]) => kind === 'Delivered')![1]
+  const routeMarkup = (hasReaderTitle: boolean) =>
+    renderToStaticMarkup(
+      createElement(PreparedLinkContext, {
+        children: createElement(ReportObservation, { payload, hasReaderTitle }),
+      }),
+    )
+  expect(routeMarkup(false)).toContain('Delivered · ')
+  expect(routeMarkup(true)).not.toContain('Delivered · ')
+})

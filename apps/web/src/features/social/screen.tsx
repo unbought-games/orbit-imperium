@@ -67,12 +67,7 @@ function Workspace() {
   const reportRoute = route.page === 'reports'
   const folder: MailFolder = reportRoute
     ? 'Reports'
-    : (search.folder ??
-      (search.player
-        ? 'Conversations'
-        : search.circular
-          ? 'Circulars'
-          : 'Inbox'))
+    : (search.folder ?? (search.player ? 'Conversations' : 'Inbox'))
   const change = (next: MailFolder) => {
     void navigate({
       ...target,
@@ -116,7 +111,7 @@ function Workspace() {
             showResults={showResults}
             compose={(player) => {
               if (player === search.player) setComposeRequest((n) => n + 1)
-              go({ player, compose: true })
+              go({ player, compose: true, folder })
             }}
           />
         )}
@@ -140,6 +135,7 @@ function Workspace() {
         ) : (
           <SocialWorkspace
             tab={socialTab}
+            folder={folder}
             search={search}
             go={go}
             composeRequest={composeRequest}
@@ -151,12 +147,14 @@ function Workspace() {
 }
 function SocialWorkspace({
   tab,
+  folder,
   search,
   go,
   composeRequest,
 }: {
   composeRequest: number
   tab: Tab
+  folder: MailFolder
   search: MessagesSearch
   go: (search: MessagesSearch) => void
 }) {
@@ -187,18 +185,10 @@ function SocialWorkspace({
     )
       void controller.moreList()
   }, [controller, search.circular, state.list, state.loading, state.error])
+  const back = () => go(folder === 'Inbox' ? {} : { folder })
   const select = (player?: string) =>
-    go(
-      player
-        ? {
-            player,
-            compose: true,
-            folder: search.folder === 'Inbox' ? 'Inbox' : 'Conversations',
-          }
-        : search.folder === 'Inbox'
-          ? {}
-          : { folder: 'Conversations' },
-    )
+    player ? go({ player, compose: true, folder }) : back()
+  const backLabel = 'Back to ' + folder.toLowerCase()
   return (
     <MessagesView
       key={composeRequest}
@@ -211,15 +201,9 @@ function SocialWorkspace({
       select={select}
       compose={search.compose}
       circular={search.circular}
-      circularBackLabel={
-        search.folder === 'Circulars' ? 'Back to circulars' : 'Back to inbox'
-      }
-      closeCircular={() =>
-        go(search.folder === 'Circulars' ? { folder: 'Circulars' } : {})
-      }
-      backLabel={
-        search.folder === 'Inbox' ? 'Back to inbox' : 'Back to conversations'
-      }
+      circularBackLabel={backLabel}
+      closeCircular={back}
+      backLabel={backLabel}
     />
   )
 }

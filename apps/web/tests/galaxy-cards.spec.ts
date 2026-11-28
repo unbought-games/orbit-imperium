@@ -652,7 +652,6 @@ for (const width of [390]) {
               'Defense',
               'Galaxy',
               'Fleets',
-              'Reports',
               'Combat Simulator',
               'Alliance',
               'Messages',

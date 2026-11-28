@@ -352,6 +352,14 @@ test('opening an unread circular displays its envelope and typing in its header 
   await expect(
     peerReader.getByRole('textbox', { name: 'Message', exact: true }),
   ).toBeFocused()
+  await peerReader.getByRole('button', { name: 'Back to inbox' }).click()
+  await expect(
+    folders.getByRole('button', { name: 'All types' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(search).toHaveValue('Nova')
+  await expect(
+    page.getByRole('link', { name: 'Starlight', exact: true }),
+  ).toBeVisible()
 })
 
 test('saved message recovery refreshes the mounted thread without losing a newer draft', async ({

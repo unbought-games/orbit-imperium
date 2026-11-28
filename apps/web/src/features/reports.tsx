@@ -337,6 +337,7 @@ export function Reports({
               />
             ) : (
               <ReportObservation
+                hasReaderTitle
                 siteName={
                   'destination' in detail.payload &&
                   detail.payload.destination.type === 'Site'

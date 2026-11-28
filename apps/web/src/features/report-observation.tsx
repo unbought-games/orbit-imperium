@@ -222,6 +222,7 @@ type ObservationProps = {
   playerAlliances?: PlayerAlliances
   combatActions?: ReactNode
   targetActions?: ReactNode
+  hasReaderTitle?: boolean
   shared?: boolean
 }
 export function ReportObservation(props: ObservationProps) {
@@ -238,6 +239,7 @@ function ReportObservationContent({
   playerNames,
   combatActions,
   targetActions,
+  hasReaderTitle = false,
   shared = false,
 }: ObservationProps) {
   const kind = payload.kind
@@ -600,6 +602,7 @@ function ReportObservationContent({
         <Text>
           {kind === 'Delivered' || payload.origin_coordinates ? (
             <>
+              {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
               {kind === 'Delivered' &&
                 typeof payload.origin_name === 'string' &&
                 `${payload.origin_name} `}
@@ -643,6 +646,7 @@ function ReportObservationContent({
             </>
           ) : payload.target ? (
             <>
+              {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
               {'Destination '}
               <CoordinateLink at={payload.target} label="destination" />
             </>

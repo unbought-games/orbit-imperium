@@ -217,7 +217,6 @@ for (const width of [390]) {
         'Messages',
         'Alliance',
         'High Scores',
-        'Reports',
         'Combat Simulator',
         'Settings',
         ...(width === 390 ? ['Unbought Games account'] : []),
