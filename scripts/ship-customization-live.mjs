@@ -333,6 +333,7 @@ try {
       .toBe('ready')
     return snapshot
   }
+  const savedDesigns = {}
   function checkDesign(snapshot, target, slug, revision, primary, accent) {
     const equipment = snapshot.equipment.find((row) => row.target === target)
     const design = snapshot.library.find(
@@ -357,6 +358,7 @@ try {
         'free-' + accent.toLowerCase(),
       ],
     )
+    savedDesigns[target] = [design.id, design.revision]
   }
   async function imageReady(image, artwork) {
     await expect(image).toBeVisible()
@@ -664,6 +666,15 @@ try {
     await expect(editor).toHaveCount(0)
   }
   const final = await act({ type: 'Load' })
+  assert.deepEqual(
+    Object.fromEntries(
+      final.equipment.map((row) => [
+        row.target,
+        [row.design_id, row.design_revision],
+      ]),
+    ),
+    savedDesigns,
+  )
   assert.deepEqual(
     Object.fromEntries(
       final.equipment.map((row) => [row.target, row.artwork?.id]),
