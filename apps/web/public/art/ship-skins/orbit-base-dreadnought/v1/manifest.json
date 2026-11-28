@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "id": "orbit-base-dreadnought",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "Dreadnought"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#9399a8",
+    "#d8b78e"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "84ba492ea4037abde427f1a66a8aabab332c76291fcbf239bb627679ac932a6d",
+      "bytes": 2078177
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "40d56bc4b516633c007dc0b3e09e9d8a04300aa8df1ccc1e0c6bc14dcd23e2da",
+      "bytes": 70157
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "f26558aea5e90cad0b980132b29f2af4f41aff95537679700f3a8f597d2f4a7d",
+      "bytes": 884223
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "9db7d21526f6dad0987bee0d15c741dcf4626156170c4f0b014c2f8530d4dd74",
+      "bytes": 56808
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "b2272888d52cb27c2359c80a2fd8c04836c3d40c53406ea97d69d2705c568020",
+      "bytes": 1500868
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          903,
+          583
+        ],
+        [
+          994,
+          597
+        ],
+        [
+          922,
+          677
+        ],
+        [
+          829,
+          662
+        ]
+      ]
+    },
+    {
+      "id": "far-wing",
+      "quad": [
+        [
+          206,
+          495
+        ],
+        [
+          281,
+          502
+        ],
+        [
+          229,
+          565
+        ],
+        [
+          152,
+          558
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-appearance/compile-orbit-base.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/dreadnought-split-citadel",
+    "inputs": {
+      "master.png": "2149497399f0a1ab9b00d16b28c2359de1d473557a61371ef68a61cbdb0a7683",
+      "livery.svg": "6a7141dc2a14b1911a8bb7511556f0d1905aca9748b45209ebffb6ab4b03b0cf",
+      "emblem-slots.json": "1e99bcf52b13bd03db2e446258dcbe4850916b5880bebf9cde642659f0adc8a7",
+      "paint.json": "6bc8e1bcb46af7971f28ebcafcb203d060bb0a0bdd13f3d1d75b6006dbdbabe1"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}

@@ -256,7 +256,7 @@ for (const width of [1100, 390]) {
     ).toHaveAttribute('href', base + '/messages')
     await expect(
       more.getByRole('link', { name: 'Reports', exact: true }),
-    ).toBeVisible()
+    ).toHaveCount(0)
     data.sites = structuredClone(completed.sites)
     const directive = data.chapters
       .flatMap((c) => c.objectives)
@@ -266,10 +266,10 @@ for (const width of [1100, 390]) {
     directive.inspection = null
     await deliver(page, data)
     await expect(
-      navigation.getByRole('link', { name: 'Reports', exact: true }),
+      navigation.getByRole('link', { name: 'Messages', exact: true }),
     ).toBeVisible()
     await expect(
-      more.getByRole('link', { name: 'Reports', exact: true }),
+      more.getByRole('link', { name: 'Messages', exact: true }),
     ).toHaveCount(0)
   })
 }

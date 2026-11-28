@@ -28,5 +28,29 @@
     "revision": "v1",
     "name": "Orbit Base",
     "target": "Battlecruiser"
+  },
+  {
+    "id": "orbit-base-destroyer",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "Destroyer"
+  },
+  {
+    "id": "orbit-base-dreadnought",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "Dreadnought"
+  },
+  {
+    "id": "orbit-base-battleship",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "Battleship"
+  },
+  {
+    "id": "orbit-base-bomber",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "Bomber"
   }
 ]

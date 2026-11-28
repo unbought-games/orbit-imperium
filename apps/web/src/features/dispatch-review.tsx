@@ -18,6 +18,7 @@ import { CoordinateLink } from './coordinate-link'
 import { PlayerName } from './player-name'
 import { exactTime } from './mission-presentation'
 import {
+  cargoEstimateNote,
   dispatchSendLabel,
   missionReturn,
   reviewDestination,
@@ -65,6 +66,8 @@ export function DispatchReview({
   panelRef: Ref<HTMLElement>
   onSend: () => void
 }) {
+  const reviewed = reviewState.state?.reviewed
+  const cargoNote = cargoEstimateNote(quote.intent.cargo_fill)
   const mission = quote.intent.mission
   const Icon = missionOptions[mission].icon
   const destination = reviewDestination(
@@ -245,6 +248,7 @@ export function DispatchReview({
               <dt>Cargo</dt>
               <dd className={styles.reviewCargo}>
                 <ResourceSummary value={quote.intent.cargo} layout="stacked" />
+                {cargoNote && <small>{cargoNote}</small>}
                 <small>
                   Payload capacity{' '}
                   <ResourceNumber value={quote.maximum_payload} /> after fuel
@@ -312,27 +316,18 @@ export function DispatchReview({
       {mission === 'Espionage' && (
         <Text className={styles.reviewNote}>Probes carry fuel only.</Text>
       )}
-      {reviewState.differences?.changed && reviewState.state && (
-        <div role="status">
-          {reviewState.differences.resources.map((resource) => (
-            <Text key={resource}>
-              {resource[0].toUpperCase() + resource.slice(1)} cargo changed from{' '}
-              <ResourceQuantity
-                resource={resource}
-                value={reviewState.state!.reviewed.intent.cargo[resource]}
-              />{' '}
-              to{' '}
-              <ResourceQuantity
-                resource={resource}
-                value={quote.intent.cargo[resource]}
-              />
-              .
-            </Text>
-          ))}
-          {reviewState.differences.flightChanged && (
-            <Text>Flight terms changed. Review the updated flight.</Text>
+      {reviewState.flightChanged && reviewed && (
+        <Text role="status">
+          {reviewed.fuel !== quote.fuel ? (
+            <>
+              Flight fuel changed from{' '}
+              <ResourceQuantity resource="deuterium" value={reviewed.fuel} /> to{' '}
+              <ResourceQuantity resource="deuterium" value={quote.fuel} />.
+            </>
+          ) : (
+            'Flight terms changed. Review the updated flight.'
           )}
-        </div>
+        </Text>
       )}
       {reviewState.state?.problem && (
         <Text role="alert" tone="danger">
@@ -342,7 +337,7 @@ export function DispatchReview({
             variant="secondary"
             onClick={() => void reviewState.refresh()}
           >
-            Refresh review
+            Retry review
           </Button>
         </Text>
       )}
@@ -358,18 +353,18 @@ export function DispatchReview({
         >
           {sending
             ? 'Sending fleet order…'
-            : reviewState.differences?.changed
+            : reviewState.flightChanged
               ? 'Confirm changes and launch'
               : dispatchSendLabel(quote.intent, destination)}
         </QuoteAction>
-        {reviewState.differences?.changed && (
+        {reviewState.flightChanged && (
           <Button
             type="button"
             variant="secondary"
             disabled={sending}
             onClick={onEdit}
           >
-            Edit cargo
+            Edit fleet
           </Button>
         )}
       </div>

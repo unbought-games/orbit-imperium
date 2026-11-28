@@ -1,85 +1,100 @@
 import { Menu } from '@base-ui/react/menu'
-import { Check, ChevronDown } from 'lucide-react'
+import {
+  Ban,
+  Check,
+  ChevronDown,
+  UserRoundPlus,
+  UsersRound,
+} from 'lucide-react'
 import { Button } from '../../ui/button'
-import { useMobileLayout } from '../../ui/use-mobile-layout'
-import styles from './category-navigation.module.css'
+import { mailScopes, type MailFolder } from './mail-folders'
+import styles from './mailbox.module.css'
 import menuStyles from './social-menu.module.css'
+export type { MessageCategory } from './mail-folders'
 
-const categories = [
-  'Conversations',
-  'Circulars',
-  'Friends',
-  'Requests',
-  'Blocks',
-] as const
-export type MessageCategory = (typeof categories)[number]
+type NavigationProps = {
+  value: MailFolder
+  onChange: (value: MailFolder) => void
+}
 
-/** The header keeps one selected category across desktop and mobile layouts. */
-export function CategoryNavigation({
+export function MailTypeFilter({
   value,
   onChange,
-}: {
-  value: MessageCategory
-  onChange: (value: MessageCategory) => void
-}) {
-  const mobile = useMobileLayout()
-  if (!mobile)
-    return (
-      <div
-        className={styles.categories}
-        role="group"
-        aria-label="Message categories"
-      >
-        {categories.map((category) => (
-          <Button
-            key={category}
-            size="small"
-            variant="ghost"
-            aria-pressed={value === category}
-            onClick={() => onChange(category)}
+  reports,
+}: NavigationProps & { reports: boolean }) {
+  return (
+    <div
+      className={styles.folderBar}
+      role="group"
+      aria-label="Message type"
+      data-inbox-filters
+    >
+      {mailScopes
+        .filter((name) => name !== 'Reports' || reports)
+        .map((name) => (
+          <button
+            type="button"
+            key={name}
+            className={styles.folder}
+            aria-pressed={name === value}
+            onClick={() => onChange(name)}
           >
-            {category}
-          </Button>
+            {name === 'Inbox' ? 'All types' : name}
+          </button>
         ))}
-      </div>
-    )
+    </div>
+  )
+}
+
+const contacts = [
+  { name: 'Friends', icon: UsersRound },
+  { name: 'Requests', icon: UserRoundPlus },
+  { name: 'Blocks', icon: Ban },
+] as const
+export function ContactNavigation({ value, onChange }: NavigationProps) {
+  const selected = contacts.find((c) => c.name === value)
   return (
     <Menu.Root>
       <Menu.Trigger
-        render={<Button variant="ghost" size="small" />}
-        aria-label="Message categories"
+        aria-label="Contacts"
+        title="Contacts"
+        render={
+          <Button
+            variant="secondary"
+            size="compact"
+            className={styles.people}
+            aria-pressed={!!selected}
+          />
+        }
       >
-        {value}
-        <ChevronDown size={16} aria-hidden="true" />
+        <UsersRound size={16} />
+        <span>Contacts</span>
+        <ChevronDown size={16} />
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner
-          align="end"
-          sideOffset={6}
-          collisionPadding={12}
           className={menuStyles.positioner}
+          align="end"
+          sideOffset={5}
+          collisionPadding={12}
         >
-          <Menu.Popup
-            className={menuStyles.menu}
-            aria-label="Message categories"
-          >
+          <Menu.Popup className={menuStyles.menu} aria-label="Contacts">
             <Menu.RadioGroup
               value={value}
-              onValueChange={(next) => onChange(next as MessageCategory)}
+              onValueChange={(next) => onChange(next as MailFolder)}
             >
-              {categories.map((category) => (
+              {contacts.map(({ name, icon: Icon }) => (
                 <Menu.RadioItem
-                  key={category}
-                  value={category}
+                  key={name}
+                  value={name}
                   closeOnClick
                   className={menuStyles.menuItem}
                 >
-                  <span className={menuStyles.indicator}>
-                    <Menu.RadioItemIndicator>
-                      <Check size={16} aria-hidden="true" />
-                    </Menu.RadioItemIndicator>
-                  </span>
-                  {category}
+                  <Icon size={16} />
+                  {name}
+                  <Menu.RadioItemIndicator>
+                    <Check size={16} />
+                  </Menu.RadioItemIndicator>
                 </Menu.RadioItem>
               ))}
             </Menu.RadioGroup>

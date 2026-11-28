@@ -45,7 +45,7 @@ function revealFocusedDestination(event: FocusEvent<HTMLElement>) {
 }
 
 export function Navigation({
-  hasUnreadReports,
+  hasUnreadMail,
   view,
   body,
   page,
@@ -57,7 +57,7 @@ export function Navigation({
   children,
   sidebar,
 }: {
-  hasUnreadReports: boolean
+  hasUnreadMail: boolean
   view: BoundView
   body: string | undefined
   page: Page
@@ -87,6 +87,7 @@ export function Navigation({
     desktop.addEventListener('change', closeHiddenNavigation)
     return () => desktop.removeEventListener('change', closeHiddenNavigation)
   }, [])
+  const inboxPage = view.protocol === 4 ? 'messages' : 'reports'
   const selected = morePages.includes(page) ? 'Menu' : navigationAnchor(page)
   const destination = (
     p: Page,
@@ -127,11 +128,11 @@ export function Navigation({
             aria-hidden="true"
           />
         )}
-        {p === 'reports' && hasUnreadReports && (
+        {p === inboxPage && hasUnreadMail && (
           <span
             className={styles.unreadBadge}
             role="status"
-            aria-label="Unread reports"
+            aria-label="Unread inbox items"
           >
             <Mail size={16} aria-hidden="true" />
           </span>
@@ -140,12 +141,10 @@ export function Navigation({
     )
     return available ? (
       <Link
-        className={
-          p === 'reports' && hasUnreadReports ? styles.unread : undefined
-        }
+        className={p === inboxPage && hasUnreadMail ? styles.unread : undefined}
         aria-label={
-          p === 'reports' && hasUnreadReports
-            ? 'Reports — unread reports'
+          p === inboxPage && hasUnreadMail
+            ? `${title} — unread items`
             : undefined
         }
         preload="intent"
@@ -159,6 +158,7 @@ export function Navigation({
             primary
               ? title === selected
               : p === page ||
+                (p === 'messages' && page === 'reports') ||
                 (p === 'alliance' &&
                   (page === 'alliance-create' || page === 'alliance-discover'))
           )
@@ -207,19 +207,19 @@ export function Navigation({
         {...routeTarget(universeName, 'menu', body)}
         data-analytics="navigate_menu"
         aria-label="Menu"
-        aria-description={hasUnreadReports ? 'Unread reports' : undefined}
+        aria-description={hasUnreadMail ? 'Unread inbox items' : undefined}
         aria-current={selected === 'Menu' ? 'page' : undefined}
       >
         <Menu size={21} aria-hidden="true" />
         <span>Menu</span>
-        {hasUnreadReports && (
+        {hasUnreadMail && (
           <span
             className={styles.menuAlert}
             role="status"
-            aria-label="Unread reports"
+            aria-label="Unread inbox items"
           >
             <Mail size={16} aria-hidden="true" />
-            <span className={styles.srOnly}>Unread reports</span>
+            <span className={styles.srOnly}>Unread inbox items</span>
           </span>
         )}
       </Link>
@@ -254,14 +254,14 @@ export function Navigation({
             </nav>
             {destination('galaxy', 'Galaxy', Telescope, true)}
             {destination('fleets', 'Fleets', Radar, true)}
-            {sidebarDestination('reports')}
+            {view.protocol !== 4 && sidebarDestination('reports')}
             {sidebarDestination('combat-simulator')}
             {(!visiblePages ||
               ['alliance', 'messages', 'high-scores'].some((p) =>
                 visiblePages.has(p as Page),
               )) && <h2 className={styles.sidebarLabel}>Community</h2>}
             {sidebarDestination('alliance')}
-            {sidebarDestination('messages')}
+            {view.protocol === 4 && sidebarDestination('messages')}
             {sidebarDestination('high-scores')}
             {morePages.length > 0 && (
               <Disclosure

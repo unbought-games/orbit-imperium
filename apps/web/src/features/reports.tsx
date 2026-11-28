@@ -1,3 +1,8 @@
+import { MailProblem, mailCondition } from './social/mail-problem'
+import { ReportReaderActions } from './report-reader-actions'
+import { orbReportGlance } from './command-hud/report-glance'
+import { PlayerBotLabels } from './player-name'
+import { MailTime, ReaderBack, ReaderHeading } from './social/mail-letter'
 import { reportQuery } from '../client-model/report-query'
 import { useReportPagination } from './use-report-pagination'
 import { useTutorial } from './tutorial/use-tutorial'
@@ -25,11 +30,11 @@ import { ReportShareControl } from './report-share-control'
 import { useProfileSource } from '../shell/player-profiles-context'
 import { Link } from '../ui/link'
 import { Button, ButtonLink } from '../ui/button'
-import { ArrowLeft, ArrowRight, FileText, X } from 'lucide-react'
+import { ArrowRight, FileText, X } from 'lucide-react'
 import { EmptyState } from '../ui/empty-state'
 import { resolveDestination } from '../shell/routes'
 import { Section } from '../ui/section'
-import { Heading, Text } from '../ui/typography'
+import { Text } from '../ui/typography'
 import { ReportListRow } from './report-list-row'
 import {
   outboundFleetTargets,
@@ -57,14 +62,36 @@ export function Reports({
   origin,
   item,
   onDraft,
+  fromInbox = false,
+  returnToReportsFilter = false,
 }: {
+  returnToReportsFilter?: boolean
+  fromInbox?: boolean
   model: Coordinator
   universe: string
   origin: string
   item: string | null
   onDraft: (draft: DispatchDraft) => void
 }) {
-  const reportReturn = useReportReturn(universe, origin)
+  const reportReturn = useReportReturn(
+    universe,
+    origin,
+    fromInbox,
+    returnToReportsFilter,
+  )
+  const backTarget = {
+    ...routeTarget(universe, fromInbox ? 'messages' : 'reports', origin),
+    search: returnToReportsFilter ? { folder: 'Reports' as const } : {},
+  }
+  const backLabel =
+    fromInbox && !returnToReportsFilter ? 'Back to inbox' : 'Back to reports'
+  const backLink = (
+    <ReaderBack
+      label={backLabel}
+      target={backTarget}
+      onClick={() => void model.recordPresence('AccountVisit', null)}
+    />
+  )
   const [folder, setFolder] = useState<ReportFolder>('inbox')
   const archived = folder === 'archived'
   const mobile = useMobileLayout()
@@ -185,11 +212,20 @@ export function Reports({
       </Button>
     ) : null
   return (
-    <Section className={styles.screen}>
+    <Section className={item ? styles.detail : styles.screen}>
       {!item && (
         <TaskHeader>
           <div className={styles.headerHeading}>
-            <h2>Reports</h2>
+            <div className={styles.managementTitle}>
+              <ReaderBack
+                label="Back to messages"
+                target={{
+                  ...routeTarget(universe, 'messages', origin),
+                  search: { folder: 'Reports' },
+                }}
+              />
+              <h2>Manage reports</h2>
+            </div>
             <SegmentedControl<ReportFolder>
               label="Report folder"
               options={[
@@ -230,93 +266,70 @@ export function Reports({
           />
         </TaskHeader>
       )}
-      {item && !detail && (
-        <ButtonLink
-          variant="secondary"
-          size="icon-small"
-          aria-label="Back to reports"
-          title="Back to reports"
-          onClick={() => void model.recordPresence('AccountVisit', null)}
-          {...routeTarget(universe, 'reports', origin)}
-        >
-          <ArrowLeft size={18} aria-hidden="true" />
-        </ButtonLink>
-      )}
+      {item && !detail && <ReaderHeading title="Report" back={backLink} />}
       {error !== null && (
-        <>
-          <Text tone="danger" role="alert">
-            {failure.message}
-          </Text>
-          <Button
-            onClick={() => {
-              if (failure.reload) {
-                window.location.reload()
-                return
-              }
-              retry()
-            }}
-          >
-            {failure.reload ? 'Reload app' : 'Retry reports'}
-          </Button>
-        </>
+        <MailProblem
+          message={failure.message}
+          site={item ? 'MAIL-REPORT-DETAIL' : 'MAIL-REPORT-LIST'}
+          operation={item ? 'Open report ' + item : 'Load report list'}
+          condition={mailCondition(error)}
+          label={failure.reload ? 'Reload app' : 'Retry reports'}
+          retry={failure.reload ? () => window.location.reload() : retry}
+        />
       )}
       {detail ? (
         <>
-          <div className={styles.detailToolbar}>
-            <ButtonLink
-              variant="secondary"
-              size="icon-small"
-              aria-label="Back to reports"
-              title="Back to reports"
-              onClick={() => void model.recordPresence('AccountVisit', null)}
-              {...routeTarget(universe, 'reports', origin)}
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-            </ButtonLink>
-            <div className={styles.detailHeading}>
-              <Heading level={2} className={styles.detailTitle}>
-                {reportKindLabel(detail.header.kind)}
-              </Heading>
+          <ReaderHeading
+            title={orbReportGlance(detail.header, model.binding?.player).title}
+            back={backLink}
+            metadata={
               <Popover
                 label="Report time"
                 className={styles.timestamp}
-                trigger={reportAge(detail.header.observed_at, now)}
+                trigger={<MailTime at={detail.header.observed_at} />}
               >
                 <time
                   dateTime={new Date(detail.header.observed_at).toISOString()}
                 >
-                  {exactTime(detail.header.observed_at)}
+                  {exactTime(detail.header.observed_at)} ·{' '}
+                  {reportAge(detail.header.observed_at, now)}
                 </time>
               </Popover>
-            </div>
-            <div className={styles.controls}>
-              <ReportStarButton model={model} report={detail.header.id} />
-              {detail.payload.kind === 'Espionage' && (
-                <ReportSimulation
-                  key={detail.header.id}
+            }
+            actions={
+              <ReportReaderActions key={detail.header.id}>
+                <ReportStarButton
+                  reader
                   model={model}
-                  report={detail.payload}
-                  reportId={detail.header.id}
+                  report={detail.header.id}
                 />
-              )}
-              {['Combat', 'ContactLost', 'Espionage'].includes(
-                detail.payload.kind,
-              ) && (
-                <ReportShareControl model={model} report={detail.header.id} />
-              )}
-              <ReportVisibilityButton
-                model={model}
-                report={detail.header.id}
-                hidden={detail.header.hidden}
-                compact
-                disabled={false}
-                onCommitted={reportReturn.onCommitted}
-                key={detail.header.id}
-                detail={{ shared: !!detail.header.shared }}
-              />
-            </div>
-          </div>
-          <>
+                {detail.payload.kind === 'Espionage' && (
+                  <ReportSimulation
+                    key={detail.header.id}
+                    model={model}
+                    report={detail.payload}
+                    reportId={detail.header.id}
+                  />
+                )}
+                {['Combat', 'ContactLost', 'Espionage'].includes(
+                  detail.payload.kind,
+                ) && (
+                  <ReportShareControl model={model} report={detail.header.id} />
+                )}
+                <ReportVisibilityButton
+                  model={model}
+                  report={detail.header.id}
+                  hidden={detail.header.hidden}
+                  compact
+                  disabled={false}
+                  onCommitted={reportReturn.onCommitted}
+                  key={detail.header.id}
+                  detail={{ shared: !!detail.header.shared }}
+                />
+              </ReportReaderActions>
+            }
+          />
+          <PlayerBotLabels.Provider value={false}>
             {detail.payload.kind === 'SiteEncounter' ? (
               <SiteEncounterReport
                 payload={detail.payload}
@@ -324,6 +337,7 @@ export function Reports({
               />
             ) : (
               <ReportObservation
+                hasReaderTitle
                 siteName={
                   'destination' in detail.payload &&
                   detail.payload.destination.type === 'Site'
@@ -348,7 +362,7 @@ export function Reports({
                 }
               />
             )}
-          </>
+          </PlayerBotLabels.Provider>
 
           {detail.payload.kind === 'MoonCreated' &&
             model.view?.bodies.some(
@@ -412,9 +426,11 @@ export function Reports({
           )}
         </>
       ) : item ? (
-        <Text role="status">
-          {loading ? 'Fetching this report…' : 'This report is unavailable.'}
-        </Text>
+        error === null && (
+          <Text role="status">
+            {loading ? 'Fetching this report…' : 'This report is unavailable.'}
+          </Text>
+        )
       ) : page ? (
         <>
           {loadingList && error === null && (

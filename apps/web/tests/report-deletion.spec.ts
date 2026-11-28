@@ -198,7 +198,7 @@ async function reportsFixture(
     expect(envelope.command.type).toBe('World')
     if (envelope.command.action.type === 'MarkReportRead') {
       const report = envelope.command.action.report
-      const target = headers.find(row => row.id === report)
+      const target = headers.find((row) => row.id === report)
       if (!target) return route.fallback()
       target.read = true
       readRequests.push(report)
@@ -315,7 +315,9 @@ test('archiving a row and restoring its detail survive authoritative reloads', a
   const fixture = await reportsFixture(page)
   const report = id(71)
   const rows = page.locator('main article')
-  const unread = page.getByRole('status', { name: 'Unread reports' }).first()
+  const unread = page
+    .getByRole('status', { name: 'Unread inbox items' })
+    .first()
   await expect(unread).toBeVisible()
   await withFixtureResponse(page, matchesWorldAction('SetReportHidden'), () =>
     rows.last().getByRole('button', { name: 'Archive report' }).click(),
@@ -354,6 +356,9 @@ test('opening a report marks it read after loading, clears the inbox badge and d
 }) => {
   const fixture = await reportsFixture(page)
   expect(fixture.readRequests).toEqual([])
+  await expect(
+    page.getByRole('status', { name: 'Unread inbox items' }).first(),
+  ).toBeVisible()
   await expect(page.locator('main article')).toHaveCount(2)
   let release!: () => void
   const gate = new Promise<void>((resolve) => {
@@ -393,7 +398,7 @@ test('opening a report marks it read after loading, clears the inbox badge and d
   ).toBeVisible()
   await expect.poll(() => fixture.headers[1].read).toBe(true)
   await expect(
-    page.getByRole('status', { name: 'Unread reports' }),
+    page.getByRole('status', { name: 'Unread inbox items' }),
   ).toHaveCount(0)
   await expect(
     page.getByRole('button', { name: 'Mark read', exact: true }),
@@ -498,6 +503,12 @@ test.describe('report touch actions', () => {
       await withReportResponse(page, id(70), () =>
         row.getByRole('link', { name: 'Espionage', exact: true }).tap(),
       )
+      const options = page.getByRole('button', { name: 'Report options' })
+      await expect(
+        page.getByRole('group', { name: 'Report actions' }),
+      ).toBeHidden()
+      await options.tap()
+      await expect(options).toHaveAttribute('aria-expanded', 'true')
       const detailArchive = page.getByRole('button', {
         name: 'Archive report',
         exact: true,
@@ -506,9 +517,22 @@ test.describe('report touch actions', () => {
         name: 'Share report',
         exact: true,
       })
+      const actions = page.getByRole('group', { name: 'Report actions' })
+      for (const name of [
+        'Unstar report',
+        'Simulate combat',
+        'Share report',
+        'Archive report',
+      ]) {
+        await expect(
+          actions
+            .getByRole('button', { name, exact: true })
+            .getByText(name, { exact: true }),
+        ).toBeVisible()
+      }
       const geometry = await detailArchive.boundingBox()
       const shareBox = await share.boundingBox()
-      expect(geometry!.width).toBe(44)
+      expect(geometry!.width).toBeGreaterThanOrEqual(44)
       expect(geometry!.height).toBe(44)
       expect(geometry!.x).toBeGreaterThanOrEqual(shareBox!.x + shareBox!.width)
       expect(geometry!.x + geometry!.width).toBeLessThanOrEqual(width)
@@ -733,6 +757,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await expect(
     page.getByRole('region', { name: 'Report observation' }),
   ).toBeVisible()
+  await page.getByRole('button', { name: 'Report options' }).click()
   let release!: () => void
   fixture.pause(
     new Promise<void>((resolve) => {
@@ -779,6 +804,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await expect(rows).toHaveCount(1)
   await rows.getByRole('link', { name: 'Espionage', exact: true }).click()
   await expect(page).toHaveURL(reportPath(report))
+  await page.getByRole('button', { name: 'Report options' }).click()
   await withFixtureResponse(page, matchesWorldAction('SetReportHidden'), () =>
     page.getByRole('button', { name: 'Move to inbox' }).click(),
   )
@@ -842,18 +868,18 @@ for (const [surface, width] of [
     if (surface === 'orb') {
       await page.getByRole('button', { name: 'Open command HUD' }).click()
       const dialog = page.getByRole('dialog', { name: 'Command uplink' })
-      const all = dialog.getByRole('link', { name: 'All reports', exact: true })
+      const all = dialog.getByRole('link', { name: 'Open inbox', exact: true })
       await expect(all).toBeInViewport()
       const fleets = dialog.getByRole('button', { name: /^Fleets/ })
       await expect(fleets).toHaveAttribute('aria-expanded', 'false')
       const heading = dialog.getByRole('heading', {
-        name: 'Reports & messages',
+        name: 'Messages',
       })
       expect((await fleets.boundingBox())!.y).toBeLessThan(
         (await heading.boundingBox())!.y,
       )
       const actions = dialog.getByRole('group', {
-        name: 'Report and message actions',
+        name: 'Inbox actions',
       })
       for (const action of await actions.locator('a, button').all()) {
         const bounds = (await action.boundingBox())!
@@ -861,10 +887,10 @@ for (const [surface, width] of [
         expect(bounds.height).toBe(width < 768 ? 44 : 24)
         await expect(action).toHaveAttribute('data-button-variant', 'ghost')
       }
-      await expect(all).toHaveAttribute('href', reportPath())
-      await expect(
-        actions.getByRole('link', { name: 'Messages', exact: true }),
-      ).toHaveAttribute('href', `/u/andromeda/b/${body.id}/messages`)
+      await expect(all).toHaveAttribute(
+        'href',
+        `/u/andromeda/b/${body.id}/messages`,
+      )
       await diagnosticScreenshot(page, {
         path: `test-results/reports-orb-idle-${width}x900.png`,
       })

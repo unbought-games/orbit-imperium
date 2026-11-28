@@ -2,7 +2,6 @@ import { id } from '../../src/test-support/bootstrap'
 import { test, expect, type Page } from './fixture'
 import { mountHud } from './mount-hud'
 import { body } from '../../src/test-support/empire'
-import { routeTarget } from '../../src/shell/route-target'
 
 const articles = (page: Page) => page.getByRole('article')
 const more = (page: Page) =>
@@ -506,31 +505,18 @@ test('desktop HUD report actions fit before the first item and allow keyboard fo
   await expect(page.getByTestId('unread-count')).toHaveText('1')
   await page.getByRole('button', { name: 'Open command HUD' }).click()
   const dialog = page.getByRole('dialog', { name: 'Command uplink' })
-  const all = dialog.getByRole('link', { name: 'All reports', exact: true })
+  const all = dialog.getByRole('link', { name: 'Open inbox', exact: true })
   await expect(all).toBeInViewport()
   const fleets = dialog.getByRole('button', { name: /^Fleets/ })
   await expect(fleets).toHaveAttribute('aria-expanded', 'false')
-  const heading = dialog.getByRole('heading', { name: 'Reports & messages' })
+  const heading = dialog.getByRole('heading', { name: 'Messages' })
   expect((await fleets.boundingBox())!.y).toBeLessThan(
     (await heading.boundingBox())!.y,
   )
   const actions = dialog.getByRole('group', {
-    name: 'Report and message actions',
+    name: 'Inbox actions',
   })
-  for (const [label, destination] of [
-    ['All reports', 'reports'],
-    ['Messages', 'messages'],
-  ] as const) {
-    const { to, params } = routeTarget('Andromeda', destination, body.id)
-    const path = Object.entries(params).reduce(
-      (path, [key, value]) =>
-        path.replace('$' + key, encodeURIComponent(value)),
-      String(to),
-    )
-    await expect(
-      actions.getByRole('link', { name: label, exact: true }),
-    ).toHaveAttribute('href', path)
-  }
+  await expect(all).toHaveAttribute('href',`/u/andromeda/b/${body.id}/messages`)
   for (const action of await actions.locator('a,button').all()) {
     const bounds = (await action.boundingBox())!
     expect([bounds.width, bounds.height]).toEqual([24, 24])
@@ -546,4 +532,19 @@ test('desktop HUD report actions fit before the first item and allow keyboard fo
   expect((await all.boundingBox())!.y).toBeLessThan(
     (await first.boundingBox())!.y,
   )
+})
+
+test('keyboard Load more appends the next report when the sentinel has no intersection',async({page,mount})=>{
+  await page.addInitScript(()=>{
+    window.reportPageSize=1
+    // No intersection notification is delivered to this document. Keyboard pagination stays available.
+    window.IntersectionObserver=class extends IntersectionObserver {override observe(){}}
+  })
+  await mount('report-triage')
+  const rows=page.locator('main article')
+  await expect(rows).toHaveCount(1)
+  const more=page.getByRole('button',{name:'Load more reports',exact:true})
+  await more.focus();await more.press('Enter')
+  await expect(rows).toHaveCount(2)
+  await expect(rows.nth(1).getByRole('link',{name:'Espionage',exact:true})).toBeVisible()
 })

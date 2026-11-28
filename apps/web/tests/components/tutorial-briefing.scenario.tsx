@@ -184,7 +184,7 @@ function Surface() {
           {window.tutorialInput.page === 'menu' && <MenuScreen />}
           {['resources', 'menu'].includes(window.tutorialInput.page) && (
             <Navigation
-              hasUnreadReports={false}
+              hasUnreadMail={false}
               view={view}
               body={body.id}
               page={

@@ -211,7 +211,10 @@ export class DispatchRequests {
         destination,
       )
       if (observationProblem) throw Error(observationProblem)
-      const editor = input.cargoDraft ?? { entered: cargo, groups: [] }
+      const editor = input.cargoDraft ?? {
+        entered: cargo.map((v) => (v === '0' ? undefined : v)),
+        groups: [],
+      }
       const instruction = fillCargo ? undefined : cargoInstruction(editor)
       const intent: S['FleetIntent4'] = {
         ...(instruction ? { cargo_fill: instruction } : {}),
@@ -247,7 +250,7 @@ export class DispatchRequests {
             resourceEstimate && 'fuel' in resourceEstimate && origin
               ? dispatchResourceProblem(
                   origin.amounts,
-                  intent.cargo,
+                  intent.cargo_fill?.minimum ?? intent.cargo,
                   resourceEstimate.fuel,
                 )
               : ''

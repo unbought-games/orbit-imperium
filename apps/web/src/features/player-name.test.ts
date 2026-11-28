@@ -15,6 +15,23 @@ it('renders an accessible Bot label for a known machine identity', () => {
   expect(markup).toContain('aria-label="Bot"')
   expect(markup).toContain('title="Automated player"')
 })
+it('can show a known bot’s player name and profile link without the inline label', () => {
+  const machine = '00000000-0000-4000-8000-000000000001'
+  const markup = renderToStaticMarkup(
+    createElement(
+      PlayerKinds.Provider,
+      { value: { [machine]: 'bot' } },
+      createElement(PlayerName, {
+        player: machine,
+        fallback: 'Harvester',
+        showBotLabel: false,
+      }),
+    ),
+  )
+  expect(markup).toContain('Harvester')
+  expect(markup).toContain(`href="/profiles/empire/${machine}"`)
+  expect(markup).not.toContain('aria-label="Bot"')
+})
 it('never infers identity from a player name', () => {
   const markup = renderToStaticMarkup(
     createElement(PlayerName, { player: 'human', fallback: 'Bot McBotface' }),

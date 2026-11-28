@@ -67,25 +67,35 @@ test('authenticated espionage toolbar and target actions fit the shell', async (
       await Promise.all(
         [
           page.getByRole('link', { name: 'Back to reports' }),
-          page.getByRole('heading', { name: 'Espionage', exact: true }),
-          page.getByRole('button', { name: 'Archive report', exact: true }),
+          page.getByRole('heading', { name: 'Espionage report', exact: true }),
+          page.getByRole('button', {
+            name: width >= 1024 ? 'Archive report' : 'Report options',
+            exact: true,
+          }),
           page.getByRole('button', { name: 'Report time details' }),
           report,
         ].map((l) => l.elementHandle()),
       ),
     )
-    expect(title.x).toBeGreaterThan(back.x + back.width)
-    expect(title.y).toBeLessThan(back.y + back.height)
-    expect(timestamp.x).toBe(title.x)
-    expect(timestamp.y - title.y - title.height).toBeGreaterThanOrEqual(0)
-    expect(timestamp.y - title.y - title.height).toBeLessThanOrEqual(2)
-    expect(timestamp.height).toBeLessThanOrEqual(24)
-    const reportTop = observation.y
-    expect(
-      reportTop -
-        Math.max(timestamp.y + timestamp.height, back.y + back.height),
-    ).toBeLessThanOrEqual(8)
-    expect(remove.x).toBeGreaterThan(title.x + title.width)
+    const center = (rect: typeof back) => rect.y + rect.height / 2
+    expect(back.width).toBeGreaterThanOrEqual(44)
+    expect(back.height).toBeGreaterThanOrEqual(44)
+    expect(back.x + back.width).toBeLessThanOrEqual(title.x)
+    expect(Math.abs(center(back) - center(title))).toBeLessThan(1)
+    expect(Math.abs(center(remove) - center(title))).toBeLessThan(1)
+    expect(remove.x).toBeGreaterThanOrEqual(title.x + title.width)
+    if (width < 1024) {
+      expect(timestamp.x).toBe(title.x)
+      expect(timestamp.y).toBeGreaterThanOrEqual(title.y + title.height)
+    } else {
+      expect(timestamp.x).toBeGreaterThanOrEqual(title.x + title.width)
+    }
+    const toolbarBottom = Math.max(
+      timestamp.y + timestamp.height,
+      remove.y + remove.height,
+    )
+    expect(observation.y).toBeGreaterThanOrEqual(toolbarBottom)
+    expect(observation.y - toolbarBottom).toBeLessThanOrEqual(24)
     const target = page.getByLabel('Espionage target', { exact: true })
     await expect(
       target.getByRole('heading', { name: 'Target', exact: true }),
@@ -114,6 +124,29 @@ test('authenticated espionage toolbar and target actions fit the shell', async (
     await expect(target.locator('img')).toBeVisible()
     const attack = target.getByRole('button', { name: 'Attack', exact: true })
     await expect(attack).toBeVisible()
+    for (const control of [
+      page.getByRole('link', { name: 'Back to reports' }),
+      page.getByRole('button', {
+        name: width >= 1024 ? 'Archive report' : 'Report options',
+        exact: true,
+      }),
+      attack,
+    ]) {
+      await control.scrollIntoViewIfNeeded()
+      await expect
+        .poll(() =>
+          control.evaluate((el) => {
+            const box = el.getBoundingClientRect()
+            return el.contains(
+              document.elementFromPoint(
+                box.x + box.width / 2,
+                box.y + box.height / 2,
+              ),
+            )
+          }),
+        )
+        .toBe(true)
+    }
     expect(attackBox.x).toBeGreaterThan(imageBox.x + 36)
     const amounts = report.getByRole('group', { name: 'Resource amounts' })
     const icons = amounts.locator('svg')

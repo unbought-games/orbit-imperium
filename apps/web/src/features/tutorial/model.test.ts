@@ -91,7 +91,6 @@ it('keeps the opening focused while preserving optional destinations in More', (
   expect(tutorialMorePages(pages)).toEqual([
     'messages',
     'alliance',
-    'reports',
     'fleets',
     'dispatch',
     'facilities',
@@ -121,16 +120,16 @@ it('promotes Facilities after the first deuterium directive while mine upgrades 
   expect(pages?.has('facilities')).toBe(true)
   expect(tutorialMorePages(pages)).not.toContain('facilities')
 })
-it('introduces fleet navigation for ships and reports for operations without promoting Messages', () => {
+it('introduces fleet navigation for ships and Messages for operations', () => {
   const { data, view } = fixture()
   view.bodies[0].levels.Shipyard = 1
   expect(tutorialPages(data, view)?.has('fleets')).toBe(true)
   expect(tutorialPages(data, view)?.has('dispatch')).toBe(true)
-  expect(tutorialPages(data, view)?.has('reports')).toBe(false)
+  expect(tutorialPages(data, view)?.has('messages')).toBe(false)
   data.sites = tutorialFixture(true).sites
   const pages = tutorialPages(data, view)
-  expect(pages?.has('reports')).toBe(true)
-  expect(tutorialMorePages(pages)).toEqual(['messages', 'alliance'])
+  expect(pages?.has('messages')).toBe(true)
+  expect(tutorialMorePages(pages)).toEqual(['alliance'])
 })
 it('preserves two different private selections at the same anchor through URL reload', () => {
   const data = tutorialFixture(true)

@@ -21,7 +21,7 @@ it('keeps primary destinations and their details under the same mobile tabs', ()
 it('keeps secondary destinations discoverable without repeating primary navigation', () => {
   expect(navigationGroups).toEqual([
     { title: 'Community', pages: ['messages', 'alliance', 'high-scores'] },
-    { title: 'Tools', pages: ['reports', 'combat-simulator'] },
+    { title: 'Tools', pages: ['combat-simulator'] },
     { title: 'Guidance', pages: ['briefing'] },
   ])
   const pages = navigationGroups.flatMap((group) => group.pages)

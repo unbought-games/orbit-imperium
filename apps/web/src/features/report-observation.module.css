@@ -182,6 +182,12 @@
   padding-block: 4px;
   font-size: clamp(0.8rem, 3.5vw, 1rem);
 }
+@container (min-width: 40rem) {
+  .resources {
+    justify-content: flex-start;
+    gap: var(--space-6);
+  }
+}
 .resources > span {
   flex-shrink: 0;
   white-space: nowrap;

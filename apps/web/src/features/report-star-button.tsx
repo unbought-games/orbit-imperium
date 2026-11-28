@@ -1,3 +1,4 @@
+import { ReportActionLabel } from './report-reader-actions'
 import { useRef } from 'react'
 import { Star } from 'lucide-react'
 import { useStore } from 'zustand'
@@ -11,9 +12,11 @@ export function ReportStarButton({
   model,
   report,
   disabled = false,
+  reader = false,
 }: {
   model: Coordinator
   report: string
+  reader?: boolean
   disabled?: boolean
 }) {
   const state = useStore(model.store)
@@ -24,6 +27,7 @@ export function ReportStarButton({
   )
   const starred = !!header?.starred
   // Preserve the user's requested value while the confirmation is open.
+  const actionLabel = starred ? 'Unstar report' : 'Star report'
   const intent = useRef({ report, starred: false, binding: state.binding })
   return (
     <ConfirmationButton
@@ -41,8 +45,8 @@ export function ReportStarButton({
         return starred && !!header?.shared
       }}
       variant="ghost"
-      size="icon"
-      aria-label={starred ? 'Unstar report' : 'Star report'}
+      size={reader ? 'icon-large' : 'icon'}
+      aria-label={actionLabel}
       aria-pressed={starred}
       title={
         starred
@@ -87,6 +91,7 @@ export function ReportStarButton({
         aria-hidden="true"
         fill={starred ? 'currentColor' : 'none'}
       />
+      {reader && <ReportActionLabel>{actionLabel}</ReportActionLabel>}
     </ConfirmationButton>
   )
 }

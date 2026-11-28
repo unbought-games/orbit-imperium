@@ -81,26 +81,24 @@ for (const [width, height, textScale] of [
     await settings.focus()
     await expect(settings).toBeFocused()
     const reports = sidebar.getByRole('link', {
-      name: 'Reports — unread reports',
+      name: 'Messages — unread items',
       exact: true,
     })
     await reports.scrollIntoViewIfNeeded()
     await expect(
-      reports.getByLabel('Unread reports', { exact: true }),
+      reports.getByLabel('Unread inbox items', { exact: true }),
     ).toBeVisible()
     const badge = (await reports
-      .getByLabel('Unread reports', { exact: true })
+      .getByLabel('Unread inbox items', { exact: true })
       .boundingBox())!
     const row = (await reports.boundingBox())!
     expect(badge.x + badge.width).toBeLessThanOrEqual(row.x + row.width)
     await reports.click()
-    await expect(page.locator('main h1')).toHaveText('Reports')
+    await expect(page.locator('main h1')).toHaveText('Messages')
     await page.getByRole('button', { name: 'Clear prepared alerts' }).click()
-    await expect(
-      sidebar
-        .getByRole('link', { name: 'Reports', exact: true })
-        .getByLabel('Unread reports'),
-    ).toHaveCount(0)
+    const clean = sidebar.getByRole('link', { name: 'Messages', exact: true })
+    await expect(clean).toBeVisible()
+    await expect(clean.getByLabel('Unread inbox items')).toHaveCount(0)
   })
 }
 for (const width of [390, 767, 768, 961, 1023, 1024, 1440]) {

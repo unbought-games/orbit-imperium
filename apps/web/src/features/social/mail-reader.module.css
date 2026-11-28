@@ -1,0 +1,237 @@
+.reader,
+.thread {
+  min-width: 0;
+  margin: 0 0 32px;
+  overflow-wrap: anywhere;
+}
+.heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 10px;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border-navigation);
+}
+.heading:has(.headingTime) {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+}
+.heading h2 {
+  margin: 0;
+  min-width: 0;
+  font: 400 clamp(1.6rem, 3vw, 2.05rem) / 1.15 var(--font-editorial);
+  color: var(--champagne-light);
+}
+.headingTime,
+.envelope time,
+.start,
+.notice,
+.recipient {
+  color: var(--text-muted);
+}
+.headingTime,
+.envelope time,
+.recipient {
+  font-size: 0.78rem;
+}
+.reportActions {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.reportActionLabel {
+  display: none;
+}
+.reportActions[hidden] {
+  display: none;
+}
+.circularLetter {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 0 10px;
+  min-width: 0;
+  padding-top: 18px;
+  border-bottom: 1px solid var(--border-navigation);
+}
+.circularLetter .senderMark {
+  align-self: start;
+}
+.circularLetter .threadBody {
+  grid-column: 2;
+  margin-inline-start: 0;
+  margin-top: 13px;
+}
+.envelope {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 3px 10px;
+}
+.author {
+  color: var(--text);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.envelope time {
+  font-variant-numeric: tabular-nums;
+}
+.recipient {
+  grid-column: 1 / -1;
+}
+@media (max-width: 1023px) {
+  .heading:has(.headingTime) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .headingTime {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .options {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .reportActions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-1);
+    margin-top: var(--space-2);
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border-navigation);
+  }
+  .reportActions button {
+    grid-area: auto;
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+    border: 1px solid var(--border-navigation);
+    padding-inline: 10px;
+    font-size: var(--font-size-sm);
+  }
+  .reportActions .reportActionLabel {
+    display: inline;
+  }
+}
+.reply {
+  margin: 4px 0 12px;
+}
+.replyForm {
+  margin-block: 12px;
+}
+.senderMark {
+  grid-row: 1 / span 2;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--ice);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  font: 600 0.9rem/1 var(--font-editorial);
+}
+.senderMark[data-own='true'] {
+  color: var(--champagne);
+}
+.thread .reply,
+.reader .reply {
+  margin-top: 14px;
+}
+.threadLetter {
+  border-bottom: 1px solid var(--border-navigation);
+}
+.letterToggle {
+  display: grid;
+  width: 100%;
+  align-items: baseline;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.letterToggle {
+  grid-template-columns: 32px minmax(0, 1fr) auto 14px;
+  gap: 3px 10px;
+  padding: 13px 4px 13px 0;
+}
+.letterToggle[aria-expanded='true'] {
+  padding-top: 18px;
+}
+.letterToggle time,
+.toLine {
+  font-size: 0.78rem;
+}
+.letterToggle time {
+  font-variant-numeric: tabular-nums;
+}
+.letterToggle > svg {
+  align-self: center;
+}
+.letterToggle:hover {
+  background: color-mix(in srgb, var(--ice) 4%, transparent);
+}
+.letterToggle:focus-visible {
+  outline: 2px solid var(--ice);
+  outline-offset: -2px;
+}
+.snippet,
+.toLine {
+  grid-column: 2 / -1;
+}
+.snippet {
+  font-size: 0.875rem;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.threadBody {
+  margin: 0 0 20px 42px;
+  max-width: 72ch;
+  line-height: 1.62;
+  color: var(--text);
+}
+.threadBody p:first-child {
+  margin-top: 0;
+}
+.threadBody p:last-child {
+  margin-bottom: 0;
+}
+.threadLetter:has(+ .fold) {
+  border-bottom-color: transparent;
+}
+.fold {
+  display: grid;
+  grid-template-columns: var(--space-4) auto 1fr;
+  align-items: center;
+  padding-block: var(--space-1);
+}
+.fold::before,
+.fold::after {
+  content: '';
+  height: 6px;
+  border-block: 1px solid var(--border-navigation);
+}
+.count {
+  border: 1px solid var(--border-navigation);
+  border-radius: 50%;
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.countValue {
+  display: var(--count-display, inline);
+}
+.count > svg {
+  display: var(--chevrons-display, none);
+}
+.count:focus-visible {
+  --count-display: none;
+  --chevrons-display: block;
+}
+@media (hover: hover) {
+  .count:hover {
+    --count-display: none;
+    --chevrons-display: block;
+  }
+}

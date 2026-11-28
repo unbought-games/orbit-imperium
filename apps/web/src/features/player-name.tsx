@@ -11,6 +11,7 @@ import {
   type AllianceIdentity,
 } from './player-alliance'
 
+export const PlayerBotLabels = createContext(true)
 export const PlayerKinds = createContext<Record<string, 'human' | 'bot'>>({})
 
 /** Public identity with current affiliation, unless a report binds historical facts. */
@@ -21,6 +22,7 @@ export function PlayerName({
   alliance,
   linkAlliance = true,
   showInsignia = true,
+  showBotLabel,
   interactive = true,
   triggerRef,
   truncate = false,
@@ -32,9 +34,11 @@ export function PlayerName({
   alliance?: AllianceIdentity | null
   linkAlliance?: boolean
   showInsignia?: boolean
+  showBotLabel?: boolean
   triggerRef?: Ref<HTMLElement>
   interactive?: boolean
 }) {
+  const defaultBotLabel = useContext(PlayerBotLabels)
   const profile = usePlayerDisplay(player)
   const kinds = useContext(PlayerKinds)
   const historical = useContext(HistoricalAlliances)
@@ -57,7 +61,7 @@ export function PlayerName({
           ) : undefined
         }
       />
-      {bot && (
+      {(showBotLabel ?? defaultBotLabel) && bot && (
         <>
           {' '}
           <span

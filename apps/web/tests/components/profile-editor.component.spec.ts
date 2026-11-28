@@ -100,7 +100,7 @@ test('a missing saved title stays selected and a conflicting edit stays local un
   await expect(page.getByRole('alert')).toContainText('another window')
   await expect(tagline).toHaveValue('A draft worth keeping.')
   await loaded(page, () =>
-    page.getByRole('button', { name: 'Refresh', exact: true }).click(),
+    page.getByRole('button', { name: 'Try again', exact: true }).click(),
   )
   await expect(tagline).toHaveValue('A draft worth keeping.')
   await page.getByRole('button', { name: 'Use refreshed version' }).click()

@@ -182,7 +182,7 @@
     "titlePath": [
       "the mobile HUD keeps confirmed hostile traffic across fleet navigation until the server clears it"
     ],
-    "risk": "A confirmed Attack must reach both the mobile HUD and world bar. Dismissing its toast, switching planets and following the HUD to Fleets must preserve urgency until a refreshed server view clears both surfaces."
+    "risk": "A confirmed Attack must reach both the mobile HUD and world bar. Dismissing its toast, switching planets and following the HUD to Fleets must preserve urgency. The header must reveal the attack even when the fleet filter hides it, until the server clears both warnings."
   },
   {
     "file": "command-hud.spec.ts",
@@ -364,9 +364,9 @@
     "file": "dispatch-validation.spec.ts",
     "project": "",
     "titlePath": [
-      "a launch-time cargo change preserves the routed review and Edit cargo reopens its dispatch"
+      "Max cargo refreshes on return and a changed flight cost reopens its dispatch for editing"
     ],
-    "risk": "A material cargo change at launch time must preserve the review URL. Edit cargo must reopen the correct source draft with its original input."
+    "risk": "Returning to a flexible fleet review must accept a new cargo estimate. A launch-time flight cost change must preserve the review URL and allow editing the same dispatch."
   },
   {
     "file": "empire-deletion.spec.ts",
@@ -875,7 +875,7 @@
     "file": "shell.spec.ts",
     "project": "",
     "titlePath": [
-      "unread reports light the menu and report link at 390px with 100% text and reconcile"
+      "unread reports light the menu and Messages link at 390px with 100% text and reconcile"
     ],
     "risk": "Reading reports must update the live Menu link and its capped badge across native navigation, Back and reload, while remaining usable on both sides of the shell breakpoint."
   },
@@ -950,6 +950,14 @@
       "iOS installed app keeps scrolling, fixed navigation and menu taps after resizing"
     ],
     "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
+  },
+  {
+    "file": "mail-inbox.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a report opened from a searched inbox returns to the same filtered list on the selected planet"
+    ],
+    "risk": "A report opened inside Messages must return to the searched scope on the selected body. Typing from report management must carry the search, caret and focus back to the inbox."
   },
   {
     "file": "empire-identity.spec.ts",

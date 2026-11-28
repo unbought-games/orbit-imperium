@@ -98,11 +98,14 @@
   padding: var(--button-padding, 12px 22px);
   font-size: var(--font-size-lg);
 }
-:where(.icon, .icon-small, .icon-touch) {
+:where(.icon, .icon-small, .icon-touch, .icon-large) {
   flex-shrink: 0;
   width: var(--button-min-size, var(--control-size));
   height: var(--button-min-size, var(--control-size));
   padding: var(--button-padding, 8px);
+}
+:where(.icon-large) {
+  --button-min-size: var(--control-size);
 }
 :where(.icon-small) {
   --button-inset: 4px;

@@ -33,7 +33,7 @@ export function SettingsIdentity() {
         <div role="alert">
           {error}{' '}
           <Button variant="secondary" onClick={retry}>
-            Refresh
+            Try again
           </Button>
         </div>
       )}

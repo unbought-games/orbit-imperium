@@ -333,6 +333,7 @@ try {
       .toBe('ready')
     return snapshot
   }
+  const savedDesigns = {}
   function checkDesign(snapshot, target, slug, revision, primary, accent) {
     const equipment = snapshot.equipment.find((row) => row.target === target)
     const design = snapshot.library.find(
@@ -357,8 +358,10 @@ try {
         'free-' + accent.toLowerCase(),
       ],
     )
+    savedDesigns[target] = [design.id, design.revision]
   }
   async function imageReady(image, artwork) {
+    await expect(image).toBeVisible()
     const urls = artwork.variants.map((v) => new URL(v.url, origin).href)
     await expect
       .poll(() =>
@@ -482,65 +485,10 @@ try {
     1,
     'Emblem edits must not save a new ship recipe',
   )
-  for (const [width, height] of [
-    [1440, 1000],
-    [390, 844],
-  ]) {
-    await page.setViewportSize({ width, height })
-    await navigate(route)
-    await imageReady(lightImage, state.equipment[0].artwork)
-    if (width === 390)
-      await page
-        .getByRole('figure', { name: 'Light Fighter illustration' })
-        .locator('img')
-        .scrollIntoViewIfNeeded()
-    await page.screenshot({
-      path: join(output, `shipyard-current-emblem-${width}x${height}.png`),
-      fullPage: width === 1440,
-    })
-    await page.getByRole('button', { name: 'Customize', exact: true }).click()
-    await expect(dialog.locator('canvas')).toHaveAttribute(
-      'aria-label',
-      'Midnight standard — live ship preview',
-    )
-    await expect(dialog.locator('canvas')).toHaveCSS('opacity', '1')
-    await dialog.screenshot({
-      path: join(output, `hangar-current-emblem-${width}x${height}.png`),
-    })
-    if (width === 390) {
-      await dialog
-        .getByRole('button', { name: 'Save and equip', exact: true })
-        .scrollIntoViewIfNeeded()
-      await page.screenshot({
-        path: join(output, 'hangar-controls-390x844.png'),
-      })
-    }
-    await dialog
-      .getByRole('button', { name: 'Back to Shipyard', exact: true })
-      .click()
-    await expect(dialog).toHaveCount(0)
-    assert.ok(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth <= innerWidth,
-      ),
-    )
-    await navigate(`/u/${slugOfUniverse}/b/${body}/fleets`)
-    const inventory = page.getByRole('region', {
-      name: 'Stationed ships',
-      exact: true,
-    })
-    const ship = inventory
-      .locator('img[src*="/api/media/ship-appearances/"]')
-      .first()
-    await expect(ship).toBeVisible()
-    await imageReady(ship, state.equipment[0].artwork)
-    await inventory.screenshot({
-      path: join(output, `fleet-inventory-${width}x${height}.png`),
-    })
-  }
-  // Preserve four independent equipment selections in one empire. Each new hull
+  // Preserve independent equipment selections in one empire. Each new hull
   // goes through the real editor once. Recover its saved art from a fresh page.
   const shipArtifacts = { LightFighter: state.equipment[0].artwork.id }
+  const mobileChecks = []
   for (const [target, slug, name, revision, primary, accent, points] of [
     [
       'HeavyFighter',
@@ -569,6 +517,19 @@ try {
       ],
     ],
     [
+      'Battleship',
+      'battleship',
+      'Battleship',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [1012, 585],
+        [538, 531],
+        [400, 572],
+      ],
+    ],
+    [
       'Battlecruiser',
       'battlecruiser',
       'Battlecruiser',
@@ -579,6 +540,45 @@ try {
         [664, 623],
         [1281, 315],
         [589, 332],
+      ],
+    ],
+    [
+      'Destroyer',
+      'destroyer',
+      'Destroyer',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [890, 250],
+        [805, 553],
+        [572, 786],
+      ],
+    ],
+    [
+      'Dreadnought',
+      'dreadnought',
+      'Dreadnought',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [932, 710],
+        [1067, 485],
+        [873, 441],
+      ],
+    ],
+    [
+      'Bomber',
+      'bomber',
+      'Bomber',
+      'v1',
+      'Green',
+      'Ivory',
+      [
+        [673, 241],
+        [735, 478],
+        [686, 747],
       ],
     ],
   ]) {
@@ -631,32 +631,156 @@ try {
     await page.screenshot({
       path: join(output, `${slug}-shipyard-1440x1000.png`),
     })
+    mobileChecks.push({
+      target,
+      slug,
+      name,
+      path,
+      primary,
+      accent,
+      artwork: equipment.artwork,
+    })
+  }
+  for (const [width, height] of [
+    [1440, 1000],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await navigate(route)
+    await imageReady(lightImage, state.equipment[0].artwork)
+    if (width === 390)
+      await page
+        .getByRole('figure', { name: 'Light Fighter illustration' })
+        .locator('img')
+        .scrollIntoViewIfNeeded()
+    await page.screenshot({
+      path: join(output, `shipyard-current-emblem-${width}x${height}.png`),
+      fullPage: width === 1440,
+    })
+    await page.getByRole('button', { name: 'Customize', exact: true }).click()
+    await expect(dialog.locator('canvas')).toHaveAttribute(
+      'aria-label',
+      'Midnight standard — live ship preview',
+    )
+    await expect(dialog.locator('canvas')).toHaveCSS('opacity', '1')
+    await dialog.screenshot({
+      path: join(output, `hangar-current-emblem-${width}x${height}.png`),
+    })
+    if (width === 390) {
+      await expect(dialog.locator('li[aria-current="step"]')).toHaveText(
+        'Saved',
+      )
+      await expect(
+        dialog.getByRole('button', { name: 'Primary: Graphite', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true')
+      await dialog.getByRole('button', { name: 'Accent', exact: true }).click()
+      await expect(
+        dialog.getByRole('button', { name: 'Accent: Gold', exact: true }),
+      ).toHaveAttribute('aria-pressed', 'true')
+      await dialog
+        .getByRole('button', { name: 'Save and equip', exact: true })
+        .scrollIntoViewIfNeeded()
+      await page.screenshot({
+        path: join(output, 'hangar-controls-390x844.png'),
+      })
+    }
+    await dialog
+      .getByRole('button', { name: 'Back to Shipyard', exact: true })
+      .click()
+    await expect(dialog).toHaveCount(0)
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    )
+    await navigate(`/u/${slugOfUniverse}/b/${body}/fleets`)
+    const inventory = page.getByRole('region', {
+      name: 'Stationed ships',
+      exact: true,
+    })
+    const ship = inventory
+      .getByRole('link', {
+        name: 'Build more Light Fighter in Shipyard',
+        exact: true,
+      })
+      .locator('img')
+    await expect(ship).toBeVisible()
+    await imageReady(ship, state.equipment[0].artwork)
+    await inventory.screenshot({
+      path: join(output, `fleet-inventory-${width}x${height}.png`),
+    })
+  }
+  // Revisit older hulls with every assignment present, so a view rendering the
+  // first equipped ship cannot satisfy a different target's image assertion.
+  for (const {
+    target,
+    slug,
+    name,
+    path,
+    primary,
+    accent,
+    artwork,
+  } of mobileChecks) {
     await page.setViewportSize({ width: 390, height: 844 })
     await navigate(path, target)
-    await imageReady(art, equipment.artwork)
+    const art = page
+      .getByRole('figure', { name: name + ' illustration' })
+      .locator('img')
+    await imageReady(art, artwork)
     await art.scrollIntoViewIfNeeded()
     await page.screenshot({
       path: join(output, `${slug}-shipyard-390x844.png`),
     })
-    await enter.click()
+    await page.getByRole('button', { name: 'Customize', exact: true }).click()
+    const editor = page.getByRole('dialog', { name, exact: true })
     await expect(editor.locator('canvas')).toHaveCSS('opacity', '1')
     await expect(
       editor.getByRole('button', { name: 'Primary: ' + primary, exact: true }),
     ).toHaveAttribute('aria-pressed', 'true')
+    await expect(editor.locator('canvas')).toHaveAttribute(
+      'aria-label',
+      name + ' design — live ship preview',
+    )
+    await expect(editor.locator('li[aria-current="step"]')).toHaveText('Saved')
     await editor.screenshot({
       path: join(output, `${slug}-hangar-390x844.png`),
     })
-    await leave.click()
+    await editor.getByRole('button', { name: 'Accent', exact: true }).click()
+    await expect(
+      editor.getByRole('button', { name: 'Accent: ' + accent, exact: true }),
+    ).toHaveAttribute('aria-pressed', 'true')
+    await editor
+      .getByRole('button', { name: 'Back to Shipyard', exact: true })
+      .click()
     await expect(editor).toHaveCount(0)
   }
   const final = await act({ type: 'Load' })
+  assert.deepEqual(
+    Object.fromEntries(
+      final.equipment.map((row) => [
+        row.target,
+        [row.design_id, row.design_revision],
+      ]),
+    ),
+    savedDesigns,
+  )
   assert.deepEqual(
     Object.fromEntries(
       final.equipment.map((row) => [row.target, row.artwork?.id]),
     ),
     shipArtifacts,
   )
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 4)
+  assert.deepEqual(Object.keys(shipArtifacts).sort(), [
+    'Battlecruiser',
+    'Battleship',
+    'Bomber',
+    'Cruiser',
+    'Destroyer',
+    'Dreadnought',
+    'HeavyFighter',
+    'LightFighter',
+  ])
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 8)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,
