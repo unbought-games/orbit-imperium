@@ -27,7 +27,7 @@ npm run test:ship-appearance
 
 The [runtime manifest](../../../../../apps/web/public/art/ship-skins/orbit-base-destroyer/v1/manifest.json) records all input and map hashes, Sharp version, material encoding and renderer. The registry binds the package to the development Shipyard. Native palette renders are written under `test-results/ship-customization/proofs/orbit-base-destroyer/v1/`. See the [thumbnail comparison](comparison.webp) and [eight palette proofs](customization-palettes.webp).
 
-Owner visual acceptance is pending for the split bow, plating and shoulder placement. This package is local to the Destroyer authoring branch.
+Owner visual acceptance is pending for the split bow, plating and shoulder placement. The development Hangar uses this revision.
 
 ## Verification on 2026-11-28
 
