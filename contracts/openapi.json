@@ -21584,6 +21584,24 @@
             "additionalProperties": false,
             "required": [
               "type",
+              "application"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadApplication"
+              },
+              "application": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
               "circular"
             ],
             "properties": {
@@ -21826,6 +21844,9 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 100
+              },
+              "include_application_notices": {
+                "type": "boolean"
               }
             }
           },
@@ -22146,6 +22167,12 @@
                 "type": "null"
               }
             ]
+          },
+          "application_notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationNotice"
+            }
           }
         }
       },
@@ -30762,6 +30789,32 @@
             "maximum": 86400000
           },
           "foreground": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApplicationNotice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "username",
+          "created_at",
+          "read"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "read": {
             "type": "boolean"
           }
         }

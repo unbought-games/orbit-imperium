@@ -47,8 +47,17 @@ export function MailRow({
         <Link
           className={styles.rowLink}
           title={exactTime}
-          {...routeTarget(universeName, 'messages', body?.id)}
-          search={{ ...target, ...origin }}
+          {...(item.kind === 'application'
+            ? routeTarget(
+                universeName,
+                'alliance',
+                body?.id,
+                `applications/${item.id}`,
+              )
+            : {
+                ...routeTarget(universeName, 'messages', body?.id),
+                search: { ...target, ...origin },
+              })}
           aria-label={name + (item.unread ? ' · Unread' : '')}
         >
           {item.kind === 'conversation' ? (

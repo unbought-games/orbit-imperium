@@ -1,4 +1,4 @@
-import { socialFolder, type MailFolder } from '../features/social/mail-folders'
+import { mailFolder, type MailFolder } from '../features/social/mail-folders'
 
 export type MessagesSearch = {
   compose?: boolean
@@ -11,10 +11,7 @@ export function validateMessagesSearch(
   search: Record<string, unknown>,
 ): MessagesSearch {
   const result: MessagesSearch = {}
-  const folder =
-    search.folder === 'Inbox' || search.folder === 'Reports'
-      ? search.folder
-      : socialFolder(search.folder)
+  const folder = mailFolder(search.folder)
   if (folder) result.folder = folder
   for (const key of ['player', 'report', 'circular'] as const) {
     const id = search[key]

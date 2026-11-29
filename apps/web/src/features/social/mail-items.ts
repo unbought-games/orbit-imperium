@@ -3,7 +3,7 @@ import type { SocialMailbox } from '../../client-model/social-mailbox'
 import type { components } from '../../contracts'
 import { orbReportGlance } from '../command-hud/report-glance'
 import { reportKindLabel, reportPreview } from '../report-preview'
-import { MessagesSquare, Megaphone } from 'lucide-react'
+import { MessagesSquare, Megaphone, UserRoundPlus } from 'lucide-react'
 
 type Header = components['schemas']['ReportHeader4']
 export function mailItems(
@@ -36,7 +36,19 @@ export function mailItems(
     at: c.sent_at,
     unread: !c.read,
     icon: Megaphone,
-    tone: 'circular',
+    tone: 'alliance',
+    facts: [],
+  }))
+  const applications = (mailbox?.applicationNotices ?? []).map((notice) => ({
+    kind: 'application' as const,
+    id: notice.id,
+    title: notice.username,
+    label: 'Alliance application',
+    preview: 'Applied to join your alliance',
+    at: notice.created_at,
+    unread: !notice.read,
+    icon: UserRoundPlus,
+    tone: 'alliance',
     facts: [],
   }))
   const observations = reports
@@ -60,7 +72,7 @@ export function mailItems(
           .slice(0, 1),
       }
     })
-  return [...direct, ...circulars, ...observations].sort(
+  return [...direct, ...circulars, ...applications, ...observations].sort(
     (a, b) =>
       b.at - a.at || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id),
   )
@@ -86,5 +98,6 @@ export function matchingMail(
 const scopeByKind = {
   conversation: 'Conversations',
   report: 'Reports',
-  circular: 'Circulars',
+  circular: 'Alliance',
+  application: 'Alliance',
 } satisfies Record<MailItem['kind'], MailScope>

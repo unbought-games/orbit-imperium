@@ -90,6 +90,7 @@ async fn invalidate_social(
         }
         SocialAction::Read { .. }
         | SocialAction::Hide { .. }
+        | SocialAction::ReadApplication { .. }
         | SocialAction::ReadCircular { .. }
         | SocialAction::HideCircular { .. } => {}
     }

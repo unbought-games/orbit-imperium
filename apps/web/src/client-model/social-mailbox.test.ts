@@ -56,3 +56,39 @@ it('fetches unread conversations beyond the first page and rejects broken cursor
     readMailbox(async () => ({ ...base, next_cursor: 'loop' })),
   ).rejects.toThrow('pagination')
 })
+
+it('keeps circulars available when an older server rejects application notices', async () => {
+  const base = {
+    ...emptySocialView(),
+    binding: { account: 'a', player: 'p', universe: 'u', epoch: 'e' },
+    request_id: 'r',
+  }
+  const queries: string[] = []
+  const inbox = await readMailbox(async (query) => {
+    if (query.type === 'Circulars') {
+      queries.push(query.include_application_notices ? 'notices' : 'legacy')
+      if (query.include_application_notices) throw { code: 'Malformed' }
+    }
+    return base
+  })
+  expect(queries).toEqual(['notices', 'legacy'])
+  expect(inbox.applicationNotices).toEqual([])
+})
+
+it('acknowledges only the opened application when several are pending for the reviewer', () => {
+  const inbox = {
+    ...mailbox,
+    applicationNotices: [
+      { id: 'first', username: 'Nova', created_at: 1, read: false },
+      { id: 'second', username: 'Luna', created_at: 2, read: false },
+    ],
+  }
+  const updated = acceptMailboxAction(inbox, {
+    type: 'ReadApplication',
+    application: 'second',
+  })
+  expect(updated?.applicationNotices?.map((n) => [n.id, n.read])).toEqual([
+    ['first', false],
+    ['second', true],
+  ])
+})

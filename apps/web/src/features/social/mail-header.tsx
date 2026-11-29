@@ -76,7 +76,7 @@ export function MailHeader({
         <ContactNavigation value={folder} onChange={change} />
         <ComposeMessage
           select={compose}
-          onCircular={() => change('Circulars')}
+          onCircular={() => change('Alliance')}
         />
       </div>
       <MailTypeFilter value={folder} onChange={change} reports={reports} />
