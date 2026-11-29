@@ -101,7 +101,7 @@ export function resolveDestination(
   )
     return unavailable('Alliances are unavailable in this universe.')
   if (page === 'messages' && view.protocol !== 4)
-    return unavailable('Messages are unavailable in this universe.')
+    return unavailable('The inbox is unavailable in this universe.')
   if (page === 'high-scores' && view.protocol !== 4)
     return unavailable('High Scores are unavailable in this universe.')
   if (page === 'facilities' && view.protocol === 2)

@@ -223,14 +223,14 @@ test('a report opened from a searched inbox returns to the same filtered list on
   )
   const messages = page
     .getByRole('navigation', { name: 'Menu destinations' })
-    .getByRole('link', { name: 'Messages — unread items' })
+    .getByRole('link', { name: 'Inbox — unread items' })
   await expect(messages.getByRole('status')).toHaveAccessibleName(
     '3 unread items',
   )
   await expect(
     page
       .getByRole('complementary', { name: 'Game navigation' })
-      .getByRole('link', { name: 'Messages — unread items' }),
+      .getByRole('link', { name: 'Inbox — unread items' }),
   ).toBeVisible()
   await withReportListResponse(page, () => messages.click())
   const inbox = page.getByRole('region', { name: 'Combined inbox' })
