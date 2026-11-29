@@ -378,6 +378,41 @@ it('disposal fences a deferred social read and send without clearing a newer all
   ])
 })
 
+it('retries the active archived circular query after a failed read', async () => {
+  const queries: SocialQuery[] = []
+  const circular = {
+    id: 'notice',
+    alliance: 'a',
+    alliance_name: 'Scouts',
+    alliance_tag: 'S',
+    sender: 'peer',
+    sender_name: 'Vega',
+    body: 'Escort assignments',
+    sent_at: 100,
+    read: true,
+  }
+  const controller = new SocialController({
+    newId: () => 'id',
+    command: async () => null,
+    read: async (query) => {
+      queries.push(query)
+      if (queries.length === 1) throw Error('Unavailable')
+      return view({
+        circulars: query.type === 'ArchivedCirculars' ? [circular] : [],
+      })
+    },
+  })
+  const query = { type: 'ArchivedCirculars', cursor: null, limit: 30 } as const
+  await controller.list(query)
+  expect(controller.store.getState().error).toBeTruthy()
+  await controller.list()
+  expect(queries).toEqual([query, query])
+  expect(controller.store.getState()).toMatchObject({
+    error: '',
+    list: { circulars: [circular] },
+  })
+})
+
 it('a mutation refresh supersedes an initial inbox read without allowing its late result to restore stale data', async () => {
   const pending = defer<SocialView>()
   const replacement = defer<SocialView>()
