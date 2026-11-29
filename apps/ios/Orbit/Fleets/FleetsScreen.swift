@@ -106,7 +106,7 @@ private struct FleetIncomingRow: View {
     }
 }
 
-private struct FleetDetail: View {
+struct FleetDetail: View {
     @EnvironmentObject private var game: GameStore
     let id: String
     @State private var confirmingRecall = false

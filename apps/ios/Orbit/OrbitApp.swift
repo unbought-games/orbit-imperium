@@ -40,24 +40,12 @@ struct OrbitRoot: View {
             }
             switch game.phase {
             case .opening: ProgressView("Opening empire").frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .playing: GameShell()
+            case .playing: GameShell().id(game.player)
             case .signedOut, .noMembership, .unavailable: WelcomeScreen()
             }
         }
         .background(OrbitPalette.background)
-        .sheet(item: $details) { issue in
-            NavigationStack {
-                ScrollView {
-                    Text(verbatim: issue.report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding()
-                }
-                .navigationTitle("Error details").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Done") { details = nil } }
-                    ToolbarItem(placement: .primaryAction) { Button("Copy report") { UIPasteboard.general.string = issue.report } }
-                }
-            }.presentationDetents([.medium, .large])
-        }
+        .sheet(item: $details) { OrbitFailureDetails(issue: $0) }
     }
 }
 

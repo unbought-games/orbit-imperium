@@ -13,6 +13,19 @@ final class GameStore: ObservableObject {
     @Published private(set) var signing = false
     @Published var isSubmitting = false
     @Published var pendingCommand = false
+    @Published private(set) var unreadBadge: InboxUnreadBadge?
+    @Published var communityRevision = 0
+    var lastCommunityAction: JSONValue?
+    private var badgeGeneration = UUID()
+    private var nextBadgePoll = -Double.infinity
+    private var badgeLoading = false
+    private var badgeInvalidated = false
+    private var legacyBadge = false
+    var hasUnreadInbox: Bool { unreadBadge.map { $0.total > 0 } ?? (overview["has_unread_reports"] == true) }
+    var unreadBadgeLabel: String {
+        guard let count = unreadBadge?.total, count > 0 else { return "Unread" }
+        return count == 99 ? "99+" : String(count)
+    }
 
     let baseURL = OrbitServer.origin
     let http = OrbitHTTP()
@@ -29,6 +42,12 @@ final class GameStore: ObservableObject {
     private var refreshing = false
     private var configuredUniverse: String?
     var serverNow: Date { sampleTime.addingTimeInterval(ProcessInfo.processInfo.systemUptime - deviceTime) }
+    var pendingStatus: String {
+        guard let family = saved?.community else { return "Checking your order" }
+        if family == .alliances { return "Checking alliance change" }
+        let type = saved?.payload["action"]["type"].stringValue
+        return type == "Send" || type == "Circular" ? "Checking your message" : "Checking inbox change"
+    }
     var binding: JSONValue { player?.json ?? .null }
     var revision: String { overview["viewer_revision"].stringValue ?? "0" }
     var bodies: [JSONValue] { overview["bodies"].arrayValue }
@@ -56,6 +75,7 @@ final class GameStore: ObservableObject {
             clearRecovered(previous, operations: "Open empire", "Refresh empire")
             await renewIfActive()
             await reconcile()
+            await updateSocialBadge(force: true)
         } catch {
             if error is CancellationError { return }
             if player == nil && phase != .signedOut { phase = .unavailable }
@@ -97,6 +117,9 @@ final class GameStore: ObservableObject {
         overview = .null
         settings = .null
         configuredUniverse = nil
+        resetInboxBadge()
+        communityRevision = 0
+        lastCommunityAction = nil
         renewal = -.infinity
         issue = nil
         phase = .signedOut
@@ -104,9 +127,22 @@ final class GameStore: ObservableObject {
 
     func request(_ path: String, method: String = "GET", body: JSONValue? = nil, query: [URLQueryItem] = [],
                  headers: [String: String] = [:]) async throws -> JSONValue {
+        try await authorized { current in
+            try await http.request(path, method: method, token: current, body: body, query: query, headers: headers)
+        }
+    }
+
+    func requestBytes(_ path: String, method: String = "GET", data: Data? = nil,
+                      query: [URLQueryItem] = []) async throws -> Data {
+        try await authorized { current in
+            try await http.bytes(path, method: method, token: current, body: data, query: query)
+        }
+    }
+
+    private func authorized<T>(_ perform: (String) async throws -> T) async throws -> T {
         guard let current = token else { throw CancellationError() }
         do {
-            let value = try await http.request(path, method: method, token: current, body: body, query: query, headers: headers)
+            let value = try await perform(current)
             guard current == token else { throw CancellationError() }
             return value
         } catch {
@@ -169,6 +205,9 @@ final class GameStore: ObservableObject {
         if player != b {
             let storage = try OrderJournal(binding: b)
             let pending = try storage.load()
+            resetInboxBadge()
+            communityRevision = 0
+            lastCommunityAction = nil
             player = b
             overview = .null
             journal = storage
@@ -198,6 +237,7 @@ final class GameStore: ObservableObject {
     func selectBody(_ id: String) {
         guard bodies.contains(where: { $0["id"].stringValue == id }), let player else { return }
         selectedBodyID = id
+        Task { await renewIfActive() }
         UserDefaults.standard.set(id, forKey: "selected.\(player.account).\(player.universe)")
     }
 
@@ -209,7 +249,8 @@ final class GameStore: ObservableObject {
         guard let player else { throw CancellationError() }
         let rid = JSONValue.string(UUID().uuidString.lowercased())
         let context: JSONValue = ["binding": player.json, "request_id": rid]
-        let flat = ["catalog", "overview", "settings"].contains(leaf)
+        let reportDetail = leaf.hasPrefix("reports/") && UUID(uuidString: String(leaf.dropFirst(8))) != nil
+        let flat = ["catalog", "overview", "settings", "rankings"].contains(leaf) || reportDetail
         let payload = flat ? context : .object(fields.merging(["context": context]) { _, correct in correct })
         let value = try await request("\(player.base)/\(leaf)", method: "POST", body: payload, headers: headers)
         guard self.player == player else { throw CancellationError() }
@@ -240,6 +281,69 @@ final class GameStore: ObservableObject {
         }
         catch { report(error, operation: "Refresh empire") }
         await reconcile()
+        await updateSocialBadge()
+    }
+
+    func refreshInboxBadge() async {
+        guard phase == .playing else { return }
+        await updateSocialBadge(force: true)
+    }
+
+    private func resetInboxBadge() {
+        badgeGeneration = UUID()
+        unreadBadge = nil
+        nextBadgePoll = -.infinity
+        badgeLoading = false
+        badgeInvalidated = false
+        legacyBadge = false
+    }
+
+    func invalidateCommunityBadge() {
+        nextBadgePoll = -.infinity
+        badgeInvalidated = true
+    }
+
+    private func updateSocialBadge(force: Bool = false) async {
+        guard let player else { return }
+        if force { invalidateCommunityBadge() }
+        guard !badgeLoading, ProcessInfo.processInfo.systemUptime >= nextBadgePoll else { return }
+        let generation = badgeGeneration
+        badgeLoading = true
+        defer { if badgeGeneration == generation { badgeLoading = false } }
+        repeat {
+            badgeInvalidated = false
+            // Social mail can arrive without a gameplay revision. Use the web intelligence
+            // cadence, plus immediate foreground and acknowledged user-action refreshes.
+            nextBadgePoll = ProcessInfo.processInfo.systemUptime + 120
+            do {
+                let result: InboxUnreadBadge
+                if !legacyBadge {
+                    do {
+                        let reply = try await socialQuery(["type": "UnreadSummary"])
+                        result = try InboxUnreadBadge.confirmed(reply["unread_counts"])
+                    } catch let failure as OrbitFailure where failure.serverCode == "Malformed" {
+                        guard self.player == player, badgeGeneration == generation else { return }
+                        legacyBadge = true
+                        result = try await legacyUnreadBadge()
+                    }
+                } else {
+                    result = try await legacyUnreadBadge()
+                }
+                guard self.player == player, badgeGeneration == generation else { return }
+                if !badgeInvalidated { unreadBadge = result }
+            } catch {
+                guard badgeGeneration == generation else { return }
+                // Preserve the last confirmed badge and retry independently of the gameplay view.
+                nextBadgePoll = ProcessInfo.processInfo.systemUptime + 30
+            }
+        } while badgeInvalidated && badgeGeneration == generation
+    }
+
+    private func legacyUnreadBadge() async throws -> InboxUnreadBadge {
+        async let messages = InboxUnreadBadge.legacyCount("Conversations", fetch: socialQuery)
+        async let circulars = InboxUnreadBadge.legacyCount("Circulars", fetch: socialQuery)
+        let reports = try await reportUnreadCount()
+        return try await InboxUnreadBadge(social: min(99, messages + circulars), reports: reports)
     }
 
     func reloadView(minimum: String? = nil) async throws {
@@ -258,6 +362,7 @@ final class GameStore: ObservableObject {
            let previous = overview["sampled_at"].intValue, millis < previous { return }
         sampleTime = Date(timeIntervalSince1970: Double(millis)/1000)
         deviceTime = ProcessInfo.processInfo.systemUptime
+        if overview["has_unread_reports"] != view["has_unread_reports"] { invalidateCommunityBadge() }
         overview = view
         if !bodies.contains(where: { $0["id"].stringValue == selectedBodyID }) {
             selectedBodyID = view["homeworld_id"].stringValue.flatMap { id in bodies.contains { $0["id"].stringValue == id } ? id : nil }

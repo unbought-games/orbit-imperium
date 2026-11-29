@@ -2,13 +2,34 @@ import Foundation
 
 extension GameStore {
     func submit(command: JSONValue) async throws -> JSONValue {
-        guard !isSubmitting, !pendingCommand, let player, let journal else {
-            throw OrbitFailure(site: "ios.order.inflight", message: "Orbit is checking your previous order. Wait for its result before placing another.",
-                               detail: "Order submission blocked until the saved order is resolved")
+        guard let player else { throw CancellationError() }
+        let order = SavedOrder(command: command, overview: overview, binding: player, now: serverNow)
+        return try await submit(order, player: player)
+    }
+
+    func socialCommand(_ action: JSONValue) async throws -> JSONValue {
+        try await communityCommand(.social, action, revision: nil)
+    }
+
+    func allianceCommand(_ action: JSONValue, expectedRevision: Int? = nil) async throws -> JSONValue {
+        try await communityCommand(.alliances, action, revision: expectedRevision)
+    }
+
+    private func communityCommand(_ channel: CommunityCommand, _ action: JSONValue, revision: Int?) async throws -> JSONValue {
+        guard let player else { throw CancellationError() }
+        guard action["type"].stringValue != nil else { throw OrbitFailure.invalid("ios.community.action", "Missing action discriminator") }
+        let order = SavedOrder(community: channel, action: action, expectedRevision: revision, binding: player, now: serverNow)
+        return try await submit(order, player: player)
+    }
+
+    private func submit(_ order: SavedOrder, player: PlayerBinding) async throws -> JSONValue {
+        guard !isSubmitting, !pendingCommand, let journal else {
+            throw OrbitFailure(site: "ios.order.inflight", message: "Orbit is checking your previous action. Wait for its result before continuing.",
+                               detail: "Submission blocked until the saved action is resolved")
         }
         isSubmitting = true
         defer { isSubmitting = false }
-        let order = SavedOrder(command: command, origin: selectedBodyID, binding: player, now: serverNow)
+        Task { await renewIfActive() }
         // The write must succeed before URLSession receives the first byte of the order.
         do { try journal.save(order) }
         catch {
@@ -20,6 +41,7 @@ extension GameStore {
         let initial: JSONValue
         do { initial = try await send(order, player: player) }
         catch {
+            if let failure = error as? OrbitFailure, failure.status == 401 { throw failure }
             if self.player == player, let e = error as? OrbitFailure, let s = e.status,
                (400..<500).contains(s), ![401, 408, 429].contains(s), e.serverCode != "COMMAND_IN_FUTURE" {
                 try finish(order)
@@ -27,6 +49,7 @@ extension GameStore {
             }
             throw uncertain(order)
         }
+        if let channel = order.community { return try communityResult(initial, channel: channel, order: order, player: player) }
         var receipt = initial
         for _ in 0..<6 {
             if let result = try await apply(receipt, order: order, player: player) { return result }
@@ -44,21 +67,23 @@ extension GameStore {
         defer { isSubmitting = false }
         do {
             guard try PlayerBinding(order.binding) == player else { try retire(order, reason: "Universe epoch changed"); return }
+            if let channel = order.community {
+                // This API uses the original POST for idempotent lookup/replay.
+                guard try await canReplay(order, player: player) else { return }
+                let result: JSONValue
+                do { result = try await send(order, player: player) }
+                catch let failure as OrbitFailure where isDefinitiveRecoveryFailure(failure) {
+                    // Only the action endpoint can establish this result; binding discovery cannot.
+                    try finish(order)
+                    throw failure
+                }
+                _ = try communityResult(result, channel: channel, order: order, player: player)
+                return
+            }
             let receipt: JSONValue
             do { receipt = try await lookup(order, player: player) }
             catch let e as OrbitFailure where e.status == 404 && e.serverCode == "NotFound" {
-                // A missing receipt can race admission. Revalidate the binding and server clock,
-                // then send precisely the original IDs and terms. Never mint a replacement.
-                let rid = UUID().uuidString.lowercased()
-                let fresh = try await request("\(player.base)/binding", query: [.init(name: "request_id", value: rid)])
-                guard self.player == player, fresh["request_id"].stringValue == rid else { throw CancellationError() }
-                guard fresh["protocol"] == 4, try PlayerBinding(fresh["binding"]) == player else {
-                    try retire(order, reason: "Current protocol or binding changed")
-                    return
-                }
-                guard let now = fresh["sampled_at"].intValue else { throw OrbitFailure.invalid("ios.order.clock", "Binding lacks sampled_at") }
-                if Int64(now) >= order.created + 900_000 { try retire(order, reason: "Original submission window closed"); return }
-                guard order.mayReplay(serverMilliseconds: Int64(now)) else { return }
+                guard try await canReplay(order, player: player) else { return }
                 receipt = try await send(order, player: player)
             }
             _ = try await apply(receipt, order: order, player: player)
@@ -68,8 +93,44 @@ extension GameStore {
         } catch { report(error, operation: "Check previous order") }
     }
 
+    private func isDefinitiveRecoveryFailure(_ error: OrbitFailure) -> Bool {
+        guard let status = error.status else { return false }
+        return (400..<500).contains(status) && ![401, 403, 404, 408, 429].contains(status)
+            && !["COMMAND_IN_FUTURE", "COMMAND_EXPIRED", "COMMAND_HISTORY_EXPIRED"].contains(error.serverCode)
+    }
+
+    private func canReplay(_ order: SavedOrder, player: PlayerBinding) async throws -> Bool {
+        let rid = UUID().uuidString.lowercased()
+        let fresh = try await request("\(player.base)/binding", query: [.init(name: "request_id", value: rid)])
+        guard self.player == player, saved == order, fresh["request_id"].stringValue == rid else { throw CancellationError() }
+        guard fresh["protocol"] == 4, try PlayerBinding(fresh["binding"]) == player else {
+            try retire(order, reason: "Current protocol or binding changed")
+            return false
+        }
+        guard let now = fresh["sampled_at"].intValue else { throw OrbitFailure.invalid("ios.order.clock", "Binding lacks sampled_at") }
+        if Int64(now) >= order.created + 900_000 {
+            try retire(order, reason: "Original submission window closed")
+            return false
+        }
+        return order.mayReplay(serverMilliseconds: Int64(now))
+    }
+
+    private func communityResult(_ result: JSONValue, channel: CommunityCommand, order: SavedOrder, player: PlayerBinding) throws -> JSONValue {
+        guard self.player == player, saved == order else { throw CancellationError() }
+        guard result["command_id"].stringValue == order.id, channel.accepts(result) else {
+            throw OrbitFailure.invalid("ios.community.receipt", "\(channel.rawValue) result identity or fields did not match saved action \(order.id)")
+        }
+        try finish(order)
+        invalidateCommunityBadge()
+        lastCommunityAction = order.payload["action"]
+        communityRevision += 1
+        return result
+    }
+
     private func send(_ order: SavedOrder, player: PlayerBinding) async throws -> JSONValue {
-        try await request("\(player.base)/commands", method: "POST", body: order.payload)
+        let leaf = order.community.map { "\($0.rawValue)/commands" } ?? "commands"
+        let headers = order.community == .alliances ? GameStore.allianceHeaders : [:]
+        return try await request("\(player.base)/\(leaf)", method: "POST", body: order.payload, headers: headers)
     }
     private func lookup(_ order: SavedOrder, player: PlayerBinding) async throws -> JSONValue {
         try await request("\(player.base)/commands/\(order.id)", query: [.init(name: "epoch", value: player.epoch)])
@@ -119,7 +180,7 @@ extension GameStore {
     }
 
     private func uncertain(_ order: SavedOrder) -> OrbitFailure {
-        OrbitFailure(site: "ios.order.uncertain", message: "Orbit is checking whether your order arrived. Reconnect to see its result.",
+        OrbitFailure(site: "ios.order.uncertain", message: order.community == nil ? "Orbit is checking whether your order arrived. Reconnect to see its result." : "Orbit is checking your last action. Reconnect to see its result.",
                      detail: "No final visible outcome for order \(order.id). Original envelope saved.")
     }
 }

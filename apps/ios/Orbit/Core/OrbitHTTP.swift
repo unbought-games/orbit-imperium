@@ -55,38 +55,57 @@ struct OrbitHTTP {
 
     func request(_ path: String, method: String = "GET", token: String? = nil, body: JSONValue? = nil,
                  query: [URLQueryItem] = [], headers: [String: String] = [:]) async throws -> JSONValue {
+        let payload = try body.map { try JSONEncoder().encode($0) }
+        let data = try await bytes(path, method: method, token: token, body: payload, query: query, headers: headers,
+                                   contentType: "application/json", accept: "application/json")
+        guard !data.isEmpty else { return .null }
+        do { return try JSONDecoder().decode(JSONValue.self, from: data) }
+        catch { throw OrbitFailure.invalid("ios.http.json", "\(method) \(Self.diagnosticPath(path)) returned invalid JSON") }
+    }
+
+    static func diagnosticPath(_ path: String) -> String {
+        // Invitation and report-sharing links contain capability tokens.
+        for part in ["/shared-reports/", "/invitations/"] {
+            if let marker = path.range(of: part) { return String(path[..<marker.upperBound]) + "[redacted]" }
+        }
+        return path
+    }
+
+    func bytes(_ path: String, method: String, token: String?, body: Data?, query: [URLQueryItem],
+               headers: [String: String] = [:], contentType: String = "application/octet-stream",
+               accept: String = "*/*") async throws -> Data {
         var components = URLComponents(url: OrbitServer.origin, resolvingAgainstBaseURL: false)!
         components.path = path
         components.queryItems = query.isEmpty ? nil : query
-        var request = URLRequest(url: components.url!)
+        guard path.hasPrefix("/"), let url = components.url else { throw OrbitFailure.invalid("ios.http.path", "Invalid service path") }
+        var request = URLRequest(url: url)
         request.httpMethod = method
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(accept, forHTTPHeaderField: "Accept")
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONEncoder().encode(body)
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
         }
         for (name, value) in headers { request.setValue(value, forHTTPHeaderField: name) }
+        let route = Self.diagnosticPath(path)
         let data: Data
         let response: URLResponse
         do { (data, response) = try await Self.session.data(for: request) }
         catch {
             if Task.isCancelled { throw CancellationError() }
             throw OrbitFailure(site: "ios.http.connection", message: "Orbit couldn’t reach the server. Check your connection and try again.",
-                               detail: "\(method) \(path)\nURLSession error \((error as NSError).code)")
+                               detail: "\(method) \(route)\nURLSession error \((error as NSError).code)")
         }
-        guard let http = response as? HTTPURLResponse else { throw OrbitFailure.invalid("ios.http.response", "\(method) \(path) lacked HTTP response") }
-        let value = try? JSONDecoder().decode(JSONValue.self, from: data)
+        guard let http = response as? HTTPURLResponse else { throw OrbitFailure.invalid("ios.http.response", "\(method) \(route) lacked HTTP response") }
         guard (200..<300).contains(http.statusCode) else {
+            let value = try? JSONDecoder().decode(JSONValue.self, from: data)
             let raw = value?["code"].stringValue ?? ""
             let safe = raw.range(of: #"^[A-Za-z][A-Za-z0-9_]{0,63}$"#, options: .regularExpression) != nil ? raw : "Unknown"
             let message = http.statusCode == 401 ? "Your session ended. Sign in to continue." :
                 (http.statusCode >= 500 ? "The server is temporarily unavailable. Try again shortly." : "Orbit couldn’t complete this request. Refresh and try again.")
-            throw OrbitFailure(site: "ios.http.status", message: message, detail: "\(method) \(path)\nHTTP \(http.statusCode) · \(safe)",
+            throw OrbitFailure(site: "ios.http.status", message: message, detail: "\(method) \(route)\nHTTP \(http.statusCode) · \(safe)",
                                status: http.statusCode, serverCode: safe)
         }
-        if data.isEmpty { return .null }
-        guard let value else { throw OrbitFailure.invalid("ios.http.json", "\(method) \(path) returned invalid JSON") }
-        return value
+        return data
     }
 }

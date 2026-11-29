@@ -47,17 +47,38 @@ enum ColonyLabel {
 }
 
 struct OrbitPrimaryButton: View {
+    @Environment(\.isEnabled) private var isEnabled
     let title: String
     let busy: Bool
     let action: () -> Void
+    private var ink: Color { isEnabled && !busy ? OrbitPalette.background : .white }
     var body: some View {
         Button(action: action) {
             HStack {
-                if busy { ProgressView().tint(OrbitPalette.background) }
+                if busy { ProgressView().tint(ink) }
                 Text(title).font(.headline)
             }.frame(maxWidth: .infinity, minHeight: 36)
         }
         .buttonStyle(.borderedProminent).controlSize(.large)
-        .tint(OrbitPalette.gold).foregroundStyle(OrbitPalette.background).disabled(busy)
+        .tint(OrbitPalette.gold).foregroundStyle(ink).disabled(busy)
+    }
+}
+
+struct OrbitFailureDetails: View {
+    let issue: OrbitFailure
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                Text(verbatim: issue.report).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding()
+            }
+            .navigationTitle("Error details").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .primaryAction) { Button("Copy report") { UIPasteboard.general.string = issue.report } }
+            }
+        }.presentationDetents([.medium, .large])
     }
 }

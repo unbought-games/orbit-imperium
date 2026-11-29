@@ -9,6 +9,7 @@ struct FleetDispatchScreen: View {
     let target: FleetTarget
     let origin: String
     let didSend: (FleetSubmissionResult) -> Void
+    @State private var reviewOnOpen: Bool
     @State private var mission: FleetMission
     @State private var manifest: FleetManifest
     @State private var terms: JSONValue?
@@ -17,13 +18,17 @@ struct FleetDispatchScreen: View {
     @State private var active = false
     @FocusState private var editing: Bool
 
-    init(target: FleetTarget, origin: String, didSend: @escaping (FleetSubmissionResult) -> Void) {
+    init(target: FleetTarget, origin: String, mission: FleetMission? = nil, ships: [String: String] = [:], speed: Int = 100,
+         reviewOnOpen: Bool = false, didSend: @escaping (FleetSubmissionResult) -> Void) {
         self.target = target
         self.origin = origin
         self.didSend = didSend
-        _mission = State(initialValue: target.missions.first ?? .transport)
+        _mission = State(initialValue: mission ?? target.missions.first ?? .transport)
+        _reviewOnOpen = State(initialValue: reviewOnOpen)
         var draft = FleetManifest()
         for ship in target.recommendation { draft.ships[ship] = "1" }
+        if !ships.isEmpty { draft.ships = ships }
+        draft.speed = speed
         _manifest = State(initialValue: draft)
     }
 
@@ -75,6 +80,12 @@ struct FleetDispatchScreen: View {
         .navigationTitle(terms == nil ? "Prepare fleet" : "Review flight")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { active = true }
+        .task {
+            if reviewOnOpen {
+                reviewOnOpen = false
+                await quote()
+            }
+        }
         .onDisappear { active = false }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -103,7 +114,7 @@ struct FleetDispatchScreen: View {
         .listRowBackground(OrbitPalette.panel).disabled(working)
         if target.stock != .null {
             Section(target.kind == .debris ? "Debris" : "Stockpile") {
-                FleetResources(amounts: target.stock)
+                FleetResources(amounts: target.stock, wholeUnits: target.kind == .debris)
             }.listRowBackground(OrbitPalette.panel)
         }
         Section {
@@ -293,10 +304,11 @@ private struct FleetReview: View {
 
 struct FleetResources: View {
     var amounts: JSONValue
+    var wholeUnits = false
     var body: some View {
         ForEach(FleetOrders.resources.filter { amounts[$0] != .null }, id: \.self) { resource in
             LabeledContent(resource.capitalized) {
-                ResourceAmount(resource: resource, amount: FleetOrders.amount(amounts[resource]))
+                ResourceAmount(resource: resource, amount: FleetOrders.amount(amounts[resource], wholeUnits: wholeUnits))
             }
         }
     }

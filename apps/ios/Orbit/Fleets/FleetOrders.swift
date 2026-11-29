@@ -171,9 +171,9 @@ enum FleetOrders {
         return Int64(digits)
     }
 
-    static func amount(_ value: JSONValue) -> String {
-        guard let raw = value.stringValue, let micro = Int64(raw) else { return "—" }
-        return (micro / 1_000_000).formatted()
+    static func amount(_ value: JSONValue, wholeUnits: Bool = false) -> String {
+        guard let raw = value.stringValue, let number = Int64(raw) else { return "—" }
+        return (wholeUnits ? number : number / 1_000_000).formatted()
     }
 
     static func name(_ wire: String) -> String {

@@ -18,6 +18,19 @@ struct GalaxyScreen: View {
     @State private var showEditor = false
     @State private var notice: FleetSubmissionResult?
 
+    private let focusAddress: FleetAddress?
+    private let focusKind: FleetTarget.Kind?
+    @State private var profiles: [String: JSONValue] = [:]
+    @State private var conversation: String?
+    @State private var alliance: String?
+
+    init(coordinates: JSONValue = .null, kind: FleetTarget.Kind? = nil) {
+        let addressed = FleetAddress(coordinates)
+        focusAddress = addressed
+        focusKind = kind
+        _selection = State(initialValue: addressed.map { BrowsedSystem(galaxy: $0.galaxy, system: $0.system) })
+    }
+
     private var current: BrowsedSystem {
         selection ?? BrowsedSystem(galaxy: game.selectedBody["coordinates"]["galaxy"].intValue ?? 1,
                                    system: game.selectedBody["coordinates"]["system"].intValue ?? 1)
@@ -25,7 +38,26 @@ struct GalaxyScreen: View {
     private var galaxies: Int { game.settings["galaxies"].intValue ?? max(1, current.galaxy) }
     private var systems: Int { game.settings["systems_per_galaxy"].intValue ?? max(1, current.system) }
 
+    private var focusedRow: String? {
+        guard let focusAddress, loadedSystem == current,
+              let position = observation["positions"].arrayValue.first(where: { FleetAddress($0["coordinates"]) == focusAddress }) else { return nil }
+        let targets = FleetOrders.targets(position: position, galaxy: observation, overview: game.overview, origin: game.selectedBodyID)
+        // A historical moon or debris field may be gone. Keep the link anchored to its orbit.
+        return (targets.first { $0.kind == focusKind } ?? targets.first)?.id
+    }
+
     var body: some View {
+        let focus = focusedRow
+        ScrollViewReader { scroll in
+            systemList(focus: focus).onChange(of: focus) { _, rowID in
+                if let rowID { scroll.scrollTo(rowID, anchor: .center) }
+            }
+        }
+        .navigationDestination(item: $conversation) { InboxConversationScreen(playerID: $0) }
+        .navigationDestination(item: $alliance) { AllianceScreen(allianceID: $0) }
+    }
+
+    private func systemList(focus: String?) -> some View {
         List {
             if let notice {
                 switch notice {
@@ -58,14 +90,14 @@ struct GalaxyScreen: View {
                 let personal = sites.filter { $0.address.galaxy == current.galaxy && $0.address.system == current.system }
                 if !personal.isEmpty {
                     Section("Personal sites") {
-                        ForEach(personal) { row($0) }
+                        ForEach(personal) { row($0, focus: focus) }
                     }.listRowBackground(OrbitPalette.panel)
                 }
                 Section("Orbital positions") {
                     ForEach(observation["positions"].arrayValue.indices, id: \.self) { index in
                         let position = observation["positions"].arrayValue[index]
                         ForEach(FleetOrders.targets(position: position, galaxy: observation, overview: game.overview, origin: game.selectedBodyID)) {
-                            row($0)
+                            row($0, focus: focus)
                         }
                     }
                 }.listRowBackground(OrbitPalette.panel)
@@ -81,7 +113,7 @@ struct GalaxyScreen: View {
         .task(id: current) { await loadSystem(current) }
         .task(id: game.revision) { await loadSites() }
         .onChange(of: game.selectedBodyID) { _, _ in
-            selection = nil
+            if focusAddress == nil { selection = nil }
             showEditor = false
             notice = nil
         }
@@ -101,7 +133,7 @@ struct GalaxyScreen: View {
         }
     }
 
-    @ViewBuilder private func row(_ target: FleetTarget) -> some View {
+    @ViewBuilder private func row(_ target: FleetTarget, focus: String?) -> some View {
         let actionable = !target.missions.isEmpty
         let spacing: CGFloat = 13
         let label = HStack(spacing: spacing) {
@@ -117,14 +149,28 @@ struct GalaxyScreen: View {
         }
         .frame(minHeight: 42)
         .contentShape(Rectangle())
-        Group {
+        HStack(spacing: 4) {
             if actionable {
                 Button { self.target = target; showEditor = true; notice = nil } label: { label }
                     .buttonStyle(.plain).accessibilityIdentifier("galaxy.target.\(target.kind.rawValue).\(target.address.position)")
             } else {
                 label.accessibilityElement(children: .combine)
             }
+            if target.kind == .planet, let player = target.owner.stringValue, target.owner != game.binding["player"] {
+                Menu {
+                    Button("Message player", systemImage: "envelope") { conversation = player }
+                    if let id = profiles[player]?["alliance"]["id"].stringValue,
+                       let name = profiles[player]?["alliance"]["name"].stringValue {
+                        Button(name, systemImage: "person.3") { alliance = id }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle").frame(minWidth: 44, minHeight: 44)
+                }.buttonStyle(.borderless).accessibilityLabel("Player actions for \(target.subtitle)")
+            }
         }
+        .id(target.id)
+        .listRowBackground(target.id == focus
+                           ? OrbitPalette.ice.opacity(0.14) : OrbitPalette.panel)
         .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] + FleetTargetMark.diameter + spacing }
     }
 
@@ -146,7 +192,14 @@ struct GalaxyScreen: View {
             guard system["galaxy"].intValue == address.galaxy, system["system"].intValue == address.system,
                   case .array = system["positions"] else { throw FleetIssue.system }
             observation = system
+            profiles = [:]
             loadedSystem = address
+            let source: JSONValue = ["type": "Galaxy", "galaxy": .int(Int64(address.galaxy)), "system": .int(Int64(address.system))]
+            let reply = try? await game.read("player-profiles", fields: ["source": source], headers: GameStore.allianceHeaders)
+            if generation == request, current == address {
+                profiles = Dictionary(reply?["players"].arrayValue.compactMap { row in row["player"].stringValue.map { ($0, row) } } ?? [],
+                                      uniquingKeysWith: { first, _ in first })
+            }
         } catch {
             guard !Task.isCancelled, generation == request else { return }
             loadedSystem = nil
