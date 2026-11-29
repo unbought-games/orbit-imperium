@@ -39,7 +39,7 @@ The API follows the existing authenticated bound-query/command protocol:
 
 Both require the normal session, same-origin/CSRF checks and current binding.
 Responses are private/no-store. Query pages require a limit from 1 to 100. The UI
-uses 30 entries per conversation, circular, or contact folder page and 50 messages per history page. The combined inbox joins the social mailbox with paged report headers, newest first. Inbox search covers conversations, circulars, and loaded reports.
+uses 30 entries per conversation, circular, or contact folder page and 50 messages per history page. The combined inbox joins the social mailbox with paged report headers, newest first. The Alliance filter groups circulars with pending application notices for eligible reviewers. Opening an application marks the notice read for that reviewer. Inbox search covers conversations, circulars, applicants and loaded reports.
 
 `Conversations`, `Circulars` and `Contacts` accept an optional opaque UUID cursor.
 `Messages` takes a peer player ID and either `before` or `after`, never both.

@@ -179,7 +179,7 @@
 .mark[data-tone='loss'] {
   color: var(--report-loss);
 }
-.mark[data-tone='circular'] {
+.mark[data-tone='alliance'] {
   color: #cebfdf;
 }
 .rowBody {

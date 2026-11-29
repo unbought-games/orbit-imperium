@@ -4,6 +4,7 @@ import { hasUnreadReports, unreadReportCount } from './report-state'
 function socialUnread(state: GameState) {
   return (
     (state.mailbox?.conversations.filter((c) => c.unread).length ?? 0) +
+    (state.mailbox?.applicationNotices?.filter((a) => !a.read).length ?? 0) +
     (state.mailbox?.circulars.filter((c) => !c.read).length ?? 0)
   )
 }

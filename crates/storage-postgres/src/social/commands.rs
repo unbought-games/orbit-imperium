@@ -21,6 +21,16 @@ pub(crate) async fn apply(
             sqlx::query("INSERT INTO conversation_player_state(conversation,player,last_read_sequence,hidden_through_sequence) VALUES($1,$2,$3,$4) ON CONFLICT(conversation,player) DO UPDATE SET last_read_sequence=GREATEST(conversation_player_state.last_read_sequence,EXCLUDED.last_read_sequence),hidden_through_sequence=GREATEST(conversation_player_state.hidden_through_sequence,EXCLUDED.hidden_through_sequence)")
                 .bind(c).bind(b.player.0).bind(if read{seq}else{0}).bind(if read{0}else{seq}).execute(&mut **tx).await.map_err(db_error)?;
         }
+        SocialAction::ReadApplication { application } => {
+            // A notice handled since the inbox was opened is already clear.
+            sqlx::query(
+                "UPDATE alliance_applications a SET notice_read_by=array_append(a.notice_read_by,$3)
+                 FROM alliance_memberships m WHERE m.universe=$1 AND m.epoch=$2 AND m.player=$3
+                   AND a.alliance=m.alliance AND a.id=$4 AND $3=ANY(a.notified_reviewers)
+                   AND NOT ($3=ANY(a.notice_read_by))"
+            ).bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(application)
+             .execute(&mut **tx).await.map_err(db_error)?;
+        }
         SocialAction::ReadCircular { circular } | SocialAction::HideCircular { circular } => {
             let read = matches!(a, SocialAction::ReadCircular { .. });
             let changed=sqlx::query("UPDATE alliance_circular_recipients r SET read_at=CASE WHEN $5 THEN COALESCE(r.read_at,$6) ELSE r.read_at END,hidden_at=CASE WHEN $5 THEN r.hidden_at ELSE COALESCE(r.hidden_at,$6) END FROM alliance_circulars c WHERE r.circular=c.id AND c.universe=$1 AND c.epoch=$2 AND r.player=$3 AND c.id=$4")

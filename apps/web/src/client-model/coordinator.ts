@@ -920,6 +920,8 @@ export class Coordinator {
       const action = request.action
       if (action.type === 'Read')
         this.mailboxReads.set(`message:${action.message}`, action)
+      if (action.type === 'ReadApplication')
+        this.mailboxReads.set(`application:${action.application}`, action)
       if (action.type === 'ReadCircular')
         this.mailboxReads.set(`circular:${action.circular}`, action)
       this.mailboxVersion++

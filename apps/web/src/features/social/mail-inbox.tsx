@@ -107,14 +107,16 @@ export function Mailbox({
   }
   const ready = (!showSocial || !!mailbox) && (!showReports || !!reports.page)
   const failed = (showSocial && !!mailError) || (showReports && !!reports.error)
+  const category =
+    scope === 'Alliance' ? 'alliance messages' : scope.toLowerCase()
   const emptyTitle =
-    scope === 'Inbox' ? 'Your inbox is empty' : `No ${scope.toLowerCase()} yet`
+    scope === 'Inbox' ? 'Your inbox is empty' : `No ${category} yet`
   const emptyDescription = {
     Inbox:
-      'Direct messages, alliance circulars, and mission reports appear here.',
+      'Direct messages, alliance messages, and mission reports appear here.',
     Conversations: 'Compose a message to start a conversation.',
     Reports: 'Your fleet and mission reports will appear here.',
-    Circulars: 'Announcements from your alliance appear here.',
+    Alliance: 'Alliance circulars and applications you can review appear here.',
   }[scope]
   const filtered = !!search.trim() || filter === 'unread'
   const clear = () => {
@@ -144,7 +146,7 @@ export function Mailbox({
             <MailProblem
               message="Your messages couldn’t load. Try again."
               site="MAIL-INBOX-SOCIAL"
-              operation="Read conversations and alliance circulars"
+              operation="Read conversations and alliance messages"
               condition={mailError}
               retry={() => setAttempt((n) => n + 1)}
             />
@@ -182,7 +184,7 @@ export function Mailbox({
                     ? 'No matching messages'
                     : filter === 'unread'
                       ? 'No unread ' +
-                        (scope === 'Inbox' ? 'messages' : scope.toLowerCase())
+                        (scope === 'Inbox' ? 'messages' : category)
                       : emptyTitle
                 }
                 description={
@@ -206,7 +208,7 @@ export function Mailbox({
             <p className={styles.footer} role="status">
               {showReports && !reports.page
                 ? 'Loading reports…'
-                : 'Loading conversations and circulars…'}
+                : 'Loading messages…'}
             </p>
           )}
           {rows.length > limit && (

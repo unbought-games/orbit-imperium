@@ -77,10 +77,12 @@ export function unreadReports(state: GameState) {
 }
 export function unreadTargets(state: GameState): HudTarget[] {
   return [
-    ...(state.mailbox?.applicationNotices ?? []).map((application) => ({
-      kind: 'application' as const,
-      id: application.id,
-    })),
+    ...(state.mailbox?.applicationNotices ?? [])
+      .filter((a) => !a.read)
+      .map((application) => ({
+        kind: 'application' as const,
+        id: application.id,
+      })),
     ...unreadReports(state).map((report) => ({
       kind: 'report' as const,
       id: report.id,
@@ -187,7 +189,7 @@ export function changedHudTargets(
       before.mailbox.applicationNotices?.map((a) => a.id),
     )
     for (const a of [...(after.mailbox?.applicationNotices ?? [])].reverse())
-      if (!previousApplications.has(a.id))
+      if (!a.read && !previousApplications.has(a.id))
         changes.push({ kind: 'application', id: a.id })
     const oldMessages = new Set(
       before.mailbox.conversations.map((c) => c.latest.id),

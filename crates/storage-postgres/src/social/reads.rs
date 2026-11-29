@@ -249,8 +249,8 @@ async fn application_notices(
     tx: &mut Tx<'_>,
     b: Binding,
 ) -> Result<Vec<ApplicationNotice>, StoreError> {
-    let rows: Vec<(Uuid, String)> = sqlx::query_as(
-        "SELECT app.id, a.name FROM alliance_memberships reviewer
+    let rows: Vec<(Uuid, String, i64, bool)> = sqlx::query_as(
+        "SELECT app.id, a.name, app.created_at, $3=ANY(app.notice_read_by) FROM alliance_memberships reviewer
          JOIN alliance_applications app ON app.alliance = reviewer.alliance
          JOIN universe_memberships applicant ON applicant.universe = app.universe AND applicant.player = app.player
          JOIN accounts a ON a.id = applicant.account
@@ -260,6 +260,11 @@ async fn application_notices(
     ).bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).fetch_all(&mut **tx).await.map_err(db_error)?;
     Ok(rows
         .into_iter()
-        .map(|(id, username)| ApplicationNotice { id, username })
+        .map(|(id, username, created_at, read)| ApplicationNotice {
+            id,
+            username,
+            created_at,
+            read,
+        })
         .collect())
 }

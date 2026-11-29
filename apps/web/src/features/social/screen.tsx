@@ -188,7 +188,10 @@ function SocialWorkspace({
   const back = () => go(folder === 'Inbox' ? {} : { folder })
   const select = (player?: string) =>
     player ? go({ player, compose: true, folder }) : back()
-  const backLabel = 'Back to ' + folder.toLowerCase()
+  const backLabel =
+    folder === 'Alliance'
+      ? 'Back to alliance messages'
+      : 'Back to ' + folder.toLowerCase()
   return (
     <MessagesView
       key={composeRequest}

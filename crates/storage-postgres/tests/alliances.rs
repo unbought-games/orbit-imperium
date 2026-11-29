@@ -491,6 +491,13 @@ impl Fixture {
         self.view(p, alliance).await.alliance.unwrap()
     }
     async fn application_notices(&self, p: usize) -> Vec<Uuid> {
+        self.notice_rows(p)
+            .await
+            .into_iter()
+            .map(|n| n.id)
+            .collect()
+    }
+    async fn notice_rows(&self, p: usize) -> Vec<ApplicationNotice> {
         let view = self
             .store
             .social_query(SocialQueryRequest {
@@ -507,9 +514,6 @@ impl Fixture {
             .await
             .unwrap();
         view.application_notices
-            .into_iter()
-            .map(|notice| notice.id)
-            .collect()
     }
     async fn update(&self, p: usize, alliance: Uuid, recruitment: AllianceRecruitment) {
         let d = self.detail(p, alliance).await;
@@ -1584,6 +1588,20 @@ async fn delegated_access_is_revoked_immediately_and_stale_authority_cannot_muta
     assert_eq!(f.application_notices(0).await, vec![application]);
     assert_eq!(f.application_notices(1).await, vec![application]);
     assert!(f.application_notices(2).await.is_empty());
+    let mark = |p: usize| SocialCommandRequest {
+        context: QueryContext {
+            binding: f.bindings[p],
+            request_id: Uuid::new_v4(),
+        },
+        command_id: Uuid::new_v4(),
+        action: SocialAction::ReadApplication { application },
+    };
+    f.store.social_command(mark(2)).await.unwrap();
+    assert!(!f.notice_rows(0).await[0].read);
+    f.store.social_command(mark(0)).await.unwrap();
+    f.store.social_command(mark(0)).await.unwrap();
+    assert!(f.notice_rows(0).await[0].read);
+    assert!(!f.notice_rows(1).await[0].read);
     assert!(
         old.permissions
             .contains(&AlliancePermission::ProcessApplications)

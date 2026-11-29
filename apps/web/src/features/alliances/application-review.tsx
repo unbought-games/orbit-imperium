@@ -8,6 +8,7 @@ import { Button, ButtonLink } from '../../ui/button'
 import { ContentColumn } from '../../ui/content-column'
 import { LoadingRegion } from '../../ui/loading-region'
 import { TaskHeader } from '../../ui/task-header'
+import { ApplicationReadReceipt } from './application-read-receipt'
 import { ApplicationCard } from './administration'
 import type { Run } from './shared'
 import styles from './alliances.module.css'
@@ -67,12 +68,18 @@ export function ApplicationReview({
         {children}
         {view &&
           (application && detail ? (
-            <ApplicationCard
-              detail={detail}
-              application={application}
-              run={run}
-              busy={busy}
-            />
+            <>
+              <ApplicationReadReceipt
+                key={application.id}
+                application={application.id}
+              />
+              <ApplicationCard
+                detail={detail}
+                application={application}
+                run={run}
+                busy={busy}
+              />
+            </>
           ) : (
             <p role="status">
               {canReview

@@ -21584,6 +21584,24 @@
             "additionalProperties": false,
             "required": [
               "type",
+              "application"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadApplication"
+              },
+              "application": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
               "circular"
             ],
             "properties": {
@@ -30780,7 +30798,9 @@
         "additionalProperties": false,
         "required": [
           "id",
-          "username"
+          "username",
+          "created_at",
+          "read"
         ],
         "properties": {
           "id": {
@@ -30789,6 +30809,13 @@
           },
           "username": {
             "type": "string"
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "read": {
+            "type": "boolean"
           }
         }
       }

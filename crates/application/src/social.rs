@@ -9,6 +9,7 @@ pub enum SocialAction {
     Read { player: PlayerId, message: Uuid },
     Hide { player: PlayerId, message: Uuid },
     Circular { alliance: Uuid, body: String },
+    ReadApplication { application: Uuid },
     ReadCircular { circular: Uuid },
     HideCircular { circular: Uuid },
     RequestFriend { player: PlayerId },
@@ -109,6 +110,8 @@ pub struct SocialCircular {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ApplicationNotice {
+    pub created_at: i64,
+    pub read: bool,
     pub id: Uuid,
     pub username: String,
 }

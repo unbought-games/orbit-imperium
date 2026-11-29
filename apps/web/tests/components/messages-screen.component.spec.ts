@@ -182,12 +182,12 @@ test('type filters share the mounted list and the contacts menu is keyboard acce
     ])
     expect(first!.height).toBe(second!.height)
     expect(first!.width).toBeCloseTo(second!.width, 0)
-    for (const name of ['All types', 'Conversations', 'Reports', 'Circulars'])
+    for (const name of ['All types', 'Conversations', 'Reports', 'Alliance'])
       await expect(
         filters.getByRole('button', { name, exact: true }),
       ).toBeInViewport()
   }
-  await filters.getByRole('button', { name: 'Circulars' }).click()
+  await filters.getByRole('button', { name: 'Alliance' }).click()
   await expect(search).toHaveValue('Nova')
   await expect(unread).toHaveAttribute('aria-pressed', 'true')
   await expect(inbox.getByRole('article')).toHaveCount(0)
@@ -288,7 +288,7 @@ test('composing an alliance circular delivers it into the filtered inbox and kee
   await expect(modal).toHaveCount(0)
   const inbox = page.getByRole('region', { name: 'Combined inbox' })
   await expect(
-    page.getByRole('button', { name: 'Circulars', exact: true }),
+    page.getByRole('button', { name: 'Alliance', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true')
   await inbox.getByRole('link', { name: 'Starlight', exact: true }).click()
   await expect(
@@ -301,7 +301,7 @@ test('composing an alliance circular delivers it into the filtered inbox and kee
   await expect(
     page.getByRole('button', { name: 'Hide circular', exact: true }),
   ).toHaveCount(0)
-  await page.getByRole('button', { name: 'Back to circulars' }).click()
+  await page.getByRole('button', { name: 'Back to alliance messages' }).click()
   await expect(
     inbox.getByRole('link', { name: 'Starlight', exact: true }),
   ).toBeVisible()
@@ -313,7 +313,7 @@ test('opening an unread circular displays its envelope and typing in its header 
   await page.goto('/?scenario=messages-screen&list=1&incoming=1')
   const folders = page.getByRole('group', { name: 'Message type' })
   const search = page.getByRole('searchbox', { name: 'Search inbox' })
-  await folders.getByRole('button', { name: 'Circulars', exact: true }).click()
+  await folders.getByRole('button', { name: 'Alliance', exact: true }).click()
   await page.getByRole('link', { name: 'Starlight · Unread' }).click()
   const letter = page.getByRole('article', { name: 'Circular from Nova' })
   await expect(letter).toContainText('Escort assignments for tomorrow.')
@@ -331,10 +331,10 @@ test('opening an unread circular displays its envelope and typing in its header 
   await page.getByRole('button', { name: 'Reply privately' }).click()
   await page
     .getByRole('region', { name: 'Conversation', exact: true })
-    .getByRole('button', { name: 'Back to circulars' })
+    .getByRole('button', { name: 'Back to alliance messages' })
     .click()
   await expect(
-    folders.getByRole('button', { name: 'Circulars' }),
+    folders.getByRole('button', { name: 'Alliance' }),
   ).toHaveAttribute('aria-pressed', 'true')
   const circular = page.getByRole('link', { name: 'Starlight', exact: true })
   await expect(circular).toBeVisible()

@@ -89,6 +89,13 @@ export function acceptMailboxAction(
           : c,
       ),
     }
+  if (action.type === 'ReadApplication')
+    return {
+      ...mailbox,
+      applicationNotices: mailbox.applicationNotices?.map((a) =>
+        a.id === action.application ? { ...a, read: true } : a,
+      ),
+    }
   if (action.type === 'ReadCircular')
     return {
       ...mailbox,

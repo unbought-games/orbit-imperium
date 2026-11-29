@@ -28,6 +28,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
   })
   const peer = id(81)
   const circular = id(82)
+  const application = id(85)
   await page.route(
     (url) =>
       url.pathname === `/api/v4/universes/${binding.universe}/social/query`,
@@ -44,6 +45,17 @@ test('a report opened from a searched inbox returns to the same filtered list on
       return route.fulfill({
         json: {
           ...context,
+          ...(query.type === 'Circulars' &&
+            query.include_application_notices && {
+              application_notices: [
+                {
+                  id: application,
+                  username: 'Vega II',
+                  created_at: sent_at + 1,
+                  read: false,
+                },
+              ],
+            }),
           contact: null,
           contacts: [],
           messages: [],
@@ -160,7 +172,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
     .getByRole('navigation', { name: 'Menu destinations' })
     .getByRole('link', { name: 'Messages — unread items' })
   await expect(messages.getByRole('status')).toHaveAccessibleName(
-    '2 unread items',
+    '3 unread items',
   )
   await expect(
     page
@@ -169,7 +181,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
   ).toBeVisible()
   await withReportListResponse(page, () => messages.click())
   const inbox = page.getByRole('region', { name: 'Combined inbox' })
-  await expect(inbox.getByRole('article')).toHaveCount(4)
+  await expect(inbox.getByRole('article')).toHaveCount(5)
   await expect(
     inbox.getByRole('link', { name: 'Open conversation with Vega · Unread' }),
   ).toHaveAttribute('href', path + '?player=' + peer + '&folder=Inbox')
@@ -187,8 +199,14 @@ test('a report opened from a searched inbox returns to the same filtered list on
   await expect(
     inbox.getByRole('link', { name: /Open conversation with Vega/ }),
   ).toBeVisible()
-  await types('Circulars')
-  await expect(inbox.getByRole('article')).toHaveCount(1)
+  await types('Alliance')
+  await expect(inbox.getByRole('article')).toHaveCount(2)
+  await expect(
+    inbox.getByRole('link', { name: 'Vega II · Unread' }),
+  ).toHaveAttribute(
+    'href',
+    '/u/andromeda/b/' + id(6) + '/alliance/applications/' + application,
+  )
   await expect(inbox.getByRole('link', { name: /Deep Space/ })).toBeVisible()
   await types('Reports')
   await expect(inbox.getByRole('article')).toHaveCount(0)

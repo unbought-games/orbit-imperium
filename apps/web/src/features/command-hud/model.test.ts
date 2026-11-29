@@ -487,7 +487,12 @@ it.each(['research', 'defense'] as const)(
 
 it('announces a new application once and removes its badge and card when review access ends', () => {
   const before = { ...fixture(), mailbox: { conversations: [], circulars: [] } }
-  const notice = { id: 'application', username: 'New Pilot' }
+  const notice = {
+    id: 'application',
+    username: 'New Pilot',
+    created_at: 10,
+    read: false,
+  }
   const after = {
     ...before,
     mailbox: { ...before.mailbox, applicationNotices: [notice] },

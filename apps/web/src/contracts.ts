@@ -9395,6 +9395,11 @@ export interface components {
             body: string;
         } | {
             /** @constant */
+            type: "ReadApplication";
+            /** Format: uuid */
+            application: string;
+        } | {
+            /** @constant */
             type: "ReadCircular";
             /** Format: uuid */
             circular: string;
@@ -11404,6 +11409,9 @@ export interface components {
             /** Format: uuid */
             id: string;
             username: string;
+            /** Format: int64 */
+            created_at: number;
+            read: boolean;
         };
     };
     responses: never;
