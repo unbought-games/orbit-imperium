@@ -873,7 +873,7 @@ for (const [surface, width] of [
       const fleets = dialog.getByRole('button', { name: /^Fleets/ })
       await expect(fleets).toHaveAttribute('aria-expanded', 'false')
       const heading = dialog.getByRole('heading', {
-        name: 'Messages',
+        name: 'Inbox',
       })
       expect((await fleets.boundingBox())!.y).toBeLessThan(
         (await heading.boundingBox())!.y,

@@ -50,7 +50,7 @@ export function MailHeader({
   }
   return (
     <header className={styles.header}>
-      <h2 className={styles.mailTitle}>Messages</h2>
+      <h2 className={styles.mailTitle}>Inbox</h2>
       <label className={styles.headerSearch}>
         <Search size={16} aria-hidden="true" />
         <Input
