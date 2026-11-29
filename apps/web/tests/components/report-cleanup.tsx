@@ -8,8 +8,10 @@ import {
   projectedReportHeader,
 } from '../../src/client-model/report-state'
 import { readyFixture } from '../../src/test-support/bootstrap'
-import { useReportCleanup } from '../../src/features/use-report-cleanup'
-import { ReportSelectionBar } from '../../src/features/report-selection-bar'
+import { InboxSelection, InboxEdit } from '../../src/features/social/inbox-actions'
+import { useInboxManagement } from '../../src/features/social/use-inbox-management'
+import { mailKey } from '../../src/features/social/inbox-management'
+import { mailItems } from '../../src/features/social/mail-items'
 import { Button } from '../../src/ui/button'
 
 // Only the command transport is controlled. The real hook, selection component,
@@ -65,6 +67,11 @@ function preparedCleanup() {
   return {
     store,
     send,
+    binding:snapshot.candidate.binding,
+    newCommandId:async()=>{throw Error('Unexpected social command')},
+    markReportsRead:async()=>{throw Error('Unexpected read')},
+    socialCommand:async()=>{throw Error('Unexpected social command')},
+    refreshMailbox:async()=>{throw Error('Unexpected mailbox refresh')},
     finish: (status: 'rejected' | 'uncertain') => complete?.(status),
     submitted: () => submitted,
   }
@@ -72,13 +79,13 @@ function preparedCleanup() {
 
 export function ReportCleanupScenario() {
   const [model] = useState(preparedCleanup)
-  const [selected, select] = useState(new Set<string>())
-  const cleanup = useReportCleanup(model, () => select(new Set()))
+  const management = useInboxManagement(model,"Reports")
   const state = useStore(model.store)
   const reports = [...state.reportHeaders.keys()].map(
     (id) =>
       projectedReportHeader(state.reportHeaders, state.attempts.values(), id)!,
   )
+  const shown=mailItems(null,reports,model.binding.player)
   return (
     <main>
       <input aria-label="Report note" />
@@ -102,15 +109,8 @@ export function ReportCleanupScenario() {
       <dialog aria-label="Modal report help">
         <Button>Read modal help</Button>
       </dialog>
-      <ReportSelectionBar
-        visible={reports.filter((row) => !row.hidden)}
-        selected={selected}
-        select={select}
-        archived={false}
-        disabled={false}
-        cleanup={cleanup}
-        onCancel={() => select(new Set())}
-      />
+      <InboxEdit editing={management.editing} toggle={management.toggleEdit} disabled={management.busy}/>
+      {management.editing && <InboxSelection items={shown} chosen={shown.filter(row=>management.selected.has(mailKey(row)))} archived={false} busy={management.blocked} selectAll={()=>management.selectAll(shown)} run={management.run}/>}
       <ul aria-label="Visible reports">
         {reports
           .filter((row) => !row.hidden)
@@ -124,7 +124,7 @@ export function ReportCleanupScenario() {
           .map((row) => String(row.header.hidden))
           .join(',')}
       </output>
-      {cleanup.error && <p role="alert">{cleanup.error}</p>}
+      {management.failure && <p role="alert">{management.failure.condition}</p>}
       <Button onClick={() => model.finish('rejected')}>
         Deliver rejection
       </Button>

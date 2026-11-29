@@ -7,6 +7,7 @@ import { resolveDestination } from '../../shell/routes'
 import { useProfilePlayers } from '../../shell/player-profiles-context'
 import { useGameScreen } from '../../shell/screen-context'
 import type { MessagesSearch } from '../../shell/page-search'
+import { useReportReturn } from '../use-report-return'
 import { Reports } from '../reports'
 import {
   isMailScope,
@@ -76,7 +77,7 @@ function Workspace() {
     })
   }
   const inList =
-    !reportRoute &&
+    !(reportRoute && route.item) &&
     !search.player &&
     !search.circular &&
     !search.report &&
@@ -86,7 +87,15 @@ function Workspace() {
     setInboxFilter('all')
     change('Inbox')
   }
-  const reportContent = reportRoute || !!search.report
+  const reportId = reportRoute ? route.item : search.report
+  const returnFolder =
+    folder === 'Archived' || folder === 'Reports' ? folder : 'Inbox'
+  const reportReturn = useReportReturn(
+    universeName,
+    body?.id ?? '',
+    !reportRoute,
+    returnFolder,
+  )
   const socialTab = search.player
     ? 'Conversations'
     : search.circular
@@ -100,14 +109,14 @@ function Workspace() {
         scope={isMailScope(folder) ? folder : 'Inbox'}
         reportsAvailable={canReport}
         active={inList}
-        renderHeader={(mark, canMark) => (
+        onOpenReport={reportReturn.rememberList}
+        renderHeader={(actions) => (
           <MailHeader
             folder={folder}
             change={change}
             inList={inList}
             reports={canReport}
-            mark={mark}
-            canMark={canMark}
+            actions={actions}
             showResults={showResults}
             compose={(player) => {
               if (player === search.player) setComposeRequest((n) => n + 1)
@@ -116,17 +125,22 @@ function Workspace() {
           />
         )}
       >
-        {reportContent ? (
+        {reportId ? (
           <>
             {canReport && body ? (
               <Reports
                 model={model}
                 universe={universeName}
                 origin={body.id}
-                item={reportRoute ? route.item : (search.report ?? null)}
+                item={reportId}
+                onArchiveCommitted={reportReturn.onCommitted}
                 onDraft={prepareDispatch}
                 fromInbox={!reportRoute}
-                returnToReportsFilter={!reportRoute && folder === 'Reports'}
+                returnFolder={
+                  folder === 'Archived' || folder === 'Reports'
+                    ? folder
+                    : 'Inbox'
+                }
               />
             ) : (
               <p>Reports are unavailable in this universe.</p>
@@ -161,8 +175,13 @@ function SocialWorkspace({
   const { view } = useGameScreen()
   const { controller, state, drafts } = useSocial(search.player)
   useEffect(() => {
-    if (!search.player) void controller.list(tabQuery(tab))
-  }, [controller, tab, search.player])
+    if (!search.player)
+      void controller.list(
+        tab === 'Circulars' && folder === 'Archived'
+          ? { type: 'ArchivedCirculars', cursor: null, limit: 30 }
+          : tabQuery(tab),
+      )
+  }, [controller, tab, folder, search.player])
   useProfilePlayers([
     ...(state.list?.conversations.map((c) => c.contact.player) ?? []),
     ...(state.list?.contacts.map((c) => c.player) ?? []),

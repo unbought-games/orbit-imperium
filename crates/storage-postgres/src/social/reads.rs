@@ -44,8 +44,10 @@ impl PgStore {
         q: SocialQueryRequest,
     ) -> Result<SocialView, StoreError> {
         let limit = match &q.query {
-            SocialQuery::Conversations { limit, .. }
+            SocialQuery::ArchivedConversations { limit, .. }
+            | SocialQuery::Conversations { limit, .. }
             | SocialQuery::Messages { limit, .. }
+            | SocialQuery::ArchivedCirculars { limit, .. }
             | SocialQuery::Circulars { limit, .. }
             | SocialQuery::Contacts { limit, .. } => *limit,
         };
@@ -69,7 +71,10 @@ impl PgStore {
         };
         match q.query {
             SocialQuery::Conversations { cursor, .. } => {
-                inbox(&mut tx, b, cursor, limit, &mut view).await?
+                inbox(&mut tx, b, cursor, limit, false, &mut view).await?
+            }
+            SocialQuery::ArchivedConversations { cursor, .. } => {
+                inbox(&mut tx, b, cursor, limit, true, &mut view).await?
             }
             SocialQuery::Messages {
                 player,
@@ -85,7 +90,10 @@ impl PgStore {
                 if include_application_notices && cursor.is_none() {
                     view.application_notices = application_notices(&mut tx, b).await?;
                 }
-                circulars(&mut tx, b, cursor, limit, &mut view).await?
+                circulars(&mut tx, b, cursor, limit, false, &mut view).await?
+            }
+            SocialQuery::ArchivedCirculars { cursor, .. } => {
+                circulars(&mut tx, b, cursor, limit, true, &mut view).await?
             }
             SocialQuery::Contacts { kind, cursor, .. } => {
                 contacts(&mut tx, b, kind, cursor, limit, &mut view).await?
@@ -151,6 +159,7 @@ async fn inbox(
     b: Binding,
     cursor: Option<Uuid>,
     limit: u32,
+    archived: bool,
     v: &mut SocialView,
 ) -> Result<(), StoreError> {
     let anchor = if let Some(id) = cursor {
@@ -159,8 +168,8 @@ async fn inbox(
     } else {
         None
     };
-    let mut rows=sqlx::query("SELECT m.*, CASE WHEN c.player_low=$3 THEN c.player_high ELSE c.player_low END AS peer, EXISTS(SELECT 1 FROM conversation_messages u WHERE u.conversation=c.id AND u.sequence>COALESCE(s.last_read_sequence,0) AND u.sender=CASE WHEN c.player_low=$3 THEN c.player_high ELSE c.player_low END) AS unread FROM conversations c CROSS JOIN LATERAL(SELECT * FROM conversation_messages WHERE conversation=c.id ORDER BY sequence DESC LIMIT 1)m LEFT JOIN conversation_player_state s ON s.conversation=c.id AND s.player=$3 WHERE c.universe=$1 AND c.epoch=$2 AND $3 IN(c.player_low,c.player_high) AND m.sequence>COALESCE(s.hidden_through_sequence,0) AND ($4::bigint IS NULL OR (m.sent_at,m.id)<($4,$5)) ORDER BY m.sent_at DESC,m.id DESC LIMIT $6")
-        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(anchor).bind(cursor).bind(i64::from(limit)+1).fetch_all(&mut **tx).await.map_err(db_error)?;
+    let mut rows=sqlx::query("SELECT m.*, CASE WHEN c.player_low=$3 THEN c.player_high ELSE c.player_low END AS peer, EXISTS(SELECT 1 FROM conversation_messages u WHERE u.conversation=c.id AND u.sequence>COALESCE(s.last_read_sequence,0) AND u.sender=CASE WHEN c.player_low=$3 THEN c.player_high ELSE c.player_low END) AS unread FROM conversations c CROSS JOIN LATERAL(SELECT * FROM conversation_messages WHERE conversation=c.id ORDER BY sequence DESC LIMIT 1)m LEFT JOIN conversation_player_state s ON s.conversation=c.id AND s.player=$3 WHERE c.universe=$1 AND c.epoch=$2 AND $3 IN(c.player_low,c.player_high) AND (m.sequence<=COALESCE(s.hidden_through_sequence,0))=$7 AND ($4::bigint IS NULL OR (m.sent_at,m.id)<($4,$5)) ORDER BY m.sent_at DESC,m.id DESC LIMIT $6")
+        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(anchor).bind(cursor).bind(i64::from(limit)+1).bind(archived).fetch_all(&mut **tx).await.map_err(db_error)?;
     let more = rows.len() > limit as usize;
     rows.truncate(limit as usize);
     if more {
@@ -183,6 +192,7 @@ async fn circulars(
     b: Binding,
     cursor: Option<Uuid>,
     limit: u32,
+    archived: bool,
     v: &mut SocialView,
 ) -> Result<(), StoreError> {
     let anchor = if let Some(id) = cursor {
@@ -191,8 +201,8 @@ async fn circulars(
     } else {
         None
     };
-    let mut rows=sqlx::query("SELECT c.*,r.read_at FROM alliance_circulars c JOIN alliance_circular_recipients r ON r.circular=c.id WHERE c.universe=$1 AND c.epoch=$2 AND r.player=$3 AND r.hidden_at IS NULL AND ($4::bigint IS NULL OR(c.sent_at,c.id)<($4,$5)) ORDER BY c.sent_at DESC,c.id DESC LIMIT $6")
-        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(anchor).bind(cursor).bind(i64::from(limit)+1).fetch_all(&mut **tx).await.map_err(db_error)?;
+    let mut rows=sqlx::query("SELECT c.*,r.read_at FROM alliance_circulars c JOIN alliance_circular_recipients r ON r.circular=c.id WHERE c.universe=$1 AND c.epoch=$2 AND r.player=$3 AND (r.hidden_at IS NOT NULL)=$7 AND ($4::bigint IS NULL OR(c.sent_at,c.id)<($4,$5)) ORDER BY c.sent_at DESC,c.id DESC LIMIT $6")
+        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(anchor).bind(cursor).bind(i64::from(limit)+1).bind(archived).fetch_all(&mut **tx).await.map_err(db_error)?;
     let more = rows.len() > limit as usize;
     rows.truncate(limit as usize);
     if more {

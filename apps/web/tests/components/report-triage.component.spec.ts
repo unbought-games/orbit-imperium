@@ -1,16 +1,17 @@
 import { id } from '../../src/test-support/bootstrap'
 import { test, expect, type Page } from './fixture'
+import { installMixedInbox } from './mixed-inbox-fixture'
 import { mountHud } from './mount-hud'
 import { body } from '../../src/test-support/empire'
 
 const articles = (page: Page) => page.getByRole('article')
-const more = (page: Page) =>
-  page.getByRole('button', { name: 'More report actions' })
+const archiveAll = (page: Page) =>
+  page.getByRole('button', { name: 'Archive all', exact: true })
+const edit = (page: Page) => page.getByRole('button', { name: 'Edit inbox' })
 async function openCleanup(page: Page) {
-  await more(page).click()
-  await page.getByRole('menuitem', { name: 'Archive…', exact: true }).click()
+  await archiveAll(page).click()
   const dialog = page.getByRole('dialog', {
-    name: 'Archive reports',
+    name: 'Archive inbox items',
     exact: true,
   })
   await expect(dialog).toBeVisible()
@@ -39,17 +40,14 @@ for (const width of [390, 1280]) {
     await expect(rows).toHaveCount(5)
     const tools = page.getByRole('group', { name: 'Report tools' })
     const original = await tools.elementHandle()
-    await expect(tools.getByRole('button')).toHaveCount(3)
-    await expect(rows.getByRole('checkbox')).toHaveCount(width === 390 ? 0 : 5)
+    await expect(tools.getByRole('button')).toHaveCount(1)
+    await expect(rows.getByRole('checkbox')).toHaveCount(0)
     await expect(page.getByText('Known sort values only')).toHaveCount(0)
-    await tools
-      .getByRole('button', { name: 'Sort reports', exact: true })
-      .click()
-    await expect(page.getByRole('menuitemradio')).toHaveCount(5)
-    await page
-      .getByRole('menuitemradio', { name: 'Oldest first', exact: true })
-      .click()
-    await expect(page.getByRole('menu', { name: 'Sort reports' })).toBeHidden()
+    const oldest = page
+      .getByRole('group', { name: 'Sort inbox' })
+      .getByRole('button', { name: 'Oldest first' })
+    await oldest.click()
+    await expect(oldest).toHaveAttribute('aria-pressed', 'true')
     await expect(rows.first()).toContainText('Fleet Returned')
     await expect(rows.first()).toContainText('10 days ago')
     const trigger = tools.getByRole('button', { name: 'Filter reports' })
@@ -90,40 +88,27 @@ for (const width of [390, 1280]) {
     await expect(trigger).toBeFocused()
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText('Espionage')
-    const chips = page.getByRole('group', { name: 'Active report filters' })
-    await expect(chips.getByRole('button')).toHaveCount(2)
+    const chips = page.getByRole('region', { name: 'Combined inbox' })
+    await expect(
+      chips.getByRole('button', { name: /^Remove .* filter$/ }),
+    ).toHaveCount(2)
     await chips.getByRole('button', { name: 'Remove unread filter' }).click()
     await expect(rows).toHaveCount(2)
     await chips.getByRole('button', { name: 'Remove Espionage filter' }).click()
     await expect(rows).toHaveCount(5)
-    if (width === 390) {
-      await more(page).click()
-      await page
-        .getByRole('menuitem', { name: 'Select reports', exact: true })
-        .click()
-    }
-    const protectedBox = rows
-      .filter({ has: page.locator(`a[href$="/${id(74)}"]`) })
-      .getByRole('checkbox')
-    if (width === 390) await expect(protectedBox).toBeDisabled()
-    else await expect(protectedBox).toBeEnabled()
-    const bar = page.getByRole('group', { name: 'Report selection' })
-    await expect(bar).toContainText('0 selected')
+    await edit(page).click()
+    const bar = page.getByRole('group', { name: 'Inbox selection' })
+    await expect(rows.getByRole('checkbox')).toHaveCount(5)
     await expect(
-      bar.getByRole('button', { name: /Archive selected/ }),
-    ).toHaveCount(0)
-    await bar
-      .getByRole('button', {
-        name: `Select loaded reports (${width === 390 ? 4 : 5})`,
-      })
-      .click()
-    await expect(bar).toContainText(width === 390 ? '4 selected' : '5 selected')
+      bar.getByRole('button', { name: 'Archive', exact: true }),
+    ).toBeDisabled()
+    await bar.getByRole('button', { name: 'Select all' }).click()
+    await expect(bar).toContainText('5 selected')
     await expect(
-      bar.getByRole('button', { name: 'Archive selected (4)' }),
+      bar.getByRole('button', { name: 'Archive', exact: true }),
     ).toBeEnabled()
-    await bar.getByRole('button', { name: 'Cancel selection' }).click()
-    if (width === 390) await expect(bar).toBeHidden()
-    else await expect(bar).toContainText('0 selected')
+    await page.getByRole('button', { name: 'Done editing' }).click()
+    await expect(bar).toBeHidden()
     expect(await original!.evaluate((el) => el.isConnected)).toBe(true)
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
@@ -139,15 +124,22 @@ test('changing filters clears selection and rejecting the bulk command restores 
   await mount('report-triage')
   const rows = articles(page)
   await expect(rows).toHaveCount(5)
-  await page.getByRole('button', { name: 'Select loaded reports (5)' }).click()
+  await edit(page).click()
+  await rows.first().getByRole('checkbox').check()
   await setStatus(page, 'unread')
   await expect(rows).toHaveCount(2)
-  const bar = page.getByRole('group', { name: 'Report selection' })
+  const bar = page.getByRole('group', { name: 'Inbox selection' })
   await expect(bar).toContainText('0 selected')
   await expect(
-    bar.getByRole('button', { name: /Archive selected/ }),
-  ).toHaveCount(0)
-  await bar.getByRole('button', { name: 'Select loaded reports (2)' }).click()
+    bar.getByRole('button', { name: 'Archive', exact: true }),
+  ).toBeDisabled()
+  await rows
+    .last()
+    .getByRole('checkbox')
+    .click({ modifiers: ['Shift'] })
+  await expect(bar).toContainText('1 selected')
+  await expect(rows.first().getByRole('checkbox')).not.toBeChecked()
+  await bar.getByRole('button', { name: 'Select all' }).click()
   await page.evaluate(() => {
     window.reportTriage.port.submit = async (envelope) => {
       await new Promise<void>((resolve) => {
@@ -165,10 +157,10 @@ test('changing filters clears selection and rejecting the bulk command restores 
     }
   })
   try {
-    await bar.getByRole('button', { name: 'Archive selected (2)' }).click()
+    await bar.getByRole('button', { name: 'Archive', exact: true }).click()
     await expect(rows).toHaveCount(0)
     await expect(
-      page.getByRole('status').filter({ hasText: 'Archiving reports…' }),
+      page.getByRole('status').filter({ hasText: 'Updating inbox…' }),
     ).toBeVisible()
   } finally {
     await page.evaluate(() => window.releaseReportPort?.())
@@ -180,7 +172,7 @@ test('changing filters clears selection and rejecting the bulk command restores 
   await expect(rows.nth(0).getByRole('checkbox')).toBeChecked()
   await expect(rows.nth(1).getByRole('checkbox')).toBeChecked()
   await expect(
-    bar.getByRole('button', { name: 'Archive selected (2)' }),
+    bar.getByRole('button', { name: 'Archive', exact: true }),
   ).toBeEnabled()
 })
 
@@ -193,12 +185,15 @@ test('archive review retains the custom age across a breakpoint and archives uns
   await mount('report-triage')
   const rows = articles(page)
   await expect(rows).toHaveCount(5)
+  await installMixedInbox(page)
   await setStatus(page, 'starred')
   await expect(rows).toHaveCount(1)
   const dialog = await openCleanup(page)
-  await expect(dialog).toContainText('Entire Inbox · Starred reports stay.')
+  await expect(dialog).toContainText(
+    'Applies to the entire inbox. Starred reports stay.',
+  )
   await expect(
-    dialog.getByRole('button', { name: 'Archive 1 report', exact: true }),
+    dialog.getByRole('button', { name: 'Archive older (1)', exact: true }),
   ).toBeEnabled()
   await dialog
     .getByRole('combobox', { name: 'Older than' })
@@ -206,16 +201,16 @@ test('archive review retains the custom age across a breakpoint and archives uns
   const hours = dialog.getByRole('spinbutton', { name: 'Hours' })
   await hours.fill('-1')
   await expect(
-    dialog.getByRole('button', { name: 'Archive 0 reports', exact: true }),
+    dialog.getByRole('button', { name: 'Archive older (0)', exact: true }),
   ).toBeDisabled()
   const all = dialog.getByRole('button', {
-    name: 'Archive all (4)',
+    name: 'Archive all (6)',
     exact: true,
   })
   await expect(all).toBeEnabled()
   await hours.fill('48')
   await expect(
-    dialog.getByRole('button', { name: 'Archive 1 report', exact: true }),
+    dialog.getByRole('button', { name: 'Archive older (2)', exact: true }),
   ).toBeEnabled()
   await page.setViewportSize({ width: 1280, height: 900 })
   await expect(
@@ -224,12 +219,38 @@ test('archive review retains the custom age across a breakpoint and archives uns
   await expect(hours).toHaveValue('48')
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
-  await expect(more(page)).toBeFocused()
+  await expect(archiveAll(page)).toBeFocused()
   expect(
     await page.evaluate(() => window.reportTriage.submissions.length),
   ).toBe(0)
   await openCleanup(page)
-  await all.click()
+  await dialog
+    .getByRole('button', { name: 'Archive older (2)', exact: true })
+    .click()
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.reportTriage.headers.filter((r) => r.hidden).map((r) => r.id),
+      ),
+    )
+    .toEqual([id(73), id(75)])
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const mailbox = window.reportTriage.model.store.getState().mailbox
+        return [
+          mailbox?.conversations.map((c) => c.contact.player),
+          mailbox?.circulars.map((c) => c.id),
+        ]
+      }),
+    )
+    .toEqual([[], [id(203)]])
+  await openCleanup(page)
+  await dialog
+    .getByRole('button', { name: 'Archive all (4)', exact: true })
+    .click()
+  await expect(dialog).toBeHidden()
+  await openCleanup(page)
   await expect(
     dialog.getByRole('button', { name: 'Archive all (0)', exact: true }),
   ).toBeDisabled()
@@ -273,7 +294,7 @@ test('archive review waits for the final page and keeps its confirm control usab
   const dialog = await openCleanup(page)
   try {
     await expect(
-      dialog.getByRole('button', { name: 'Loading reports…' }),
+      dialog.getByRole('button', { name: 'Loading inbox…' }),
     ).toBeDisabled()
     expect(
       await page.evaluate(() => window.reportTriage.submissions.length),
@@ -283,11 +304,12 @@ test('archive review waits for the final page and keeps its confirm control usab
   }
   const all = dialog.getByRole('button', { name: 'Archive all (4)' })
   await all.click()
-  await expect(dialog.getByRole('alert')).toContainText('Cleanup stopped.')
+  const banner = page.getByTestId('game-error-banner')
+  await expect(banner).toContainText('Some items couldn’t be moved')
   await expect(articles(page)).toHaveCount(5)
-  await expect(all).toBeEnabled()
-  await all.click()
+  await banner.getByRole('button', { name: 'Retry', exact: true }).click()
   await expect(articles(page)).toHaveCount(1)
+  await openCleanup(page)
   await expect(
     dialog.getByRole('button', { name: 'Archive all (0)' }),
   ).toBeDisabled()
@@ -301,13 +323,13 @@ test('folder switch holds focus while archived history loads and bulk restoratio
   await mount('report-triage')
   const rows = articles(page)
   await expect(rows).toHaveCount(5)
-  const folders = page.getByRole('group', { name: 'Report folder' })
+  const folders = page.getByRole('group', { name: 'Message type' })
   const archived = folders.getByRole('button', {
     name: 'Archived',
     exact: true,
   })
   const originalFolder = await folders.elementHandle()
-  const originalMore = await more(page).elementHandle()
+  const originalEdit = await edit(page).elementHandle()
   await page.evaluate(() => {
     const { port } = window.reportTriage
     const reports = port.reports!
@@ -322,10 +344,10 @@ test('folder switch holds focus while archived history loads and bulk restoratio
   await archived.focus()
   try {
     await archived.press('Space')
-    await expect(page.getByText('Loading report history…')).toBeVisible()
+    await expect(page.getByText('Loading your inbox')).toBeVisible()
     await expect(rows).toHaveCount(0)
     await expect(
-      page.getByRole('region', { name: 'No reports to show.', exact: true }),
+      page.getByRole('region', { name: 'Your archive is empty', exact: true }),
     ).toHaveCount(0)
     await expect(archived).toBeFocused()
   } finally {
@@ -335,45 +357,27 @@ test('folder switch holds focus while archived history loads and bulk restoratio
   await expect(rows.first()).toContainText('Archived')
   await expect(archived).toHaveAttribute('aria-pressed', 'true')
   await expect(
-    folders.getByRole('button', { name: 'Inbox', exact: true }),
+    folders.getByRole('button', { name: 'All types', exact: true }),
   ).toHaveAttribute('aria-pressed', 'false')
   await expect(archived).toBeFocused()
   expect(await originalFolder!.evaluate((el) => el.isConnected)).toBe(true)
-  expect(await originalMore!.evaluate((el) => el.isConnected)).toBe(true)
-  const plate = folders.locator('[data-segment-selection]')
-  await expect
-    .poll(() =>
-      plate.evaluate((el) => {
-        const selected = el.getBoundingClientRect(),
-          button = el.parentElement!.getBoundingClientRect()
-        return Math.max(
-          Math.abs(selected.x - button.x),
-          Math.abs(selected.width - button.width),
-        )
-      }),
-    )
-    .toBeLessThanOrEqual(1)
-  await more(page).click()
-  await page.getByRole('menuitem', { name: 'Select reports' }).click()
+  expect(await originalEdit!.evaluate((el) => el.isConnected)).toBe(true)
+  await edit(page).click()
   await rows.getByRole('checkbox').check()
-  await page
-    .getByRole('button', { name: 'Move to inbox (1)', exact: true })
-    .click()
+  await page.getByRole('button', { name: 'Move to inbox', exact: true }).click()
   const empty = page.getByRole('region', {
-    name: 'No reports to show.',
+    name: 'Your archive is empty',
     exact: true,
   })
   await expect(empty).toContainText(
-    'Reports you archive appear here. Use Move to inbox to restore them.',
+    'Items you archive appear here. Select items to move them back to your inbox.',
   )
-  await expect(empty).toHaveCSS('border-top-style', 'none')
-  await expect(empty).toHaveCSS('border-bottom-style', 'none')
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await folders.getByRole('button', { name: 'Inbox', exact: true }).click()
+  await folders.getByRole('button', { name: 'All types', exact: true }).click()
   await expect(rows).toHaveCount(6)
   await archived.click()
   await expect(rows).toHaveCount(0)
-  await expect(plate).toHaveCSS('transform', 'none')
+  await expect(archived).toHaveAttribute('aria-pressed', 'true')
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -418,25 +422,19 @@ test('Mark shown as read reports refusal and submits only the filtered rows of t
   page,
   mount,
 }) => {
+  await page.addInitScript(() => {
+    window.reportUnreadStarred = true
+  })
   await mount('report-triage')
   const rows = articles(page)
   await expect(rows).toHaveCount(5)
-  await page.evaluate(async () => {
-    const scene = window.reportTriage
-    scene.headers[4].read = false
-    scene.headers[5].starred = true
-    scene.view.viewer_revision = '2'
-    await scene.model.refresh('2')
-  })
   await setStatus(page, 'starred')
   await expect(rows).toHaveCount(1)
-  const mark = async () => {
-    await more(page).click()
-    await page.getByRole('menuitem', { name: 'Mark shown as read' }).click()
-  }
-  const indicator = page.getByText('Marking shown reports as read…', {
-    exact: true,
-  })
+  const mark = () =>
+    page.getByRole('button', { name: 'Mark shown as read' }).click()
+  const indicator = page
+    .getByRole('status')
+    .filter({ hasText: 'Updating inbox…' })
   const success = page.getByText('Shown reports marked as read.', {
     exact: true,
   })
@@ -456,19 +454,19 @@ test('Mark shown as read reports refusal and submits only the filtered rows of t
   })
   await mark()
   await expect(page.getByRole('alert')).toContainText(
-    'Could not confirm the read change.',
+    'Some items couldn’t be marked as read.',
   )
   await expect(rows).toHaveCount(1)
   try {
     await mark()
     await expect(indicator).toBeVisible()
-    await expect(more(page)).toBeDisabled()
+    await expect(edit(page)).toBeDisabled()
     await expect(rows).toHaveCount(1)
   } finally {
     await page.evaluate(() => window.releaseReportPort?.())
   }
   await expect(rows).toHaveCount(1)
-  await expect(more(page)).toBeEnabled()
+  await expect(edit(page)).toBeEnabled()
   await expect(success).toBeHidden()
   expect(
     await page.evaluate(() =>
@@ -480,7 +478,7 @@ test('Mark shown as read reports refusal and submits only the filtered rows of t
   await expect(rows.first()).toContainText('Archived')
   await mark()
   await expect(rows).toHaveCount(1)
-  await expect(more(page)).toBeEnabled()
+  await expect(edit(page)).toBeEnabled()
   await expect(success).toBeHidden()
   expect(
     await page.evaluate(() =>
@@ -516,7 +514,10 @@ test('desktop HUD report actions fit before the first item and allow keyboard fo
   const actions = dialog.getByRole('group', {
     name: 'Inbox actions',
   })
-  await expect(all).toHaveAttribute('href',`/u/andromeda/b/${body.id}/messages`)
+  await expect(all).toHaveAttribute(
+    'href',
+    `/u/andromeda/b/${body.id}/messages`,
+  )
   for (const action of await actions.locator('a,button').all()) {
     const bounds = (await action.boundingBox())!
     expect([bounds.width, bounds.height]).toEqual([24, 24])
@@ -534,17 +535,134 @@ test('desktop HUD report actions fit before the first item and allow keyboard fo
   )
 })
 
-test('keyboard Load more appends the next report when the sentinel has no intersection',async({page,mount})=>{
-  await page.addInitScript(()=>{
-    window.reportPageSize=1
+test('keyboard Load more appends the next report when the sentinel has no intersection', async ({
+  page,
+  mount,
+}) => {
+  await page.addInitScript(() => {
+    window.reportPageSize = 1
     // No intersection notification is delivered to this document. Keyboard pagination stays available.
-    window.IntersectionObserver=class extends IntersectionObserver {override observe(){}}
+    window.IntersectionObserver = class extends IntersectionObserver {
+      override observe() {}
+    }
   })
   await mount('report-triage')
-  const rows=page.locator('main article')
+  const rows = page.locator('main article')
   await expect(rows).toHaveCount(1)
-  const more=page.getByRole('button',{name:'Load more reports',exact:true})
-  await more.focus();await more.press('Enter')
+  const more = page.getByRole('button', {
+    name: 'Load more reports',
+    exact: true,
+  })
+  await more.focus()
+  await more.press('Enter')
   await expect(rows).toHaveCount(2)
-  await expect(rows.nth(1).getByRole('link',{name:'Espionage',exact:true})).toBeVisible()
+  await expect(
+    rows.nth(1).getByRole('link', { name: 'Espionage', exact: true }),
+  ).toBeVisible()
+})
+
+test('sorting the mixed inbox brings the best observation from beyond the chronological page ahead of newer mail', async ({
+  page,
+  mount,
+}) => {
+  await page.addInitScript(() => {
+    window.reportPageSize = 1
+    window.IntersectionObserver = class extends IntersectionObserver {
+      override observe() {}
+    }
+  })
+  await mount('report-triage')
+  await expect(articles(page)).toHaveCount(1)
+  await installMixedInbox(page)
+  await page.getByRole('button', { name: 'All types', exact: true }).click()
+  await expect(articles(page)).toHaveCount(3)
+  await page.evaluate(() => {
+    const { port, headers } = window.reportTriage
+    const original = port.reports!
+    port.reports = async (...args) => {
+      const response = await original(...args)
+      if (!response) return response
+      const sort = args[3]?.filter.sort
+      // Each query has a different first server page, outside the cached newest page.
+      const winner = {
+        oldest: headers[4],
+        total: {
+          ...headers[1],
+          preview: {
+            kind: 'Espionage' as const,
+            resources: {
+              visibility: 'Known' as const,
+              value: {
+                metal: '100000000',
+                crystal: '40000000',
+                deuterium: '20000000',
+              },
+            },
+          },
+        },
+        fleet: { ...headers[2], fleet_investment: '450000000' },
+        defenses: {
+          ...headers[3],
+          kind: 'Espionage',
+          defense_investment: '850000000',
+        },
+      }
+      if (
+        sort === 'oldest' ||
+        sort === 'total' ||
+        sort === 'fleet' ||
+        sort === 'defenses'
+      ) {
+        const report = winner[sort]
+        response.data = {
+          ...response.data,
+          items: [report],
+          has_more: true,
+          next_cursor: report.id,
+        }
+      }
+      return response
+    }
+  })
+  for (const [criterion, report] of [
+    ['Oldest first', id(74)],
+    ['Most resources', id(71)],
+    ['Fleet score', id(72)],
+    ['Defense score', id(73)],
+  ] as const) {
+    const sort = page
+      .getByRole('group', { name: 'Sort inbox' })
+      .getByRole('button', { name: criterion, exact: true })
+    await sort.click()
+    await expect(sort).toHaveAttribute('aria-pressed', 'true')
+    await expect(
+      articles(page).first().getByRole('link').first(),
+    ).toHaveAttribute('href', new RegExp('report=' + report))
+    await expect(
+      page.getByRole('link', { name: /Open conversation with Vega/ }),
+    ).toBeVisible()
+    await expect(
+      page.getByRole('link', { name: 'Deep Space · Unread', exact: true }),
+    ).toBeVisible()
+  }
+  const newest = page
+    .getByRole('group', { name: 'Sort inbox' })
+    .getByRole('button', { name: 'Newest first' })
+  await newest.click()
+  await expect(newest).toHaveAttribute('aria-pressed', 'true')
+  await expect(articles(page)).toHaveCount(3)
+  await expect(
+    articles(page)
+      .nth(0)
+      .getByRole('link', { name: 'Deep Space · Unread', exact: true }),
+  ).toBeVisible()
+  await expect(articles(page).nth(1).getByRole('link')).toHaveAttribute(
+    'href',
+    new RegExp('report=' + id(70)),
+  )
+  await expect(
+    articles(page)
+      .nth(2)
+      .getByRole('link', { name: /Open conversation with Vega/ }),
+  ).toBeVisible()
 })

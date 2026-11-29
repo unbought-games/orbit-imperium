@@ -7,7 +7,11 @@ export type SocialMailbox = {
   circulars: S['SocialCircular'][]
 }
 type ReadSocial = (query: SocialQuery) => Promise<SocialView | null>
-type MailboxPage = 'Conversations' | 'Circulars'
+type MailboxPage =
+  | 'Conversations'
+  | 'Circulars'
+  | 'ArchivedConversations'
+  | 'ArchivedCirculars'
 
 async function readMailboxPage(
   read: ReadSocial,
@@ -38,7 +42,10 @@ async function readMailboxPage(
   return read({ type, cursor, limit: 50 })
 }
 /** Read every page: old unread mail must not disappear behind the first page. */
-export async function readMailbox(read: ReadSocial): Promise<SocialMailbox> {
+export async function readMailbox(
+  read: ReadSocial,
+  archived = false,
+): Promise<SocialMailbox> {
   async function pages(type: MailboxPage) {
     const result: SocialView[] = []
     const cursors = new Set<string>()
@@ -55,8 +62,8 @@ export async function readMailbox(read: ReadSocial): Promise<SocialMailbox> {
     return result
   }
   const [conversations, circulars] = await Promise.all([
-    pages('Conversations'),
-    pages('Circulars'),
+    pages(archived ? 'ArchivedConversations' : 'Conversations'),
+    pages(archived ? 'ArchivedCirculars' : 'Circulars'),
   ])
   return {
     applicationNotices: circulars[0]?.application_notices ?? [],
@@ -78,6 +85,7 @@ export async function readMailbox(read: ReadSocial): Promise<SocialMailbox> {
 export function acceptMailboxAction(
   mailbox: SocialMailbox | null,
   action: SocialAction,
+  archived = false,
 ): SocialMailbox | null {
   if (!mailbox) return null
   if (action.type === 'Read')
@@ -103,19 +111,78 @@ export function acceptMailboxAction(
         c.id === action.circular ? { ...c, read: true } : c,
       ),
     }
-  if (action.type === 'HideCircular')
+  if (action.type === (archived ? 'RestoreCircular' : 'HideCircular'))
     return {
       ...mailbox,
       circulars: mailbox.circulars.filter((c) => c.id !== action.circular),
     }
-  if (action.type === 'Hide' || action.type === 'Block')
+  if (
+    action.type === (archived ? 'Restore' : 'Hide') ||
+    action.type === 'Block'
+  )
     return {
       ...mailbox,
       conversations: mailbox.conversations.filter(
-        (c) => c.contact.player !== action.player,
+        (c) =>
+          c.contact.player !== action.player ||
+          (action.type !== 'Block' && c.latest.id !== action.message),
       ),
     }
   return mailbox
+}
+
+/** Move only the acknowledged row between already-loaded folders. Newer messages win. */
+export function updateMailboxFolders(
+  state: {
+    mailbox: SocialMailbox | null
+    archivedMailbox: SocialMailbox | null
+  },
+  action: SocialAction,
+) {
+  const next = {
+    mailbox: acceptMailboxAction(state.mailbox, action),
+    archivedMailbox: acceptMailboxAction(state.archivedMailbox, action, true),
+  }
+  const restore = action.type === 'Restore' || action.type === 'RestoreCircular'
+  const destination = restore ? 'mailbox' : 'archivedMailbox'
+  const source = restore ? state.archivedMailbox : state.mailbox
+  const folder = next[destination]
+  if (!source || !folder) return next
+  if (action.type === 'Hide' || action.type === 'Restore') {
+    const row = source.conversations.find(
+      (c) =>
+        c.contact.player === action.player && c.latest.id === action.message,
+    )
+    const existing = folder.conversations.find(
+      (c) => c.contact.player === action.player,
+    )
+    if (
+      row &&
+      (!existing ||
+        BigInt(existing.latest.sequence) <= BigInt(row.latest.sequence))
+    ) {
+      next[destination] = {
+        ...folder,
+        conversations: [
+          ...folder.conversations.filter(
+            (c) => c.contact.player !== action.player,
+          ),
+          row,
+        ],
+      }
+    }
+  } else if (
+    action.type === 'HideCircular' ||
+    action.type === 'RestoreCircular'
+  ) {
+    const row = source.circulars.find((c) => c.id === action.circular)
+    if (row)
+      next[destination] = {
+        ...folder,
+        circulars: [...folder.circulars.filter((c) => c.id !== row.id), row],
+      }
+  }
+  return next
 }
 
 /** Restart an invalidated read internally; preference changes are not inbox failures. */
@@ -124,12 +191,17 @@ export async function readStableMailbox(
   version: () => number,
   active: () => boolean,
   commit: (mailbox: SocialMailbox) => void,
+  archived = false,
 ): Promise<void> {
   while (active()) {
     const started = version()
     try {
-      const mailbox = await readMailbox((query) =>
-        active() && started === version() ? read(query) : Promise.resolve(null),
+      const mailbox = await readMailbox(
+        (query) =>
+          active() && started === version()
+            ? read(query)
+            : Promise.resolve(null),
+        archived,
       )
       if (!active()) throw new Error('Unable to confirm your inbox. Try again.')
       if (started === version()) {

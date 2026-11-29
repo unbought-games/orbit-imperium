@@ -9389,6 +9389,13 @@ export interface components {
             message: string;
         } | {
             /** @constant */
+            type: "Restore";
+            /** Format: uuid */
+            player: string;
+            /** Format: uuid */
+            message: string;
+        } | {
+            /** @constant */
             type: "Circular";
             /** Format: uuid */
             alliance: string;
@@ -9406,6 +9413,11 @@ export interface components {
         } | {
             /** @constant */
             type: "HideCircular";
+            /** Format: uuid */
+            circular: string;
+        } | {
+            /** @constant */
+            type: "RestoreCircular";
             /** Format: uuid */
             circular: string;
         } | {
@@ -9445,6 +9457,11 @@ export interface components {
             limit: number;
         } | {
             /** @constant */
+            type: "ArchivedConversations";
+            cursor: string | null;
+            limit: number;
+        } | {
+            /** @constant */
             type: "Messages";
             /** Format: uuid */
             player: string;
@@ -9457,6 +9474,11 @@ export interface components {
             cursor: string | null;
             limit: number;
             include_application_notices?: boolean;
+        } | {
+            /** @constant */
+            type: "ArchivedCirculars";
+            cursor: string | null;
+            limit: number;
         } | {
             /** @constant */
             type: "Contacts";

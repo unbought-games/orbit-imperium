@@ -66,7 +66,7 @@ export function MessagesView({
           label="Retry messages"
           retry={() => {
             if (player) void controller.history('newer', true)
-            else void controller.list(tabQuery(tab))
+            else void controller.list()
           }}
         />
       )}

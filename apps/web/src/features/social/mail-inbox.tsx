@@ -1,19 +1,26 @@
+import { useMailbox } from './use-mailbox'
 import { useMailSession } from './social-session'
 import { MailRow } from './mail-row'
 import type { MailScope } from './mail-folders'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import { Inbox } from 'lucide-react'
-import { reportQuery } from '../../client-model/report-query'
-import { currentServerTime } from '../../client-model/game-projection'
+import { useShallow } from 'zustand/react/shallow'
+import {
+  outboundFleetTargets,
+  reportHasOutboundFleet,
+} from '../report-outbound-fleets'
+import { ReportListRow } from '../report-list-row'
 import { useGameScreen } from '../../shell/screen-context'
 import { Button } from '../../ui/button'
 import { EmptyState } from '../../ui/empty-state'
 import { LoadingRegion } from '../../ui/loading-region'
-import { defaultReportOptions } from '../report-list-options'
-import { useReports } from '../use-reports'
-import { mailItems, matchingMail } from './mail-items'
-import { markInboxRead, inboxReadTargets } from './mark-inbox-read'
+import { defaultReportOptions, reportSortOptions } from '../report-list-options'
+import { InboxEdit, InboxSelection, ArchiveAll } from './inbox-actions'
+import { mailKey } from './inbox-management'
+import { ReportFilters } from '../report-filters'
+import { reportKindLabel } from '../report-preview'
+import { X, MailCheck, ArrowDownWideNarrow } from 'lucide-react'
 import { MailProblem, mailCondition } from './mail-problem'
 import styles from './mailbox.module.css'
 
@@ -22,124 +29,224 @@ export function Mailbox({
   reportsAvailable,
   active,
   renderHeader,
+  onOpenReport,
   children,
 }: {
   scope: MailScope
   reportsAvailable: boolean
   active: boolean
-  renderHeader: (mark: (() => void) | undefined, canMark: boolean) => ReactNode
+  onOpenReport: () => void
+  renderHeader: (actions: ReactNode) => ReactNode
   children: ReactNode
 }) {
+  const { model, body, route, universeName } = useGameScreen()
   const {
+    reportOptions,
     inboxSearch: search,
-    setInboxSearch: setSearch,
     inboxFilter: filter,
-    setInboxFilter: setFilter,
     inboxLimit: limit,
     setInboxLimit: setLimit,
+    setInboxSearch: setSearch,
+    setInboxFilter: setFilter,
+    setReportOptions,
   } = useMailSession()
-  const { model, view } = useGameScreen()
-  const mailbox = useStore(model.store, (s) => s.mailbox)
-  const showReports =
-    active && reportsAvailable && (scope === 'Inbox' || scope === 'Reports')
-  const showSocial = active && scope !== 'Reports'
-  const now = useStore(model.store, currentServerTime)
-  const [marking, setMarking] = useState(false)
-  const [readError, setReadError] = useState<{
-    condition: string
-    targets: ReturnType<typeof inboxReadTargets>
-  } | null>(null)
-
-  const [attempt, setAttempt] = useState(0)
-  const [mailError, setMailError] = useState('')
-  useEffect(() => {
-    if (!showSocial) return
-    let active = true
-    setMailError('')
-    void model.refreshMailbox().catch((error: unknown) => {
-      if (active) setMailError(mailCondition(error))
-    })
-    return () => {
-      active = false
-    }
-  }, [model, attempt, showSocial])
-  const reports = useReports(
-    model,
-    null,
-    reportQuery({ ...defaultReportOptions, status: filter }, false),
-    !showReports,
+  const outboundTargets = useStore(
+    model.store,
+    useShallow(outboundFleetTargets),
   )
-  const rows = useMemo(
-    () =>
-      matchingMail(
-        mailItems(
-          mailbox,
-          showReports ? (reports.page?.items ?? []) : [],
-          view.binding.player,
-          reports.page?.player_names,
-        ),
-        search,
-        filter === 'unread',
-        scope,
-      ),
-    [
-      mailbox,
-      reports.page,
-      showReports,
-      scope,
-      view.binding.player,
-      search,
-      filter,
-    ],
-  )
-  const shown = rows.slice(0, limit)
-  const mark = async (targets = inboxReadTargets(shown)) => {
-    if (marking) return
-    setMarking(true)
-    setReadError(null)
-    try {
-      await markInboxRead(model, targets)
-    } catch (error) {
-      setReadError({ condition: mailCondition(error), targets })
-    } finally {
-      setMarking(false)
-    }
-  }
-  const ready = (!showSocial || !!mailbox) && (!showReports || !!reports.page)
-  const failed = (showSocial && !!mailError) || (showReports && !!reports.error)
+  const {
+    archived,
+    inbox,
+    specific,
+    options,
+    management,
+    showReports,
+    showSocial,
+    now,
+    mailError,
+    reports,
+    rows,
+    shown,
+    chosen,
+    sentinel,
+    ready,
+    failed,
+    selectingAll,
+    complete,
+    selectAllMatching,
+    retryMail,
+  } = useMailbox(scope, reportsAvailable, active)
   const category =
     scope === 'Alliance' ? 'alliance messages' : scope.toLowerCase()
-  const emptyTitle =
-    scope === 'Inbox' ? 'Your inbox is empty' : `No ${category} yet`
+  const emptyTitle = archived
+    ? 'Your archive is empty'
+    : scope === 'Inbox'
+      ? 'Your inbox is empty'
+      : `No ${category} yet`
   const emptyDescription = {
     Inbox:
       'Direct messages, alliance messages, and mission reports appear here.',
+    Archived:
+      'Items you archive appear here. Select items to move them back to your inbox.',
     Conversations: 'Compose a message to start a conversation.',
     Reports: 'Your fleet and mission reports will appear here.',
     Alliance: 'Alliance circulars and applications you can review appear here.',
   }[scope]
-  const filtered = !!search.trim() || filter === 'unread'
+  const filtered =
+    !!search.trim() ||
+    filter === 'unread' ||
+    options.kind !== 'all' ||
+    options.status !== 'all'
   const clear = () => {
     setSearch('')
     setFilter('all')
+    if (specific)
+      setReportOptions({ ...defaultReportOptions, sort: reportOptions.sort })
   }
   return (
     <>
       {renderHeader(
-        active ? () => void mark() : undefined,
-        active && !marking && shown.some((row) => row.unread),
+        active && (
+          <>
+            {!management.editing && (
+              <Button
+                variant="ghost"
+                size="compact"
+                aria-label="Mark shown as read"
+                title="Mark shown as read"
+                disabled={management.busy || !shown.some((row) => row.unread)}
+                onClick={() => management.run(shown, 'read')}
+              >
+                <MailCheck size={16} />
+                <span className={styles.editLabel}>Mark shown as read</span>
+              </Button>
+            )}
+            {!archived && (
+              <ArchiveAll
+                mailbox={inbox}
+                now={now}
+                reportsAvailable={reportsAvailable}
+                busy={management.blocked}
+                run={management.run}
+              />
+            )}
+            <InboxEdit
+              editing={management.editing}
+              toggle={management.toggleEdit}
+              disabled={management.busy}
+            />
+          </>
+        ),
       )}
       {!active ? (
         children
       ) : (
         <section className={styles.inbox} aria-label="Combined inbox">
-          {readError && (
+          {showReports && (
+            <div className={styles.sortBar}>
+              <div
+                role="group"
+                aria-label="Sort inbox"
+                className={styles.sortChoices}
+              >
+                <ArrowDownWideNarrow size={16} aria-hidden="true" />
+                {reportSortOptions.map(({ value, label, short }) => (
+                  <Button
+                    key={value}
+                    variant="ghost"
+                    size="inline"
+                    aria-label={label}
+                    title={label}
+                    aria-pressed={options.sort === value}
+                    disabled={management.busy || selectingAll}
+                    onClick={() =>
+                      setReportOptions({ ...reportOptions, sort: value })
+                    }
+                  >
+                    <span className={styles.fullScope}>{label}</span>
+                    <span className={styles.shortScope}>{short}</span>
+                  </Button>
+                ))}
+              </div>
+              {specific && (
+                <ReportFilters
+                  options={options}
+                  change={setReportOptions}
+                  disabled={management.busy || selectingAll}
+                />
+              )}
+            </div>
+          )}
+          {specific && (options.kind !== 'all' || options.status !== 'all') && (
+            <div className={styles.reportTools}>
+              {options.kind !== 'all' && (
+                <Button
+                  size="compact"
+                  variant="ghost"
+                  aria-label={
+                    'Remove ' + reportKindLabel(options.kind) + ' filter'
+                  }
+                  onClick={() => setReportOptions({ ...options, kind: 'all' })}
+                >
+                  {reportKindLabel(options.kind)}
+                  <X size={16} />
+                </Button>
+              )}
+              {options.status !== 'all' && (
+                <Button
+                  size="compact"
+                  variant="ghost"
+                  aria-label={'Remove ' + options.status + ' filter'}
+                  onClick={() =>
+                    setReportOptions({ ...options, status: 'all' })
+                  }
+                >
+                  {options.status}
+                  <X size={16} />
+                </Button>
+              )}
+            </div>
+          )}
+          {management.editing && (
+            <InboxSelection
+              items={rows}
+              complete={complete}
+              chosen={chosen}
+              archived={archived}
+              busy={management.blocked || selectingAll}
+              selectAll={selectAllMatching}
+              run={management.run}
+            />
+          )}
+          {selectingAll && (
+            <p role="status" className={styles.footer}>
+              Selecting all matching items…
+            </p>
+          )}
+          {management.busy && (
+            <p className={styles.footer} role="status">
+              Updating inbox…
+            </p>
+          )}
+          {management.failure && (
             <MailProblem
-              message="Some items couldn’t be marked as read. Try again to finish."
-              site="MAIL-INBOX-READ"
-              operation="Mark shown inbox items as read"
-              condition={readError.condition}
-              retry={() => void mark(readError.targets)}
+              message={
+                management.failure.cooldown
+                  ? 'Cooldown over. Retry the remaining selected items when you’re ready.'
+                  : management.failure.work.action === 'read'
+                    ? 'Some items couldn’t be marked as read. Try again to finish.'
+                    : 'Some items couldn’t be moved. Try again to finish.'
+              }
+              site={
+                'MAIL-INBOX-' + management.failure.work.action.toUpperCase()
+              }
+              operation={
+                'Apply inbox ' +
+                management.failure.work.action +
+                ' to the selected items'
+              }
+              condition={management.failure.condition}
+              retry={management.retry}
             />
           )}
           {showSocial && mailError && (
@@ -148,13 +255,14 @@ export function Mailbox({
               site="MAIL-INBOX-SOCIAL"
               operation="Read conversations and alliance messages"
               condition={mailError}
-              retry={() => setAttempt((n) => n + 1)}
+              retry={retryMail}
             />
           )}
           {showReports && reports.error != null && (
             <MailProblem
               message="Your reports couldn’t load. Try again."
               site="MAIL-INBOX-REPORTS"
+              label="Retry reports"
               operation="Read the report inbox"
               condition={mailCondition(reports.error)}
               retry={reports.retry}
@@ -166,14 +274,52 @@ export function Mailbox({
           >
             {!!rows.length && (
               <div className={styles.list}>
-                {shown.map((item) => (
-                  <MailRow
-                    key={item.kind + item.id}
-                    item={item}
-                    scope={scope}
-                    now={now}
-                  />
-                ))}
+                {shown.map((item) =>
+                  item.kind === 'report' &&
+                  (scope === 'Reports' || scope === 'Archived') &&
+                  body &&
+                  !management.editing ? (
+                    <ReportListRow
+                      key={mailKey(item)}
+                      report={item.header}
+                      model={model}
+                      playerNames={reports.page?.player_names}
+                      now={now}
+                      universe={universeName}
+                      origin={body.id}
+                      disabled={management.busy}
+                      onOpen={onOpenReport}
+                      fleetEnRoute={reportHasOutboundFleet(
+                        item.header.preview,
+                        outboundTargets,
+                      )}
+                      inboxTarget={
+                        route.page === 'reports'
+                          ? undefined
+                          : { report: item.id, folder: scope }
+                      }
+                      subject={item.header.preview ? item.title : undefined}
+                    />
+                  ) : (
+                    <MailRow
+                      key={mailKey(item)}
+                      onOpenReport={onOpenReport}
+                      selection={
+                        management.editing
+                          ? {
+                              checked: management.selected.has(mailKey(item)),
+                              disabled: management.blocked || selectingAll,
+                              toggle: (shift) =>
+                                management.toggle(item, shown, shift),
+                            }
+                          : undefined
+                      }
+                      item={item}
+                      scope={scope}
+                      now={now}
+                    />
+                  ),
+                )}
               </div>
             )}
             {ready && !rows.length && !failed && (
@@ -217,7 +363,7 @@ export function Mailbox({
             </Button>
           )}
           {showReports && reports.page?.has_more && (
-            <div className={styles.footer}>
+            <div className={styles.footer} ref={sentinel}>
               <Button
                 variant="secondary"
                 size="small"

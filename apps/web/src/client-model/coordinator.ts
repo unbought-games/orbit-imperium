@@ -17,7 +17,7 @@ import { matchesCargoInstruction, type CargoDraft } from './dispatch-cargo'
 import { TutorialEngine } from './tutorial-engine'
 import {
   readStableMailbox,
-  acceptMailboxAction,
+  updateMailboxFolders,
   reconcileMailboxReads,
 } from './social-mailbox'
 import {
@@ -96,7 +96,7 @@ type DispatchContext = {
 export class Coordinator {
   private mailboxReads = new Map<string, import('./social').SocialAction>()
   private mailboxVersion = 0
-  private mailboxRequest: Promise<void> | null = null
+  private mailboxRequests = new Map<boolean, Promise<void>>()
   readonly store = createGameStore()
   readonly tutorial = new TutorialEngine(this.store, () => this.readTutorial())
   readonly reports = new ReportEngine(this.store, {
@@ -391,7 +391,7 @@ export class Coordinator {
     this.deferredUntil.clear()
     this.mailboxReads.clear()
     this.mailboxVersion++
-    this.mailboxRequest = null
+    this.mailboxRequests.clear()
     this.delivery?.stop()
     this.delivery = null
     this.generation++
@@ -413,6 +413,7 @@ export class Coordinator {
       reportInboxLoad: null,
       reportDetails: new Map(),
       reportDetailLoads: new Map(),
+      archivedMailbox: null,
       mailbox: null,
       reportHeaders: new Map(),
       attempts: new Map(),
@@ -878,8 +879,9 @@ export class Coordinator {
       throw error
     }
   }
-  refreshMailbox() {
-    if (this.mailboxRequest) return this.mailboxRequest
+  refreshMailbox(archived = false) {
+    const current = this.mailboxRequests.get(archived)
+    if (current) return current
     const binding = this.binding
     const generation = this.generation
     if (!binding || this.protocol !== 4 || !this.ready) return Promise.resolve()
@@ -890,12 +892,17 @@ export class Coordinator {
       active,
       (mailbox) =>
         this.store.setState({
-          mailbox: reconcileMailboxReads(mailbox, this.mailboxReads.values()),
+          [archived ? 'archivedMailbox' : 'mailbox']: reconcileMailboxReads(
+            mailbox,
+            this.mailboxReads.values(),
+          ),
         }),
+      archived,
     ).finally(() => {
-      if (this.mailboxRequest === work) this.mailboxRequest = null
+      if (this.mailboxRequests.get(archived) === work)
+        this.mailboxRequests.delete(archived)
     })
-    this.mailboxRequest = work
+    this.mailboxRequests.set(archived, work)
     return work
   }
   async socialCommand(
@@ -925,12 +932,7 @@ export class Coordinator {
       if (action.type === 'ReadCircular')
         this.mailboxReads.set(`circular:${action.circular}`, action)
       this.mailboxVersion++
-      this.store.setState({
-        mailbox: acceptMailboxAction(
-          this.store.getState().mailbox,
-          request.action,
-        ),
-      })
+      this.store.setState((state) => updateMailboxFolders(state, action))
       return result
     } catch (error) {
       const f = failure(error)

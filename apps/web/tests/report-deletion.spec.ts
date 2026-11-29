@@ -31,12 +31,7 @@ function matchesWorldAction(action: string) {
 }
 
 async function selectReports(page: Page) {
-  if (await page.getByRole('group', { name: 'Report selection' }).isVisible())
-    return
-  await page.getByRole('button', { name: 'More report actions' }).click()
-  await page
-    .getByRole('menuitem', { name: 'Select reports', exact: true })
-    .click()
+  await page.getByRole('button', { name:'Edit inbox' }).click()
 }
 async function reportsFixture(
   page: Page,
@@ -583,14 +578,14 @@ test('the cleanup notice moves intact between Reports and the command HUD', asyn
   const fixture = await reportsFixture(page, true, 2, 50)
   fixture.setMode('rejected')
   await selectReports(page)
-  await page.getByRole('button', { name: 'Select loaded reports (2)' }).click()
+  await page.getByRole('button', { name: 'Select all' }).click()
   await withFixtureResponse(page, matchesWorldAction('SetReportsHidden'), () =>
-    page.getByRole('button', { name: 'Archive selected (2)' }).click(),
+    page.getByRole('button', { name: 'Archive', exact: true }).click(),
   )
   const banner = page.getByTestId('game-error-banner')
   const message = banner
     .getByRole('alert')
-    .filter({ hasText: 'Cleanup stopped.' })
+    .filter({ hasText: 'Some items couldn’t be moved.' })
   await expect(message).toBeVisible()
   const original = (await message.elementHandle())!
   const announcement = (await banner
@@ -600,7 +595,7 @@ test('the cleanup notice moves intact between Reports and the command HUD', asyn
   await page.getByRole('button', { name: 'Open command HUD' }).click()
   const hud = page.getByRole('dialog', { name: 'Command uplink' })
   await expect(
-    hud.getByRole('alert').filter({ hasText: 'Cleanup stopped.' }),
+    hud.getByRole('alert').filter({ hasText: 'Some items couldn’t be moved.' }),
   ).toBeVisible()
   expect(await original.evaluate((el) => !!el.closest('dialog'))).toBe(true)
   expect(await announcement.evaluate((el) => !!el.closest('dialog'))).toBe(true)
@@ -612,7 +607,7 @@ test('the cleanup notice moves intact between Reports and the command HUD', asyn
     page
       .getByRole('main')
       .getByRole('alert')
-      .filter({ hasText: 'Cleanup stopped.' }),
+      .filter({ hasText: 'Some items couldn’t be moved.' }),
   ).toBeVisible()
   expect(await original.evaluate((el) => !!el.closest('main'))).toBe(true)
 })
@@ -734,11 +729,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
     .getByRole('combobox', { name: 'Report type' })
     .selectOption('Espionage')
   await filter.getByRole('button', { name: /Dismiss (sheet|popover)/ }).click()
-  await page.getByRole('button', { name: 'Sort reports', exact: true }).click()
-  await page
-    .getByRole('menuitemradio', { name: 'Oldest first', exact: true })
-    .click()
-  await expect(page.getByRole('menu', { name: 'Sort reports' })).toBeHidden()
+  await page.getByRole('button',{name:'Oldest first',exact:true}).click()
   await expect
     .poll(() => page.evaluate(() => document.body.style.position))
     .not.toBe('fixed')
@@ -803,7 +794,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await page.getByRole('button', { name: 'Archived', exact: true }).click()
   await expect(rows).toHaveCount(1)
   await rows.getByRole('link', { name: 'Espionage', exact: true }).click()
-  await expect(page).toHaveURL(reportPath(report))
+  await expect(page).toHaveURL(new RegExp('messages\\?report='+report+'&folder=Archived$'))
   await page.getByRole('button', { name: 'Report options' }).click()
   await withFixtureResponse(page, matchesWorldAction('SetReportHidden'), () =>
     page.getByRole('button', { name: 'Move to inbox' }).click(),
@@ -811,11 +802,11 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await expect(
     page.getByRole('region', { name: 'Report observation' }),
   ).toBeVisible()
-  await expect(page).toHaveURL(reportPath(report))
+  await expect(page).toHaveURL(new RegExp('messages\\?report='+report+'&folder=Archived$'))
   await withFixtureResponse(page, matchesWorldAction('ArchiveReport'), () =>
     page.getByRole('button', { name: 'Archive report' }).click(),
   )
-  await expect(page).toHaveURL(reportPath())
+  await expect(page).toHaveURL(/messages\?folder=Archived$/)
   await expect(
     page.getByRole('button', { name: 'Archived', exact: true }),
   ).toHaveAttribute('aria-pressed', 'true')
@@ -827,16 +818,8 @@ test('detail archive returns only after acceptance with list context at 390px', 
   ).toBe(true)
 })
 
-// Recovery is outside the detail toolbar. A committed retry through that
-// independent control must still activate the original detail's return.
-for (const [surface, width] of [
-  ['reports', 1280],
-  ['orb', 390],
-] as const) {
-  test(`mark shown read from ${surface} leaves unloaded and archived reports unread at ${width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 })
+test('mark shown read from reports leaves unloaded and archived reports unread at 1280px',async({page})=>{
+    await page.setViewportSize({ width:1280, height:900 })
     await page.emulateMedia({ reducedMotion: 'reduce' })
     const fixture = await reportsFixture(page, true, 2, 20)
     fixture.headers[0].read = false
@@ -865,66 +848,15 @@ for (const [surface, width] of [
     )
     await expect(page.locator('main article').first()).toBeVisible()
     expect(await page.locator('main article').count()).toBeLessThan(77)
-    if (surface === 'orb') {
-      await page.getByRole('button', { name: 'Open command HUD' }).click()
-      const dialog = page.getByRole('dialog', { name: 'Command uplink' })
-      const all = dialog.getByRole('link', { name: 'Open inbox', exact: true })
-      await expect(all).toBeInViewport()
-      const fleets = dialog.getByRole('button', { name: /^Fleets/ })
-      await expect(fleets).toHaveAttribute('aria-expanded', 'false')
-      const heading = dialog.getByRole('heading', {
-        name: 'Inbox',
-      })
-      expect((await fleets.boundingBox())!.y).toBeLessThan(
-        (await heading.boundingBox())!.y,
-      )
-      const actions = dialog.getByRole('group', {
-        name: 'Inbox actions',
-      })
-      for (const action of await actions.locator('a, button').all()) {
-        const bounds = (await action.boundingBox())!
-        expect(bounds.width).toBe(width < 768 ? 44 : 24)
-        expect(bounds.height).toBe(width < 768 ? 44 : 24)
-        await expect(action).toHaveAttribute('data-button-variant', 'ghost')
-      }
-      await expect(all).toHaveAttribute(
-        'href',
-        `/u/andromeda/b/${body.id}/messages`,
-      )
-      await diagnosticScreenshot(page, {
-        path: `test-results/reports-orb-idle-${width}x900.png`,
-      })
-      await all.focus()
-      await expect(all).toBeFocused()
-
-      const first = dialog
-        .locator('[aria-label="Intelligence list"] button')
-        .first()
-      await expect(first).toBeVisible()
-      expect((await all.boundingBox())!.y).toBeLessThan(
-        (await first.boundingBox())!.y,
-      )
-    } else {
-      await page.getByRole('button', { name: 'More report actions' }).click()
-    }
-    await diagnosticScreenshot(page, {
-      path: `test-results/reports-${surface}-actions-${width}x900.png`,
-    })
-    const shownCount = await page
-      .locator(
-        surface === 'orb'
-          ? '[aria-label="Intelligence list"] button'
-          : 'main article',
-      )
-      .count()
+    const shownCount = await page.locator('main article').count()
     await withFixtureResponse(
       page,
       (response) =>
         response.request().method() === 'POST' &&
         response.url().endsWith('/reports/read'),
       () =>
-        page
-          .getByRole(surface === 'orb' ? 'button' : 'menuitem', {
+        page.getByRole('main')
+          .getByRole('button', {
             name: 'Mark shown as read',
             exact: true,
           })
@@ -953,10 +885,9 @@ for (const [surface, width] of [
     })
     expect(fixture.headers[77].hidden).toBe(true)
     await diagnosticScreenshot(page, {
-      path: `test-results/reports-${surface}-read-${width}x900.png`,
+      path: `test-results/reports-reports-read-1280x900.png`,
     })
-  })
-}
+})
 
 test('a reconnect reset reconciles a pending archive and resumes at the reset cursor', async ({ page }) => {
   const fixture = await reportsFixture(page, true, 2, 50)

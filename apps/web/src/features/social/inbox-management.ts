@@ -1,0 +1,105 @@
+import type { Coordinator } from '../../client-model/coordinator'
+import { sameBinding } from '../../client-model/commands'
+import type { SocialAction } from '../../client-model/social'
+import { changeReportSelection } from '../report-cleanup'
+import type { MailItem } from './mail-items'
+
+export type InboxPort = Pick<
+  Coordinator,
+  | 'binding'
+  | 'send'
+  | 'store'
+  | 'markReportsRead'
+  | 'newCommandId'
+  | 'socialCommand'
+>
+
+export const mailKey = (row: MailItem) =>
+  row.kind === 'conversation'
+    ? row.kind + '/' + row.id + '/' + row.message
+    : row.kind + '/' + row.id
+export const canArchive = (row: MailItem) =>
+  row.kind !== 'application' &&
+  (row.kind !== 'report' || row.header.hidden || !row.header.starred)
+
+/** A retry must never consume a newer message or newly arrived report. */
+export function inboxReadTargets(rows: MailItem[]) {
+  const reports: string[] = []
+  const messages: Extract<
+    SocialAction,
+    { type: 'Read' | 'ReadCircular' | 'ReadApplication' }
+  >[] = []
+  for (const item of rows) {
+    if (!item.unread) continue
+    if (item.kind === 'report') reports.push(item.id)
+    else if (item.kind === 'conversation')
+      messages.push({ type: 'Read', player: item.id, message: item.message })
+    else if (item.kind === 'application')
+      messages.push({ type: 'ReadApplication', application: item.id })
+    else messages.push({ type: 'ReadCircular', circular: item.id })
+  }
+  return { reports, messages }
+}
+function archiveTargets(rows: MailItem[], restore: boolean) {
+  const reports: string[] = []
+  const messages: SocialAction[] = []
+  for (const row of rows.filter(canArchive)) {
+    if (row.kind === 'report') reports.push(row.id)
+    else if (row.kind === 'conversation')
+      messages.push({
+        type: restore ? 'Restore' : 'Hide',
+        player: row.id,
+        message: row.message,
+      })
+    else if (row.kind === 'circular')
+      messages.push({
+        type: restore ? 'RestoreCircular' : 'HideCircular',
+        circular: row.id,
+      })
+  }
+  return { reports, messages }
+}
+
+export type InboxWork = {
+  action: 'read' | 'archive' | 'restore'
+  reports: string[]
+  messages: SocialAction[]
+  commandId?: string
+}
+export function inboxWork(
+  rows: MailItem[],
+  action: InboxWork['action'],
+): InboxWork {
+  return {
+    action,
+    ...(action === 'read'
+      ? inboxReadTargets(rows)
+      : archiveTargets(rows, action === 'restore')),
+  }
+}
+
+/** Consume only acknowledged steps. Retry resumes at the original recipient and message. */
+export async function applyInboxWork(model: InboxPort, work: InboxWork) {
+  const binding = model.binding
+  if (!binding) throw Error('Inbox membership is unavailable')
+  while (work.reports.length) {
+    // World commands share a 16 KiB limit with the foreground presence envelope.
+    const batch = work.reports.slice(0, work.action === 'read' ? 1000 : 250)
+    if (!model.binding || !sameBinding(binding, model.binding))
+      throw Error('Inbox membership changed')
+    if (work.action === 'read') await model.markReportsRead(batch)
+    else await changeReportSelection(model, batch, work.action === 'archive')
+    work.reports.splice(0, batch.length)
+  }
+  while (work.messages.length) {
+    const command_id = work.commandId ?? (await model.newCommandId())
+    work.commandId = command_id
+    if (!model.binding || !sameBinding(binding, model.binding))
+      throw Error('Inbox membership changed')
+    const action = work.messages[0]
+    const result = await model.socialCommand({ command_id, action })
+    if (!result) throw Error(action.type + ' was not confirmed')
+    work.messages.shift()
+    work.commandId = undefined
+  }
+}

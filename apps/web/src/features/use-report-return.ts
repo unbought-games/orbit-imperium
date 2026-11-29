@@ -7,7 +7,7 @@ export function useReportReturn(
   universe: string,
   origin: string,
   fromInbox = false,
-  returnToReportsFilter = false,
+  returnFolder: 'Reports' | 'Archived' | 'Inbox' = 'Inbox',
 ) {
   const router = useRouter()
   const location = useRouterState({ select: (state) => state.location })
@@ -47,7 +47,10 @@ export function useReportReturn(
       } else {
         void router.navigate({
           ...routeTarget(universe, fromInbox ? 'messages' : 'reports', origin),
-          search: returnToReportsFilter ? { folder: 'Reports' } : {},
+          search:
+            fromInbox && returnFolder !== 'Inbox'
+              ? { folder: returnFolder }
+              : {},
         })
       }
     },

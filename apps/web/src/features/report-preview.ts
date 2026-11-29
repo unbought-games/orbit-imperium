@@ -17,31 +17,52 @@ type Preview = S['ReportPreview4']
 export type ReportFact =
   | string
   | { resources: S['Resources']; label?: string; debris?: boolean }
-const totalUnits = (
+function unitCount(
   observation: Extract<Preview, { kind: 'Espionage' }>['fleet'],
-  missiles = false,
-) =>
-  !observation || observation.visibility === 'Unknown'
-    ? 'unknown'
-    : formatWholeNumber(
-        observation.value.reduce(
-          (sum, unit) =>
-            sum +
-            ((unit.item.kind === 'Missile') === missiles
-              ? BigInt(unit.count)
-              : 0n),
-          0n,
-        ),
-      )
+  kind: 'Ship' | 'Defense' | 'Missile',
+) {
+  if (observation?.visibility !== 'Known') return null
+  return observation.value.reduce(
+    (sum, unit) => (unit.item.kind === kind ? sum + BigInt(unit.count) : sum),
+    0n,
+  )
+}
 
-/** Derive a list glance only from the report's historical, recipient-visible facts. */
-export function reportPreview(preview: Preview | undefined): {
+function countLabel(count: bigint | null, singular: string, unknown: string) {
+  if (count === null) return unknown
+  return `${formatWholeNumber(count)} ${singular}${count === 1n ? '' : 's'}`
+}
+
+/** Use the same observed counts in the mixed inbox, report filter and archive. */
+export function reportListPreview(report: S['ReportHeader4']) {
+  return projectReportPreview(
+    report.preview ??
+      (report.kind === 'Espionage' ? { kind: 'Espionage' } : undefined),
+  )
+}
+
+export function reportPreview(preview: Preview | undefined) {
+  const { strength, ...summary } = projectReportPreview(preview)
+  if (preview?.kind === 'Espionage') {
+    summary.facts.push(...strength)
+    const missiles = unitCount(preview.defenses, 'Missile')
+    if (missiles !== null && missiles > 0n)
+      summary.facts.push(countLabel(missiles, 'missile', 'Missiles unknown'))
+    if (preview.counterespionage?.detected) summary.facts.push('Detected')
+  }
+  return summary
+}
+
+/** Derive facts only from this recipient's historical observation. */
+function projectReportPreview(preview: Preview | undefined): {
   location: string
   coordinates?: S['Coordinates']
   targetKind?: 'moon'
   facts: ReportFact[]
+  strength: string[]
 } {
-  if (!preview) return { location: '', facts: [] }
+  const strength: string[] = []
+  if (!preview) return { location: '', facts: [], strength }
   const facts: ReportFact[] = []
   let at: S['Coordinates'] | undefined
   let identity = ''
@@ -88,7 +109,7 @@ export function reportPreview(preview: Preview | undefined): {
           `${Object.values(preview.destroyed).reduce((n, v) => n + BigInt(v), 0n)} defenses permanently destroyed`,
         )
       break
-    case 'Espionage':
+    case 'Espionage': {
       at = preview.target?.coordinates
       identity = bodyIdentityLabel(preview.target?.name, preview.target?.kind)
       facts.push(
@@ -96,19 +117,16 @@ export function reportPreview(preview: Preview | undefined): {
           ? { resources: preview.resources.value }
           : 'Resources unknown',
       )
-      facts.push(
-        `Fleet: ${totalUnits(preview.fleet)}`,
-        `Defenses: ${totalUnits(preview.defenses)}`,
+      strength.push(
+        countLabel(unitCount(preview.fleet, 'Ship'), 'ship', 'Ships unknown'),
+        countLabel(
+          unitCount(preview.defenses, 'Defense'),
+          'defense',
+          'Defenses unknown',
+        ),
       )
-      if (
-        preview.defenses?.visibility === 'Known' &&
-        preview.defenses.value.some(
-          (unit) => unit.item.kind === 'Missile' && BigInt(unit.count) > 0n,
-        )
-      )
-        facts.push(`Missiles: ${totalUnits(preview.defenses, true)}`)
-      if (preview.counterespionage?.detected) facts.push('Detected')
       break
+    }
     case 'Returned':
     case 'Recalled':
     case 'MissionFailed':
@@ -202,6 +220,7 @@ export function reportPreview(preview: Preview | undefined): {
       ? { targetKind: 'moon' as const }
       : {}),
     facts,
+    strength,
   }
 }
 
