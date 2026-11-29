@@ -12,13 +12,11 @@ const publicWorld = resolvePlanetArt(4)
 export function PublicFrame({
   children,
   variant = 'auth',
-  afterHero,
   headerActions,
   nativeLinks = false,
 }: {
   children: ReactNode
   variant?: 'landing' | 'auth' | 'recovery'
-  afterHero?: ReactNode
   headerActions?: ReactNode
   nativeLinks?: boolean
 }) {
@@ -36,24 +34,13 @@ export function PublicFrame({
         />
         {headerActions}
       </header>
-      <div className={styles.composition}>
-        {variant === 'landing' ? (
-          <div className={styles.capital} aria-hidden="true">
-            <img
-              src="/art/orbital-capital/orbital-capital-1200.webp"
-              srcSet="/art/orbital-capital/orbital-capital-768.webp 768w, /art/orbital-capital/orbital-capital-1200.webp 1200w, /art/orbital-capital/orbital-capital-1672.webp 1672w"
-              sizes="(max-width: 767px) 600px, (max-width: 1400px) 1500px, 100vw"
-              width={1672}
-              height={941}
-              alt=""
-              fetchPriority="high"
-              decoding="async"
-              onError={({ currentTarget }) => {
-                currentTarget.hidden = true
-              }}
-            />
-          </div>
-        ) : (
+      {variant === 'landing' ? (
+        <>
+          <ClientUpdateNotice />
+          {children}
+        </>
+      ) : (
+        <div className={styles.composition}>
           <div className={styles.world} aria-hidden="true">
             <img
               className={styles.atmosphere}
@@ -96,14 +83,13 @@ export function PublicFrame({
             </svg>
             <span className={styles.worldCaption}>A larger horizon.</span>
           </div>
-        )}
-        <section className={styles.content}>
-          <ClientUpdateNotice />
-          {variant !== 'landing' && <BetaNotice />}
-          {children}
-        </section>
-      </div>
-      {afterHero}
+          <section className={styles.content}>
+            <ClientUpdateNotice />
+            <BetaNotice />
+            {children}
+          </section>
+        </div>
+      )}
       {variant === 'landing' && (
         <p className={styles.betaNote}>
           Currently in open beta. We’re continuing to improve the game.

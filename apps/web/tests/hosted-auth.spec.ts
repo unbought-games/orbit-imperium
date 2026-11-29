@@ -119,10 +119,8 @@ test(
     const width = 1440
     await page.setViewportSize({ width, height: 900 })
     const fixture = await hostedFixture(page, baseURL, { returning: true })
-    await page.goto('/')
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Victory isn’t for sale.',
-    )
+    await withBootstrapResponse(page, () => page.goto('/'))
+    await expect(page.getByRole('region', { name: 'Andromeda' })).toBeVisible()
     await diagnosticScreenshot(page, {
       path: `test-results/hosted-home-closed-${width}x900.png`,
       fullPage: true,

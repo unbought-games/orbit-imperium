@@ -2,13 +2,12 @@ import { accountLinks } from './account-links'
 import type { MouseEvent } from 'react'
 import { PublicFrame } from './public-frame'
 import { ButtonLinkAnchor } from '../ui/button'
-import { Heading, Text, Eyebrow } from '../ui/typography'
-import styles from './login.module.css'
+import { SeasonHeroes } from './season-heroes'
 import { HomeDetails } from './home-details'
 import { DiscordLink } from '../ui/discord-link'
 import { GitHubLink } from '../ui/github-link'
 import { CommunityLink } from '../ui/community-link'
-import { ArrowDown, ArrowRight, Newspaper, Users } from 'lucide-react'
+import { ArrowDown, Newspaper, Users } from 'lucide-react'
 import landingStyles from './home-details.module.css'
 
 function scrollToUniverses(event: MouseEvent<HTMLAnchorElement>) {
@@ -59,69 +58,8 @@ export function HomeLanding({ signupEnabled }: { signupEnabled: boolean }) {
           </ButtonLinkAnchor>
         </nav>
       }
-      afterHero={
-        <HomeDetails signupEnabled={signupEnabled}>
-          <nav
-            aria-label="News and community"
-            className={landingStyles.communityNav}
-          >
-            <CommunityLink
-              href="/updates/index.html"
-              icon={<Newspaper size={24} strokeWidth={1.5} />}
-              title="What’s new"
-              description="Follow the latest game updates"
-            />
-            <CommunityLink
-              href="/alliances"
-              icon={<Users size={24} strokeWidth={1.5} />}
-              title="Find an alliance"
-              description="Meet the people you’ll play alongside"
-            />
-            <GitHubLink appearance="navigation" />
-            <DiscordLink appearance="navigation" />
-          </nav>
-        </HomeDetails>
-      }
     >
-      <Eyebrow className={styles.eyebrow}>Multiplayer space strategy</Eyebrow>
-      <Heading
-        level={1}
-        className={`${styles.title} ${landingStyles.heroTitle}`}
-      >
-        Victory isn’t <br />
-        for sale.
-      </Heading>
-      <Text className={styles.introduction}>
-        Orbit Imperium is a free multiplayer space strategy game. Develop your
-        planets, research technologies, and send fleets across a shared
-        universe. Play in your desktop or mobile browser.
-      </Text>
-      <nav aria-label="Get started" className={landingStyles.heroActions}>
-        {signupEnabled && (
-          <ButtonLinkAnchor
-            className={styles.primary}
-            href={accountLinks.signup}
-          >
-            Play free
-          </ButtonLinkAnchor>
-        )}
-        {signupEnabled ? (
-          <ButtonLinkAnchor
-            href={accountLinks.login}
-            variant="secondary"
-            className={landingStyles.signIn}
-          >
-            Sign in <ArrowRight size={18} aria-hidden="true" />
-          </ButtonLinkAnchor>
-        ) : (
-          <ButtonLinkAnchor
-            className={styles.primary}
-            href={accountLinks.login}
-          >
-            Sign in
-          </ButtonLinkAnchor>
-        )}
-      </nav>
+      <SeasonHeroes signupEnabled={signupEnabled} />
       <a
         href="#universes"
         className={landingStyles.universeLink}
@@ -132,6 +70,27 @@ export function HomeLanding({ signupEnabled }: { signupEnabled: boolean }) {
         </span>
         <span>How our universes work</span>
       </a>
+      <HomeDetails signupEnabled={signupEnabled}>
+        <nav
+          aria-label="News and community"
+          className={landingStyles.communityNav}
+        >
+          <CommunityLink
+            href="/updates/index.html"
+            icon={<Newspaper size={24} strokeWidth={1.5} />}
+            title="What’s new"
+            description="Follow the latest game updates"
+          />
+          <CommunityLink
+            href="/alliances"
+            icon={<Users size={24} strokeWidth={1.5} />}
+            title="Find an alliance"
+            description="Meet the people you’ll play alongside"
+          />
+          <GitHubLink appearance="navigation" />
+          <DiscordLink appearance="navigation" />
+        </nav>
+      </HomeDetails>
     </PublicFrame>
   )
 }

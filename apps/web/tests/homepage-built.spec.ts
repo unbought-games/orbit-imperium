@@ -11,7 +11,6 @@ for (const signup of [true, false]) {
     expect(response.ok()).toBe(true)
     const html = await response.text()
     for (const content of [
-      'Multiplayer space strategy',
       'An ending worth playing for.',
       'Seasonal Universes',
       'permanent rewards and recognition',
@@ -127,8 +126,30 @@ for (const signup of [true, false]) {
         try {
           await page.goto('/')
           await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-            'Victory isn’t for sale.',
+            'Andromeda',
           )
+          // One prerendered document is sufficient to verify which season owns
+          // each status and where future players can hear about registration.
+          if (signup && !javaScriptEnabled && width === 390) {
+            const andromeda = page.getByRole('region', {
+              name: 'Andromeda',
+              exact: true,
+            })
+            await expect(andromeda).toContainText('Current seasonal universe')
+            await expect(andromeda).toContainText('In progress')
+            const bullseye = page.getByRole('region', {
+              name: 'Bullseye',
+              exact: true,
+            })
+            await expect(bullseye).toContainText('Next seasonal universe')
+            await expect(bullseye).toContainText('Opens January 2027')
+            await expect(bullseye).toContainText(
+              'Join our Discord to hear when pre-registration begins.',
+            )
+            await expect(
+              bullseye.getByRole('link', { name: 'Join Discord' }),
+            ).toHaveAttribute('href', 'https://discord.gg/AVMHp7jUcw')
+          }
           await expect(
             page.locator('a[href="/api/auth/entry?signup=true"]'),
           ).toHaveCount(signup ? 4 : 0)
