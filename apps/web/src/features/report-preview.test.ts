@@ -13,20 +13,20 @@ it('counts stored missiles separately from combat defenses in espionage previews
     missileDefenses as components['schemas']['EspionagePayload4']['defenses']
   expect(reportPreview({ kind: 'Espionage', defenses }).facts).toEqual([
     'Resources unknown',
-    'Fleet: unknown',
-    'Defenses: 100',
-    'Missiles: 10',
+    'Ships unknown',
+    '100 defenses',
+    '10 missiles',
   ])
   expect(
     reportPreview({ kind: 'Espionage', defenses: { visibility: 'Unknown' } })
       .facts,
-  ).toEqual(['Resources unknown', 'Fleet: unknown', 'Defenses: unknown'])
+  ).toEqual(['Resources unknown', 'Ships unknown', 'Defenses unknown'])
   expect(
     reportPreview({
       kind: 'Espionage',
       defenses: { visibility: 'Known', value: [] },
     }).facts,
-  ).toEqual(['Resources unknown', 'Fleet: unknown', 'Defenses: 0'])
+  ).toEqual(['Resources unknown', 'Ships unknown', '0 defenses'])
   expect(
     reportPreview({
       kind: 'Espionage',
@@ -40,7 +40,7 @@ it('counts stored missiles separately from combat defenses in espionage previews
         ],
       },
     }).facts,
-  ).toContain('Missiles: 9,007,199,254,740,993')
+  ).toContain('9,007,199,254,740,993 missiles')
 })
 
 it('shows abandoned planet coordinates without explanatory subtext', () => {
@@ -106,8 +106,8 @@ it('distinguishes hidden espionage facts from known zero resources and empty def
         deuterium: '1000000',
       },
     },
-    'Fleet: unknown',
-    'Defenses: 0',
+    'Ships unknown',
+    '0 defenses',
   ])
   expect(
     reportPreview({
@@ -127,8 +127,8 @@ it('distinguishes hidden espionage facts from known zero resources and empty def
     }).facts,
   ).toEqual([
     'Resources unknown',
-    'Fleet: 9,007,199,254,740,995',
-    'Defenses: unknown',
+    '9,007,199,254,740,995 ships',
+    'Defenses unknown',
   ])
 })
 it('gives a neutral battle outcome and observed loot without inventing missing historical facts', () => {

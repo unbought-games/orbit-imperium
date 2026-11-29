@@ -1,6 +1,3 @@
-import type { Coordinator } from '../client-model/coordinator'
-import { projectedReportHeader } from '../client-model/report-state'
-
 /** Apply a range in display order, retaining selections outside that range. */
 export function toggleReportSelection(
   selected: ReadonlySet<string>,
@@ -21,32 +18,4 @@ export function toggleReportSelection(
     else next.delete(report)
   }
   return next
-}
-
-/** Submit all eligible unread reports as one durable, atomic action. */
-export async function markReportSelectionRead(
-  model: Pick<Coordinator, 'store' | 'send'>,
-  reports: string[],
-) {
-  const state = model.store.getState()
-  if (!state.binding || !state.ready) throw new Error('Report context changed')
-  const eligible = [...new Set(reports)].filter((report) => {
-    const current = projectedReportHeader(
-      state.reportHeaders,
-      state.attempts.values(),
-      report,
-    )
-    return current && !current.read
-  })
-  if (!eligible.length) return
-  const submitted = await model.send({
-    type: 'World',
-    action: { type: 'MarkReportsRead', reports: eligible },
-  })
-  if (!submitted) throw new Error('Read change was not submitted')
-  const attempt = [...model.store.getState().attempts.values()].find(
-    (a) => a.envelope.command_id === submitted,
-  )
-  if (attempt?.status === 'uncertain' || attempt?.status === 'rejected')
-    throw new Error('Read change was not confirmed')
 }

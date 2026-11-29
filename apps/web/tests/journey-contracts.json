@@ -721,15 +721,7 @@
     "titlePath": [
       "mark shown read from reports leaves unloaded and archived reports unread at 1280px"
     ],
-    "risk": "The real Reports overflow action must submit just its displayed unread subset and reconcile the global badge while unloaded and archived reports remain unread."
-  },
-  {
-    "file": "report-deletion.spec.ts",
-    "project": "",
-    "titlePath": [
-      "mark shown read from orb leaves unloaded and archived reports unread at 390px"
-    ],
-    "risk": "The phone HUD action must mark only its displayed intelligence buffer as read, retaining its touch controls, focus and unread count while other reports remain unread."
+    "risk": "The report inbox action must submit just its displayed unread subset and reconcile the global badge while unloaded and archived reports remain unread."
   },
   {
     "file": "report-deletion.spec.ts",

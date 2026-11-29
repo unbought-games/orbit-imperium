@@ -41,29 +41,46 @@ export function MailTypeFilter({
       {mailScopes
         .filter((name) => name !== 'Reports' || reports)
         .map((name) => {
-          const count = counts[name]
+          const count = name === 'Archived' ? undefined : counts[name]
           const description =
-            count === null
-              ? 'Unread count unavailable'
-              : `${count === 99 ? '99 or more' : count} unread`
+            count === undefined
+              ? undefined
+              : count === null
+                ? 'Unread count unavailable'
+                : `${count === 99 ? '99 or more' : count} unread`
           return (
             <button
               type="button"
               key={name}
               className={styles.folder}
+              aria-label={name === 'Inbox' ? 'All types' : name}
               aria-description={description}
               title={description}
               aria-pressed={name === value}
               onClick={() => onChange(name)}
             >
-              {name === 'Inbox' ? 'All types' : name}
-              <span
-                className={styles.unreadCount}
-                aria-hidden="true"
-                data-unread={!!count}
-              >
-                {count === 99 ? '99+' : (count ?? '–')}
-              </span>
+              {name === 'Inbox' ? (
+                <>
+                  <span className={styles.fullScope}>All types</span>
+                  <span className={styles.shortScope}>All</span>
+                </>
+              ) : name === 'Conversations' ? (
+                <>
+                  <span className={styles.fullScope}>Conversations</span>
+                  <span className={styles.shortScope}>Direct</span>
+                </>
+              ) : (
+                name
+              )}
+              {count !== undefined && (
+                <span
+                  className={styles.unreadCount}
+                  aria-hidden="true"
+                  data-unread={!!count}
+                >
+                  {count === 99 ? '99+' : (count ?? '–')}
+                </span>
+              )}
             </button>
           )
         })}

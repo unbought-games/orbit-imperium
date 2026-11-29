@@ -31,6 +31,7 @@ export type GameState = {
   reportDetails: Map<string, ReportDetail>
   reportDetailLoads: Map<string, ReportLoad>
   recoveredMutations: { social: number; alliance: number }
+  archivedMailbox: SocialMailbox | null
   mailbox: SocialMailbox | null
   reportHeaders: ReportHeaders
   attempts: AttemptLedger
@@ -64,6 +65,7 @@ export function createGameStore() {
     reportDetails: new Map(),
     reportDetailLoads: new Map(),
     recoveredMutations: { social: 0, alliance: 0 },
+    archivedMailbox: null,
     mailbox: null,
     reportHeaders: new Map(),
     attempts: new Map(),

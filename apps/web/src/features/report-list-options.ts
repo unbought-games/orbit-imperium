@@ -1,12 +1,16 @@
 import type { ReportFilter, ReportSort } from './report-triage'
 
 export const reportSortOptions = [
-  { value: 'newest', label: 'Newest first' },
-  { value: 'oldest', label: 'Oldest first' },
-  { value: 'total', label: 'Most resources' },
-  { value: 'fleet', label: 'Fleet value' },
-  { value: 'defenses', label: 'Defense value' },
-] as const satisfies readonly { value: ReportSort; label: string }[]
+  { value: 'newest', label: 'Newest first', short: 'Newest' },
+  { value: 'oldest', label: 'Oldest first', short: 'Oldest' },
+  { value: 'total', label: 'Most resources', short: 'Resources' },
+  { value: 'fleet', label: 'Fleet score', short: 'Fleet' },
+  { value: 'defenses', label: 'Defense score', short: 'Defense' },
+] as const satisfies readonly {
+  value: ReportSort
+  label: string
+  short: string
+}[]
 
 export type ReportListOptions = {
   sort: (typeof reportSortOptions)[number]['value']

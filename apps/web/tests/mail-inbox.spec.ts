@@ -284,12 +284,9 @@ test('a report opened from a searched inbox returns to the same filtered list on
   await expect(search).toHaveValue('Nova Roma')
   await expect(inbox.getByRole('article')).toHaveCount(1)
   await expect(inbox.getByRole('link', { name: /Nova Roma/ })).toBeVisible()
-  // Report management uses another route. The first keystroke must hand focus and the caret to the inbox.
-  await page.getByRole('button', { name: 'Inbox actions' }).click()
-  await page.getByRole('menuitem', { name: 'Manage reports' }).click()
-  await expect(
-    page.getByRole('heading', { name: 'Manage reports' }),
-  ).toBeVisible()
+  await inbox.getByRole('link', { name: /Nova Roma/ }).click()
+  await expect(page.getByRole('region', {name:'Report observation'})).toBeVisible()
+  // The first keystroke in the reader returns to the mixed inbox with its caret.
   await search.fill('V')
   await expect(page).toHaveURL(new RegExp(path + '$'))
   await expect(search).toBeFocused()

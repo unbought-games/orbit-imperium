@@ -58,6 +58,15 @@ export function MailProblem({
 export function mailCondition(error: unknown) {
   if (error instanceof Error)
     return ('status' in error ? `HTTP ${error.status}: ` : '') + error.message
+  if (error && typeof error === 'object') {
+    const status =
+      'status' in error && typeof error.status === 'number'
+        ? 'HTTP ' + error.status
+        : ''
+    const code =
+      'code' in error && typeof error.code === 'string' ? error.code : ''
+    if (status || code) return [status, code].filter(Boolean).join(' · ')
+  }
   return typeof error === 'string'
     ? error
     : 'The operation did not return a confirmed result.'

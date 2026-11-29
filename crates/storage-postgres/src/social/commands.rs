@@ -12,6 +12,14 @@ pub(crate) async fn apply(
         SocialAction::Circular { alliance, body } => {
             return circular(tx, b, *alliance, body, at).await.map(Some);
         }
+        SocialAction::Restore { player, message } => {
+            let c = conversation(tx, b, *player)
+                .await?
+                .ok_or(StoreError::NotFound)?;
+            let seq = message_sequence(tx, c, *message).await?;
+            sqlx::query("UPDATE conversation_player_state SET hidden_through_sequence=0 WHERE conversation=$1 AND player=$2 AND hidden_through_sequence=$3")
+                .bind(c).bind(b.player.0).bind(seq).execute(&mut **tx).await.map_err(db_error)?;
+        }
         SocialAction::Read { player, message } | SocialAction::Hide { player, message } => {
             let c = conversation(tx, b, *player)
                 .await?
@@ -31,10 +39,12 @@ pub(crate) async fn apply(
             ).bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(application)
              .execute(&mut **tx).await.map_err(db_error)?;
         }
-        SocialAction::ReadCircular { circular } | SocialAction::HideCircular { circular } => {
+        SocialAction::ReadCircular { circular }
+        | SocialAction::HideCircular { circular }
+        | SocialAction::RestoreCircular { circular } => {
             let read = matches!(a, SocialAction::ReadCircular { .. });
-            let changed=sqlx::query("UPDATE alliance_circular_recipients r SET read_at=CASE WHEN $5 THEN COALESCE(r.read_at,$6) ELSE r.read_at END,hidden_at=CASE WHEN $5 THEN r.hidden_at ELSE COALESCE(r.hidden_at,$6) END FROM alliance_circulars c WHERE r.circular=c.id AND c.universe=$1 AND c.epoch=$2 AND r.player=$3 AND c.id=$4")
-                .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(circular).bind(read).bind(at).execute(&mut **tx).await.map_err(db_error)?;
+            let changed=sqlx::query("UPDATE alliance_circular_recipients r SET read_at=CASE WHEN $5 THEN COALESCE(r.read_at,$6) ELSE r.read_at END,hidden_at=CASE WHEN $7 THEN NULL WHEN $5 THEN r.hidden_at ELSE COALESCE(r.hidden_at,$6) END FROM alliance_circulars c WHERE r.circular=c.id AND c.universe=$1 AND c.epoch=$2 AND r.player=$3 AND c.id=$4")
+                .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(circular).bind(read).bind(at).bind(matches!(a, SocialAction::RestoreCircular { .. })).execute(&mut **tx).await.map_err(db_error)?;
             if changed.rows_affected() != 1 {
                 return Err(StoreError::NotFound);
             }

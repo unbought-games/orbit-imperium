@@ -8,10 +8,12 @@ pub enum SocialAction {
     Send { player: PlayerId, body: String },
     Read { player: PlayerId, message: Uuid },
     Hide { player: PlayerId, message: Uuid },
+    Restore { player: PlayerId, message: Uuid },
     Circular { alliance: Uuid, body: String },
     ReadApplication { application: Uuid },
     ReadCircular { circular: Uuid },
     HideCircular { circular: Uuid },
+    RestoreCircular { circular: Uuid },
     RequestFriend { player: PlayerId },
     AcceptFriend { player: PlayerId, request: Uuid },
     RemoveFriend { player: PlayerId, request: Uuid },
@@ -25,6 +27,10 @@ pub enum SocialQuery {
         cursor: Option<Uuid>,
         limit: u32,
     },
+    ArchivedConversations {
+        cursor: Option<Uuid>,
+        limit: u32,
+    },
     Messages {
         player: PlayerId,
         before: Option<Uuid>,
@@ -34,6 +40,10 @@ pub enum SocialQuery {
     Circulars {
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         include_application_notices: bool,
+        cursor: Option<Uuid>,
+        limit: u32,
+    },
+    ArchivedCirculars {
         cursor: Option<Uuid>,
         limit: u32,
     },

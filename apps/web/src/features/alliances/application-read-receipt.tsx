@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { useGameScreen } from '../../shell/screen-context'
 import { MailProblem, mailCondition } from '../social/mail-problem'
-import { markInboxRead } from '../social/mark-inbox-read'
+import { applyInboxWork } from '../social/inbox-management'
 
 export function ApplicationReadReceipt({
   application,
@@ -22,7 +22,8 @@ export function ApplicationReadReceipt({
     attempted.current = true
     setError('')
     try {
-      await markInboxRead(model, {
+      await applyInboxWork(model, {
+        action: 'read',
         reports: [],
         messages: [{ type: 'ReadApplication', application }],
       })

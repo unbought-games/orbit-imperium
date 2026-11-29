@@ -1,19 +1,18 @@
 import { ArrowUpRight } from 'lucide-react'
 import { ReportPreviewFacts } from './report-preview-facts'
 import { usePlayerDisplays } from '../shell/player-profiles-context'
-import { reportMetric, type ReportSort } from './report-triage'
 import { CoordinateLink } from './coordinate-link'
 import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
 import { routeTarget } from '../shell/route-target'
 import { Link } from '../ui/link'
-import { ResourceNumber } from '../ui/number-value'
-import { Panel } from '../ui/panel'
+import { orbReportGlance } from './command-hud/report-glance'
+import mail from './social/mailbox.module.css'
 import type { PlayerNames } from './player-label'
 import { coordinates } from '../ui/format'
 import { exactTime } from './mission-presentation'
 import {
-  reportPreview,
+  reportListPreview,
   reportKindLabel,
   deliveryRoute,
   reportAge,
@@ -25,6 +24,8 @@ import styles from './reports.module.css'
 
 export function ReportListRow({
   report,
+  inboxTarget,
+  subject,
   playerNames,
   model,
   universe,
@@ -32,14 +33,11 @@ export function ReportListRow({
   now,
   fleetEnRoute = false,
   disabled,
-  selectionDisabled = disabled,
-  selected,
-  desktopSelection = false,
-  onSelect,
-  sort,
   onOpen,
 }: {
   report: components['schemas']['ReportHeader4']
+  inboxTarget?: { report: string; folder: 'Reports' | 'Archived' }
+  subject?: string
   playerNames?: PlayerNames
   model: Coordinator
   universe: string
@@ -47,15 +45,10 @@ export function ReportListRow({
   now: number
   fleetEnRoute?: boolean
   disabled: boolean
-  selectionDisabled?: boolean
   onOpen?: () => void
-  sort?: ReportSort
-  desktopSelection?: boolean
-  selected?: boolean
-  onSelect?: (checked: boolean, shift: boolean) => void
 }) {
   const profiles = usePlayerDisplays()
-  const preview = reportPreview(report.preview)
+  const preview = reportListPreview(report)
   const outcome =
     (report.preview?.kind === 'Combat' ||
       report.preview?.kind === 'SiteEncounter') &&
@@ -70,71 +63,62 @@ export function ReportListRow({
     profiles,
   )
   const route = deliveryRoute(report.preview)
-  const title = [
-    outcome?.title ?? reportKindLabel(report.kind),
-    identity,
-    route,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const kindLabel = reportKindLabel(report.kind)
+  // Keep established report names when the inbox subject only changes their casing.
+  const heading =
+    subject && subject.toLowerCase() !== kindLabel.toLowerCase()
+      ? subject
+      : (outcome?.title ?? kindLabel)
+  const identityLabel =
+    identity && !heading.endsWith(' ' + identity) ? identity : ''
+  const title = [heading, identityLabel, route].filter(Boolean).join(' · ')
   const fleetStatusId = `report-fleet-${report.id}`
-  const checkbox = onSelect ? (
-    <label className={styles.selection}>
-      <input
-        type="checkbox"
-        aria-label={`Select ${title} report ${exactTime(report.observed_at)}`}
-        checked={selected}
-        disabled={
-          selectionDisabled ||
-          (!desktopSelection && !report.hidden && report.starred)
+  const glance = orbReportGlance(report, model.binding?.player)
+  const Icon = glance.icon
+  const coordinateLink = preview.coordinates &&
+    !route &&
+    report.preview?.kind !== 'SiteEncounter' && (
+      <CoordinateLink
+        at={preview.coordinates}
+        origin={origin}
+        target={
+          preview.targetKind ??
+          (report.kind === 'Harvested' ? 'debris' : 'planet')
         }
-        onChange={(e) =>
-          onSelect(
-            e.target.checked,
-            'shiftKey' in e.nativeEvent && !!e.nativeEvent.shiftKey,
-          )
-        }
-      />
-    </label>
-  ) : null
+        className={styles.location}
+      >
+        {coordinates({ coordinates: preview.coordinates })}
+      </CoordinateLink>
+    )
+  const scanAddress = report.kind === 'Espionage' && !identityLabel
+  const locationDetail =
+    report.preview?.kind === 'SiteEncounter'
+      ? preview.location
+      : !scanAddress && coordinateLink
+  const showIdentity = route || identityLabel || locationDetail
   return (
-    <Panel
-      as="article"
-      className={styles.reportRow}
-      data-selection={desktopSelection || undefined}
-      data-selected={(desktopSelection && selected) || undefined}
-      aria-label={`${title} report ${exactTime(report.observed_at)}`}
+    <article
+      className={mail.row}
+      data-report-row=""
+      data-unread={!report.read}
+      aria-label={title + ' report ' + exactTime(report.observed_at)}
     >
-      {desktopSelection && (
-        <>
-          <span className={styles.unreadSlot}>
-            {!report.read && (
-              <span
-                className={styles.unread}
-                aria-label="Unread"
-                title="Unread"
-              />
-            )}
-          </span>
-          {checkbox}
-        </>
-      )}
-      <div className={styles.reportMain}>
-        <div
-          className={styles.rowHeading}
-          data-selection={(!desktopSelection && !!checkbox) || undefined}
-        >
-          {!desktopSelection && checkbox}
+      <span className={mail.mark} data-tone={glance.tone} aria-hidden="true">
+        <Icon size={16} />
+      </span>
+      <div className={mail.rowBody}>
+        <div className={styles.reportSubject}>
           <Link
-            className={styles.reportLink}
+            className={mail.rowLink}
             aria-label={title}
             aria-describedby={fleetEnRoute ? fleetStatusId : undefined}
+            {...(inboxTarget
+              ? {
+                  ...routeTarget(universe, 'messages', origin),
+                  search: inboxTarget,
+                }
+              : routeTarget(universe, 'reports', origin, report.id))}
             onClick={(event) => {
-              if (desktopSelection && event.shiftKey && onSelect) {
-                event.preventDefault()
-                if (!selectionDisabled) onSelect(!selected, true)
-                return
-              }
               if (
                 !event.metaKey &&
                 !event.ctrlKey &&
@@ -144,79 +128,41 @@ export function ReportListRow({
                 onOpen?.()
               void model.recordPresence('AccountVisit', null)
             }}
-            {...routeTarget(universe, 'reports', origin, report.id)}
           >
-            {!desktopSelection && !report.read && (
-              <span
-                className={styles.unread}
-                aria-label="Unread"
-                title="Unread"
-              />
-            )}
-            <span className={styles.reportActivity}>
-              <strong
-                className={outcome ? styles[outcome.tone] : styles.reportType}
-                data-kind={report.kind}
-              >
-                {outcome?.title ?? reportKindLabel(report.kind)}
-              </strong>
-              {fleetEnRoute && (
-                <span id={fleetStatusId} className={styles.fleetEnRoute}>
-                  <ArrowUpRight size={16} aria-hidden="true" />
-                  Fleet en route
-                </span>
-              )}
-              {report.hidden && <span>Archived</span>}
-            </span>
+            {heading}
           </Link>
-          <time
-            className={styles.rowTime}
-            dateTime={new Date(report.observed_at).toISOString()}
-            title={exactTime(report.observed_at)}
-          >
-            {reportAge(report.observed_at, now)}
-          </time>
-          {(route || identity || preview.coordinates) && (
-            <div className={styles.reportIdentity}>
-              {route && <span className={styles.deliveryRoute}>{route}</span>}
-              {identity && <span className={styles.identity}>{identity}</span>}
-              {identity && preview.coordinates && ' '}
-              {preview.coordinates &&
-                report.preview?.kind === 'SiteEncounter' && (
-                  <span>{preview.location}</span>
-                )}
-              {preview.coordinates &&
-                !route &&
-                report.preview?.kind !== 'SiteEncounter' && (
-                  <CoordinateLink
-                    at={preview.coordinates}
-                    origin={origin}
-                    target={
-                      preview.targetKind ??
-                      (report.kind === 'Harvested' ? 'debris' : 'planet')
-                    }
-                    className={styles.location}
-                  >
-                    {coordinates({ coordinates: preview.coordinates })}
-                  </CoordinateLink>
-                )}
-            </div>
-          )}
+          {scanAddress && coordinateLink}
         </div>
-        {(sort === 'fleet' || sort === 'defenses') && (
-          <span className={styles.preview}>
-            {sort === 'fleet' ? 'Fleet' : 'Defense'} investment:{' '}
-            {reportMetric(report, sort) === null ? (
-              'Unknown'
-            ) : (
-              <ResourceNumber value={reportMetric(report, sort)!.toString()} />
-            )}
+        {fleetEnRoute && (
+          <span id={fleetStatusId} className={styles.fleetEnRoute}>
+            <ArrowUpRight size={16} /> Fleet en route
           </span>
         )}
-        <ReportPreviewFacts facts={preview.facts} />
+        {(showIdentity || preview.facts.length > 0) && (
+          <div className={mail.summaryLine}>
+            {showIdentity && (
+              <div className={styles.reportIdentity}>
+                {route && <span className={styles.deliveryRoute}>{route}</span>}
+                {identityLabel && <span>{identityLabel}</span>}
+                {locationDetail}
+              </div>
+            )}
+            <ReportPreviewFacts facts={preview.facts} />
+          </div>
+        )}
+        <ReportPreviewFacts facts={preview.strength} />
       </div>
 
-      <div className={styles.rowActions}>
+      <span className={mail.typeLabel}>
+        {report.hidden ? 'Archived' : reportKindLabel(report.kind)}
+      </span>
+      <div className={mail.reportEnd}>
+        <time
+          dateTime={new Date(report.observed_at).toISOString()}
+          title={exactTime(report.observed_at)}
+        >
+          {reportAge(report.observed_at, now)}
+        </time>
         <ReportVisibilityButton
           model={model}
           report={report.id}
@@ -225,6 +171,6 @@ export function ReportListRow({
           compact
         />
       </div>
-    </Panel>
+    </article>
   )
 }

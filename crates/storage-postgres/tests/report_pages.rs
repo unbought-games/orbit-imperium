@@ -346,6 +346,44 @@ async fn filtered_pages_are_bounded_ordered_private_and_cursor_scoped() {
         ids, expected,
         "invalid resources stay last across cursor boundaries"
     );
+    // Each metric leader is older than the entire first chronological page.
+    for (id, section, value) in [
+        (
+            2,
+            "defenses",
+            json!({"visibility":"Known","value":[{"item":{"kind":"Defense","id":"RocketLauncher"},"count":"5"}]}),
+        ),
+        (
+            6,
+            "fleet",
+            json!({"visibility":"Known","value":[{"item":{"kind":"Ship","id":"SmallCargo"},"count":"700"}]}),
+        ),
+        (
+            14,
+            "resources",
+            json!({"visibility":"Known","value":{"metal":"9000000000000000000","crystal":"0","deuterium":"0"}}),
+        ),
+    ] {
+        sqlx::query("UPDATE mission_reports SET data=jsonb_set(data,ARRAY['payloads',$1,$2],$3) WHERE id=$4")
+            .bind(b.player.to_string()).bind(section).bind(value).bind(Uuid::from_u128(id)).execute(&pool).await.unwrap();
+    }
+    for (sort, winner) in [
+        (ReportSort4::Total, 14),
+        (ReportSort4::Fleet, 6),
+        (ReportSort4::Defenses, 2),
+    ] {
+        let mut ranked = query.clone();
+        ranked.limit = 1;
+        ranked.filter.sort = sort;
+        let page = game.reports4(principal, ranked).await.unwrap().facts.data;
+        assert_eq!(page.items.len(), 1);
+        assert_eq!(
+            page.items[0].id.0.as_u128(),
+            winner,
+            "first page for {sort:?}"
+        );
+        assert!(page.has_more);
+    }
     // No recipient rows -> no visibility even though all reports are in the universe.
     let auth = SessionService::new(store.clone())
         .login(&accounts[1].name, &accounts[1].password, None)

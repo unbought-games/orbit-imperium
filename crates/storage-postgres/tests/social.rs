@@ -423,7 +423,40 @@ async fn read_hide_and_new_messages_are_recipient_local() {
     .await;
     assert!(f.query(1, inbox()).await.conversations.is_empty());
     assert_eq!(f.query(0, inbox()).await.conversations.len(), 1);
+    let archived = || SocialQuery::ArchivedConversations {
+        cursor: None,
+        limit: 30,
+    };
+    assert_eq!(f.query(1, archived()).await.conversations[0].latest.id, b);
+    assert!(f.query(0, archived()).await.conversations.is_empty());
+    f.social(
+        1,
+        SocialAction::Restore {
+            player: f.bindings[0].player,
+            message: a,
+        },
+    )
+    .await;
+    assert!(f.query(1, inbox()).await.conversations.is_empty());
+    f.social(
+        1,
+        SocialAction::Restore {
+            player: f.bindings[0].player,
+            message: b,
+        },
+    )
+    .await;
+    assert_eq!(f.query(1, inbox()).await.conversations[0].latest.id, b);
+    f.social(
+        1,
+        SocialAction::Hide {
+            player: f.bindings[0].player,
+            message: b,
+        },
+    )
+    .await;
     f.send(0, 1, "new message").await;
+    assert!(f.query(1, archived()).await.conversations.is_empty());
     assert!(f.query(1, inbox()).await.conversations[0].unread);
     assert_eq!(
         f.query(1, f.messages(0, None, None, 50))
@@ -682,6 +715,16 @@ async fn circulars_snapshot_members_and_survive_disband() {
         .await;
     assert!(f.query(1, circulars()).await.circulars.is_empty());
     assert_eq!(f.query(0, circulars()).await.circulars.len(), 1);
+    let archived = || SocialQuery::ArchivedCirculars {
+        cursor: None,
+        limit: 30,
+    };
+    assert_eq!(f.query(1, archived()).await.circulars[0].id, id);
+    assert!(f.query(0, archived()).await.circulars.is_empty());
+    f.social(1, SocialAction::RestoreCircular { circular: id })
+        .await;
+    assert!(f.query(1, archived()).await.circulars.is_empty());
+    assert_eq!(f.query(1, circulars()).await.circulars[0].id, id);
 }
 #[tokio::test]
 async fn concurrent_send_and_block_have_serial_outcomes() {

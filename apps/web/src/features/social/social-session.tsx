@@ -12,7 +12,14 @@ import type { Coordinator } from '../../client-model/coordinator'
 import { SocialController } from '../../client-model/social'
 import { useMessageDrafts } from './use-message-drafts'
 
+import {
+  defaultReportOptions,
+  type ReportListOptions,
+} from '../report-list-options'
+
 type MailSession = {
+  reportOptions: ReportListOptions
+  setReportOptions: (options: ReportListOptions) => void
   searchCaret: RefObject<number | null>
   controller: SocialController
   drafts: ReturnType<typeof useMessageDrafts>
@@ -42,6 +49,7 @@ export function SocialSession({
         newId: model.newCommandId,
       }),
   )
+  const [reportOptions, setReportOptions] = useState(defaultReportOptions)
   const searchCaret = useRef<number | null>(null)
   const [inboxSearch, setInboxSearch] = useState('')
   const [inboxFilter, setInboxFilter] = useState<'all' | 'unread'>('all')
@@ -54,6 +62,8 @@ export function SocialSession({
     <Session.Provider
       value={{
         controller,
+        reportOptions,
+        setReportOptions,
         searchCaret,
         drafts,
         inboxSearch,

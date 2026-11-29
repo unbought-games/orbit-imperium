@@ -41,12 +41,15 @@ test('a fine pointer archives and restores at the row edge, and the detail toolb
   await expect(row).toHaveCount(0)
   await expect(route).toHaveText(/\/reports$/)
   await page.getByRole('button', { name: 'Archived', exact: true }).click()
+  const archivedRow = page
+    .getByRole('article')
+    .filter({ has: page.locator('a[href*="report=' + target + '"]') })
   await clickEdge(
-    row.getByRole('button', { name: 'Move to inbox', exact: true }),
+    archivedRow.getByRole('button', { name: 'Move to inbox', exact: true }),
   )
-  await expect(row).toHaveCount(0)
-  await page.getByRole('button', { name: 'Inbox', exact: true }).click()
-  await row.getByRole('link', { name: 'Espionage', exact: true }).click()
+  await expect(archivedRow).toHaveCount(0)
+  await page.getByRole('button', { name: 'Reports', exact: true }).click()
+  await page.locator('a[href*="report=' + target + '"]').click()
   const observation = page.getByRole('region', { name: 'Report observation' })
   await expect(observation).toBeVisible()
   const archive = page.getByRole('button', {
@@ -76,8 +79,11 @@ test('a fine pointer archives and restores at the row edge, and the detail toolb
         action: { type: 'ArchiveReport', report: target, revoke_share: false },
       },
     ])
-  await expect(route).toHaveText(/\/reports$/)
-  await expect(row).toHaveCount(0)
+  await expect(route).toHaveText(/\/messages$/)
+  await expect(
+    page.getByRole('region', { name: 'Combined inbox' }).getByRole('article'),
+  ).toHaveCount(4)
+  await expect(archivedRow).toHaveCount(0)
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -114,12 +120,16 @@ test('row padding and keyboard open the observation while checkbox and protected
     page.getByRole('region', { name: 'Report observation' }),
   ).toBeVisible()
   await page.getByRole('link', { name: 'Back to reports' }).click()
-  const select = row.getByRole('checkbox')
+  await page.getByRole('button', { name: 'Edit inbox' }).click()
+  const select = page
+    .getByRole('checkbox', { name: /Select Espionage report/ })
+    .first()
   await select.check()
   await expect(select).toBeChecked()
   await expect(route).toHaveText(/\/reports$/)
   await select.press('Space')
   await expect(select).not.toBeChecked()
+  await page.getByRole('button', { name: 'Done editing' }).click()
   await expect(
     row.getByRole('button', { name: /^(Unstar|Star) report$/ }),
   ).toHaveCount(0)
@@ -161,8 +171,13 @@ test('row padding and keyboard open the observation while checkbox and protected
   ).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('link', { name: 'Back to reports' }).click()
   await expect(remove).toBeEnabled()
-  await select.focus()
-  await page.keyboard.press('Tab')
+  const precedingAction = page
+    .getByRole('article')
+    .first()
+    .getByRole('button', { name: 'Archive report', exact: true })
+  await precedingAction.focus()
+  await expect(precedingAction).toBeFocused()
+  await precedingAction.press('Tab')
   await expect(link).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(route).toContainText(id(71))
@@ -305,7 +320,7 @@ test('a refused initial Reports list offers Retry without rendering the empty de
     page.getByRole('button', { name: 'Retry reports' }),
   ).toBeVisible()
   await expect(
-    page.getByRole('region', { name: 'No reports to show.' }),
+    page.getByRole('region', { name: 'No reports yet' }),
   ).toHaveCount(0)
   await expect(
     page.getByRole('link', { name: 'Explore the galaxy' }),
@@ -396,18 +411,12 @@ test('E belongs to the visible report selection and cannot submit through the op
   const calls = () =>
     page.evaluate(() => window.reportTriage.submissions.length)
   expect(await calls()).toBe(0)
-  await page.getByRole('button', { name: 'More report actions' }).click()
-  await page
-    .getByRole('menuitem', { name: 'Select reports', exact: true })
-    .click()
-  const check = (n: number) =>
-    rows
-      .filter({ has: page.locator(`a[href$="/${id(n)}"]`) })
-      .getByRole('checkbox')
+  await page.getByRole('button', { name: 'Edit inbox' }).click()
+  const check = (n: number) => rows.getByRole('checkbox').nth(n - 70)
   await check(70).check()
   await check(71).check()
   await expect(
-    page.getByRole('button', { name: 'Archive selected (2)' }),
+    page.getByRole('button', { name: 'Archive', exact: true }),
   ).toHaveAttribute('aria-keyshortcuts', 'e')
   await page
     .getByRole('button', { name: 'Filter reports', exact: true })
@@ -423,7 +432,7 @@ test('E belongs to the visible report selection and cannot submit through the op
   await page.keyboard.press('e')
   await expect(rows).toHaveCount(3)
   await expect(
-    page.getByRole('group', { name: 'Report selection' }),
+    page.getByRole('group', { name: 'Inbox selection' }),
   ).toContainText('0 selected')
   expect(
     await page.evaluate(() =>
@@ -525,20 +534,21 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
   await expect(route).toHaveText(/\/reports$/)
   await page.getByRole('button', { name: 'Archived', exact: true }).click()
   if (
-    !(await page.getByRole('group', { name: 'Report selection' }).isVisible())
+    !(await page.getByRole('group', { name: 'Inbox selection' }).isVisible())
   ) {
-    await page.getByRole('button', { name: 'More report actions' }).click()
-    await page
-      .getByRole('menuitem', { name: 'Select reports', exact: true })
-      .click()
+    await page.getByRole('button', { name: 'Edit inbox' }).click()
   }
-  await row.getByRole('checkbox').check()
+  await page
+    .getByRole('article')
+    .getByRole('checkbox', { name: /Select Espionage report/ })
+    .check()
   await page.keyboard.press('e')
   expect(await arrivals()).toEqual([expectedArchive])
   expect(
     await page.evaluate(() => window.reportTriage.submissions.length),
   ).toBe(1)
-  await row.getByRole('link').first().click()
+  await page.getByRole('button', { name: 'Done editing' }).click()
+  await page.getByRole('link', { name: 'Espionage', exact: true }).click()
   await page.getByRole('button', { name: 'Report options' }).click()
   await expect(
     page.getByRole('button', { name: 'Move to inbox', exact: true }),

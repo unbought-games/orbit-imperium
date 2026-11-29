@@ -307,9 +307,6 @@
 @media (max-width: 767px) {
   .header {
     margin-top: 8px;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    grid-template-areas: 'title primary primary' 'search search utility' 'scopes scopes scopes';
-    gap: 5px 6px;
   }
   .people > svg:last-child {
     display: none;
@@ -466,10 +463,7 @@
   font-size: var(--font-size-xs);
 }
 
-.manageReturn {
-  margin-block: 16px 4px;
-}
-@media (max-width: 429px) {
+@media (max-width: 359px) {
   .primaryActions button {
     padding-inline: 8px;
   }
@@ -488,9 +482,201 @@
   }
 }
 
-@media (max-width: 429px) {
+.selectionBar,
+.reportTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--border-navigation);
+}
+.selectionBar > span {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+  margin-right: auto;
+}
+.row[data-selected='true'] {
+  background: var(--surface-navigation-selected);
+}
+.rowCheck {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.rowCheck::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: 2;
+}
+.rowCheck input {
+  position: relative;
+  z-index: 3;
+  accent-color: var(--ice);
+  width: 16px;
+  height: 16px;
+}
+.row:has(.rowCheck :focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: -3px;
+}
+@media (max-width: 767px) {
+  .editLabel {
+    display: none;
+  }
+  .utilityActions button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .selectionBar {
+    gap: 4px 6px;
+  }
+  .selectionBar button {
+    min-height: 44px;
+  }
+}
+.reportTools {
+  min-height: 54px;
+}
+
+.headerGroup {
+  display: contents;
+}
+.shortScope {
+  display: none;
+}
+@media (max-width: 767px) {
+  .header {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+  .headerGroup {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mailTitle {
+    white-space: nowrap;
+  }
+  .utilityActions {
+    flex: none;
+    gap: 0;
+  }
+  .utilityActions button {
+    padding-inline: 4px;
+  }
+  .headerSearch {
+    max-width: none;
+    min-width: 0;
+  }
+  .shortScope {
+    display: inline;
+  }
+  .fullScope {
+    display: none;
+  }
+  .selectionBar {
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: start;
+    gap: 2px 8px;
+  }
+  .selectionBar > span {
+    justify-self: start;
+  }
+  .selectionBar > :first-child {
+    justify-self: start;
+  }
+}
+
+.reportEnd {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+.reportEnd button,
+.rowBody a:not(.rowLink) {
+  position: relative;
+  z-index: 2;
+}
+.row[data-report-row] {
+  padding-inline-end: 8px;
+}
+@media (max-width: 767px) {
+  .row[data-report-row] {
+    padding-inline-end: 0;
+  }
+  .reportEnd {
+    align-self: start;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+
+.sortBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-navigation);
+  gap: 4px;
+  padding-block: 2px;
+}
+.sortChoices {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.sortChoices button {
+  font-size: var(--font-size-xs);
+}
+.sortChoices button[aria-pressed='true'] {
+  background-color: transparent;
+  color: var(--ice-light);
+  box-shadow: inset 0 -2px var(--ice);
+  border-radius: 0;
+}
+@media (max-width: 767px) {
+  .sortChoices {
+    gap: 0;
+  }
+  .sortChoices button {
+    min-width: 44px;
+    min-height: 32px;
+    padding-inline: 6px;
+  }
+  .sortBar {
+    padding-block: 0;
+  }
+}
+
+.sortChoices > svg {
+  flex: none;
+  color: var(--text-muted);
+  margin-inline: 2px;
+}
+
+@media (max-width: 389px) {
+  .sortChoices > svg {
+    display: none;
+  }
+  .sortChoices button {
+    padding-inline: 2px;
+  }
+}
+
+@media (max-width: 359px) {
   .folderBar {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

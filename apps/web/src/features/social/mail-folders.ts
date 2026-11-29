@@ -4,6 +4,7 @@ export const mailScopes = [
   'Conversations',
   'Reports',
   'Alliance',
+  'Archived',
 ] as const
 export type MailScope = (typeof mailScopes)[number]
 type ContactFolder = (typeof contactFolders)[number]
