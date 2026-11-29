@@ -1,0 +1,123 @@
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: clamp(360px, 28vw, 470px);
+  margin-inline: calc(-1 * var(--page-gutter));
+  background: var(--surface-page);
+  border-bottom: 1px solid var(--border);
+}
+.art,
+.hero::after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+.art {
+  object-fit: cover;
+  object-position: center 42%;
+}
+.capital {
+  transform: scaleX(-1);
+  object-position: center 45%;
+}
+.hero::after {
+  content: '';
+  background: linear-gradient(
+    90deg,
+    #071620 2%,
+    #071620f2 22%,
+    #071620a6 42%,
+    transparent 68%
+  );
+}
+.content {
+  width: min(1200px, calc(100% - 2 * var(--page-gutter)));
+  margin-inline: auto;
+  padding-block: clamp(36px, 3.6vw, 64px);
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  letter-spacing: 0.17em;
+}
+.eyebrow::before {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: currentColor;
+}
+.heroTitle {
+  color: var(--champagne-light);
+  font: 400 clamp(3.5rem, 6vw, 6.5rem) / 1.02 var(--font-editorial);
+  letter-spacing: -0.045em;
+  margin: 12px 0;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  color: var(--ice-light);
+  font-weight: 600;
+}
+.live {
+  width: 8px;
+  height: 8px;
+  margin-inline: 4px;
+  border-radius: 50%;
+  background: var(--report-win);
+  box-shadow: 0 0 0 3px #91c9ac26;
+}
+.description {
+  margin: 16px 0 20px;
+  max-width: min(42ch, 43%);
+  text-wrap: pretty;
+  font-size: var(--font-size-md);
+  line-height: 1.55;
+  color: var(--text);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.actions > a {
+  min-height: 48px;
+}
+@media (max-width: 767px) {
+  .hero {
+    min-height: 330px;
+  }
+  .content {
+    padding-block: 32px;
+  }
+  .art {
+    object-position: 73% center;
+  }
+  .capital {
+    object-position: 22% center;
+  }
+  .hero::after {
+    background:
+      linear-gradient(
+        90deg,
+        #071620ef 0%,
+        #071620d9 34%,
+        #07162088 70%,
+        #07162018
+      ),
+      linear-gradient(0deg, #071620dc, transparent 76%);
+  }
+  .description {
+    max-width: min(31ch, 89%);
+  }
+  .heroTitle {
+    font-size: clamp(3.05rem, 13vw, 4.4rem);
+  }
+}

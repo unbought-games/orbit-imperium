@@ -9,7 +9,7 @@ for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     await mount('public-layout')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      'Victory isn’t for sale.',
+      'Andromeda',
     )
     const hero = page.locator('img[src^="/art/orbital-capital/"]')
     await expect
