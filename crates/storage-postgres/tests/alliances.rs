@@ -1588,6 +1588,21 @@ async fn delegated_access_is_revoked_immediately_and_stale_authority_cannot_muta
     assert_eq!(f.application_notices(0).await, vec![application]);
     assert_eq!(f.application_notices(1).await, vec![application]);
     assert!(f.application_notices(2).await.is_empty());
+    f.command(
+        3,
+        AllianceAction::Apply {
+            alliance: a,
+            text: "Another pilot".into(),
+        },
+        None,
+    )
+    .await;
+    let other = f
+        .application_notices(1)
+        .await
+        .into_iter()
+        .find(|id| *id != application)
+        .unwrap();
     let mark = |p: usize| SocialCommandRequest {
         context: QueryContext {
             binding: f.bindings[p],
@@ -1597,11 +1612,26 @@ async fn delegated_access_is_revoked_immediately_and_stale_authority_cannot_muta
         action: SocialAction::ReadApplication { application },
     };
     f.store.social_command(mark(2)).await.unwrap();
-    assert!(!f.notice_rows(0).await[0].read);
+    assert!(f.notice_rows(0).await.iter().all(|n| !n.read));
     f.store.social_command(mark(0)).await.unwrap();
     f.store.social_command(mark(0)).await.unwrap();
-    assert!(f.notice_rows(0).await[0].read);
-    assert!(!f.notice_rows(1).await[0].read);
+    let seen: Vec<_> = f
+        .notice_rows(0)
+        .await
+        .into_iter()
+        .filter(|n| n.read)
+        .map(|n| n.id)
+        .collect();
+    assert_eq!(seen, vec![application]);
+    assert!(
+        f.notice_rows(0)
+            .await
+            .iter()
+            .any(|n| n.id == other && !n.read)
+    );
+    assert!(f.notice_rows(1).await.iter().all(|n| !n.read));
+    f.command(3, AllianceAction::Withdraw { application: other }, None)
+        .await;
     assert!(
         old.permissions
             .contains(&AlliancePermission::ProcessApplications)

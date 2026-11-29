@@ -74,3 +74,21 @@ it('keeps circulars available when an older server rejects application notices',
   expect(queries).toEqual(['notices', 'legacy'])
   expect(inbox.applicationNotices).toEqual([])
 })
+
+it('acknowledges only the opened application when several are pending for the reviewer', () => {
+  const inbox = {
+    ...mailbox,
+    applicationNotices: [
+      { id: 'first', username: 'Nova', created_at: 1, read: false },
+      { id: 'second', username: 'Luna', created_at: 2, read: false },
+    ],
+  }
+  const updated = acceptMailboxAction(inbox, {
+    type: 'ReadApplication',
+    application: 'second',
+  })
+  expect(updated?.applicationNotices?.map((n) => [n.id, n.read])).toEqual([
+    ['first', false],
+    ['second', true],
+  ])
+})
