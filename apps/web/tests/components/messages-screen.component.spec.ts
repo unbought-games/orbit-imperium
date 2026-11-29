@@ -317,7 +317,12 @@ test('opening an unread circular displays its envelope and typing in its header 
   await page.goto('/?scenario=messages-screen&list=1&incoming=1')
   const folders = page.getByRole('group', { name: 'Message type' })
   const search = page.getByRole('searchbox', { name: 'Search inbox' })
-  await folders.getByRole('button', { name: 'Alliance', exact: true }).click()
+  const allianceFilter = folders.getByRole('button', {
+    name: 'Alliance',
+    exact: true,
+  })
+  await expect(allianceFilter.getByText('1', { exact: true })).toBeVisible()
+  await allianceFilter.click()
   await page.getByRole('link', { name: 'Starlight · Unread' }).click()
   const letter = page.getByRole('article', { name: 'Circular from Nova' })
   await expect(letter).toContainText('Escort assignments for tomorrow.')
@@ -329,6 +334,8 @@ test('opening an unread circular displays its envelope and typing in its header 
       ),
     )
     .toEqual([{ type: 'ReadCircular', circular: id(557) }])
+  await expect(allianceFilter.getByText('0', { exact: true })).toBeVisible()
+  await expect(allianceFilter).toHaveAccessibleDescription('0 unread')
   await expect(page.getByRole('button', { name: 'Hide circular' })).toHaveCount(
     0,
   )
