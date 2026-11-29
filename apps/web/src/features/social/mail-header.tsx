@@ -49,7 +49,7 @@ export function MailHeader({
   return (
     <header className={styles.header}>
       <div className={styles.headerGroup}>
-        <h2 className={styles.mailTitle}>Messages</h2>
+        <h2 className={styles.mailTitle}>Inbox</h2>
         <div className={styles.primaryActions}>
           <ContactNavigation value={folder} onChange={change} />
           <ComposeMessage

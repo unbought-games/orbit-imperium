@@ -172,7 +172,7 @@ test('login and signup preserve the requested game destination', async ({
     () => page.getByRole('button', { name: 'Sign in', exact: true }).click(),
   )
   await expect(
-    page.getByRole('heading', { name: 'Messages', level: 1, exact: true }),
+    page.getByRole('heading', { name: 'Inbox', level: 1, exact: true }),
   ).toBeVisible()
   await expect(page).toHaveURL(destination)
 })

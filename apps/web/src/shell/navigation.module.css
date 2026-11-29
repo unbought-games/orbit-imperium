@@ -249,7 +249,7 @@
   }
   .sidebarDevelop {
     border-left: 1px solid var(--border-navigation);
-    margin: 0 0 6px 19px;
+    margin-left: 19px;
     padding-left: 8px;
   }
   .sidebar .sidebarDevelop a,
@@ -257,14 +257,6 @@
     min-height: 28px;
     padding: 4px 10px;
     font-size: 0.8125rem;
-  }
-  .sidebarLabel {
-    margin: 16px 10px 4px;
-    font-size: 0.625rem;
-    font-weight: 500;
-    letter-spacing: 2px;
-    text-transform: uppercase;
-    color: var(--text-muted);
   }
   .sidebar .activityBadge {
     top: 50%;

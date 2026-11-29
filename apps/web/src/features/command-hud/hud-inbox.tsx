@@ -54,7 +54,7 @@ export function HudInbox({
         close={close}
       />
       <div className={inboxStyles.header}>
-        <h3 className={inboxStyles.heading}>Messages</h3>
+        <h3 className={inboxStyles.heading}>Inbox</h3>
         <div
           className={inboxStyles.actions}
           role="group"

@@ -78,10 +78,28 @@ for (const [width, height, textScale] of [
     })
     await settings.scrollIntoViewIfNeeded()
     await expect(settings).toBeInViewport({ ratio: 1 })
+    const lowerLinks = main.getByRole('link', {
+      name: /^(Defense|Galaxy|Fleets|Inbox — unread items|Alliance|High Scores|Combat Simulator)$/,
+    })
+    await expect(lowerLinks).toHaveText([
+      'Defense',
+      'Galaxy',
+      'Fleets',
+      'Inbox',
+      'Alliance',
+      'High Scores',
+      'Combat Simulator',
+    ])
+    const gaps = await lowerLinks.evaluateAll((links) => {
+      const rows = links.map((link) => link.getBoundingClientRect())
+      return rows.slice(1).map((row, index) => row.top - rows[index].bottom)
+    })
+    for (const gap of gaps) expect(gap).toBe(2)
+    await expect(main.getByRole('heading')).toHaveCount(0)
     await settings.focus()
     await expect(settings).toBeFocused()
     const reports = sidebar.getByRole('link', {
-      name: 'Messages — unread items',
+      name: 'Inbox — unread items',
       exact: true,
     })
     await reports.scrollIntoViewIfNeeded()
@@ -94,9 +112,9 @@ for (const [width, height, textScale] of [
     const row = (await reports.boundingBox())!
     expect(badge.x + badge.width).toBeLessThanOrEqual(row.x + row.width)
     await reports.click()
-    await expect(page.locator('main h1')).toHaveText('Messages')
+    await expect(page.locator('main h1')).toHaveText('Inbox')
     await page.getByRole('button', { name: 'Clear prepared alerts' }).click()
-    const clean = sidebar.getByRole('link', { name: 'Messages', exact: true })
+    const clean = sidebar.getByRole('link', { name: 'Inbox', exact: true })
     await expect(clean).toBeVisible()
     await expect(clean.getByLabel('Unread inbox items')).toHaveCount(0)
   })

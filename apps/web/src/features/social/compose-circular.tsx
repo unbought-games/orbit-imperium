@@ -51,7 +51,7 @@ export function CircularDraft({ sent }: { sent: () => void }) {
   if (pending && !canRetry)
     return (
       <p role="status">
-        Finish the pending action in Messages before sending an alliance
+        Finish the pending action in your inbox before sending an alliance
         circular.
       </p>
     )

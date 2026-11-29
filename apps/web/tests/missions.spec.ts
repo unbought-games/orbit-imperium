@@ -38,7 +38,7 @@ test('paginated inbox remains usable after leaving a pending report detail', asy
     } else if (query.cursor === cursor) second = data.items[0].id
     await route.fulfill({ response })
   })
-  await withReportListResponse(page, () => navigate(page, 'Messages'))
+  await withReportListResponse(page, () => navigate(page, 'Inbox'))
   expect(cursor).toBeTruthy()
   const more = page.getByRole('button', {
     name: 'Load more reports',

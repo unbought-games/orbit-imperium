@@ -652,10 +652,10 @@ for (const width of [390]) {
               'Defense',
               'Galaxy',
               'Fleets',
-              'Combat Simulator',
+              'Inbox',
               'Alliance',
-              'Messages',
               'High Scores',
+              'Combat Simulator',
             ]
           : ['Empire', 'Develop', 'Galaxy', 'Fleets', 'Menu'],
       )

@@ -75,8 +75,8 @@ export function HudMessage({
   if (!message)
     return (
       <p>
-        This message has changed or is no longer available. Open Messages to see
-        the latest conversation.
+        This message has changed or is no longer available. Open your inbox to
+        see the latest conversation.
       </p>
     )
   return (
@@ -109,7 +109,7 @@ export function HudMessage({
           }
           onClick={close}
         >
-          {conversation ? 'Open conversation' : 'Open Messages'}
+          {conversation ? 'Open conversation' : 'Open inbox'}
         </ButtonLink>
       </div>
     </>

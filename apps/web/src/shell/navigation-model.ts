@@ -34,7 +34,7 @@ export const pageTitles: Record<Page, string> = {
   alliance: 'Alliance',
   'alliance-create': 'Create alliance',
   'alliance-discover': 'Discover alliances',
-  messages: 'Messages',
+  messages: 'Inbox',
 }
 export function navigationAnchor(page: Page) {
   if (page === 'overview') return 'Empire'

@@ -507,7 +507,7 @@ test('desktop HUD report actions fit before the first item and allow keyboard fo
   await expect(all).toBeInViewport()
   const fleets = dialog.getByRole('button', { name: /^Fleets/ })
   await expect(fleets).toHaveAttribute('aria-expanded', 'false')
-  const heading = dialog.getByRole('heading', { name: 'Messages' })
+  const heading = dialog.getByRole('heading', { name: 'Inbox' })
   expect((await fleets.boundingBox())!.y).toBeLessThan(
     (await heading.boundingBox())!.y,
   )
