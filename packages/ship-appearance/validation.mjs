@@ -10,7 +10,7 @@ const id = {
     typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,63}$/.test(value),
 }
 export const assetPath =
-  /^\/api\/media\/insignias\/([a-z0-9][a-z0-9-]{0,63})\/([a-f0-9]{64})\.svg$/
+  /^\/v1\/media\/insignias\/([a-z0-9][a-z0-9-]{0,63})\/([a-f0-9]{64})\.svg$/
 function requireValue(condition, message) {
   if (!condition) throw new Error(message)
 }

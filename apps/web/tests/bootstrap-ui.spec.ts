@@ -1,3 +1,4 @@
+import { isOrbitApiUrl, observesOrbitApi } from './fixtures/api-diagnostics'
 import { installEmptyMessageMembership } from './fixtures/message-membership'
 import { navigate, signOut } from './fixtures/navigation'
 import { diagnosticScreenshot } from './fixtures/diagnostic-screenshot'
@@ -18,13 +19,13 @@ import {
 } from './fixtures/responses'
 
 test.beforeEach(async ({ page }) => {
-  await page.route('**/api/auth/config', (route) =>
+  await page.route('*://*/v1/auth/config', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ json: { mode: 'local', universes: [] } })
       : route.fallback(),
   )
   await page.route(
-    (url) => url.pathname === '/api/auth/entry',
+    (url) => url.pathname === '/v1/auth/entry',
     (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
@@ -66,7 +67,7 @@ test('content blockers cannot prevent startup, navigation, or logout (scripts)',
     page.waitForResponse(
       (r) =>
         r.request().method() === 'DELETE' &&
-        new URL(r.url()).pathname === '/api/v1/session',
+        new URL(r.url()).pathname === '/v1/session',
     ),
     signOut(page),
   ])
@@ -84,7 +85,7 @@ test('content blockers cannot prevent startup, navigation, or logout (scripts)',
     (response) => {
       if (
         response.request().method() !== 'GET' ||
-        new URL(response.url()).pathname !== '/api/v1/bootstrap'
+        new URL(response.url()).pathname !== '/v1/bootstrap'
       )
         return false
       anonymous = response
@@ -111,7 +112,7 @@ test('login and signup preserve the requested game destination', async ({
     ).toHaveCount(0)
     await expect(page.getByRole('contentinfo')).toHaveCount(0)
   }
-  await page.route('**/api/v1/bootstrap', (route) =>
+  await page.route('*://*/v1/bootstrap', (route) =>
     route.fulfill({
       json: {
         version: 1,
@@ -131,7 +132,7 @@ test('login and signup preserve the requested game destination', async ({
     payload.result.game.snapshot.view.progression.production = [
       productionFixture(body),
     ]
-  await page.route('**/api/v1/session?bootstrap=true', (route) =>
+  await page.route('*://*/v1/session?bootstrap=true', (route) =>
     route.fulfill({ json: payload }),
   )
   const peer = '00000000-0000-4000-8000-000000000800'
@@ -182,7 +183,7 @@ test(
   async ({ page }) => {
     const requests: string[] = []
     page.on('request', (r) => {
-      if (r.url().includes('/api/')) requests.push(new URL(r.url()).pathname)
+      if (observesOrbitApi(new URL(r.url()))) requests.push(new URL(r.url()).pathname)
     })
     await page.addInitScript(() => {
       Reflect.set(window, 'startupFlashes', [])
@@ -201,12 +202,12 @@ test(
       }).observe(document, { subtree: true, childList: true })
     })
     await shellFixture(page)
-    expect(requests.filter((p) => p === '/api/v1/bootstrap')).toHaveLength(1)
+    expect(requests.filter((p) => p === '/v1/bootstrap')).toHaveLength(1)
     expect(
       requests.filter(
         (p) =>
-          p === '/api/v1/session' ||
-          p === '/api/v1/registration' ||
+          p === '/v1/session' ||
+          p === '/v1/registration' ||
           p.endsWith('/binding') ||
           p.endsWith('/settings'),
       ),
@@ -239,10 +240,10 @@ test(`explicit login records presence after retry; reload and cached-page restor
   let signedIn = false,
     logins = 0,
     bootstrapReads = 0
-  await page.route('**/api/**', async (route) => {
+  await page.route(isOrbitApiUrl, async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname
-    if (request.method() === 'GET' && path === '/api/v1/bootstrap') {
+    if (request.method() === 'GET' && path === '/v1/bootstrap') {
       bootstrapReads++
       return route.fulfill({
         json: signedIn
@@ -256,7 +257,7 @@ test(`explicit login records presence after retry; reload and cached-page restor
     }
     if (
       request.method() === 'POST' &&
-      path === '/api/v1/session' &&
+      path === '/v1/session' &&
       new URL(request.url()).searchParams.get('bootstrap') === 'true'
     ) {
       signedIn = true
@@ -267,7 +268,7 @@ test(`explicit login records presence after retry; reload and cached-page restor
     }
     if (
       request.method() === 'POST' &&
-      path === `/api/v4/universes/${binding.universe}/presence` &&
+      path === `/v1/universes/${binding.universe}/presence` &&
       request.postDataJSON()?.command?.action?.type ===
         'RecordForegroundPresence'
     ) {
@@ -288,7 +289,7 @@ test(`explicit login records presence after retry; reload and cached-page restor
     }
     if (
       request.method() === 'POST' &&
-      path === `/api/v4/universes/${binding.universe}/overview`
+      path === `/v1/universes/${binding.universe}/overview`
     )
       return route.fulfill({
         json: {
@@ -354,10 +355,10 @@ test('mobile startup automatically recovers from a transient restart without sig
     csrf: payload.result.session.csrf,
   })
   let reads = 0
-  await page.route('**/api/**', async (route) => {
+  await page.route(isOrbitApiUrl, async (route) => {
     const request = route.request(),
       path = new URL(request.url()).pathname
-    if (request.method() === 'GET' && path === '/api/v1/bootstrap') {
+    if (request.method() === 'GET' && path === '/v1/bootstrap') {
       reads++
       return route.fulfill({
         json:
@@ -374,7 +375,7 @@ test('mobile startup automatically recovers from a transient restart without sig
     }
     if (
       request.method() === 'POST' &&
-      path === `/api/v4/universes/${binding.universe}/overview`
+      path === `/v1/universes/${binding.universe}/overview`
     )
       return route.fulfill({
         json: {
@@ -423,7 +424,7 @@ test('automatic outage retries preserve Retry and Sign out focus without manual-
   const release = new Map<number, () => void>()
   const completed = new Set<number>()
   await installSessionRenewal(page, payload.result.session.csrf)
-  await page.route('**/api/v1/bootstrap', async (route) => {
+  await page.route('*://*/v1/bootstrap', async (route) => {
     const read = ++reads
     if (read === 1) return route.fulfill({ json: payload })
     await new Promise<void>((resolve) => release.set(read, resolve))

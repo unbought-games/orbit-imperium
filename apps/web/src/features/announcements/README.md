@@ -1,6 +1,6 @@
 # In-game announcements
 
-The command orb consumes a runtime feed from `/api/announcements`. Content is
+The command orb consumes a runtime feed from `/v1/announcements`. Content is
 operator-managed Markdown and metadata, not React components bundled into builds.
 See [the operator guide](../../../../../docs/operations/announcements.md) for
 publication, withdrawal, restoration, local files and S3-compatible configuration.

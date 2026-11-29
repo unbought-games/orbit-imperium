@@ -78,7 +78,7 @@ async function setup(page: Page) {
   const data = fixtureProfile()
   const writes = await installIdentityArchive(page, data)
   await page.route(
-    (url) => url.pathname === '/api/v1/session' && !url.search,
+    (url) => url.pathname === '/v1/session' && !url.search,
     (r) =>
       r.request().method() === 'GET'
         ? r.fulfill({
@@ -98,7 +98,7 @@ async function setup(page: Page) {
         : r.fallback(),
   )
   await page.route(
-    (url) => url.pathname === '/api/v4/my-profile' && !url.search,
+    (url) => url.pathname === '/v1/my-profile' && !url.search,
     (r) =>
       r.request().method() === 'GET'
         ? r.fulfill({ json: { id: profileId, owner: true, empires: [data] } })
@@ -123,7 +123,7 @@ for (const width of [390]) {
     await page.setViewportSize({width, height: 900})
     const f = await setup(page)
     let posts = 0, conflicting = false
-    await page.route('**/api/v4/empire-profiles/**', route => {
+    await page.route('*://*/v1/empire-profiles/**', route => {
       if (route.request().method() !== 'POST') return route.fallback()
       posts++
       if (conflicting) return route.fallback()
@@ -212,7 +212,7 @@ for (const width of [390]) {
       expect(f.writes).toHaveLength(1)
       await withFixtureResponse(
         page,
-        (r) => r.url().endsWith('/api/v4/my-profile'),
+        (r) => r.url().endsWith('/v1/my-profile'),
         () =>
           page
             .getByRole('link', { name: 'My Orbit profile', exact: true })
@@ -242,7 +242,7 @@ test('dossier keyboard focus and orb use the same empire identity', async ({
     },
   })
   await page.route(
-    (url) => url.pathname === `/api/v4/universes/${binding.universe}/rankings`,
+    (url) => url.pathname === `/v1/universes/${binding.universe}/rankings`,
     (r) => {
       if (r.request().method() !== 'POST') return r.fallback()
       const context = r.request().postDataJSON()

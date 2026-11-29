@@ -14,8 +14,8 @@ the authenticated gameplay protocol.
 
 | Endpoint | Published data | Refresh schedule |
 | --- | --- | --- |
-| `GET /api/public/v1/universes/{universe}/players` | All current players: stable player ID, username, total points, rank, and nullable alliance identity (ID, name, tag) | Hourly, at each UTC hour boundary |
-| `GET /api/public/v1/universes/{universe}/planets` | All occupied planets: stable planet ID, nullable name, galaxy/system/position coordinates, and owner's player ID | Daily, at 00:00 UTC |
+| `GET /v1/public/universes/{universe}/players` | All current players: stable player ID, username, total points, rank, and nullable alliance identity (ID, name, tag) | Hourly, at each UTC hour boundary |
+| `GET /v1/public/universes/{universe}/planets` | All occupied planets: stable planet ID, nullable name, galaxy/system/position coordinates, and owner's player ID | Daily, at 00:00 UTC |
 
 Both endpoints return the complete respective roster. Include zero-point players.
 Use the existing [High Scores](../architecture/high-scores.md) valuation and tie

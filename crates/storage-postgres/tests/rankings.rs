@@ -17,7 +17,7 @@ async fn request(
     cookie: &str,
     csrf: Option<&str>,
 ) -> (StatusCode, Value) {
-    let mut request = Request::post(format!("/api/v4/universes/{}/rankings", binding.universe))
+    let mut request = Request::post(format!("/v1/universes/{}/rankings", binding.universe))
         .header("content-type", "application/json")
         .header("origin", "https://game.test")
         .header("cookie", cookie);

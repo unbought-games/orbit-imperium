@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { request } from './http'
 import { createGameUpdatesPort } from './updates'
-import { clientUpdate, ClientUpdateRequired } from './client-update'
+import { clientUpdate } from './client-update'
 import { readyFixture } from '../test-support/bootstrap'
 import { bootstrapFixture, memoryStorage } from '../test-support/bootstrap'
 import { browserDependencies, prepareRuntime } from './runtime'
@@ -12,21 +12,21 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('checks successful HTTP headers before attempting to parse an incompatible response', async () => {
+it('delivers the successful payload across a client build change', async () => {
   const observe = vi.spyOn(clientUpdate, 'observe').mockReturnValue(true)
-  const response = new Response('not even JSON', {
-    headers: { 'X-Orbit-Client-Build': 'new-build' },
-  })
-  const json = vi.spyOn(response, 'json')
   vi.stubGlobal(
     'fetch',
-    vi.fn(async () => response),
+    vi.fn(async () =>
+      Response.json(
+        { revision: '5' },
+        {
+          headers: { 'X-Orbit-Client-Build': 'new-build' },
+        },
+      ),
+    ),
   )
-  await expect(request('/api/test')).rejects.toBeInstanceOf(
-    ClientUpdateRequired,
-  )
+  await expect(request('/v1/test')).resolves.toEqual({ revision: '5' })
   expect(observe).toHaveBeenCalledWith('new-build')
-  expect(json).not.toHaveBeenCalled()
 })
 
 it('does not reload into a failed deployment and retains the original HTTP failure', async () => {
@@ -75,14 +75,21 @@ it('preserves successful bodyless session changes while announcing a new build',
   expect(observe).toHaveBeenCalledWith('new-build')
 })
 
-it('checks streaming headers before opening delivery or consuming events', async () => {
-  vi.spyOn(clientUpdate, 'observe').mockReturnValue(true)
-  const cancel = vi.fn()
+it('opens delivery across a client build change', async () => {
+  const observe = vi.spyOn(clientUpdate, 'observe').mockReturnValue(true)
+  const binding = readyFixture(4).snapshot.candidate.binding
+  const update = {
+    binding,
+    cursor: '1',
+    event: { type: 'Invalidate', minimum_viewer_revision: '1' },
+  }
+  const frame =
+    'event: game-update\nid: 1\ndata: ' + JSON.stringify(update) + '\n\n'
   vi.stubGlobal(
     'fetch',
     vi.fn(
       async () =>
-        new Response(new ReadableStream({ cancel }), {
+        new Response(frame, {
           headers: {
             'Content-Type': 'text/event-stream',
             'X-Orbit-Client-Build': 'new-build',
@@ -94,19 +101,15 @@ it('checks streaming headers before opening delivery or consuming events', async
     onUpdate = vi.fn(),
     onDisconnect = vi.fn()
   await expect(
-    createGameUpdatesPort().subscribe(
-      readyFixture(4).snapshot.candidate.binding,
-      null,
-      {
-        signal: new AbortController().signal,
-        onConnect,
-        onUpdate,
-        onDisconnect,
-      },
-    ),
-  ).rejects.toBeInstanceOf(ClientUpdateRequired)
-  expect(onConnect).not.toHaveBeenCalled()
-  expect(onUpdate).not.toHaveBeenCalled()
+    createGameUpdatesPort().subscribe(binding, null, {
+      signal: new AbortController().signal,
+      onConnect,
+      onUpdate,
+      onDisconnect,
+    }),
+  ).resolves.toBeUndefined()
+  expect(onConnect).toHaveBeenCalledOnce()
+  expect(onUpdate).toHaveBeenCalledWith(update)
   expect(onDisconnect).toHaveBeenCalledOnce()
-  expect(cancel).toHaveBeenCalledOnce()
+  expect(observe).toHaveBeenCalledWith('new-build')
 })

@@ -5,7 +5,7 @@ import {
   type BoundView,
   type BoundSettings,
 } from './commands'
-import { validate } from './schema'
+import { decodeResponse } from './schema'
 export type Bootstrap = components['schemas']['Bootstrap']
 export type InitialGameSnapshot = components['schemas']['InitialGameSnapshot']
 export type Session = components['schemas']['Session']
@@ -28,7 +28,10 @@ export function validateInitialGame(
   session: Session,
   snapshot: InitialGameSnapshot,
 ): InitialGameSnapshot {
-  validate<InitialGameSnapshot>('InitialGameSnapshot', snapshot)
+  snapshot = decodeResponse<InitialGameSnapshot>(
+    'InitialGameSnapshot',
+    snapshot,
+  )
   const { candidate, view, settings, request_id } = snapshot,
     b = candidate.binding
   if (

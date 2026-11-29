@@ -181,7 +181,7 @@ export function useArchive<T>(schema: string, path: string) {
   const review =
     profile &&
     state.session &&
-    path.split('?')[0] === `/api/v4/empire-profiles/${profile.player}`
+    path.split('?')[0] === `/v1/empire-profiles/${profile.player}`
       ? profileEditReview(profile, state.session.account)
       : null
   const dismissReview = review

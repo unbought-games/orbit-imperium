@@ -2029,20 +2029,6 @@ it('shows a service refusal with Retry-After without probing ahead of its deadli
   expect(connectionStatus(c.store.getState())).toBeNull()
 })
 
-it('does not turn an announced client update into a connection failure', async () => {
-  const { c, port } = setup()
-  await c.connect(binding.account, binding.universe)
-  let reads = 0
-  port.view = async () => {
-    reads++
-    throw { code: 'ClientUpdateRequired', retryAfterMs: 30000 }
-  }
-  await c.refresh()
-  expect(reads).toBe(1)
-  expect(c.stale).toBe(true)
-  expect(connectionStatus(c.store.getState())).toBeNull()
-})
-
 it('treats a live session rotation as coordination, then refreshes at its server deadline', async () => {
   let now = 0
   const { c, port } = setup(() => now)

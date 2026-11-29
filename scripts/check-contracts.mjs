@@ -18,14 +18,14 @@ console.log('OpenAPI schemas compile and generated TypeScript has no drift.');
 const id='00000000-0000-4000-8000-000000000001';
 const context={binding:{account:id,player:id,universe:id,epoch:id},request_id:id};
 for(const endpoint of ['quotes','progression-options']) {
- const definition=schema.paths[`/api/v3/universes/{universe}/${endpoint}`].post.requestBody.content['application/json'].schema;
+ const definition=schema.paths[`/v1/universes/{universe}/${endpoint}`].post.requestBody.content['application/json'].schema;
  const request=ajv.compile({components:schema.components,...definition});
  assert.ok(request({context,request:{type:'Manufacture',body:id,item:{kind:'Ship',id:'Recycler'},quantity:'2'}}),`${endpoint} must expose progression requests`);
  assert.equal(request({context,request:{type:'Manufacture',body:id,item:{kind:'Ship',id:'Recycler'},quantity:2}}),false);
 }
-const problem3=ajv.compile({components:schema.components,$ref:'#/components/schemas/Problem3'});
-assert.ok(problem3({type:'about:blank',status:422,code:'GameRejected',game_code:'LabLocked'}));
-console.log('Protocol-3 route request bodies and typed rejection schemas verified.');
+const rejection=ajv.compile({components:schema.components,$ref:'#/components/schemas/Problem4'});
+assert.ok(rejection({type:'about:blank',status:422,code:'GameRejected',game_code:'LabLocked'}));
+console.log('Progression request bodies and typed rejection schemas verified.');
 
 // Only external submission identities are version-constrained. Existing receipts and
 // query/request IDs still represent historical UUIDs.
@@ -33,7 +33,7 @@ const submissionId = ajv.compile(schema.components.schemas.CommandSubmissionId);
 assert.ok(submissionId('0000000f-4240-7123-8123-123456789abc'));
 assert.ok(submissionId(id), 'finite UUIDv4 writer bridge');
 assert.equal(submissionId('0000000f-4240-5123-8123-123456789abc'), false);
-for (const name of ['Problem', 'Problem3', 'Problem4']) {
+for (const name of ['Problem', 'Problem4']) {
   const problem = ajv.compile({components:schema.components,$ref:`#/components/schemas/${name}`});
   for (const [status, code] of [[409, 'COMMAND_EXPIRED'], [410, 'COMMAND_HISTORY_EXPIRED'], [400, 'COMMAND_IN_FUTURE'], [426, 'COMMAND_ID_UNSUPPORTED']]) {
     assert.ok(problem({type:'about:blank', status, code}));

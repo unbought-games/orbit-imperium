@@ -67,7 +67,7 @@ it.each(['throw', 'reject', 'pending'] as const)(
     expect(bind).toHaveBeenCalledOnce()
     expect(reset).toHaveBeenCalledOnce()
     expect(fetch).toHaveBeenLastCalledWith(
-      '/api/v1/session',
+      '/v1/session',
       expect.objectContaining({ method: 'DELETE' }),
     )
     expect(vi.getTimerCount()).toBe(0)

@@ -90,11 +90,11 @@ for (const width of [390]) {
     await expect(abandoned.locator('img')).not.toHaveJSProperty('naturalWidth', 0)
     await diagnosticScreenshot(page, { path: `test-results/abandon-galaxy-${width}x900.png` })
     const reportId = id(95)
-    await page.route(`**/api/**/reports/${reportId}`, async (route) => {
+    await page.route(`*://*/v1/**/reports/${reportId}`, async (route) => {
       const request = route.request().postDataJSON()
       await route.fulfill({ json: { protocol: 4, binding, request_id: request.request_id, viewer_revision: String(revision), sampled_at: now, as_of_ms: now, data: { header: { id: reportId, kind: 'PlanetAbandoned', observed_at: now, read: true, hidden: false }, payload: { kind: 'PlanetAbandoned', abandonment: { body: colony.id, owner: binding.player, coordinates: colony.coordinates, removed_at: now, release_at: release, released: false, input: id(96), losses: [loss] } } } } })
     })
-    await page.route('**/api/**/reports', async (route) => {
+    await page.route('*://*/v1/**/reports', async (route) => {
       const request = route.request().postDataJSON()
       await route.fulfill({ json: { protocol: 4, binding, request_id: request.context.request_id, viewer_revision: String(revision), sampled_at: now, as_of_ms: now, data: { items: [{ id: reportId, kind: 'PlanetAbandoned', observed_at: now, read: true, hidden: false, preview: { kind: 'PlanetAbandoned', coordinates: colony.coordinates, release_at: release } }], has_more: false, next_cursor: null, as_of_ms: now } } })
     })

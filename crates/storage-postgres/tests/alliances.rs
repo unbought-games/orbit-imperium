@@ -1072,7 +1072,7 @@ async fn http_upload_roundtrip_requires_csrf_and_only_publishes_attached_media()
     let media = Uuid::new_v4();
     let bytes = include_bytes!("../../../apps/web/public/art/atlas/planet-01-96.webp");
     let request = json!({"context":{"binding":b,"request_id":Uuid::new_v4()},"alliance":alliance,"action":{"type":"Begin","media_id":media,"filename":"planet.webp","bytes":bytes.len()}});
-    let url = format!("/api/v4/universes/{}/alliances/media", b.universe);
+    let url = format!("/v1/universes/{}/alliances/media", b.universe);
     assert_eq!(
         http(
             &app,
@@ -1100,7 +1100,7 @@ async fn http_upload_roundtrip_requires_csrf_and_only_publishes_attached_media()
         StatusCode::OK
     );
     let upload = format!(
-        "/api/v4/universes/{}/alliances/{alliance}/media/{media}/content?epoch={}",
+        "/v1/universes/{}/alliances/{alliance}/media/{media}/content?epoch={}",
         b.universe, b.epoch
     );
     for csrf in [false, true, true] {
@@ -1125,7 +1125,7 @@ async fn http_upload_roundtrip_requires_csrf_and_only_publishes_attached_media()
             }
         );
     }
-    let image = format!("/api/v4/universes/{}/alliance-media/{media}", b.universe);
+    let image = format!("/v1/universes/{}/alliance-media/{media}", b.universe);
     let get = || Request::get(&image).body(Body::empty()).unwrap();
     assert_eq!(
         app.clone().oneshot(get()).await.unwrap().status(),
@@ -1220,7 +1220,7 @@ async fn http_authentication_csrf_origin_scope_and_anonymous_privacy() {
     };
     let (_tx, rx) = tokio::sync::watch::channel(false);
     let app = orbit_transport_http::router_with_profiles(f.store.clone(), config, rx, None, None);
-    let url = format!("/api/v4/universes/{u}/alliances/query");
+    let url = format!("/v1/universes/{u}/alliances/query");
     let q = json!({"context":{"binding":f.bindings[0],"request_id":Uuid::new_v4()},"query":{"type":"Mine"}});
     assert_eq!(
         http(
@@ -1321,7 +1321,7 @@ async fn http_authentication_csrf_origin_scope_and_anonymous_privacy() {
     );
     let public = http(
         &app,
-        &format!("/api/v4/universes/{u}/alliances/{a}"),
+        &format!("/v1/universes/{u}/alliances/{a}"),
         None,
         None,
         None,
@@ -1358,7 +1358,7 @@ async fn http_authentication_csrf_origin_scope_and_anonymous_privacy() {
     assert_eq!(public.1["summary"]["ranking"]["points"], ranked.points);
     assert_eq!(public.1["summary"]["member_count"], ranked.member_count);
     assert_eq!(public.1["summary"]["ranking"]["rank"], ranked.rank);
-    let commands = format!("/api/v4/universes/{u}/alliances/commands");
+    let commands = format!("/v1/universes/{u}/alliances/commands");
     let request = serde_json::to_value(f.request(
         0,
         AllianceAction::CreatePost {
@@ -2110,7 +2110,7 @@ async fn recruitment_http_previews_use_current_public_identity_and_revoke_old_li
     let app = orbit_transport_http::router(f.store.clone(), config);
     let listing = http(
         &app,
-        &format!("/api/v4/universes/{u}/recruitment"),
+        &format!("/v1/universes/{u}/recruitment"),
         None,
         None,
         None,
@@ -2121,7 +2121,7 @@ async fn recruitment_http_previews_use_current_public_identity_and_revoke_old_li
     assert_eq!(listing.1["total"], 1);
     let resolved = http(
         &app,
-        &format!("/api/v4/universes/{u}/invitations/{token}"),
+        &format!("/v1/universes/{u}/invitations/{token}"),
         None,
         None,
         None,

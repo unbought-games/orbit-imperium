@@ -150,7 +150,7 @@ impl InsigniaSymbol {
         format!("insignias/v1/{}/{}.svg", self.id, self.sha256)
     }
     pub fn asset_url(&self) -> String {
-        format!("/api/media/insignias/{}/{}.svg", self.id, self.sha256)
+        format!("/v1/media/insignias/{}/{}.svg", self.id, self.sha256)
     }
 }
 

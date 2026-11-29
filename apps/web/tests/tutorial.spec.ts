@@ -206,7 +206,7 @@ for (const width of [1440]) {
     const startupReads: string[] = []
     const observe = (request: import('@playwright/test').Request) => {
       if (
-        new URL(request.url()).pathname === '/api/v1/bootstrap' ||
+        new URL(request.url()).pathname === '/v1/bootstrap' ||
         (request.url().endsWith('/world') &&
           request.postDataJSON()?.type === 'Tutorial')
       )

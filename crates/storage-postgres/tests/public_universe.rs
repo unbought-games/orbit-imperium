@@ -118,8 +118,8 @@ fn keys(value: &Value, expected: &[&str]) {
 #[tokio::test]
 async fn public_feeds_publish_atomic_committed_facts_on_independent_schedules() {
     let (store, pool, u, app) = setup().await;
-    let players_url = format!("/api/public/v1/universes/{u}/players");
-    let planets_url = format!("/api/public/v1/universes/{u}/planets");
+    let players_url = format!("/v1/public/universes/{u}/players");
+    let planets_url = format!("/v1/public/universes/{u}/planets");
     let initial = game_facts(&pool).await;
     for feed in PublicFeed::ALL {
         assert!(store.claim_publication(u, feed).await.unwrap().is_none());
@@ -135,7 +135,7 @@ async fn public_feeds_publish_atomic_committed_facts_on_independent_schedules() 
     assert_eq!(
         request(
             &app,
-            &format!("/api/public/v1/universes/{}/players", Uuid::new_v4()),
+            &format!("/v1/public/universes/{}/players", Uuid::new_v4()),
             &[]
         )
         .await
@@ -143,7 +143,7 @@ async fn public_feeds_publish_atomic_committed_facts_on_independent_schedules() 
         StatusCode::NOT_FOUND
     );
     assert_eq!(
-        request(&app, "/api/public/v1/universes/bad/players", &[])
+        request(&app, "/v1/public/universes/bad/players", &[])
             .await
             .0,
         StatusCode::BAD_REQUEST
@@ -481,8 +481,8 @@ async fn public_feeds_publish_atomic_committed_facts_on_independent_schedules() 
 #[tokio::test]
 async fn expired_claims_rollback_failures_and_public_identity_changes() {
     let (store, pool, u, app) = setup().await;
-    let players_url = format!("/api/public/v1/universes/{u}/players");
-    let planets_url = format!("/api/public/v1/universes/{u}/planets");
+    let players_url = format!("/v1/public/universes/{u}/players");
+    let planets_url = format!("/v1/public/universes/{u}/planets");
     for feed in PublicFeed::ALL {
         assert!(store.claim_publication(u, feed).await.unwrap().is_none());
     }

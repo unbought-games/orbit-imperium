@@ -20,7 +20,7 @@ function disabled() {
   }
 }
 async function status() {
-  const response = await fetch('/api/analytics', {
+  const response = await fetch('/v1/analytics', {
     cache: 'no-store',
     signal: AbortSignal.timeout(2000),
   })
@@ -32,7 +32,7 @@ async function post(action: string, extra = {}, csrf?: string) {
   const { visit_id, visitor_id, touch_id } = client.getJourneyContext()
   const journey = { visit_id, visitor_id, touch_id }
   if (!journey.visit_id || !journey.visitor_id) return null
-  const response = await fetch('/api/analytics', {
+  const response = await fetch('/v1/analytics', {
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -120,7 +120,7 @@ export function bindAnalytics() {
     }
     if (!state.accountKey || boundVisit === client.getJourneyContext().visit_id)
       return
-    const response = await fetch('/api/v1/session', {
+    const response = await fetch('/v1/session', {
       signal: AbortSignal.timeout(2000),
     })
     if (!response.ok) return

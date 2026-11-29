@@ -734,7 +734,7 @@ async fn http_site_selection_quote_and_reports_are_private_and_decimal_safe() {
         let response = app
             .clone()
             .oneshot(
-                Request::post("/api/v1/session")
+                Request::post("/v1/session")
                     .header("content-type", "application/json")
                     .header("origin", "https://game.test")
                     .body(Body::from(
@@ -778,7 +778,7 @@ async fn http_site_selection_quote_and_reports_are_private_and_decimal_safe() {
                 .unwrap();
         (status, body)
     }
-    let path = format!("/api/v4/universes/{}/world", f.b.universe);
+    let path = format!("/v1/universes/{}/world", f.b.universe);
     let (status, tutorial) = post(
         app.clone(),
         path.clone(),
@@ -859,7 +859,7 @@ async fn http_site_selection_quote_and_reports_are_private_and_decimal_safe() {
     .fetch_one(&f.pool)
     .await
     .unwrap();
-    let path = format!("/api/v4/universes/{}/reports/{report}", f.b.universe);
+    let path = format!("/v1/universes/{}/reports/{report}", f.b.universe);
     let (status, body) = post(app.clone(), path.clone(), &sessions[0], json!(context(f.b))).await;
     assert_eq!(status, 200);
     assert_eq!(body["data"]["payload"]["kind"], "SiteEncounter");
@@ -877,7 +877,7 @@ async fn http_site_selection_quote_and_reports_are_private_and_decimal_safe() {
     let detail = body.clone();
     let (page_status, page) = post(
         app.clone(),
-        format!("/api/v4/universes/{}/reports", f.b.universe),
+        format!("/v1/universes/{}/reports", f.b.universe),
         &sessions[0],
         json!({"context":context(f.b),"cursor":null,"limit":20,"include_hidden":false}),
     )

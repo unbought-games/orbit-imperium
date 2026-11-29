@@ -1,3 +1,4 @@
+import { isStartupRead } from './fixtures/api-diagnostics'
 import { diagnosticScreenshot } from './fixtures/diagnostic-screenshot'
 import {test,expect} from './fixtures/test';
 
@@ -9,19 +10,19 @@ test('new player signs up, builds, refreshes and signs back in on mobile',async(
  await diagnosticScreenshot(page, {path:'target/signup-form-mobile.png',fullPage:true});
  await page.getByLabel('Account',{exact:true}).fill('  NewPlayer  ');
  await page.getByLabel('Password',{exact:true}).fill('simple-password');
- await page.route('**/api/v1/registration?bootstrap=true',async route=>{const response=await route.fetch();const payload=await response.json();expect(response.status()).toBe(201);expect(payload.result.game.status).toBe('ready');payload.result.game={status:'unavailable',code:'Unavailable'};await route.fulfill({response,json:payload})});
+ await page.route('*://*/v1/registration?bootstrap=true',async route=>{const response=await route.fetch();const payload=await response.json();expect(response.status()).toBe(201);expect(payload.result.game.status).toBe('ready');payload.result.game={status:'unavailable',code:'Unavailable'};await route.fulfill({response,json:payload})});
  await page.getByRole('button',{name:'Create account',exact:true}).click();
  await expect(page.getByRole('button',{name:'Retry connection'})).toBeVisible();
  await expect(page.getByLabel('Password')).toHaveCount(0);
- expect((await page.request.get('/api/v1/session')).status()).toBe(200);
- await page.unroute('**/api/v1/registration?bootstrap=true');
+ expect((await page.request.get('/v1/session')).status()).toBe(200);
+ await page.unroute('*://*/v1/registration?bootstrap=true');
  await page.getByRole('button',{name:'Retry connection'}).click();
  const arrival=page.getByRole('main',{name:'Arrival'});
  await expect(arrival).toBeVisible();
  await arrival.getByRole('button',{name:'Skip intro'}).click();
  await expect(arrival).toBeHidden();
  await expect(page).toHaveURL(/\/briefing$/);
- const session=await(await page.request.get('/api/v1/session')).json();
+ const session=await(await page.request.get('/v1/session')).json();
  expect(session.memberships).toHaveLength(1);
  await page.getByRole('link',{name:'Develop',exact:true}).click();
  const upgrade = page.getByRole('link',{name:'Upgrade Metal Mine',exact:true});
@@ -37,7 +38,7 @@ test('new player signs up, builds, refreshes and signs back in on mobile',async(
  const remaining = active.getByRole('term').filter({hasText:/^Time remaining$/});
  await expect(remaining).toBeVisible();
  const startupReads:string[]=[];
- page.on('request',r=>{const p=new URL(r.url()).pathname;if(p==='/api/v1/bootstrap'||p==='/api/v1/session'||p==='/api/v1/registration'||p.endsWith('/binding')||p.endsWith('/settings'))startupReads.push(p)});
+ page.on('request',r=>{const url = new URL(r.url()); if (isStartupRead(url)) startupReads.push(url.pathname)});
  await page.reload();
  await expect(construction).toBeVisible();
  await expect(remaining).toBeVisible();
@@ -58,6 +59,6 @@ test('new player signs up, builds, refreshes and signs back in on mobile',async(
  await page.getByRole('button',{name:'Sign in',exact:true}).click();
  await expect(page.getByRole('heading',{name:/^Empire —/,exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'Menu',exact:true})).toBeVisible();
- expect((await(await page.request.get('/api/v1/session')).json()).account).toBe(session.account);
+ expect((await(await page.request.get('/v1/session')).json()).account).toBe(session.account);
  await diagnosticScreenshot(page, {path:'target/signup-mobile.png',fullPage:true});
 });

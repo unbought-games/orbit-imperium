@@ -31,7 +31,7 @@ async fn one_source_cannot_exhaust_another_sources_login_budget() {
         },
     );
     for index in 0..4 {
-        let request = Request::post("/api/v1/session")
+        let request = Request::post("/v1/session")
             .extension(ConnectInfo(
                 "203.0.113.1:1234".parse::<std::net::SocketAddr>().unwrap(),
             ))
@@ -55,7 +55,7 @@ async fn one_source_cannot_exhaust_another_sources_login_budget() {
     }
     let response = app
         .oneshot(
-            Request::post("/api/v1/session")
+            Request::post("/v1/session")
                 .extension(ConnectInfo(
                     "203.0.113.2:4321".parse::<std::net::SocketAddr>().unwrap(),
                 ))

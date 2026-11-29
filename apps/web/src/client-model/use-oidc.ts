@@ -52,7 +52,7 @@ export function oidcLoginPath(
     })
       ? returnTo
       : '/'
-  return `/api/auth/login?${new URLSearchParams({ return_to: path, ...(verify ? { verify: 'true' } : {}), ...(signup && !verify ? { signup: 'true' } : {}) })}`
+  return `/v1/auth/login?${new URLSearchParams({ return_to: path, ...(verify ? { verify: 'true' } : {}), ...(signup && !verify ? { signup: 'true' } : {}) })}`
 }
 
 export function useUniverseEnrollment() {

@@ -1,5 +1,5 @@
 import type { components } from '../contracts'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { commandId } from './command-id'
 import { bindingKey, canonical } from '../client-model/commands'
 import {
@@ -64,7 +64,7 @@ export async function readArchive<T>(
     received: performance.now(),
     local: Date.now(),
   }
-  return validate<T>(schema, await response.json())
+  return decodeResponse<T>(schema, await response.json())
 }
 export class ProfileEditPending extends Error {
   constructor() {
@@ -130,7 +130,7 @@ const reviewScope = (scope: string) => scope + ':review'
 function refreshProfileClock(profile: EmpireProfile) {
   return readArchive<EmpireProfile>(
     'EmpireProfile',
-    `/api/v4/empire-profiles/${profile.player}?library=false`,
+    `/v1/empire-profiles/${profile.player}?library=false`,
     new AbortController().signal,
   )
 }
@@ -151,7 +151,7 @@ async function submitProfile(
   }
   try {
     await request(
-      `/api/v4/empire-profiles/${profile.player}`,
+      `/v1/empire-profiles/${profile.player}`,
       'POST',
       envelope,
       csrf,

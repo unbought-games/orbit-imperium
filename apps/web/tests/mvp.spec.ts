@@ -15,9 +15,9 @@ test('five private accounts see only their starter, build, and switch safely at 
   await expect(page.getByRole('heading',{name:/^Empire —/,exact:true})).toBeVisible();
   await expect(page.getByLabel('Universe settings')).toContainText('Universe speed: 10×.');
   await expect(page.getByLabel('Universe settings')).toContainText('5 solar systems per galaxy');
-  const session=await(await page.request.get('/api/v1/session')).json(),u=session.memberships[0].universe;
-  const candidate=await(await page.request.get(`/api/v2/universes/${u}/binding?request_id=${randomUUID()}`)).json();
-  const response=await page.request.post(`/api/v2/universes/${u}/overview`,{headers:{Origin:base,'X-CSRF-Token':session.csrf},data:{binding:candidate.binding,request_id:randomUUID()}});
+  const session=await(await page.request.get('/v1/session')).json(),u=session.memberships[0].universe;
+  const candidate=await(await page.request.get(`/v1/universes/${u}/binding?request_id=${randomUUID()}`)).json();
+  const response=await page.request.post(`/v1/universes/${u}/overview`,{headers:{Origin:base,'X-CSRF-Token':session.csrf},data:{binding:candidate.binding,request_id:randomUUID()}});
   expect(response.ok()).toBeTruthy();const view=await response.json();expect(view.bodies).toHaveLength(1);expect(ids.has(view.bodies[0].id)).toBe(false);ids.add(view.bodies[0].id);
   expect(view.bodies[0].inventories).toEqual([]);expect(view.research.every((r:{level:number})=>r.level===0)).toBe(true);
   expect(view.bodies[0].levels).toEqual({MetalMine:0,CrystalMine:0,DeuteriumSynthesizer:0,SolarPlant:0});

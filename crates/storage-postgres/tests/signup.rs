@@ -352,7 +352,7 @@ async fn signup_http_origin_cookie_disabled_and_rate_limit() {
     let app = router(store.clone(), config.clone());
     let send = |origin: &str, name: &str| {
         Request::builder()
-            .uri("/api/v1/registration")
+            .uri("/v1/registration")
             .method("POST")
             .header("Origin", origin)
             .header("Content-Type", "application/json")
@@ -421,7 +421,7 @@ async fn signup_http_origin_cookie_disabled_and_rate_limit() {
     let current = closed
         .oneshot(
             Request::builder()
-                .uri("/api/v1/session")
+                .uri("/v1/session")
                 .header("Cookie", cookie.split(';').next().unwrap())
                 .body(Body::empty())
                 .unwrap(),

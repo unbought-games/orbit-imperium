@@ -28,5 +28,5 @@ it('offers a fresh link instead of a signup destination for an unbound invitatio
   expect(markup).toContain('Ask your friend for a fresh link')
   expect(markup).toContain('Explore Orbit Imperium')
   expect(markup).not.toContain('Join this universe')
-  expect(markup).not.toContain('/api/auth/login')
+  expect(markup).not.toContain('/v1/auth/login')
 })

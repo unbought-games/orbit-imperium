@@ -39,7 +39,7 @@ async function openGame(page: Page) {
     ],
   }
 
-  await page.route('**/api/announcements', (route) =>
+  await page.route('*://*/v1/announcements', (route) =>
     route.fulfill({ json: { schema: 1, announcements: [announcement] } }),
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -53,7 +53,7 @@ async function openGame(page: Page) {
   })
   await withFixtureResponse(
     page,
-    (response) => response.url().endsWith('/api/announcements'),
+    (response) => response.url().endsWith('/v1/announcements'),
     () =>
       withBootstrapResponse(page, () =>
         page.goto(`/u/andromeda/b/${body.id}/overview`),
@@ -102,7 +102,7 @@ test('Escape counts as seen and returns focus to the orb', async ({ page }) => {
   ).toBeVisible()
   await withFixtureResponse(
     page,
-    (response) => response.url().endsWith('/api/announcements'),
+    (response) => response.url().endsWith('/v1/announcements'),
     () => withBootstrapResponse(page, () => page.reload()),
   )
   await expect(page.getByTestId('command-orb')).toBeVisible()

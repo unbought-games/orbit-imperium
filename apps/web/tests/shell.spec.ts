@@ -224,10 +224,10 @@ test(
     const matchesOverview = (request: import('@playwright/test').Request) =>
       request.method() === 'POST' &&
       new URL(request.url()).pathname ===
-        `/api/v4/universes/${binding.universe}/overview` &&
+        `/v1/universes/${binding.universe}/overview` &&
       matchesFixtureContext(request.postDataJSON())
     const settleOverview = trackFixtureResponses(page, matchesOverview)
-    await page.route('**/api/**/overview', async (route) => {
+    await page.route('*://*/v1/**/overview', async (route) => {
       if (matchesOverview(route.request())) await gate
       await route.fallback()
     })
@@ -271,7 +271,7 @@ test('disconnection preserves selected world, ledger and urgent fleet navigation
 }) => {
   refuseFixtureReads(page, { world: ['Galaxy'] })
   await shellFixture(page, { protocol: 4 })
-  await page.route('**/api/**/overview', (route) =>
+  await page.route('*://*/v1/**/overview', (route) =>
     route.fulfill({ status: 503, json: { code: 'Unavailable' } }),
   )
   await page.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -361,7 +361,7 @@ test('an uncertain fleet launch recovers from its committed receipt without send
       },
     })
   })
-  const commandsPath = `/api/v4/universes/${binding.universe}/commands`
+  const commandsPath = `/v1/universes/${binding.universe}/commands`
   let commandId = ''
   let sent = 0
   let committed = false

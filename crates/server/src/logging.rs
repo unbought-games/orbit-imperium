@@ -534,7 +534,7 @@ mod tests {
                             DEBUG,
                             event = "http_request_completed",
                             stage = "http",
-                            route = "/api/v4/universes/{id}/overview",
+                            route = "/v1/universes/{id}/overview",
                             method = "POST",
                             action = "unknown",
                             status = 200u16,

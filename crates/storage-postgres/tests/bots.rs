@@ -344,7 +344,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     let response = app
         .clone()
         .oneshot(
-            Request::get(format!("/api/v4/universes/{u}/bot-status"))
+            Request::get(format!("/v1/universes/{u}/bot-status"))
                 .header("authorization", format!("Bearer {token}"))
                 .body(Body::empty())
                 .unwrap(),
@@ -355,7 +355,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     let response = app
         .clone()
         .oneshot(
-            Request::get(format!("/api/v4/universes/{}/bot-status", Uuid::new_v4()))
+            Request::get(format!("/v1/universes/{}/bot-status", Uuid::new_v4()))
                 .header("authorization", format!("Bearer {token}"))
                 .body(Body::empty())
                 .unwrap(),
@@ -366,7 +366,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     let stream = app
         .clone()
         .oneshot(
-            Request::get(format!("/api/v4/universes/{u}/updates?epoch={}", b.epoch))
+            Request::get(format!("/v1/universes/{u}/updates?epoch={}", b.epoch))
                 .header("authorization", format!("Bearer {token}"))
                 .body(Body::empty())
                 .unwrap(),
@@ -382,7 +382,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     .await
     .expect("sleep closes existing stream")
     .unwrap();
-    let public = format!("/api/v4/universes/{u}/alliances/{}", Uuid::new_v4());
+    let public = format!("/v1/universes/{u}/alliances/{}", Uuid::new_v4());
     let inactive = app
         .clone()
         .oneshot(
@@ -402,7 +402,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     assert_eq!(anonymous.status(), 404);
     assert!(!game_catalog(&store, b).await.catalog.is_empty());
     for bearer in [false, true] {
-        let mut req = Request::post(format!("/api/v4/universes/{u}/overview"))
+        let mut req = Request::post(format!("/v1/universes/{u}/overview"))
             .header("content-type", "application/json");
         if bearer {
             req = req.header("authorization", format!("Bearer {token}"));
@@ -429,7 +429,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     let response = app
         .clone()
         .oneshot(
-            Request::post(format!("/api/v4/universes/{u}/bot-retire"))
+            Request::post(format!("/v1/universes/{u}/bot-retire"))
                 .header("authorization", format!("Bearer {token}"))
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"reason":"finished"}"#))
@@ -441,7 +441,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     store.revoke_bot_tokens(u, b.player).await.unwrap();
     let response = app
         .oneshot(
-            Request::get(format!("/api/v4/universes/{u}/bot-status"))
+            Request::get(format!("/v1/universes/{u}/bot-status"))
                 .header("authorization", format!("Bearer {token}"))
                 .body(Body::empty())
                 .unwrap(),

@@ -485,7 +485,7 @@ async fn http_requires_origin_csrf_and_owner_and_never_bootstraps_anonymous_game
             observer: None,
         },
     );
-    let uri = format!("/api/v4/empire-profiles/{}", f.a.player);
+    let uri = format!("/v1/empire-profiles/{}", f.a.player);
     let response = app
         .clone()
         .oneshot(Request::builder().uri(&uri).body(Body::empty()).unwrap())
@@ -951,7 +951,7 @@ async fn identity_http_edit_and_public_read_negotiate_catalog_and_reject_invalid
             observer: None,
         },
     );
-    let uri = format!("/api/v4/empire-profiles/{}", f.a.player);
+    let uri = format!("/v1/empire-profiles/{}", f.a.player);
     let post = |name: &str, revision| {
         Request::builder().uri(&uri).method("POST")
         .header("content-type", "application/json").header("cookie", format!("orbit_session={}", f.login.token))

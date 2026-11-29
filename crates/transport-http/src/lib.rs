@@ -32,6 +32,7 @@ pub use invitation_identity::invitation_player;
 mod invitation_card;
 pub use invitation_card::InvitationCard;
 mod location_preview;
+mod native_auth;
 mod oidc;
 mod oidc_enrollment;
 mod password_work;
@@ -42,13 +43,12 @@ mod simulation;
 mod social;
 pub use player_profiles::AccountProfiles;
 mod client_build;
+mod gameplay;
+mod legacy_bot_routes;
 mod rate_limit;
 mod signup_config;
 mod static_assets;
 mod updates;
-mod v2;
-mod v3;
-mod v4;
 use axum::{
     Extension, Json, Router,
     extract::{ConnectInfo, DefaultBodyLimit, Path, State},
@@ -213,51 +213,50 @@ where
     });
     let client_build = client_build::read(&state.config.assets);
     Router::new()
+        .merge(native_auth::router::<S>())
+        .merge(legacy_bot_routes::router())
         .route(
-            "/api/v1/universes/{id}/dispatch-observations",
+            "/v1/universes/{id}/dispatch-observations",
             post(dispatch_observations::collect::<S>).layer(DefaultBodyLimit::max(4096)),
         )
         .route(
-            "/api/v4/empire-profiles/{player}",
+            "/v1/empire-profiles/{player}",
             get(empire_history::profile::<S>).post(empire_history::edit::<S>),
         )
         .route(
-            "/api/v4/orbit-profiles/{id}",
+            "/v1/orbit-profiles/{id}",
             get(empire_history::overview::<S>),
         )
-        .route("/api/v4/my-profile", get(empire_history::mine::<S>))
-        .route("/api/v4/history/{id}", get(empire_history::detail::<S>))
+        .route("/v1/my-profile", get(empire_history::mine::<S>))
+        .route("/v1/history/{id}", get(empire_history::detail::<S>))
         .route(
-            "/api/v4/commemorations/{id}",
+            "/v1/commemorations/{id}",
             get(empire_history::publication::<S>),
         )
         .route(
-            "/api/public/v1/universes/{id}/players",
+            "/v1/public/universes/{id}/players",
             get(public_universe::players::<S>).options(public_universe::options),
         )
         .route(
-            "/api/public/v1/universes/{id}/planets",
+            "/v1/public/universes/{id}/planets",
             get(public_universe::planets::<S>).options(public_universe::options),
         )
         .route(
-            "/api/v1/universes/{id}/player-preferences",
+            "/v1/universes/{id}/player-preferences",
             post(player_preferences::handle::<S>),
         )
         .route(
-            "/api/v1/universes/{id}/ship-appearances",
+            "/v1/universes/{id}/ship-appearances",
             post(ship_appearances::handle::<S>),
         )
         .route(
-            "/api/media/ship-appearances/{id}/{index}",
+            "/v1/media/ship-appearances/{id}/{index}",
             get(ship_appearances::media::<S>),
         )
+        .route("/v1/universes/{id}/insignias", post(insignias::handle::<S>))
+        .route("/v1/universes/{id}/arrival", post(arrival::handle::<S>))
         .route(
-            "/api/v1/universes/{id}/insignias",
-            post(insignias::handle::<S>),
-        )
-        .route("/api/v1/universes/{id}/arrival", post(arrival::handle::<S>))
-        .route(
-            "/api/media/insignias/{symbol}/{version}",
+            "/v1/media/insignias/{symbol}/{version}",
             get(insignias::media::<S>),
         )
         .route(
@@ -269,127 +268,85 @@ where
             get(location_preview::image::<S>),
         )
         .route(
-            "/api/v1/universes/{id}/player-profiles",
+            "/v1/universes/{id}/player-profiles",
             post(player_profiles::query::<S>),
         )
-        .route("/api/auth/config", get(oidc::configuration::<S>))
-        .route("/api/auth/login", get(oidc::login::<S>))
-        .route("/api/auth/entry", get(oidc::entry::<S>))
-        .route("/api/auth/login-journey", post(oidc::login_journey::<S>))
-        .route("/api/auth/callback", get(oidc::callback::<S>))
-        .route("/api/auth/identity", get(oidc::identity::<S>))
-        .route("/api/auth/enroll", post(oidc::enroll::<S>))
-        .route("/api/auth/backchannel-logout", post(oidc::logout::<S>))
-        .route("/api/v1/session/renew", post(renew_session::<S>))
-        .route("/api/v1/bootstrap", get(bootstrap::get::<S>))
-        .route(
-            "/api/v1/registration",
-            get(registration::<S>).post(signup::<S>),
-        )
+        .route("/v1/auth/config", get(oidc::configuration::<S>))
+        .route("/v1/auth/login", get(oidc::login::<S>))
+        .route("/v1/auth/entry", get(oidc::entry::<S>))
+        .route("/v1/auth/login-journey", post(oidc::login_journey::<S>))
+        .route("/v1/auth/callback", get(oidc::callback::<S>))
+        .route("/v1/auth/identity", get(oidc::identity::<S>))
+        .route("/v1/auth/enroll", post(oidc::enroll::<S>))
+        .route("/v1/auth/backchannel-logout", post(oidc::logout::<S>))
+        .route("/v1/session/renew", post(renew_session::<S>))
+        .route("/v1/bootstrap", get(bootstrap::get::<S>))
+        .route("/v1/registration", get(registration::<S>).post(signup::<S>))
         .route("/health/live", get(|| async { StatusCode::NO_CONTENT }))
         .route("/health/ready", get(ready::<S>))
         .route(
-            "/api/v1/session",
+            "/v1/session",
             post(login::<S>).get(session::<S>).delete(logout::<S>),
         )
+        .route("/v1/universes/{id}/bot-status", get(bots::status::<S>))
+        .route("/v1/universes/{id}/bot-retire", post(bots::retire::<S>))
         .route(
-            "/api/v1/universes/{id}/overview",
-            get(v2::retired).post(v2::retired),
-        )
-        .route("/api/v1/universes/{id}/quotes", post(v2::retired))
-        .route("/api/v1/universes/{id}/commands", post(v2::retired))
-        .route(
-            "/api/v1/universes/{id}/commands/{command}",
-            get(v2::retired),
-        )
-        .route("/api/v2/universes/{id}/binding", get(v2::binding::<S>))
-        .route("/api/v2/universes/{id}/overview", post(v2::overview::<S>))
-        .route("/api/v2/universes/{id}/settings", post(v2::settings::<S>))
-        .route("/api/v2/universes/{id}/quotes", post(v2::quotes::<S>))
-        .route("/api/v2/universes/{id}/commands", post(v2::commands::<S>))
-        .route(
-            "/api/v2/universes/{id}/commands/{command}",
-            get(v2::receipt::<S>),
-        )
-        .route("/api/v3/universes/{id}/binding", get(v3::binding::<S>))
-        .route("/api/v3/universes/{id}/overview", post(v3::overview::<S>))
-        .route("/api/v3/universes/{id}/settings", post(v3::settings::<S>))
-        .route("/api/v3/universes/{id}/quotes", post(v3::quotes::<S>))
-        .route(
-            "/api/v3/universes/{id}/progression-options",
-            post(v3::options::<S>),
-        )
-        .route(
-            "/api/v3/universes/{id}/progression-options/bulk",
-            post(v3::options_batch::<S>),
-        )
-        .route("/api/v3/universes/{id}/commands", post(v3::commands::<S>))
-        .route(
-            "/api/v3/universes/{id}/commands/{command}",
-            get(v3::receipt::<S>),
-        )
-        .route("/api/v4/universes/{id}/bot-status", get(bots::status::<S>))
-        .route("/api/v4/universes/{id}/bot-retire", post(bots::retire::<S>))
-        .route(
-            "/api/v4/universes/{id}/machine/commands",
+            "/v1/universes/{id}/machine/commands",
             post(bots::commands::<S>),
         )
-        .route("/api/v4/universes/{id}/binding", get(v4::binding::<S>))
-        .route("/api/v4/universes/{id}/overview", post(v4::overview::<S>))
-        .route("/api/v4/universes/{id}/catalog", post(v4::catalog::<S>))
-        .route("/api/v4/universes/{id}/settings", post(v4::settings::<S>))
-        .route("/api/v4/universes/{id}/quotes", post(v4::quotes::<S>))
+        .route("/v1/universes/{id}/binding", get(gameplay::binding::<S>))
+        .route("/v1/universes/{id}/overview", post(gameplay::overview::<S>))
+        .route("/v1/universes/{id}/catalog", post(gameplay::catalog::<S>))
+        .route("/v1/universes/{id}/settings", post(gameplay::settings::<S>))
+        .route("/v1/universes/{id}/quotes", post(gameplay::quotes::<S>))
         .route(
-            "/api/v4/universes/{id}/progression-options",
-            post(v4::options::<S>),
+            "/v1/universes/{id}/progression-options",
+            post(gameplay::options::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/progression-options/bulk",
-            post(v4::options_batch::<S>),
+            "/v1/universes/{id}/progression-options/bulk",
+            post(gameplay::options_batch::<S>),
         )
-        .route("/api/v4/universes/{id}/commands", post(v4::commands::<S>))
+        .route("/v1/universes/{id}/commands", post(gameplay::commands::<S>))
         .route(
-            "/api/v4/universes/{id}/commands/{command}",
-            get(v4::receipt::<S>),
+            "/v1/universes/{id}/commands/{command}",
+            get(gameplay::receipt::<S>),
         )
-        .route("/api/v4/universes/{id}/updates", get(updates::stream::<S>))
-        .route("/api/v4/universes/{id}/presence", post(v4::presence::<S>))
-        .route("/api/v4/universes/{id}/world", post(v4::query::<S>))
-        .route("/api/v4/universes/{id}/rankings", post(v4::rankings::<S>))
+        .route("/v1/universes/{id}/updates", get(updates::stream::<S>))
+        .route("/v1/universes/{id}/presence", post(gameplay::presence::<S>))
+        .route("/v1/universes/{id}/world", post(gameplay::query::<S>))
+        .route("/v1/universes/{id}/rankings", post(gameplay::rankings::<S>))
+        .route("/v1/universes/{id}/social/query", post(social::query::<S>))
         .route(
-            "/api/v4/universes/{id}/social/query",
-            post(social::query::<S>),
-        )
-        .route(
-            "/api/v4/universes/{id}/social/commands",
+            "/v1/universes/{id}/social/commands",
             post(social::command::<S>).layer(DefaultBodyLimit::max(64 * 1024)),
         )
         .route(
-            "/api/alliance-presentation/catalog",
+            "/v1/alliance-presentation/catalog",
             get(alliance_media::catalog::<S>),
         )
         .route(
-            "/api/alliance-presentation/symbols/{id}",
+            "/v1/alliance-presentation/symbols/{id}",
             get(alliance_media::symbol::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/alliances/media",
+            "/v1/universes/{id}/alliances/media",
             post(alliance_media::manage::<S>),
         )
         .route(
-            "/api/v4/universes/{u}/alliances/{alliance}/media/{media}/content",
+            "/v1/universes/{u}/alliances/{alliance}/media/{media}/content",
             axum::routing::put(alliance_media::upload::<S>).layer(DefaultBodyLimit::disable()),
         )
         .route(
-            "/api/v4/universes/{u}/alliance-media/{media}",
+            "/v1/universes/{u}/alliance-media/{media}",
             get(alliance_media::image::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/alliances/query",
+            "/v1/universes/{id}/alliances/query",
             post(alliances::query::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/alliances/commands",
+            "/v1/universes/{id}/alliances/commands",
             post(alliances::command::<S>).layer(DefaultBodyLimit::max(128 * 1024)),
         )
         .route(
@@ -409,23 +366,23 @@ where
             get(alliance_preview::invitation_image::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/recruitment",
+            "/v1/universes/{id}/recruitment",
             get(alliances::directory::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/invitations/{token}",
+            "/v1/universes/{id}/invitations/{token}",
             get(alliances::invitation::<S>),
         )
         .route(
-            "/api/v4/universes/{u}/alliances/{alliance}/image",
+            "/v1/universes/{u}/alliances/{alliance}/image",
             get(alliance_preview::image::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/alliances/{alliance}",
+            "/v1/universes/{id}/alliances/{alliance}",
             get(alliances::public::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/combat-simulation",
+            "/v1/universes/{id}/combat-simulation",
             post(simulation::simulate::<S>),
         )
         .route(
@@ -433,21 +390,21 @@ where
             get(shared_report_preview::page::<S>),
         )
         .route(
-            "/api/v4/shared-reports/{token}",
-            get(v4::shared_report::<S>),
+            "/v1/shared-reports/{token}",
+            get(gameplay::shared_report::<S>),
         )
         .route(
-            "/api/v4/universes/{id}/reports/{report}/share",
-            post(v4::report_share::<S>),
+            "/v1/universes/{id}/reports/{report}/share",
+            post(gameplay::report_share::<S>),
         )
-        .route("/api/v4/universes/{id}/reports", post(v4::reports::<S>))
+        .route("/v1/universes/{id}/reports", post(gameplay::reports::<S>))
         .route(
-            "/api/v4/universes/{id}/reports/read",
-            post(v4::mark_reports_read::<S>).layer(DefaultBodyLimit::max(512 * 1024)),
+            "/v1/universes/{id}/reports/read",
+            post(gameplay::mark_reports_read::<S>).layer(DefaultBodyLimit::max(512 * 1024)),
         )
         .route(
-            "/api/v4/universes/{id}/reports/{report}",
-            post(v4::report::<S>),
+            "/v1/universes/{id}/reports/{report}",
+            post(gameplay::report::<S>),
         )
         .layer(DefaultBodyLimit::max(16 * 1024))
         .with_state(state.clone())
@@ -594,6 +551,9 @@ async fn authenticate<S: IdentityStore>(
 ) -> Result<AuthenticatedSession, Problem> {
     let _timing = request_observation::AuthenticationTimer::new();
     if let Some(value) = h.get(header::AUTHORIZATION) {
+        if native_auth::bearer(h).is_some() {
+            return native_auth::authenticate(s, h).await;
+        }
         let bearer = value
             .to_str()
             .ok()
@@ -787,6 +747,9 @@ async fn logout<S: IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     h: HeaderMap,
 ) -> Result<Response, Problem> {
+    if native_auth::bearer(&h).is_some() {
+        return Err(ServiceError::Forbidden.into());
+    }
     authenticate(&s, &h, true).await?;
     s.sessions
         .logout(token(&h).ok_or(ServiceError::Unauthenticated)?)
@@ -968,6 +931,9 @@ async fn renew_session<S: IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     h: HeaderMap,
 ) -> Result<Response, Problem> {
+    if native_auth::bearer(&h).is_some() {
+        return native_auth::renew(&s, &h).await;
+    }
     origin(&s, &h)?;
     let value = token(&h).ok_or(ServiceError::Unauthenticated)?;
     let session = s.sessions.authenticate(value).await?;

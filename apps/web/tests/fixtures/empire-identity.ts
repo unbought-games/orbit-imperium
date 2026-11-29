@@ -51,7 +51,7 @@ export function preparedEmpireIdentity(): EmpireProfile {
 export async function installEmpireIdentityFixture(page: Page) {
   const profile = preparedEmpireIdentity()
   const writes: unknown[] = []
-  await page.route('**/api/v4/empire-profiles/**', async (route) => {
+  await page.route('*://*/v1/empire-profiles/**', async (route) => {
     if (route.request().method() === 'POST') {
       const request = route.request().postDataJSON()
       writes.push(request)

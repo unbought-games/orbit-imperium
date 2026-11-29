@@ -2,7 +2,7 @@
 
 Orbit uses a 30-day inactivity window for both local and Accounts logins.
 Opening/returning to a visible page or real pointer, keyboard or wheel input sends
-`POST /api/v1/session/renew` with the session cookie, matching Origin and CSRF token.
+`POST /v1/session/renew` with the session cookie, matching Origin and CSRF token.
 The client throttles this to once per minute; there is no periodic activity timer.
 Background updates, presence polling, bootstrap recovery and passive token refresh
 do not extend the idle deadline. Renewal does not change password authentication

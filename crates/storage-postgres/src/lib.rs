@@ -39,6 +39,7 @@ mod retention;
 pub mod worker_observation;
 pub use activity::with_activity_collection;
 mod identity;
+mod native_sessions;
 mod oidc;
 mod oidc_wait;
 #[cfg(feature = "test-support")]
@@ -47,6 +48,7 @@ mod seed;
 pub struct PgStore {
     pool: PgPool,
     workloads: pools::WorkloadPools,
+    native_session_idle_seconds: u32,
     admission_limit: i64,
     legacy_universe_config: bool,
     scan_cursors: std::sync::Arc<scoped_ordering::ScanCursors>,
@@ -73,6 +75,7 @@ impl PgStore {
                     .map_err(db_error)?,
             ),
             pool,
+            native_session_idle_seconds: orbit_application::NATIVE_SESSION_IDLE_SECONDS,
             admission_limit: 60,
             legacy_universe_config: false,
             refresh_waiters: Default::default(),

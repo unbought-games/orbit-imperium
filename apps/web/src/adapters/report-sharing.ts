@@ -1,6 +1,7 @@
+import { universeApi } from './api-path'
 import { commandId } from './command-id'
 import { request } from './http'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import type { components } from '../contracts'
 import type { Binding } from '../client-model/commands'
 export type ShareOptions = components['schemas']['ReportShareOptions']
@@ -13,10 +14,10 @@ export async function reportSharing(
   report: string,
   action: ShareAction,
 ) {
-  return validate<ShareStatus>(
+  return decodeResponse<ShareStatus>(
     'ReportShareStatus',
     await request(
-      `/api/v4/universes/${binding.universe}/reports/${report}/share`,
+      `${universeApi(binding.universe)}/reports/${report}/share`,
       'POST',
       { context: { binding, request_id: commandId(crypto) }, action },
       csrf,
@@ -25,7 +26,7 @@ export async function reportSharing(
 }
 export async function readSharedReport(token: string, signal: AbortSignal) {
   const response = await fetch(
-    `/api/v4/shared-reports/${encodeURIComponent(token)}`,
+    `/v1/shared-reports/${encodeURIComponent(token)}`,
     {
       signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
       credentials: 'omit',
@@ -39,7 +40,7 @@ export async function readSharedReport(token: string, signal: AbortSignal) {
     )
   if (!response.ok)
     throw new Error('The report could not be loaded. Please try again.')
-  return validate<SharedReport>('SharedReport', await response.json())
+  return decodeResponse<SharedReport>('SharedReport', await response.json())
 }
 export function sharedReportPath(token: string) {
   return `/reports/shared/${token}`

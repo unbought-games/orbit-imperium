@@ -13,12 +13,12 @@ it('rejects external redirects and browser-normalized control characters', () =>
     '/\u007f/evil.example',
     '/\\evil.example',
   ])
-    expect(oidcLoginPath(path)).toBe('/api/auth/login?return_to=%2F')
+    expect(oidcLoginPath(path)).toBe('/v1/auth/login?return_to=%2F')
 })
 
 it('preserves local game destinations and verification intent', () => {
   expect(oidcLoginPath('/game?tab=fleet', true)).toBe(
-    '/api/auth/login?return_to=%2Fgame%3Ftab%3Dfleet&verify=true',
+    '/v1/auth/login?return_to=%2Fgame%3Ftab%3Dfleet&verify=true',
   )
 })
 

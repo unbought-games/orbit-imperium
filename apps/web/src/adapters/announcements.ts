@@ -1,7 +1,7 @@
 import { parseAnnouncementFeed } from '../features/announcements/feed'
 
 export async function loadAnnouncements(signal: AbortSignal) {
-  const response = await fetch('/api/announcements', {
+  const response = await fetch('/v1/announcements', {
     signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     cache: 'no-cache',
     credentials: 'same-origin',

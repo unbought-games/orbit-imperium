@@ -1,3 +1,4 @@
+import { observesOrbitApi } from '../fixtures/api-diagnostics'
 import { test, expect } from './fixture'
 import { diagnosticScreenshot } from '../fixtures/diagnostic-screenshot'
 test('supporter preview compares identities without a session or game requests', async ({
@@ -6,7 +7,7 @@ test('supporter preview compares identities without a session or game requests',
 }) => {
   const apiRequests: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/'))
+    if (observesOrbitApi(new URL(request.url())))
       apiRequests.push(request.url())
   })
   await mount('supporter-preview')

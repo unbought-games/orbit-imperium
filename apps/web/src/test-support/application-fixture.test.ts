@@ -1,3 +1,4 @@
+import { isOrbitApiUrl } from '../../tests/fixtures/api-diagnostics'
 import { createServer } from 'node:http'
 import { request } from 'playwright'
 import { expect, it, vi } from 'vitest'
@@ -28,7 +29,7 @@ function ports() {
   } as unknown as Page
   return { page, handlers }
 }
-const prefix = `/api/v4/universes/${binding.universe}`
+const prefix = `/v1/universes/${binding.universe}`
 const context = { binding, request_id: id(82) }
 function call(method: string, path: string, payload: unknown) {
   const fallback = vi.fn(),
@@ -53,7 +54,7 @@ it('profile fixtures distinguish the signed-in player, rankings selection and un
     { player: binding.player, username: 'Commander' },
     { player: id(31), username: 'Harvester' },
   ])
-  const path = `/api/v1/universes/${binding.universe}/player-profiles`
+  const path = `/v1/universes/${binding.universe}/player-profiles`
   const read = handlers.get('**' + path)!
   for (const [source, wanted] of [
     [{ type: 'SelfAccount' }, binding.player],
@@ -90,7 +91,7 @@ it('the single and bulk quotes dispatcher checks method, selected universe and b
       requests: [request, { type: 'Other' }],
     }),
     call('POST', path.replace(binding.universe, id(99)), { context, request }),
-    call('POST', path.replace('/v4/', '/v3/'), { context, request }),
+    call('POST', path.replace('/v1/', '/api/v3/'), { context, request }),
     call('POST', path, {
       context: { ...context, binding: { ...binding, epoch: id(99) } },
       request,
@@ -159,7 +160,7 @@ it('a declared unavailable upgrade only refuses bound reads for the installed bo
   const { page, handlers } = ports()
   await installGameFixture(page, { protocol: 4 })
   refuseFixtureReads(page, { progression: ['Upgrade'] })
-  const handle = handlers.get('**/api/**')!
+  const handle = handlers.get(String(isOrbitApiUrl))!
   const request = { type: 'Upgrade', body: id(5), building: 'MetalMine' }
   const bulk = prefix + '/progression-options/bulk'
   const good = call('POST', bulk, { context, requests: [request] })
@@ -358,7 +359,7 @@ it.each(['overview', 'settings'])(
   async (resource) => {
     const { page, handlers } = ports()
     await installGameFixture(page, { protocol: 4 })
-    const handle = handlers.get('**/api/**')!
+    const handle = handlers.get(String(isOrbitApiUrl))!
     const path = prefix + '/' + resource
     const wrong = call('POST', path, { context })
     await expect(handle(wrong.route)).rejects.toThrow(

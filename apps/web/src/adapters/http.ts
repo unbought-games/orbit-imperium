@@ -1,3 +1,4 @@
+import { universeApi } from './api-path'
 import { dispatchObservationPort } from './dispatch-observations'
 import { bootstrapTarget } from '../client-model/bootstrap-target'
 import { progressionOptionsLoader } from './progression-options'
@@ -6,7 +7,7 @@ import { socialQuery, socialCommand } from './social'
 import { allianceQuery, allianceCommand } from './alliances'
 import { resetAnalytics } from './optional-services'
 import type { Bootstrap } from '../client-model/bootstrap'
-import { ContractDataError, validate } from '../client-model/schema'
+import { ContractDataError, decodeResponse } from '../client-model/schema'
 import type {
   GamePort,
   BoundQuote,
@@ -91,9 +92,9 @@ export const http = {
       typeof location === 'undefined'
         ? undefined
         : bootstrapTarget(location.pathname)
-    return validate<Bootstrap>(
+    return decodeResponse<Bootstrap>(
       'Bootstrap',
-      await request('/api/v1/bootstrap', 'GET', undefined, undefined, 10000, {
+      await request('/v1/bootstrap', 'GET', undefined, undefined, 10000, {
         ...bootstrapHeaders,
         ...(target ? { 'X-Orbit-Universe': target } : {}),
       }),
@@ -101,10 +102,10 @@ export const http = {
   },
   // Allow the existing credential budget plus server game preparation and transit.
   async loginBootstrap(name: string, password: string) {
-    return validate<Bootstrap>(
+    return decodeResponse<Bootstrap>(
       'Bootstrap',
       await request(
-        '/api/v1/session?bootstrap=true',
+        '/v1/session?bootstrap=true',
         'POST',
         { name, password },
         undefined,
@@ -118,10 +119,10 @@ export const http = {
     password: string,
     recruitment?: components['schemas']['RecruitmentIntent'],
   ) {
-    return validate<Bootstrap>(
+    return decodeResponse<Bootstrap>(
       'Bootstrap',
       await request(
-        '/api/v1/registration?bootstrap=true',
+        '/v1/registration?bootstrap=true',
         'POST',
         { name, password, ...(recruitment ? { recruitment } : {}) },
         undefined,
@@ -131,65 +132,60 @@ export const http = {
     )
   },
   async registration() {
-    return validate<{ enabled: boolean }>(
+    return decodeResponse<{ enabled: boolean }>(
       'RegistrationStatus',
-      await request('/api/v1/registration'),
+      await request('/v1/registration'),
     )
   },
   async signup(name: string, password: string) {
-    return validate<Session>(
+    return decodeResponse<Session>(
       'Session',
-      await request('/api/v1/registration', 'POST', { name, password }),
+      await request('/v1/registration', 'POST', { name, password }),
     )
   },
   async session() {
-    return validate<Session>('Session', await request('/api/v1/session'))
+    return decodeResponse<Session>('Session', await request('/v1/session'))
   },
   async login(name: string, password: string) {
-    return validate<Session>(
+    return decodeResponse<Session>(
       'Session',
-      await request('/api/v1/session', 'POST', { name, password }),
+      await request('/v1/session', 'POST', { name, password }),
     )
   },
   async renewSession(csrf: string) {
-    await request('/api/v1/session/renew', 'POST', undefined, csrf, 30000)
+    await request('/v1/session/renew', 'POST', undefined, csrf, 30000)
   },
   async logout(csrf: string) {
     resetAnalytics()
-    await request('/api/v1/session', 'DELETE', undefined, csrf)
+    await request('/v1/session', 'DELETE', undefined, csrf)
   },
 }
 
 const reportPreviewHeaders = { 'X-Orbit-Report-Preview': '1' }
 
-export function gamePort(
-  csrf: string,
-  initial?: Pick<BindingCandidate, 'binding' | 'protocol'>,
-): GamePort {
-  const protocols = new Map<string, 2 | 3 | 4>()
-  if (initial) protocols.set(initial.binding.universe, initial.protocol)
-  const base = (u: string, protocol = protocols.get(u) ?? 2) =>
-    `/api/v${protocol}/universes/${u}`
+export function gamePort(csrf: string): GamePort {
   const progressionOptions = progressionOptionsLoader(
     async (context, requests) => {
       if (requests.length === 1)
         return [
-          validate<import('../client-model/commands').BoundProgressionOptions>(
+          decodeResponse<
+            import('../client-model/commands').BoundProgressionOptions
+          >(
             'GameProgressionOptions',
             await request(
-              `${base(context.binding.universe)}/progression-options`,
+              `${universeApi(context.binding.universe)}/progression-options`,
               'POST',
               { context, request: requests[0] },
               csrf,
             ),
           ),
         ]
-      const result = validate<
+      const result = decodeResponse<
         components['schemas']['BoundProgressionOptionsBatch']
       >(
         'BoundProgressionOptionsBatch',
         await request(
-          `${base(context.binding.universe)}/progression-options/bulk`,
+          `${universeApi(context.binding.universe)}/progression-options/bulk`,
           'POST',
           { context, requests },
           csrf,
@@ -213,10 +209,10 @@ export function gamePort(
     allianceCommand: (context, command) =>
       allianceCommand(context.binding, csrf, command, context.request_id),
     async rankings(context) {
-      return validate(
+      return decodeResponse(
         'Rankings',
         await request(
-          `${base(context.binding.universe)}/rankings`,
+          `${universeApi(context.binding.universe)}/rankings`,
           'POST',
           context,
           csrf,
@@ -226,10 +222,10 @@ export function gamePort(
       )
     },
     async world(context, query) {
-      return validate(
+      return decodeResponse(
         'BoundWorld4',
         await request(
-          `${base(context.binding.universe)}/world`,
+          `${universeApi(context.binding.universe)}/world`,
           'POST',
           { context, ...query },
           csrf,
@@ -237,10 +233,10 @@ export function gamePort(
       )
     },
     async simulate(context, inputs) {
-      return validate(
+      return decodeResponse(
         'SimulationResponse',
         await request(
-          `${base(context.binding.universe)}/combat-simulation`,
+          `${universeApi(context.binding.universe)}/combat-simulation`,
           'POST',
           { context, inputs },
           csrf,
@@ -249,10 +245,10 @@ export function gamePort(
       )
     },
     async reports(context, cursor, includeHidden = false, query) {
-      return validate(
+      return decodeResponse(
         'BoundReports4',
         await request(
-          `${base(context.binding.universe)}/reports`,
+          `${universeApi(context.binding.universe)}/reports`,
           'POST',
           {
             context,
@@ -274,10 +270,10 @@ export function gamePort(
       )
     },
     async markReportsRead(context, reports) {
-      return validate(
+      return decodeResponse(
         'ReportsReadResult',
         await request(
-          `${base(context.binding.universe)}/reports/read`,
+          `${universeApi(context.binding.universe)}/reports/read`,
           'POST',
           { context, reports },
           csrf,
@@ -287,10 +283,10 @@ export function gamePort(
       )
     },
     async report(context, id) {
-      return validate(
+      return decodeResponse(
         'BoundReport4',
         await request(
-          `${base(context.binding.universe)}/reports/${id}`,
+          `${universeApi(context.binding.universe)}/reports/${id}`,
           'POST',
           context,
           csrf,
@@ -300,28 +296,17 @@ export function gamePort(
       )
     },
     async currentBinding(u, id) {
-      let raw: unknown
-      try {
-        raw = await request(`${base(u, 2)}/binding?request_id=${id}`)
-      } catch (e) {
-        if (!(e instanceof HttpError) || e.status !== 426) throw e
-        try {
-          raw = await request(`${base(u, 3)}/binding?request_id=${id}`)
-        } catch (e) {
-          if (!(e instanceof HttpError) || e.status !== 426) throw e
-          raw = await request(`${base(u, 4)}/binding?request_id=${id}`)
-        }
-      }
-      const candidate = validate<BindingCandidate>('GameBindingCandidate', raw)
-      protocols.set(u, candidate.protocol)
-      return candidate
+      return decodeResponse<BindingCandidate>(
+        'GameBindingCandidate',
+        await request(`${universeApi(u)}/binding?request_id=${id}`),
+      )
     },
     progressionOptions,
     async view(context, minimumViewerRevision) {
-      return validate<BoundView>(
+      return decodeResponse<BoundView>(
         'GameView',
         await request(
-          `${base(context.binding.universe)}/overview`,
+          `${universeApi(context.binding.universe)}/overview`,
           'POST',
           context,
           csrf,
@@ -336,10 +321,10 @@ export function gamePort(
       )
     },
     async settings(context) {
-      return validate<BoundSettings>(
+      return decodeResponse<BoundSettings>(
         'GameSettings',
         await request(
-          `${base(context.binding.universe)}/settings`,
+          `${universeApi(context.binding.universe)}/settings`,
           'POST',
           context,
           csrf,
@@ -349,10 +334,10 @@ export function gamePort(
       )
     },
     async quote(context, requestBody) {
-      return validate<BoundQuote>(
+      return decodeResponse<BoundQuote>(
         'GameQuote',
         await request(
-          `${base(context.binding.universe)}/quotes`,
+          `${universeApi(context.binding.universe)}/quotes`,
           'POST',
           { context, request: requestBody },
           csrf,
@@ -360,10 +345,10 @@ export function gamePort(
       )
     },
     async submit(envelope) {
-      return validate<BoundReceipt>(
+      return decodeResponse<BoundReceipt>(
         'GameReceipt',
         await request(
-          `${base(envelope.binding.universe, envelope.protocol)}/${envelope.protocol === 4 && !envelope.presence ? 'presence' : 'commands'}`,
+          `${universeApi(envelope.binding.universe)}/${envelope.protocol === 4 && !envelope.presence ? 'presence' : 'commands'}`,
           'POST',
           envelope.protocol === 4
             ? envelope.presence
@@ -388,9 +373,11 @@ export function gamePort(
       )
     },
     async receipt(b, id) {
-      return validate<BoundReceipt>(
+      return decodeResponse<BoundReceipt>(
         'GameReceipt',
-        await request(`${base(b.universe)}/commands/${id}?epoch=${b.epoch}`),
+        await request(
+          `${universeApi(b.universe)}/commands/${id}?epoch=${b.epoch}`,
+        ),
       )
     },
   }

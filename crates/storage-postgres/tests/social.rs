@@ -782,7 +782,7 @@ async fn transport_requires_auth_csrf_binding_and_valid_content() {
     };
     let (_tx, rx) = tokio::sync::watch::channel(false);
     let app = orbit_transport_http::router_with_profiles(f.store.clone(), config, rx, None, None);
-    let url = format!("/api/v4/universes/{u}/social/commands");
+    let url = format!("/v1/universes/{u}/social/commands");
     let q = serde_json::to_value(f.social_request(
         0,
         SocialAction::Send {

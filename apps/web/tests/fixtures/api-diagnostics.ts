@@ -38,17 +38,30 @@ export function unexpectedFixtureApi(route: Route): never {
 }
 
 const startupMethods = new Map([
-  ['/api/v1/bootstrap', 'GET'],
-  ['/api/auth/config', 'GET'],
-  ['/api/auth/entry', 'GET'],
-  ['/api/auth/enroll', 'POST'],
-  ['/api/announcements', 'GET'],
-  ['/api/v1/session/renew', 'POST'],
+  ['/v1/bootstrap', 'GET'],
+  ['/v1/auth/config', 'GET'],
+  ['/v1/auth/entry', 'GET'],
+  ['/v1/auth/enroll', 'POST'],
+  ['/v1/announcements', 'GET'],
+  ['/v1/session/renew', 'POST'],
 ])
 
+export const isOrbitApiUrl = (url: URL) => url.pathname.startsWith('/v1/')
+export const isRetiredApiUrl = (url: URL) => url.pathname.startsWith('/api/')
+export const observesOrbitApi = (url: URL) => isOrbitApiUrl(url) || isRetiredApiUrl(url)
+
+/** Embedded startup in server-backed journeys should require none of these reads. */
+export function isStartupRead(url: URL) {
+  return /^\/(?:v1|api\/v[1-4])\/(?:bootstrap|registration|session|universes\/[^/]+\/(?:binding|settings))$/.test(url.pathname)
+}
+
 /** Observe the method even when a scenario supplies its own page-level handler. */
-export function checkFixtureStartupMethod(request: Request) {
-  const method = startupMethods.get(new URL(request.url()).pathname)
+export function checkFixtureStartupMethod(request: Request, orbitOrigin?: string) {
+  const url = new URL(request.url())
+  if (orbitOrigin && url.origin !== orbitOrigin) return
+  if (isRetiredApiUrl(url))
+    throw new Error('Retired fixture API route: ' + request.method() + ' ' + url.pathname)
+  const method = startupMethods.get(url.pathname)
   if (method && request.method() !== method)
     throw new Error(
       'Unexpected fixture API operation: ' + fixtureOperation(request),

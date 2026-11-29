@@ -11,9 +11,6 @@ pub(super) async fn binding<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, false).await?;
     let Query(q) = q.map_err(|_| ServiceError::Malformed)?;
-    s.game
-        .require_protocol(session.account, UniverseId(id), 4)
-        .await?;
     Ok(no_store_json(
         s.game
             .current_binding(session.account, UniverseId(id), q.request_id)
@@ -28,12 +25,20 @@ pub(super) async fn overview<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
-    s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, c.binding)?;
-    Ok(super::snapshot_response(
-        &h,
-        s.game.world_view(principal(&session, u)?, c).await?,
-    ))
+    let actor = principal(&session, u)?;
+    let response = match s
+        .updates
+        .member_protocol(session.account, u)
+        .await
+        .map_err(ServiceError::from)?
+    {
+        2 => snapshot_response(&h, s.game.bound_view(actor, c).await?),
+        3 => snapshot_response(&h, s.game.progression_view(actor, c).await?),
+        4 => snapshot_response(&h, s.game.world_view(actor, c).await?),
+        _ => return Err(ServiceError::UnsupportedProtocol.into()),
+    };
+    Ok(response)
 }
 pub(super) async fn quotes<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -43,28 +48,101 @@ pub(super) async fn quotes<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
-    s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
-    Ok(super::snapshot_response(
-        &h,
-        s.game
-            .progression_quote(principal(&session, u)?, q.context, q.request)
-            .await?,
-    ))
+    let actor = principal(&session, u)?;
+    match s
+        .updates
+        .member_protocol(session.account, u)
+        .await
+        .map_err(ServiceError::from)?
+    {
+        2 => {
+            let QuoteRequestDto3::Legacy(request) = q.request else {
+                return Err(ServiceError::Malformed.into());
+            };
+            Ok(snapshot_response(
+                &h,
+                s.game.bound_quote(actor, q.context, request).await?,
+            ))
+        }
+        3 | 4 => Ok(snapshot_response(
+            &h,
+            s.game
+                .progression_quote(actor, q.context, q.request)
+                .await?,
+        )),
+        _ => Err(ServiceError::UnsupportedProtocol.into()),
+    }
 }
+#[derive(Deserialize)]
+#[serde(untagged)]
+pub(super) enum GameplayOrder {
+    Foreground(Box<ForegroundAction>),
+    Single(Box<CommandEnvelopeV3>),
+}
+
 pub(super) async fn commands<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     h: HeaderMap,
     Path(id): Path<uuid::Uuid>,
-    ApiJson(e): ApiJson<ForegroundAction>,
+    ApiJson(order): ApiJson<GameplayOrder>,
 ) -> Result<Response, Problem> {
-    super::request_observation::action(RequestAction::of_v3(&e.gameplay.command));
-    super::request_observation::correlate(UniverseId(id), e.gameplay.command_id);
-    let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
-    s.game.require_protocol(session.account, u, 4).await?;
-    path_binding(u, e.gameplay.binding)?;
+    let (command, command_id, protocol) = match &order {
+        GameplayOrder::Foreground(pair) => (&pair.gameplay.command, pair.gameplay.command_id, 4),
+        GameplayOrder::Single(envelope) => {
+            (&envelope.command, envelope.command_id, envelope.protocol)
+        }
+    };
+    super::request_observation::action(RequestAction::of_v3(command));
+    super::request_observation::correlate(u, command_id);
+    let session = authenticate(&s, &h, true).await?;
     let actor = principal(&session, u)?;
+    s.game
+        .require_protocol(session.account, u, protocol)
+        .await?;
+    let receipt = match order {
+        GameplayOrder::Foreground(pair) => {
+            path_binding(u, pair.gameplay.binding)?;
+            require_fresh_auth(&s, &h, actor, &pair).await?;
+            s.game.world_submit(actor, *pair).await?
+        }
+        GameplayOrder::Single(envelope) => {
+            path_binding(u, envelope.binding)?;
+            match protocol {
+                2 => {
+                    let CommandDto3::Legacy(command) = envelope.command else {
+                        return Err(ServiceError::Malformed.into());
+                    };
+                    s.game
+                        .bound_submit(
+                            actor,
+                            CommandEnvelopeV2 {
+                                protocol,
+                                binding: envelope.binding,
+                                command_id: envelope.command_id,
+                                command,
+                            },
+                        )
+                        .await?
+                }
+                3 => s.game.progression_submit(actor, *envelope).await?,
+                _ => return Err(ServiceError::Malformed.into()),
+            }
+        }
+    };
+    if let Some(wake) = &s.config.wake {
+        wake.notify_one();
+    }
+    Ok((StatusCode::ACCEPTED, no_store_json(receipt)).into_response())
+}
+
+async fn require_fresh_auth<S: GameStore + IdentityStore>(
+    s: &HttpState<S>,
+    h: &HeaderMap,
+    actor: Principal,
+    e: &ForegroundAction,
+) -> Result<(), Problem> {
     if e.requires_recent_authentication()? {
         let existing = s
             .game
@@ -79,10 +157,10 @@ pub(super) async fn commands<S: GameStore + IdentityStore>(
             Err(error) => return Err(error.into()),
         };
         if !known {
-            let fresh = match token(&h) {
-                Some(token) if !h.contains_key(header::AUTHORIZATION) => s
+            let fresh = match native_auth::player_digest(s, h).await? {
+                Some(digest) => s
                     .updates
-                    .recent_authentication(&token_digest(token))
+                    .recent_authentication(&digest)
                     .await
                     .map_err(ServiceError::from)?,
                 _ => false,
@@ -92,11 +170,7 @@ pub(super) async fn commands<S: GameStore + IdentityStore>(
             }
         }
     }
-    let r = s.game.world_submit(actor, e).await?;
-    if let Some(wake) = &s.config.wake {
-        wake.notify_one();
-    }
-    Ok((StatusCode::ACCEPTED, no_store_json(r)).into_response())
+    Ok(())
 }
 pub(super) async fn receipt<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -106,9 +180,6 @@ pub(super) async fn receipt<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, false).await?;
     let Query(q) = q.map_err(|_| ServiceError::Malformed)?;
-    s.game
-        .require_protocol(session.account, UniverseId(id), 4)
-        .await?;
     let p = principal(&session, UniverseId(id))?;
     Ok(no_store_json(
         s.game
@@ -134,7 +205,6 @@ pub(super) async fn settings<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
-    s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, c.binding)?;
     let mut settings = s.game.bound_settings(principal(&session, u)?, c).await?;
     if !super::bootstrap::wants_debris_settings(&h) {
@@ -150,7 +220,6 @@ pub(super) async fn options<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
-    s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
     if matches!(q.request.clone().domain()?, QuoteRequest::Transport { .. }) {
         return Err(ServiceError::Malformed.into());
@@ -381,7 +450,6 @@ pub(super) async fn options_batch<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
-    s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
     Ok(super::snapshot_response(
         &h,

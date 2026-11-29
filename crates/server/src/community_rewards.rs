@@ -111,29 +111,23 @@ impl Integration {
         Router::new()
             .route("/invite/{code}", get(invitation_entry::page))
             .route("/invite/{code}/preview.png", get(invitation_entry::image))
-            .route("/api/v1/invitations/{code}", get(invitation_entry::preview))
-            .route("/api/v1/rewards", get(owner))
-            .route("/api/v1/rewards/actions", post(action))
-            .route("/api/v1/rewards/marks", get(account_marks))
+            .route("/v1/invitations/{code}", get(invitation_entry::preview))
+            .route("/v1/rewards", get(owner))
+            .route("/v1/rewards/actions", post(action))
+            .route("/v1/rewards/marks", get(account_marks))
             .route(
-                "/api/v1/rewards/alliances/{alliance}/honors",
+                "/v1/rewards/alliances/{alliance}/honors",
                 get(alliance_honors),
             )
+            .route("/v1/rewards/invitation-preview", get(invitation_preview))
+            .route("/v1/rewards/service/status", post(service_status))
+            .route("/v1/rewards/service/diagnostics", post(service_diagnostics))
             .route(
-                "/api/v1/rewards/invitation-preview",
-                get(invitation_preview),
-            )
-            .route("/api/v1/rewards/service/status", post(service_status))
-            .route(
-                "/api/v1/rewards/service/diagnostics",
-                post(service_diagnostics),
-            )
-            .route(
-                "/api/v1/rewards/service/invitation-evidence",
+                "/v1/rewards/service/invitation-evidence",
                 post(invitation_evidence),
             )
             .route(
-                "/api/v1/rewards/service/alliance-snapshot",
+                "/v1/rewards/service/alliance-snapshot",
                 post(alliance_snapshot),
             )
             .layer(axum::middleware::map_response(
@@ -430,7 +424,7 @@ async fn action(
 }
 pub fn disabled_router() -> Router {
     Router::new().route(
-        "/api/v1/rewards",
+        "/v1/rewards",
         get(|| async { response(json!({"enabled":false})) }),
     )
 }
@@ -682,7 +676,7 @@ async fn alliance_honors(
                 .filter(|(kind, _)| *kind == "insignia")
                 .and_then(|(_, id)| catalog.get(id))
                 .map(|item| format!(
-                    "/api/alliance-presentation/symbols/{}?alliance={alliance}",
+                    "/v1/alliance-presentation/symbols/{}?alliance={alliance}",
                     item.id
                 ))
         );

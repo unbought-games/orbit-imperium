@@ -28,17 +28,17 @@ async function until(fn,label){for(let i=0;i<500;i++){const value=await fn();if(
 async function start(binary='target/debug/orbit'){await lease.release();server=spawn(binary,['serve'],{env,stdio:['ignore','pipe','pipe']});server.stdout.on('data',x=>serverLog+=x);server.stderr.on('data',x=>serverLog+=x);await until(async()=>{if(server.exitCode!==null)throw Error(serverLog);try{return(await fetch(base+'/health/ready')).ok;}catch{return false;}},'server ready');}
 const context=binding=>({binding,request_id:randomUUID()});
 const headers=token=>({'Content-Type':'application/json',Authorization:`Bearer ${token}`});
-const post=(auth,path,data)=>fetch(`${base}/api/v4/universes/${u}/${path}`,{method:'POST',headers:auth,body:JSON.stringify(data)});
+const post=(auth,path,data)=>fetch(`${base}/v1/universes/${u}/${path}`,{method:'POST',headers:auth,body:JSON.stringify(data)});
 async function json(response,status=200){assert.equal(response.status,status,await response.clone().text());return response.json();}
-const binding=async(auth)=>(await json(await fetch(`${base}/api/v4/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth}))).binding;
-const status=async(auth)=>json(await fetch(`${base}/api/v4/universes/${u}/bot-status`,{headers:auth}));
-const receipt=async(auth,b,id)=>json(await fetch(`${base}/api/v4/universes/${u}/commands/${id}?epoch=${b.epoch}`,{headers:auth}));
+const binding=async(auth)=>(await json(await fetch(`${base}/v1/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth}))).binding;
+const status=async(auth)=>json(await fetch(`${base}/v1/universes/${u}/bot-status`,{headers:auth}));
+const receipt=async(auth,b,id)=>json(await fetch(`${base}/v1/universes/${u}/commands/${id}?epoch=${b.epoch}`,{headers:auth}));
 async function settled(auth,b,id){return until(async()=>{const r=await receipt(auth,b,id);return r.status!=='Pending'&&r;},'durable receipt');}
 try {
  await admin.query(`CREATE DATABASE ${db}`);
  // Real pre-S1 schema/data. Verify old binary was viable before the migration.
  cli(['setup','--universe',u],'target/bots-pre-s1');await start('target/bots-pre-s1');
- const oldSignup=await fetch(base+'/api/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'pre-upgrade-human',password:'ordinary-human-password'})});
+ const oldSignup=await fetch(base+'/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'pre-upgrade-human',password:'ordinary-human-password'})});
  const oldSession=await json(oldSignup,201),oldHeaders={Origin:base,'Content-Type':'application/json',Cookie:oldSignup.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':oldSession.csrf};
  const oldBinding=await binding(oldHeaders),oldView=await json(await post(oldHeaders,'overview',context(oldBinding))),oldBody=oldView.bodies[0].id;
  const oldQuote=await json(await post(oldHeaders,'progression-options',{context:context(oldBinding),request:{type:'Upgrade',body:oldBody,building:'MetalMine'}}));
@@ -70,13 +70,13 @@ try {
  phase('provisioning-and-preserved-work');
  assert.deepEqual(await binding(ah),a);assert.deepEqual(await binding(bh),b);
  // A human created at the same clock has the same ordinary starter resources.
- const signup=await fetch(base+'/api/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'human-control',password:'ordinary-human-password'})});
+ const signup=await fetch(base+'/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'human-control',password:'ordinary-human-password'})});
  const humanResponse=signup;
  const hs=await json(humanResponse,201);const hh={Origin:base,'Content-Type':'application/json',Cookie:humanResponse.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':hs.csrf};
  const hb=await binding(hh);
  const av=await json(await post(ah,'overview',context(a))),hv=await json(await post(hh,'overview',context(hb)));
  assert.deepEqual(av.bodies[0].amounts,hv.bodies[0].amounts);assert.deepEqual(av.bodies[0].levels,hv.bodies[0].levels);
- const profiles=await json(await fetch(`${base}/api/v1/universes/${u}/player-profiles`,{method:'POST',headers:hh,body:JSON.stringify({context:context(hb),source:{type:'Rankings',players:[a.player,b.player]}})}));
+ const profiles=await json(await fetch(`${base}/v1/universes/${u}/player-profiles`,{method:'POST',headers:hh,body:JSON.stringify({context:context(hb),source:{type:'Rankings',players:[a.player,b.player]}})}));
  assert.equal(profiles.players.find(p=>p.player===a.player).kind,'bot');assert.equal(profiles.players.find(p=>p.player===b.player).kind,'bot');
  const quote=async(auth,binding,body)=>json(await post(auth,'progression-options',{context:context(binding),request:{type:'Upgrade',body,building:'MetalMine'}}));
  const aq=await quote(ah,a,av.bodies[0].id),hq=await quote(hh,hb,hv.bodies[0].id);assert.deepEqual({...aq.terms,body:hq.terms.body},hq.terms);

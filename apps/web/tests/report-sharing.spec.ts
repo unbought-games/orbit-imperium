@@ -1,3 +1,4 @@
+import { observesOrbitApi } from './fixtures/api-diagnostics'
 import { test, expect } from './fixtures/test'
 import {
   installGameFixture,
@@ -52,10 +53,10 @@ test('public report is readable without game initialization', async ({
   await page.setViewportSize({ width: 390, height: 1000 })
   const requests: string[] = []
   page.on('request', (request) => {
-    if (request.url().includes('/api/')) requests.push(request.url())
+    if (observesOrbitApi(new URL(request.url()))) requests.push(request.url())
   })
   let revoked = false
-  await page.route(`**/api/v4/shared-reports/${token}`, (route) => {
+  await page.route(`*://*/v1/shared-reports/${token}`, (route) => {
     if (route.request().method() !== 'GET') return route.fallback()
     return route.fulfill(
       revoked ? { status: 404, json: { code: 'NotFound' } } : { json: shared },
@@ -85,7 +86,7 @@ test('public report is readable without game initialization', async ({
   await expect(page.getByText('100', { exact: true })).toBeVisible()
   await expect(page.locator('a[href^="/alliances/"]')).toHaveCount(0)
   expect(requests).toHaveLength(1)
-  expect(requests[0]).toContain(`/api/v4/shared-reports/${token}`)
+  expect(requests[0]).toContain(`/v1/shared-reports/${token}`)
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(
@@ -96,7 +97,7 @@ test('public report is readable without game initialization', async ({
   await withFixtureResponseStatus(
     page,
     (response) =>
-      new URL(response.url()).pathname === `/api/v4/shared-reports/${token}`,
+      new URL(response.url()).pathname === `/v1/shared-reports/${token}`,
     () => page.reload(),
     404,
   )
@@ -154,7 +155,7 @@ async function openSharingDetail(page: Page) {
   await page.route(
     (url) =>
       url.pathname ===
-      `/api/v4/universes/${binding.universe}/reports/${reportId}/share`,
+      `/v1/universes/${binding.universe}/reports/${reportId}/share`,
     async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { action, context } = route.request().postDataJSON()
@@ -182,7 +183,7 @@ async function openSharingDetail(page: Page) {
   )
   const starCommands: boolean[] = []
   await page.route(
-    (url) => url.pathname === `/api/v4/universes/${binding.universe}/commands`,
+    (url) => url.pathname === `/v1/universes/${binding.universe}/commands`,
     async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const pair = route.request().postDataJSON()
@@ -265,7 +266,7 @@ test.describe('touch sharing controls', () => {
     await expect(
       page.getByRole('button', { name: 'Star report', exact: true }),
     ).toBeVisible()
-    await page.route('**/api/**/reports', (route) => {
+    await page.route('*://*/v1/**/reports', (route) => {
       const query = route.request().postDataJSON()
       const items =
         !query.filter?.unread_only && !fixture.hidden

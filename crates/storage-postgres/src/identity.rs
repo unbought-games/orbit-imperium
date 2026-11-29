@@ -203,7 +203,7 @@ impl IdentityStore for PgStore {
         csrf: &str,
         previous: Option<String>,
     ) -> Result<AuthenticatedSession, StoreError> {
-        self.oidc_complete(tokens, digest, csrf, previous, None)
+        self.oidc_complete(tokens, digest, csrf, previous, None, None)
             .await
     }
     async fn complete_oidc_login_attributed(
@@ -214,8 +214,43 @@ impl IdentityStore for PgStore {
         previous: Option<String>,
         attribution: Option<serde_json::Value>,
     ) -> Result<AuthenticatedSession, StoreError> {
-        self.oidc_complete(tokens, digest, csrf, previous, attribution)
+        self.oidc_complete(tokens, digest, csrf, previous, attribution, None)
             .await
+    }
+    async fn complete_native_login(
+        &self,
+        tokens: unbought_auth::Tokens,
+        handoff: NativeHandoff<'_>,
+        attribution: Option<serde_json::Value>,
+    ) -> Result<AuthenticatedSession, StoreError> {
+        let digest = format!("native:{}", uuid::Uuid::new_v4());
+        self.oidc_complete(
+            tokens,
+            &digest,
+            &unbought_auth::random_secret(),
+            None,
+            attribution,
+            Some(handoff),
+        )
+        .await
+    }
+    async fn exchange_native_code(
+        &self,
+        code_digest: &str,
+        challenge: &str,
+        bearer_digest: &str,
+    ) -> Result<(), StoreError> {
+        self.activate_native_session(code_digest, challenge, bearer_digest)
+            .await
+    }
+    async fn native_session_digest(&self, bearer_digest: &str) -> Result<String, StoreError> {
+        sqlx::query_scalar("SELECT n.digest FROM native_player_sessions n JOIN sessions s USING(digest) WHERE n.bearer_digest=$1 AND s.expires_at>floor(extract(epoch FROM clock_timestamp())*1000)::bigint")
+            .bind(bearer_digest).fetch_optional(self.read_pool()?).await.map_err(db_error)?.ok_or(StoreError::NotFound)
+    }
+    async fn revoke_native_devices(&self, account: AccountId) -> Result<(), StoreError> {
+        sqlx::query("WITH revoked AS (DELETE FROM sessions s USING native_player_sessions n WHERE s.digest=n.digest AND s.account=$1 RETURNING s.account) SELECT pg_notify('orbit_game_updates','account:'||account::text) FROM revoked")
+            .bind(account.0).execute(self.admission_pool()?).await.map_err(db_error)?;
+        Ok(())
     }
     async fn revalidate_oidc(
         &self,

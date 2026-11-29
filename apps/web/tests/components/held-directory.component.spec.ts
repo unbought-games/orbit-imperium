@@ -7,9 +7,9 @@ test('public alliance search retains its real controls during a held read and re
   page,
   mount,
 }) => {
-  const path = `/api/v4/universes/${binding.universe}/recruitment`
+  const path = `/v1/universes/${binding.universe}/recruitment`
   await page.route(
-    (url) => url.pathname === '/api/auth/config',
+    (url) => url.pathname === '/v1/auth/config',
     (r) =>
       r.request().method() === 'GET'
         ? r.fulfill({ json: { mode: 'local', universes: [] } })

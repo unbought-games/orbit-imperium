@@ -96,7 +96,7 @@ function cli(entry, args) {
   )
 }
 async function login(entry) {
-  const r = await fetch(entry.url + '/api/v1/session', {
+  const r = await fetch(entry.url + '/v1/session', {
     method: 'POST',
     headers: { Origin: entry.url, 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: 'user', password: 'password' }),
@@ -104,7 +104,7 @@ async function login(entry) {
   })
   assert.equal(r.status, 200)
   const cookie = r.headers.get('set-cookie').split(';')[0]
-  const b = await fetch(entry.url + '/api/v1/bootstrap', {
+  const b = await fetch(entry.url + '/v1/bootstrap', {
     headers: { Cookie: cookie },
     signal: AbortSignal.timeout(15000),
   })

@@ -16,7 +16,7 @@ Edits are separate from report facts. Own technology defaults come from the exis
 planet's stationed inventory appears beside each attacker ship input as a live
 reference, without restricting hypothetical counts.
 
-The authenticated, CSRF-protected `POST /api/v4/universes/{universe}/combat-simulation`
+The authenticated, CSRF-protected `POST /v1/universes/{universe}/combat-simulation`
 endpoint accepts a bound context and two hypothetical forces. It validates the
 binding/epoch, takes combat rules from that universe's current rules artifact,
 and invokes `orbit_engine::resolve_battle` ten times. Fresh simulation randomness

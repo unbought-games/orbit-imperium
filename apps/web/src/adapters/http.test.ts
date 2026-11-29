@@ -13,13 +13,13 @@ it('uses the bootstrapped protocol on the first subsequent request', async () =>
       async () => new Response(JSON.stringify(snapshot.view), { status: 200 }),
     )
     vi.stubGlobal('fetch', fetch)
-    await gamePort(session.csrf, snapshot.candidate).view({
+    await gamePort(session.csrf).view({
       binding: snapshot.candidate.binding,
       request_id: snapshot.request_id,
     })
     expect(fetch).toHaveBeenCalledTimes(1)
     expect(fetch.mock.calls[0]).toEqual([
-      `/api/v${protocol}/universes/${snapshot.candidate.binding.universe}/overview`,
+      `/v1/universes/${snapshot.candidate.binding.universe}/overview`,
       expect.objectContaining({
         credentials: 'same-origin',
         headers: {
@@ -78,7 +78,7 @@ it('requests snapshot metadata and a minimum revision while accepting an older r
     async () => new Response(JSON.stringify(snapshot.view), { status: 200 }),
   )
   vi.stubGlobal('fetch', fetch)
-  await gamePort(session.csrf, snapshot.candidate).view(
+  await gamePort(session.csrf).view(
     { binding: snapshot.candidate.binding, request_id: snapshot.request_id },
     '12',
   )
@@ -128,7 +128,7 @@ it('requests and accepts the current debris rule on a world settings refresh', a
   }
   const fetch = vi.fn(async () => Response.json(settings))
   vi.stubGlobal('fetch', fetch)
-  const result = await gamePort(session.csrf, snapshot.candidate).settings({
+  const result = await gamePort(session.csrf).settings({
     binding: settings.binding,
     request_id: settings.request_id,
   })
@@ -208,10 +208,7 @@ it('negotiates spy identity while accepting older inbox rows and mutual destruct
     }),
   )
   vi.stubGlobal('fetch', fetch)
-  const result = await gamePort(session.csrf, snapshot.candidate).reports!(
-    context,
-    null,
-  )
+  const result = await gamePort(session.csrf).reports!(context, null)
   expect(result.data.items).toEqual(items)
   expect(fetch).toHaveBeenCalledWith(
     expect.any(String),
@@ -241,7 +238,7 @@ it('decodes an empire deletion HTTP rejection into the reauthentication refusal 
       ),
   )
   vi.stubGlobal('fetch', fetch)
-  const port = gamePort(session.csrf, snapshot.candidate)
+  const port = gamePort(session.csrf)
   await expect(
     port.submit({
       protocol: 4,
@@ -269,7 +266,7 @@ it('decodes an empire deletion HTTP rejection into the reauthentication refusal 
     message: 'ReauthenticationRequired',
   })
   expect(fetch).toHaveBeenCalledWith(
-    `/api/v4/universes/${binding.universe}/commands`,
+    `/v1/universes/${binding.universe}/commands`,
     expect.objectContaining({ method: 'POST' }),
   )
 })

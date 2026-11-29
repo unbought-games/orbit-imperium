@@ -34,8 +34,8 @@ have no reply-all. Opening a circular marks it read for the recipient. Reply pri
 
 The API follows the existing authenticated bound-query/command protocol:
 
-- `POST /api/v4/universes/{universe}/social/query` takes `SocialQueryRequest`.
-- `POST /api/v4/universes/{universe}/social/commands` takes `SocialCommandRequest`.
+- `POST /v1/universes/{universe}/social/query` takes `SocialQueryRequest`.
+- `POST /v1/universes/{universe}/social/commands` takes `SocialCommandRequest`.
 
 Both require the normal session, same-origin/CSRF checks and current binding.
 Responses are private/no-store. Query pages require a limit from 1 to 100. The UI

@@ -24,7 +24,7 @@ async function fixture(page: Page, initial: S['AllianceDetail'] | null) {
   let detail = initial
   const commands: S['AllianceCommandRequest'][] = []
   let denied = false
-  const prefix = `/api/v4/universes/${binding.universe}/alliances`
+  const prefix = `/v1/universes/${binding.universe}/alliances`
   await page.route(
     (url) => url.pathname === prefix + '/query',
     (route) => {
@@ -291,7 +291,7 @@ test('alliance presentation previews unsaved edits and publishes them through th
     (r) => {
       const url = new URL(r.url())
       return (
-        url.pathname === '/api/alliance-presentation/catalog' &&
+        url.pathname === '/v1/alliance-presentation/catalog' &&
         url.searchParams.get('alliance') === recruitmentAlliance
       )
     },

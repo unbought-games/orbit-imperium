@@ -156,7 +156,7 @@ test('missing fields, executable inputs, unbounded layers and unresolved named d
     'file:///tmp/private',
     '//evil.test' + reference,
     reference + '?redirect=yes',
-    '/api/media/insignias/x/%2e%2e.svg',
+    '/v1/media/insignias/x/%2e%2e.svg',
   ])
     assert.throws(() => validateAppearance({ ...appearance, asset_url: url }))
   assert.throws(
@@ -228,7 +228,7 @@ test('installed originals are hash verified; remote origins and active SVG canno
   )
   const hash = createHash('sha256').update(active).digest('hex')
   await assert.rejects(
-    checkedAssetBytes(active, `/api/media/insignias/fixture/${hash}.svg`),
+    checkedAssetBytes(active, `/v1/media/insignias/fixture/${hash}.svg`),
     /Unsupported SVG/,
   )
   const namedLayers = {

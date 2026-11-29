@@ -26,7 +26,7 @@ when Orbit's account/player UUIDs differ. Enrollment captures original
 scope. Legacy NULL join times remain unavailable. The reporting source can still
 map those players; no invented enrollment timestamp is emitted.
 
-The same-origin `/api/analytics` bridge can redeem an anonymous landing capability,
+The same-origin `/v1/analytics` bridge can redeem an anonymous landing capability,
 which transfers campaign evidence only. Identification also requires the game's
 session CSRF token. It snapshots verified source records and journey, persists
 stable event IDs and then attempts delivery/proof. A background task retries;
@@ -38,7 +38,7 @@ remain while their source account exists. Deleting a source account cascades loc
 snapshots; engine subject deletion is a separate authorized operation.
 
 Website-to-game references travel in URL fragments and are removed before SDK
-initialization. `/api/auth/login-journey` preserves the ordinary OIDC state/PKCE
+initialization. `/v1/auth/login-journey` preserves the ordinary OIDC state/PKCE
 flow and adds the Accounts handoff to the authorization URL fragment. It never
 accepts an arbitrary destination. Analytics failure falls back to ordinary login.
 Modified/new-tab/download links keep native behavior; their cross-property

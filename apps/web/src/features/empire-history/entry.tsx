@@ -14,7 +14,7 @@ import styles from './history.module.css'
 export function BattleDetails({ event }: { event: string }) {
   const { data, error, retry } = useArchive<HistoricalDetail>(
     'HistoricalDetail',
-    `/api/v4/history/${event}`,
+    `/v1/history/${event}`,
   )
   if (error)
     return (

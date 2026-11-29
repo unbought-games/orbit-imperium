@@ -139,11 +139,7 @@ async fn creation_update_and_sessions_share_unique_authoritative_names() {
         },
     );
     let response = app
-        .oneshot(
-            Request::get("/api/auth/config")
-                .body(Body::empty())
-                .unwrap(),
-        )
+        .oneshot(Request::get("/v1/auth/config").body(Body::empty()).unwrap())
         .await
         .unwrap();
     assert_eq!(response.status(), 200);

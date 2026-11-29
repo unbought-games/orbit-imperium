@@ -46,7 +46,7 @@ async function cancellationFixture(page: Page, lateOptions = false) {
     },
   ]
   const bootstrap = page.waitForResponse((r) =>
-    r.url().endsWith('/api/v1/bootstrap'),
+    r.url().endsWith('/v1/bootstrap'),
   )
   const production = productionFixture(planet)
   production.settings.crystal_mine = 50

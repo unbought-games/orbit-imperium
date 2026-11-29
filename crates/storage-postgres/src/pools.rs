@@ -60,6 +60,7 @@ impl PgStore {
                 worker: optional(limits.worker, "worker"),
                 refresh: optional(limits.refresh, "refresh"),
             },
+            native_session_idle_seconds: orbit_application::NATIVE_SESSION_IDLE_SECONDS,
             admission_limit: 60,
             legacy_universe_config: false,
             refresh_waiters: Default::default(),

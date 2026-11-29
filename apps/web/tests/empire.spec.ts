@@ -75,7 +75,7 @@ for (const width of [1440]) {
     options.researchOperation = null
     revision = '2'
     // Load a fresh authoritative idle snapshot after the navigation checks.
-    await withFixtureResponse(page, response => response.url().endsWith('/api/v1/bootstrap'), () => page.reload())
+    await withFixtureResponse(page, response => response.url().endsWith('/v1/bootstrap'), () => page.reload())
     await expect(card).toContainText('No research in progress.')
     expect((await card.boundingBox())!.height).toBeLessThan(90)
     await expect(card.getByRole('progressbar')).toHaveCount(0)

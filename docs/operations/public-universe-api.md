@@ -6,8 +6,8 @@ Public API version 1 is independent of the authenticated gameplay protocol.
 
 | GET path | Publication schedule |
 | --- | --- |
-| `/api/public/v1/universes/{universe}/players` | Every UTC hour, at `HH:00` |
-| `/api/public/v1/universes/{universe}/planets` | Every day at `00:00 UTC` |
+| `/v1/public/universes/{universe}/players` | Every UTC hour, at `HH:00` |
+| `/v1/public/universes/{universe}/planets` | Every day at `00:00 UTC` |
 
 `universe` is the universe UUID. There is no pagination, filtering or historical
 query endpoint. Query parameters and credentials do not alter the observation.
@@ -16,8 +16,8 @@ Consumers retain their own history. In-game views retain their existing freshnes
 ## Requests and responses
 
 ```sh
-curl -i 'https://game.example/api/public/v1/universes/00000000-0000-4000-8000-000000000001/players'
-curl -i 'https://game.example/api/public/v1/universes/00000000-0000-4000-8000-000000000001/planets'
+curl -i 'https://game.example/v1/public/universes/00000000-0000-4000-8000-000000000001/players'
+curl -i 'https://game.example/v1/public/universes/00000000-0000-4000-8000-000000000001/planets'
 ```
 
 Example player feed (illustrative UUIDs and timestamps):

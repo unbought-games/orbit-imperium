@@ -24,7 +24,7 @@ const cli=(args)=>execFileSync(binary,args,{env,encoding:'utf8',stdio:'pipe'});
 let server,client,twin;
 async function stop(){if(server&&server.exitCode===null&&server.signalCode===null){server.kill('SIGINT');await new Promise(r=>server.once('exit',r))}server=null;await portLease.hold();}
 async function start(extra={}){await portLease.release();server=spawn(process.env.ORBIT_TEST_SERVER_BINARY??'target/debug/orbit',['serve'],{env:{...env,...extra},stdio:'pipe'});for(let i=0;i<200;i++){if(server.exitCode!==null)throw Error('Server failed to start');try{if((await fetch(base+'/health/ready')).ok)return}catch{}await new Promise(r=>setTimeout(r,50))}throw Error('readiness timeout');}
-const signup=(name)=>fetch(base+'/api/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name,password:'p'})});
+const signup=(name)=>fetch(base+'/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name,password:'p'})});
 try{
  await admin.query(`CREATE DATABASE ${db}`);
  cli(['db-init']);
@@ -55,14 +55,14 @@ try{
  const policy=JSON.parse(readFileSync(policyFile));policy.policy.signup_enabled=false;
  writeFileSync(policyFile,JSON.stringify(policy));
  assert.equal(JSON.parse(cli(['universe','config','apply','--universe',universe,'--file',policyFile])).status,'applied');
- assert.deepEqual(await(await fetch(base+'/api/v1/registration')).json(),{enabled:false});
+ assert.deepEqual(await(await fetch(base+'/v1/registration')).json(),{enabled:false});
  assert.equal((await signup('closedlive')).status,403);
  await stop();await start();
  assert.deepEqual((await client.query('SELECT id,epoch,profile_hash FROM universes')).rows,before);
  assert.deepEqual((await client.query('SELECT id,owner FROM bodies ORDER BY id')).rows,bodies.map(({id,owner})=>({id,owner})));
  assert.equal((await signup('closed')).status,403);
- assert.deepEqual(await(await fetch(base+'/api/v1/registration')).json(),{enabled:false});
- const login=await fetch(base+'/api/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'newplayer',password:'simple-password'})});assert.equal(login.status,200);
+ assert.deepEqual(await(await fetch(base+'/v1/registration')).json(),{enabled:false});
+ const login=await fetch(base+'/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'newplayer',password:'simple-password'})});assert.equal(login.status,200);
  console.log('PASS: explicit production setup, concurrent startup, live policy closure, browser signup/gameplay, duplicate/full/closed signup, restart and retained login.');
 }catch(e){console.error(e.stdout?.toString()??e.message);process.exitCode=1;}
 finally{await cleanupAll([

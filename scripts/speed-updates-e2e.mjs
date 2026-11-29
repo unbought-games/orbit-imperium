@@ -46,14 +46,14 @@ async function start(role = 'api') {
 }
 async function stop(node, signal = 'SIGINT') { if (!node.exited) node.process.kill(signal); await node.done }
 async function login(node, account = accounts[0]) {
-  const response = await fetch(node.base + '/api/v1/session', { method: 'POST', headers: { Origin: node.base, 'Content-Type': 'application/json' }, body: JSON.stringify(account) })
+  const response = await fetch(node.base + '/v1/session', { method: 'POST', headers: { Origin: node.base, 'Content-Type': 'application/json' }, body: JSON.stringify(account) })
   assert.equal(response.status, 200)
   return { session: await response.json(), cookie: response.headers.get('set-cookie').split(';')[0] }
 }
 const headers = () => ({ Origin: active.base, 'Content-Type': 'application/json', Cookie: auth.cookie, 'X-CSRF-Token': auth.session.csrf })
 const context = () => ({ binding, request_id: randomUUID() })
 async function post(path, data) {
-  return fetch(`${active.base}/api/v4/universes/${universe}/${path}`, { method: 'POST', headers: headers(), body: JSON.stringify(data) })
+  return fetch(`${active.base}/v1/universes/${universe}/${path}`, { method: 'POST', headers: headers(), body: JSON.stringify(data) })
 }
 async function fresh() {
   const response = await post('overview', context())
@@ -70,7 +70,7 @@ async function send(command, expected = 'Committed') {
   const gameplay = { protocol: 4, binding, command_id: commandIdAt(at), command }
   const pair = { gameplay, presence: { protocol: 4, binding, command_id: pairedPresenceId(gameplay.command_id), command: { type: 'World', action: { type: 'RecordForegroundPresence', body, cause: 'GameplayGesture', paired_command_id: gameplay.command_id } } } }
   const response = await post('commands', pair); assert.equal(response.status, 202, await response.clone().text())
-  const receipt = await until(async () => { const r = await fetch(`${active.base}/api/v4/universes/${universe}/commands/${gameplay.command_id}?epoch=${binding.epoch}`, { headers: headers() }); assert.equal(r.status, 200); const x = await r.json(); return x.status !== 'Pending' && x }, 'command receipt')
+  const receipt = await until(async () => { const r = await fetch(`${active.base}/v1/universes/${universe}/commands/${gameplay.command_id}?epoch=${binding.epoch}`, { headers: headers() }); assert.equal(r.status, 200); const x = await r.json(); return x.status !== 'Pending' && x }, 'command receipt')
   assert.equal(receipt.status, expected, JSON.stringify(receipt)); return pair
 }
 async function options(request) { const r = await post('progression-options', { context: context(), request }); assert.equal(r.status, 200); return r.json() }
@@ -84,7 +84,7 @@ function cli(action, file = rulesFile) {
   return execFileSync(current, ['rules', action, '--universe', universe, action === 'export' ? '--out' : '--file', file], { env, encoding: 'utf8', stdio: 'pipe' })
 }
 async function signup(account) {
-  const response = await fetch(active.base + '/api/v1/registration', { method: 'POST', headers: { Origin: active.base, 'Content-Type': 'application/json' }, body: JSON.stringify(account) })
+  const response = await fetch(active.base + '/v1/registration', { method: 'POST', headers: { Origin: active.base, 'Content-Type': 'application/json' }, body: JSON.stringify(account) })
   assert.equal(response.status, 201, await response.clone().text())
 }
 async function savedWork() {
@@ -119,7 +119,7 @@ try {
   let worker = await start('worker')
   active = await start()
   auth = await login(active)
-  binding = (await (await fetch(`${active.base}/api/v4/universes/${universe}/binding?request_id=${randomUUID()}`, { headers: headers() })).json()).binding
+  binding = (await (await fetch(`${active.base}/v1/universes/${universe}/binding?request_id=${randomUUID()}`, { headers: headers() })).json()).binding
   body = (await fresh()).bodies[0].id
   const initial = operator(['universe', 'show', '--universe', universe])
   const otherInitial = operator(['universe', 'show', '--universe', other])

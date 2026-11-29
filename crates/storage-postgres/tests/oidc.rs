@@ -1391,3 +1391,6 @@ async fn committed_rotation_claim_keeps_its_slot_ahead_of_a_queued_refresh() {
     // The queued request receives capacity after the owner's durable result.
     let _peer_slot = responsive(peer).await.unwrap();
 }
+
+#[path = "support/native_sessions.rs"]
+mod native_cases;

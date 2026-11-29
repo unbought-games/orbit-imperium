@@ -1,3 +1,10 @@
+pub const NATIVE_SESSION_IDLE_SECONDS: u32 = 14 * 24 * 60 * 60;
+
+pub struct NativeHandoff<'a> {
+    pub code_digest: &'a str,
+    pub challenge: &'a str,
+}
+
 pub const SESSION_IDLE_SECONDS: u32 = 30 * 24 * 60 * 60;
 
 use crate::*;

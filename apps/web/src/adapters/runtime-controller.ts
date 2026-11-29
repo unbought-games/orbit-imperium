@@ -1,7 +1,7 @@
 import type { components } from '../contracts'
 import { createStore } from 'zustand/vanilla'
 import { http, HttpError } from './http'
-import { ClientUpdateRequired } from './client-update'
+import { ContractDataError } from '../client-model/contract-error'
 import {
   prepareRuntime,
   disposeRuntime,
@@ -171,11 +171,10 @@ export class RuntimeController {
       )
     } catch (error) {
       if (g === this.generation) {
-        if (error instanceof ClientUpdateRequired) {
+        if (error instanceof ContractDataError) {
           // The server accepted the credentials and changed the session cookie.
           // Discard any previous account until the new bundle/bootstrap can read it.
-          this.retryAt =
-            this.deps.platform.monotonicNowMs() + error.retryAfterMs
+          this.retryAt = this.deps.platform.monotonicNowMs() + 30000
           this.replace({
             status: 'unavailable',
             signupEnabled: this.store.getState().runtime.signupEnabled,
@@ -204,10 +203,8 @@ export class RuntimeController {
       if (g === this.generation) {
         this.retryAt =
           this.deps.platform.monotonicNowMs() +
-          (error instanceof HttpError || error instanceof ClientUpdateRequired
-            ? error.retryAfterMs
-            : 0)
-        if (error instanceof ClientUpdateRequired) this.clearMessage()
+          (error instanceof HttpError ? error.retryAfterMs : 0)
+        if (error instanceof ContractDataError) this.clearMessage()
         else if (source === 'manual')
           this.store.setState({ message: 'Unable to connect. Please retry.' })
       }

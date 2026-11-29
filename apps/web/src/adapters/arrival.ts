@@ -1,5 +1,6 @@
+import { universeApi } from './api-path'
 import type { components } from '../contracts'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { commandId } from './command-id'
 import { request } from './http'
 
@@ -12,10 +13,10 @@ export async function sendArrival(
   csrf: string,
   action: ArrivalAction,
 ): Promise<ArrivalState> {
-  return validate<ArrivalState>(
+  return decodeResponse<ArrivalState>(
     'ArrivalState',
     await request(
-      `/api/v1/universes/${binding.universe}/arrival`,
+      `${universeApi(binding.universe)}/arrival`,
       'POST',
       { context: { binding, request_id: commandId(crypto) }, action },
       csrf,

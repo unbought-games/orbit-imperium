@@ -50,7 +50,7 @@ async function openCombat(
     page,
     (response) =>
       new URL(response.url()).pathname ===
-        `/api/v4/universes/${binding.universe}/reports/${header.id}` &&
+        `/v1/universes/${binding.universe}/reports/${header.id}` &&
       response.request().method() === 'POST',
     () => page.goto(reportPath(header.id)),
   )

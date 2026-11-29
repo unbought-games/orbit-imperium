@@ -97,7 +97,7 @@ async function scenario(crashIndex = null, stage = null, overlap = false) {
     ])
     for (const result of starts) if (result.status === 'rejected') throw result.reason
     const login = async (name, password) => {
-      const response = await fetch(base + '/api/v1/session', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, password }) })
+      const response = await fetch(base + '/v1/session', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ name, password }) })
       assert.equal(response.status, 200)
       const session = await response.json()
       return { session, headers: { Origin: base, 'Content-Type': 'application/json', Cookie: response.headers.get('set-cookie').split(';')[0], 'X-CSRF-Token': session.csrf } }
@@ -105,10 +105,10 @@ async function scenario(crashIndex = null, stage = null, overlap = false) {
     const [a, b] = await Promise.all([login('alpha', passwords[0]), login('beta', passwords[1])])
     preparedAt = performance.now()
     const getView = async (auth, endpoint = base) => {
-      const discovery = await fetch(`${endpoint}/api/v2/universes/${universe}/binding?request_id=${randomUUID()}`, { headers: auth.headers })
+      const discovery = await fetch(`${endpoint}/v1/universes/${universe}/binding?request_id=${randomUUID()}`, { headers: auth.headers })
       assert.equal(discovery.status, 200)
       const candidate = await discovery.json()
-      const response = await fetch(`${endpoint}/api/v2/universes/${universe}/overview`, { method: 'POST', headers: auth.headers, body: JSON.stringify({ binding: candidate.binding, request_id: randomUUID() }) })
+      const response = await fetch(`${endpoint}/v1/universes/${universe}/overview`, { method: 'POST', headers: auth.headers, body: JSON.stringify({ binding: candidate.binding, request_id: randomUUID() }) })
       assert.equal(response.status, 200, 'committed snapshots must not return backlog failures')
       return response.json()
     }
@@ -116,7 +116,7 @@ async function scenario(crashIndex = null, stage = null, overlap = false) {
     const beta = await getView(b), target = beta.bodies[0].id, origin = view.bodies[0].id
     let lastEnvelope, extra = 0, resetCursor
     const openStream = async (endpoint, after) => {
-      const response = await fetch(`${endpoint}/api/v4/universes/${universe}/updates?epoch=${view.binding.epoch}`, { headers: { ...a.headers, ...(after ? { 'Last-Event-ID': after } : {}) } })
+      const response = await fetch(`${endpoint}/v1/universes/${universe}/updates?epoch=${view.binding.epoch}`, { headers: { ...a.headers, ...(after ? { 'Last-Event-ID': after } : {}) } })
       assert.equal(response.status, 200)
       return { reader: response.body.getReader(), buffer: '', decoder: new TextDecoder() }
     }
@@ -124,11 +124,11 @@ async function scenario(crashIndex = null, stage = null, overlap = false) {
     let admissionTime = 1_000_000
     const submit = async command => {
       lastEnvelope = { command_id: commandIdAt(admissionTime), binding: view.binding, protocol: 2, command }
-      const response = await fetch(`${base}/api/v2/universes/${universe}/commands`, { method: 'POST', headers: a.headers, body: JSON.stringify(lastEnvelope) })
+      const response = await fetch(`${base}/v1/universes/${universe}/commands`, { method: 'POST', headers: a.headers, body: JSON.stringify(lastEnvelope) })
       assert.equal(response.status, 202)
     }
     const quote = async request => {
-      const response = await fetch(`${base}/api/v2/universes/${universe}/quotes`, { method: 'POST', headers: a.headers, body: JSON.stringify({ context: { binding: view.binding, request_id: randomUUID() }, request }) })
+      const response = await fetch(`${base}/v1/universes/${universe}/quotes`, { method: 'POST', headers: a.headers, body: JSON.stringify({ context: { binding: view.binding, request_id: randomUUID() }, request }) })
       assert.equal(response.status, 200, 'quotes remain available during catch-up')
       return response.json()
     }
@@ -165,11 +165,11 @@ async function scenario(crashIndex = null, stage = null, overlap = false) {
         if (availabilityProbe) {
           await getView(a, peerBase)
           const independent = { protocol: 2, binding: beta.binding, command_id: commandIdAt(admissionTime), command: { type: 'CancelConstruction', operation: randomUUID() } }
-          const admitted = await fetch(`${peerBase}/api/v2/universes/${universe}/commands`, { method: 'POST', headers: b.headers, body: JSON.stringify(independent) })
+          const admitted = await fetch(`${peerBase}/v1/universes/${universe}/commands`, { method: 'POST', headers: b.headers, body: JSON.stringify(independent) })
           assert.equal(admitted.status, 202, 'another API admits new work while a worker is paused')
           extra = 1
           await until(async () => {
-            const response = await fetch(`${peerBase}/api/v2/universes/${universe}/commands/${independent.command_id}?epoch=${beta.binding.epoch}`, { headers: b.headers })
+            const response = await fetch(`${peerBase}/v1/universes/${universe}/commands/${independent.command_id}?epoch=${beta.binding.epoch}`, { headers: b.headers })
             assert.equal(response.status, 200)
             return (await response.json()).status === 'Rejected'
           }, 'independent scope progresses during paused work')
@@ -195,7 +195,7 @@ async function scenario(crashIndex = null, stage = null, overlap = false) {
         await stream.reader.cancel(); stream = null
         await stop(api, apiLease)
         await getView(a, peerBase)
-        const retried = await fetch(`${peerBase}/api/v2/universes/${universe}/commands`, { method: 'POST', headers: a.headers, body: JSON.stringify(lastEnvelope) })
+        const retried = await fetch(`${peerBase}/v1/universes/${universe}/commands`, { method: 'POST', headers: a.headers, body: JSON.stringify(lastEnvelope) })
         assert.equal(retried.status, 202)
         replay = await openStream(peerBase, resetCursor)
         assert.deepEqual(await nextUpdate(replay), outcome, 'unapplied delivery replays on another API')

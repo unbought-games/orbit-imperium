@@ -40,7 +40,7 @@ test('Galaxy launches two reviewed missiles and opens the new outgoing flight', 
     count: '10',
   }
   const now = Date.now()
-  const api = '/api/v4/universes/' + binding.universe
+  const api = '/v1/universes/' + binding.universe
   const silo = { occupied: '20', reserved: '0', total: '40' }
   let revision = 1
   await installGameFixture(page, {

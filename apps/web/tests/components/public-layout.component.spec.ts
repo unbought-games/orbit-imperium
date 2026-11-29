@@ -103,7 +103,7 @@ for (const signup of [true, false]) {
         }
       } else {
         await expect(
-          header.locator('a[href="/api/auth/entry?signup=true"]'),
+          header.locator('a[href="/v1/auth/entry?signup=true"]'),
         ).toHaveCount(0)
       }
       await diagnosticScreenshot(header, {

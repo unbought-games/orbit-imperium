@@ -1002,7 +1002,7 @@ for (const width of [1440, 390]) {
       },
       title_choices: [],
     }
-    await page.route('**/api/v1/session', (route) =>
+    await page.route('*://*/v1/session', (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
         : route.fulfill({
@@ -1019,7 +1019,7 @@ for (const width of [1440, 390]) {
       release = resolve
     })
     const profileUrl = (url: URL) =>
-      url.pathname === `/api/v4/empire-profiles/${binding.player}` &&
+      url.pathname === `/v1/empire-profiles/${binding.player}` &&
       url.searchParams.get('library') === 'false'
     await page.route(profileUrl, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback()

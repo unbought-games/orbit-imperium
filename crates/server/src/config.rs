@@ -231,6 +231,7 @@ pub struct ServeConfig {
     pub bind: String,
     pub origin: String,
     pub assets: String,
+    pub native_session_idle_seconds: u32,
     pub login_per_minute: u32,
 }
 
@@ -367,7 +368,7 @@ impl ServeConfig {
                         .ok_or("ORBIT_OIDC_CLIENT_ID is required")?,
                     client_secret: get("ORBIT_OIDC_CLIENT_SECRET")
                         .ok_or("ORBIT_OIDC_CLIENT_SECRET is required")?,
-                    redirect_uri: format!("{origin}/api/auth/callback"),
+                    redirect_uri: format!("{origin}/v1/auth/callback"),
                 }),
                 _ => return Err("ORBIT_AUTH_MODE must be local or oidc".into()),
             }
@@ -475,6 +476,12 @@ impl ServeConfig {
             bind,
             origin,
             assets: get("ORBIT_ASSETS").unwrap_or_else(|| "apps/web/dist".into()),
+            native_session_idle_seconds: number(
+                "ORBIT_NATIVE_SESSION_IDLE_SECONDS",
+                orbit_application::NATIVE_SESSION_IDLE_SECONDS,
+                1,
+                orbit_application::SESSION_IDLE_SECONDS,
+            )?,
             login_per_minute: get("ORBIT_LOGIN_PER_MINUTE")
                 .unwrap_or_else(|| "30".into())
                 .parse::<u32>()
@@ -1030,7 +1037,7 @@ mod origin_tests {
             let oidc = config.oidc.unwrap();
             assert_eq!(
                 oidc.redirect_uri,
-                format!("{}/api/auth/callback", config.origin)
+                format!("{}/v1/auth/callback", config.origin)
             );
             assert_eq!(unbought_auth::RelyingParty::new(oidc).is_ok(), accepted);
         }

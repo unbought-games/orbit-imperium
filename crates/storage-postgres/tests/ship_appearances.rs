@@ -153,7 +153,7 @@ impl Fixture {
         action: Value,
         csrf: bool,
     ) -> (StatusCode, Value) {
-        let mut req = Request::post(format!("/api/v1/universes/{}/ship-appearances", b.universe))
+        let mut req = Request::post(format!("/v1/universes/{}/ship-appearances", b.universe))
             .header("origin", "https://game.test")
             .header("cookie", format!("orbit_session={}", self.login.token))
             .header("content-type", "application/json");

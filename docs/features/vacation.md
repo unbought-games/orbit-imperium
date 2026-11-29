@@ -69,7 +69,7 @@ entry or cancellation cannot rescue an empire already due for removal.
 Authenticated protocol-4 commands add `EnterVacation` and `ExitVacation`. The own
 view includes `vacation` with `active`, `entered_at`, `earliest_exit_at` and private
 `blockers`. Actor and target checks apply equally to browser and machine commands.
-The public `/api/public/v1/` player and planet feeds still expose neither vacation
+The public `/v1/public/` player and planet feeds still expose neither vacation
 nor inactivity status. Opponents receive the existing Galaxy flag and ordinary
 mission rejection reasons, never private entry blockers or exit timestamps.
 

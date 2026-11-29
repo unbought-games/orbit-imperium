@@ -42,7 +42,7 @@ async function installThread(page: Page, bodies: (typeof body)[]) {
   const messages = [message(1)]
   const commands: S['SocialCommandRequest'][] = []
   let read = 0
-  const api = `/api/v4/universes/${binding.universe}/social/`
+  const api = `/v1/universes/${binding.universe}/social/`
   await page.route(
     (url) => url.pathname === api + 'query',
     async (route) => {

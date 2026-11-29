@@ -18,7 +18,7 @@ function deferred() {
 
 function response(path, payload, { method = 'POST', ok = true } = {}) {
   return {
-    url: () => `https://fixture.test/api/v1${path}`,
+    url: () => `https://fixture.test/v1${path}`,
     request: () => ({ method: () => method, postDataJSON: () => payload }),
     ok: () => ok,
   }

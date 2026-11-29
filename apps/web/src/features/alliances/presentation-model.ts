@@ -100,7 +100,7 @@ export function mediaPath(
   const q = new URLSearchParams()
   if (still) q.set('still', 'true')
   if (size) q.set('size', String(size))
-  return `/api/v4/universes/${encodeURIComponent(universe)}/alliance-media/${encodeURIComponent(id)}${q.size ? '?' + q : ''}`
+  return `/v1/universes/${encodeURIComponent(universe)}/alliance-media/${encodeURIComponent(id)}${q.size ? '?' + q : ''}`
 }
 export function imagePlacement(id: string): Placement {
   return { media_id: id, x: 50, y: 50, mobile_x: null, mobile_y: null, alt: '' }

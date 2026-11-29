@@ -53,7 +53,7 @@ function fixture(mutate = (options: BoundProgressionOptions[]) => options) {
   vi.stubGlobal('fetch', fetch)
   return {
     fetch,
-    read: gamePort(session.csrf, snapshot.candidate).progressionOptions!,
+    read: gamePort(session.csrf).progressionOptions!,
   }
 }
 afterEach(() => vi.unstubAllGlobals())
@@ -165,10 +165,7 @@ for (const protocol of [3, 4] as const) {
             new Response(JSON.stringify(metadata ? response : legacy)),
         ),
       )
-      const read = gamePort(session.csrf, {
-        protocol,
-        binding: response.options[0].binding,
-      }).progressionOptions!
+      const read = gamePort(session.csrf).progressionOptions!
       const results = await Promise.all(
         response.options.map((item) =>
           read(

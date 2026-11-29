@@ -26,7 +26,7 @@ test('authenticated espionage toolbar and target actions fit the shell', async (
   }
   const payload = expandedEspionage
   await page.route(
-    `**/api/v4/universes/${binding.universe}/reports/${header.id}`,
+    `*://*/v1/universes/${binding.universe}/reports/${header.id}`,
     async (route) => {
       const request = route.request().postDataJSON()
       await route.fulfill({

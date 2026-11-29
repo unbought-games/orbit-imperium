@@ -1,9 +1,10 @@
+import { universeApi } from './api-path'
 import type { components } from '../contracts'
 import type {
   ShipAppearanceAction,
   ShipAppearanceState,
 } from '../client-model/ship-appearance-types'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { HttpError } from './http'
 
 export function shipAppearancesApi(
@@ -16,7 +17,7 @@ export function shipAppearancesApi(
     request_id: string,
   ): Promise<ShipAppearanceState> => {
     const response = await fetch(
-      `/api/v1/universes/${binding.universe}/ship-appearances`,
+      `${universeApi(binding.universe)}/ship-appearances`,
       {
         method: 'POST',
         cache: 'no-store',
@@ -28,7 +29,7 @@ export function shipAppearancesApi(
     )
     if (!response.ok)
       throw new HttpError(response.status, 'Ship appearance request failed')
-    const state = validate<ShipAppearanceState>(
+    const state = decodeResponse<ShipAppearanceState>(
       'ShipAppearanceState',
       await response.json(),
     )

@@ -68,7 +68,7 @@ it('writes a protocol-3 upgrade as the direct bound HTTP envelope', async () => 
   await model.send(progressionCommand(options)!, options!)
   expect(sent).toHaveLength(1)
   const [envelope] = sent
-  const transport = gamePort('fixture', { binding: view.binding, protocol: 3 })
+  const transport = gamePort('fixture')
   const fetch = vi.fn(
     async (_input: RequestInfo | URL, _options?: RequestInit) =>
       new Response(
@@ -89,7 +89,7 @@ it('writes a protocol-3 upgrade as the direct bound HTTP envelope', async () => 
   try {
     await transport.submit(envelope)
     const [path, options] = fetch.mock.calls[0]
-    expect(path).toBe(`/api/v3/universes/${view.binding.universe}/commands`)
+    expect(path).toBe(`/v1/universes/${view.binding.universe}/commands`)
     expect(options?.method).toBe('POST')
     expect(JSON.parse(String(options?.body))).toEqual({
       protocol: 3,
