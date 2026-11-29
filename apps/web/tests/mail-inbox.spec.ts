@@ -284,14 +284,37 @@ test('a report opened from a searched inbox returns to the same filtered list on
   await expect(search).toHaveValue('Nova Roma')
   await expect(inbox.getByRole('article')).toHaveCount(1)
   await expect(inbox.getByRole('link', { name: /Nova Roma/ })).toBeVisible()
-  await inbox.getByRole('link', { name: /Nova Roma/ }).click()
-  await expect(page.getByRole('region', {name:'Report observation'})).toBeVisible()
-  // The first keystroke in the reader returns to the mixed inbox with its caret.
-  await search.fill('V')
+  // Typing in the legacy reader crosses routes and must focus the new inbox input.
+  await withReportResponse(page, header.id, () =>
+    page.goto('/u/andromeda/b/' + id(6) + '/reports/' + header.id),
+  )
+  await expect(
+    page.getByRole('region', { name: 'Report observation' }),
+  ).toBeVisible()
+  await search.fill('Vga')
+  await expect(page).toHaveURL(new RegExp(path + '$'))
+  // Return to the cached reader with a nonempty query. A mid-string edit must
+  // survive the input remount with the caret after the inserted character.
+  await page.goBack()
+  await expect(
+    page.getByRole('region', { name: 'Report observation' }),
+  ).toBeVisible()
+  await expect(search).toHaveValue('Vga')
+  await search.focus()
+  await search.press('Home')
+  await search.press('ArrowRight')
+  await page.keyboard.type('e')
   await expect(page).toHaveURL(new RegExp(path + '$'))
   await expect(search).toBeFocused()
-  await search.pressSequentially('ega')
   await expect(search).toHaveValue('Vega')
+  await expect
+    .poll(() =>
+      search.evaluate((el: HTMLInputElement) => [
+        el.selectionStart,
+        el.selectionEnd,
+      ]),
+    )
+    .toEqual([2, 2])
   await expect(
     inbox.getByRole('link', { name: /Open conversation with Vega/ }),
   ).toBeVisible()
