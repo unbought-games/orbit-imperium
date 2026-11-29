@@ -139,28 +139,41 @@ pub(super) fn bearer(h: &HeaderMap) -> Option<&str> {
 }
 
 async fn digest<S: IdentityStore>(s: &HttpState<S>, h: &HeaderMap) -> Result<String, Problem> {
-    let token = bearer(h).ok_or(ServiceError::Unauthenticated)?;
+    let bearer = bearer(h).ok_or(ServiceError::Unauthenticated)?;
     s.updates
-        .native_session_digest(&token_digest(token))
+        .native_session_digest(&token_digest(bearer))
         .await
         .map_err(oidc::session_error)
         .map_err(Into::into)
 }
 
-/// Resolve only player sessions. Machine credentials never borrow a cookie
-/// supplied alongside their Authorization header.
-pub(super) async fn player_digest<S: IdentityStore>(
-    s: &HttpState<S>,
+/// Resolve a player credential for integrations that also verify the OIDC identity.
+/// An explicit Authorization header always takes precedence over browser cookies.
+pub async fn resolve_player_session_digest<S: IdentityStore>(
+    store: &S,
     h: &HeaderMap,
-) -> Result<Option<String>, Problem> {
-    if bearer(h).is_some() {
-        return digest(s, h).await.map(Some);
+) -> Result<Option<String>, StoreError> {
+    if let Some(bearer) = bearer(h) {
+        return store
+            .native_session_digest(&token_digest(bearer))
+            .await
+            .map(Some);
     }
     Ok(if h.contains_key(header::AUTHORIZATION) {
         None
     } else {
         token(h).map(token_digest)
     })
+}
+
+pub(super) async fn player_digest<S: IdentityStore>(
+    s: &HttpState<S>,
+    h: &HeaderMap,
+) -> Result<Option<String>, Problem> {
+    resolve_player_session_digest(&s.updates, h)
+        .await
+        .map_err(oidc::session_error)
+        .map_err(Into::into)
 }
 
 pub(super) async fn authenticate<S: IdentityStore>(

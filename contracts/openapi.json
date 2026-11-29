@@ -19604,6 +19604,18 @@
                 "maximum": 100
               }
             }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "UnreadSummary"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -19888,6 +19900,9 @@
             "items": {
               "$ref": "#/components/schemas/ApplicationNotice"
             }
+          },
+          "unread_counts": {
+            "$ref": "#/components/schemas/SocialUnreadCounts"
           }
         }
       },
@@ -28533,6 +28548,39 @@
             "type": "boolean"
           }
         }
+      },
+      "SocialUnreadCounts": {
+        "description": "Visible unread inbox items, capped at 99 per category. Returned only by UnreadSummary.",
+        "type": "object",
+        "properties": {
+          "conversations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "circulars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "applications": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "reports": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "conversations",
+          "circulars",
+          "applications",
+          "reports"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

@@ -7682,6 +7682,9 @@ export interface components {
             kind: "Friends" | "Requests" | "Blocks";
             cursor: string | null;
             limit: number;
+        } | {
+            /** @constant */
+            type: "UnreadSummary";
         };
         SocialQueryRequest: {
             context: components["schemas"]["QueryContext"];
@@ -7747,6 +7750,7 @@ export interface components {
             contact: components["schemas"]["SocialContact"] | null;
             next_cursor: string | null;
             application_notices?: components["schemas"]["ApplicationNotice"][];
+            unread_counts?: components["schemas"]["SocialUnreadCounts"];
         };
         SiloCapacity4: {
             occupied: components["schemas"]["Decimal"];
@@ -9630,6 +9634,13 @@ export interface components {
             /** Format: int64 */
             created_at: number;
             read: boolean;
+        };
+        /** @description Visible unread inbox items, capped at 99 per category. Returned only by UnreadSummary. */
+        SocialUnreadCounts: {
+            conversations: number;
+            circulars: number;
+            applications: number;
+            reports: number;
         };
     };
     responses: never;

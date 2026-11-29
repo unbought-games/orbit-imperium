@@ -33,6 +33,7 @@ mod invitation_card;
 pub use invitation_card::InvitationCard;
 mod location_preview;
 mod native_auth;
+pub use native_auth::resolve_player_session_digest;
 mod oidc;
 mod oidc_enrollment;
 mod password_work;

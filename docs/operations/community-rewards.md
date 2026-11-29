@@ -130,6 +130,11 @@ Profile rendering uses the thin `/service/observations` endpoint in batches of a
 most 100 subjects. It receives only bounded membership access and account-owned
 cosmetic references, without balances, offers, gifts, financial data or history.
 The full owner endpoint serves the authenticated rewards destination separately.
+When the integration is enabled, `GET /v1/rewards` and `POST /v1/rewards/actions`
+use the signed-in player's current OIDC identity. A browser mutation requires
+the Orbit session cookie, matching origin and CSRF token. A native device uses
+its revocable player bearer. Recruitment permissions still determine which
+alliance credit invitations the player may create.
 
 ## Game invitations
 

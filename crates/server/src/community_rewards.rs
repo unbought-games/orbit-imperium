@@ -186,20 +186,15 @@ impl Integration {
         ),
         StatusCode,
     > {
-        let cookie = h
-            .get("cookie")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| {
-                v.split(';')
-                    .find_map(|p| p.trim().strip_prefix("orbit_session="))
-            })
+        let digest = orbit_transport_http::resolve_player_session_digest(&self.store, h)
+            .await
+            .map_err(session_status)?
             .ok_or(StatusCode::UNAUTHORIZED)?;
-        let digest = hex::encode(Sha256::digest(cookie.as_bytes()));
         let identity = self
             .store
             .revalidate_oidc(&digest, self.oidc.as_ref().ok_or(StatusCode::UNAUTHORIZED)?)
             .await
-            .map_err(|_| StatusCode::UNAUTHORIZED)?;
+            .map_err(session_status)?;
         if identity.issuer != self.issuer {
             return Err(StatusCode::UNAUTHORIZED);
         }
@@ -210,6 +205,7 @@ impl Integration {
             .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
             .ok_or(StatusCode::UNAUTHORIZED)?;
         if mutation
+            && !h.contains_key(header::AUTHORIZATION)
             && (h.get("origin").and_then(|v| v.to_str().ok()) != Some(self.origin.as_str())
                 || h.get("x-csrf-token").and_then(|v| v.to_str().ok())
                     != Some(session.csrf.as_str()))
@@ -448,6 +444,14 @@ fn callback_authorized(s: &Integration, headers: &HeaderMap) -> Result<(), Statu
         return Err(StatusCode::UNAUTHORIZED);
     }
     Ok(())
+}
+fn session_status(error: orbit_application::StoreError) -> StatusCode {
+    match error {
+        orbit_application::StoreError::Conflict | orbit_application::StoreError::NotFound => {
+            StatusCode::UNAUTHORIZED
+        }
+        _ => StatusCode::SERVICE_UNAVAILABLE,
+    }
 }
 fn store_status(error: orbit_application::StoreError) -> StatusCode {
     match error {
