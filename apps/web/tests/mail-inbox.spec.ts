@@ -1,3 +1,4 @@
+import { allianceMembershipFixture } from './fixtures/alliance-membership'
 import { expect, test } from './fixtures/test'
 import {
   binding,
@@ -8,6 +9,7 @@ import {
   matchesFixtureContext,
 } from './fixtures/game'
 import {
+  withFixtureResponse,
   withReportListResponse,
   withReportResponse,
   withSocialResponse,
@@ -17,7 +19,9 @@ import { smallCombatObservation } from './fixtures/small-combat-observation'
 test('a report opened from a searched inbox returns to the same filtered list on the selected planet', async ({
   page,
 }) => {
+  const alliance = allianceMembershipFixture(binding)
   await installGameFixture(page, {
+    allianceHonors: alliance.alliance,
     protocol: 4,
     missions: {
       fleets: [],
@@ -28,7 +32,56 @@ test('a report opened from a searched inbox returns to the same filtered list on
   })
   const peer = id(81)
   const circular = id(82)
-  const application = id(85)
+  const detail = alliance.own()
+  const applicant = detail.applications![0]
+  detail.applications = [
+    {
+      ...applicant,
+      id: id(93),
+      player: id(94),
+      username: 'Earlier Pilot',
+      created_at: applicant.created_at - 1,
+    },
+    applicant,
+  ]
+  const application = alliance.applicant
+  let applicationRead = false
+  await page.route(
+    (url) =>
+      url.pathname === `/api/v4/universes/${binding.universe}/alliances/query`,
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      const { query, context } = route.request().postDataJSON()
+      if (query.type !== 'Mine' || !matchesFixtureContext(context))
+        return route.fallback()
+      return route.fulfill({
+        json: {
+          ...context,
+          sampled_at: smallCombatObservation.at,
+          directory: [],
+          directory_count: 0,
+          applications: [],
+          alliance: detail,
+        },
+      })
+    },
+  )
+  await page.route(
+    (url) =>
+      url.pathname === `/api/v4/universes/${binding.universe}/social/commands`,
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      const { context, action, command_id } = route.request().postDataJSON()
+      if (
+        !matchesFixtureContext(context) ||
+        action.type !== 'ReadApplication' ||
+        action.application !== application
+      )
+        return route.fallback()
+      applicationRead = true
+      return route.fulfill({ json: { command_id, message: null } })
+    },
+  )
   await page.route(
     (url) =>
       url.pathname === `/api/v4/universes/${binding.universe}/social/query`,
@@ -50,9 +103,9 @@ test('a report opened from a searched inbox returns to the same filtered list on
               application_notices: [
                 {
                   id: application,
-                  username: 'Vega II',
+                  username: 'New Pilot',
                   created_at: sent_at + 1,
-                  read: false,
+                  read: applicationRead,
                 },
               ],
             }),
@@ -200,13 +253,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
     inbox.getByRole('link', { name: /Open conversation with Vega/ }),
   ).toBeVisible()
   await types('Alliance')
-  await expect(inbox.getByRole('article')).toHaveCount(2)
-  await expect(
-    inbox.getByRole('link', { name: 'Vega II · Unread' }),
-  ).toHaveAttribute(
-    'href',
-    '/u/andromeda/b/' + id(6) + '/alliance/applications/' + application,
-  )
+  await expect(inbox.getByRole('article')).toHaveCount(1)
   await expect(inbox.getByRole('link', { name: /Deep Space/ })).toBeVisible()
   await types('Reports')
   await expect(inbox.getByRole('article')).toHaveCount(0)
@@ -250,5 +297,34 @@ test('a report opened from a searched inbox returns to the same filtered list on
   await expect(search).toHaveValue('Vega')
   await expect(
     inbox.getByRole('link', { name: /Open conversation with Vega/ }),
+  ).toBeVisible()
+  await search.fill('')
+  await types('Alliance')
+  await expect(inbox.getByRole('article')).toHaveCount(2)
+  const notice = inbox.getByRole('link', { name: 'New Pilot · Unread' })
+  await withFixtureResponse(
+    page,
+    (response) =>
+      response.url().endsWith('/alliances/query') &&
+      response.request().postDataJSON()?.query.type === 'Mine',
+    () =>
+      withFixtureResponse(
+        page,
+        (response) =>
+          response.url().endsWith('/social/commands') &&
+          response.request().postDataJSON()?.action.type ===
+            'ReadApplication' &&
+          response.request().postDataJSON()?.action.application === application,
+        () => notice.click(),
+      ),
+  )
+  await expect(page).toHaveURL(
+    '/u/andromeda/b/' + id(6) + '/alliance/applications/' + application,
+  )
+  await expect(
+    page.getByRole('button', { name: 'Accept New Pilot' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('button', { name: '2 unread items. Open command HUD' }),
   ).toBeVisible()
 })

@@ -957,7 +957,7 @@
     "titlePath": [
       "a report opened from a searched inbox returns to the same filtered list on the selected planet"
     ],
-    "risk": "A report opened inside Messages must return to the searched scope on the selected body. Typing from report management must carry the search, caret and focus back to the inbox."
+    "risk": "A report opened inside Messages must return to the searched scope on the selected body. Typing from report management must carry the search, caret and focus back to the inbox. Alliance notices must open the matching application on the selected body and clear only the reviewer's unread count."
   },
   {
     "file": "empire-identity.spec.ts",
