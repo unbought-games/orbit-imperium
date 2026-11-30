@@ -1,13 +1,22 @@
 use super::*;
 
+async fn recipient_report(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    id: Uuid,
+) -> Result<(i64, Value), StoreError> {
+    let (at,source):(i64,Value)=sqlx::query_as("SELECT r.at_ms,r.data->'payloads'->(p.recipient::text) FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id WHERE r.universe=$1 AND r.id=$2 AND p.recipient=$3")
+        .bind(b.universe.0).bind(id).bind(b.player.0).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
+    Ok((at, source))
+}
+
 pub(super) async fn attachment(
     tx: &mut Tx<'_>,
     b: Binding,
     id: Uuid,
     anonymous: bool,
 ) -> Result<PressAttachment, StoreError> {
-    let (at,source):(i64,Value)=sqlx::query_as("SELECT r.at_ms,r.data->'payloads'->(p.recipient::text) FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id WHERE r.universe=$1 AND r.id=$2 AND p.recipient=$3")
-        .bind(b.universe.0).bind(id).bind(b.player.0).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
+    let (at, source) = recipient_report(tx, b, id).await?;
     press_report_attachment(id, at, &source, anonymous)
 }
 struct TipSubmission<'a> {
@@ -15,6 +24,7 @@ struct TipSubmission<'a> {
     anonymous: bool,
     context: Option<&'a str>,
     report: Option<Uuid>,
+    share_appearance: bool,
     clipping: Option<Uuid>,
 }
 async fn submit_tip(
@@ -28,6 +38,7 @@ async fn submit_tip(
         anonymous,
         context,
         report,
+        share_appearance,
         clipping,
     } = submission;
     text(body, 4000)?;
@@ -40,10 +51,18 @@ async fn submit_tip(
     };
     // Rehearsals can print a clipping ahead of the player API's wall clock.
     let at = article.as_ref().map_or(at, |article| at.max(article.at));
-    let attached = match report {
-        Some(id) => Some(attachment(tx, b, id, anonymous).await?),
-        None => None,
+    if share_appearance && (anonymous || report.is_none()) {
+        return Err(StoreError::Conflict);
+    }
+    let attachment_source = if let Some(id) = report {
+        Some((id, recipient_report(tx, b, id).await?))
+    } else {
+        None
     };
+    let attached = attachment_source
+        .as_ref()
+        .map(|(id, (at, source))| press_report_attachment(*id, *at, source, anonymous))
+        .transpose()?;
     let author = if anonymous {
         None
     } else {
@@ -56,6 +75,9 @@ async fn submit_tip(
     };
     let data = json!({"body":body,"author":author,"attribution":if anonymous{"Anonymous"}else{"Signed"},"context":context.filter(|_| !anonymous),"attachment":attached,"clipping":clipping});
     let id = insert(tx, b.universe, b.epoch, kind, at, data).await?;
+    if share_appearance && let Some((_, (_, source))) = &attachment_source {
+        crate::press_art_evidence::freeze_shared_liveries(tx, b, id, source).await?;
+    }
     sqlx::query("INSERT INTO press_source_identities(source,account,player) VALUES($1,$2,$3)")
         .bind(id)
         .bind(b.account.0)
@@ -97,6 +119,7 @@ async fn apply(
             anonymous,
             context,
             report,
+            share_appearance,
         } => {
             submit_tip(
                 tx,
@@ -107,6 +130,7 @@ async fn apply(
                     anonymous,
                     context: context.as_deref(),
                     report,
+                    share_appearance,
                     clipping: None,
                 },
             )
@@ -117,6 +141,7 @@ async fn apply(
             anonymous,
             clipping,
             report,
+            share_appearance,
         } => {
             submit_tip(
                 tx,
@@ -127,6 +152,7 @@ async fn apply(
                     anonymous,
                     context: None,
                     report,
+                    share_appearance,
                     clipping: Some(clipping),
                 },
             )
@@ -209,11 +235,7 @@ async fn apply(
             Ok(id)
         }
         PressAction::ReadNotice { notice } => {
-            let n=sqlx::query("UPDATE press_notices SET read_at=COALESCE(read_at,$5) WHERE universe=$1 AND epoch=$2 AND player=$3 AND id=$4")
-                .bind(u.0).bind(e.0).bind(b.player.0).bind(notice).bind(at).execute(&mut **tx).await.map_err(db_error)?;
-            if n.rows_affected() == 0 {
-                return Err(StoreError::NotFound);
-            }
+            mark_notice_read(tx, b, notice, at).await?;
             Ok(notice)
         }
     }

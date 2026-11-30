@@ -1,3 +1,4 @@
+pub mod press_art;
 pub mod press_worker;
 
 mod arrival;
@@ -20,6 +21,7 @@ mod holding;
 mod insignias;
 mod moon_removal;
 mod moons;
+pub mod press_art_evidence;
 pub mod press_evidence;
 mod public_universe;
 pub use public_universe::PublicationClaim;
@@ -50,6 +52,7 @@ mod seed;
 #[derive(Clone)]
 pub struct PgStore {
     pub(crate) newspaper_enabled: bool,
+    pub(crate) press_art_cosmetics: std::sync::Arc<press_art_evidence::PressArtCosmetics>,
     pool: PgPool,
     workloads: pools::WorkloadPools,
     native_session_idle_seconds: u32,
@@ -76,6 +79,7 @@ impl PgStore {
             .map_err(db_error)?;
         Ok(Self {
             newspaper_enabled: false,
+            press_art_cosmetics: Default::default(),
             workloads: pools::WorkloadPools::shared(
                 &pool,
                 PgPoolOptions::new()

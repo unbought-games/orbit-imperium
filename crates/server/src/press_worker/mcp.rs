@@ -114,6 +114,9 @@ async fn rpc(State(store): State<PgStore>, headers: HeaderMap, Json(msg): Json<V
                 Ok(payload) => {
                     json!({"content":[{"type":"text","text":payload.to_string()}],"isError":false})
                 }
+                Err(StoreError::PressFiling(detail)) => {
+                    json!({"content":[{"type":"text","text":detail}],"isError":true})
+                }
                 Err(StoreError::NotFound | StoreError::InvalidCursor | StoreError::Conflict) => {
                     let guidance = if name == "file_story" {
                         "Refile the clipping. Remove raw record IDs from reader-facing text and put them in sources, quotes or corrects. Verify those references, the illustration, and exact quotations against the original wording."

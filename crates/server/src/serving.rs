@@ -27,7 +27,11 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
         .map(unbought_auth::RelyingParty::new)
         .transpose()
         .map_err(|e| failure("oidc_configuration", "OidcConfigurationFailed", e))?;
-    let announcements = match &serve.asset_store {
+    let api_assets = serve
+        .asset_store
+        .as_ref()
+        .filter(|_| serve.role.serves_api());
+    let announcements = match api_assets {
         Some(config) => Some(orbit_transport_http::announcement_router(Arc::new(
             orbit_storage_assets::announcements::AnnouncementStorage::connect(config)
                 .await
@@ -57,6 +61,10 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
     let store = store
         .with_observer(observer.clone())
         .with_newspaper_enabled(serve.newspaper.is_some());
+    let store = match customization.as_ref().filter(|_| serve.newspaper.is_some()) {
+        Some(c) => store.with_press_art_catalog(c.policy, c.catalog.clone()),
+        None => store,
+    };
     let started = Instant::now();
     let bind = if serve.role.serves_api() {
         let addresses: Vec<_> = tokio::time::timeout(
@@ -154,17 +162,6 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
         })??;
     let store = prepared.store;
     let (drain_tx, drain_rx) = watch::channel(false);
-    let _newsroom = if serve.role.runs_worker() {
-        serve.newspaper.take().map(|config| {
-            BackgroundTask(tokio::spawn(crate::newsroom::run(
-                store.clone(),
-                config,
-                drain_rx.clone(),
-            )))
-        })
-    } else {
-        None
-    };
     let analytics =
         crate::analytics::Integration::from_env(store.clone(), oidc.clone(), serve.origin.clone())
             .map_err(|e| failure("analytics_configuration", "AnalyticsConfigurationFailed", e))?;
@@ -181,6 +178,43 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
             .profiles
             .map(|profiles| profiles.with_rewards(rewards.observations.clone()));
     }
+    let _art_desk = if let Some(config) = serve
+        .newspaper
+        .as_ref()
+        .filter(|_| serve.role.runs_worker())
+    {
+        let assets = customization
+            .as_ref()
+            .ok_or("Missing press art storage")?
+            .assets
+            .clone();
+        let art_store = match &serve.profiles {
+            Some(profiles) => store
+                .clone()
+                .with_press_art_profiles(Arc::new(profiles.clone())),
+            None => store.clone(),
+        };
+        Some(BackgroundTask(tokio::spawn(crate::press_art::run(
+            art_store,
+            config.clone(),
+            assets,
+            serve.assets.clone(),
+            drain_rx.clone(),
+        ))))
+    } else {
+        None
+    };
+    let _newsroom = if serve.role.runs_worker() {
+        serve.newspaper.take().map(|config| {
+            BackgroundTask(tokio::spawn(crate::newsroom::run(
+                store.clone(),
+                config,
+                drain_rx.clone(),
+            )))
+        })
+    } else {
+        None
+    };
     let _ship_appearances = if serve.role.serves_api() {
         let renderer = crate::ship_appearances::configured_renderer()?;
         customization.clone().map(|customization| {

@@ -32,6 +32,7 @@ precedence. Use a private file outside the checkout.
 ORBIT_PRESS_OPENAI_API_KEY=
 ORBIT_PRESS_EDITOR_MODEL=gpt-6.1-terra
 ORBIT_PRESS_WRITER_MODEL=gpt-6-luna
+ORBIT_PRESS_IMAGE_MODEL=gpt-image-2.6-flare
 ```
 
 To exercise a deadline without waiting a day, run the newsroom on a
@@ -44,7 +45,10 @@ a timestamp at or after the closing time for the edition you want to see.
 
 This uses the real provider and may incur API charges. Reusing the same
 deadline resumes pending work. For an interview spanning editions, submit
-the reply through the game, then advance to the following deadline.
+the reply through the unified Inbox, then advance to the following deadline.
+The masthead dates an edition by its UTC press deadline. Running the worker
+normally uses the current date. An issue produced with the development clock
+retains its rehearsal label in the archive.
 
 ## Staff memory and evidence
 
@@ -60,6 +64,20 @@ the press could establish at a particular time. Tips, interviews and staff
 notes carry their own provenance. A reporter can draw the wrong conclusion
 from these sources. The editor can commission a correction and replace the
 reporter, preserving the original byline.
+
+Each published edition commissions a landscape illustration for its lead.
+While the art desk works, the edition and its clippings are already readable.
+The desk uses the article's cited evidence and eligible visual references.
+Reports submitted by players contribute only their shared projection. Visible
+fleet composition, debris amounts, planet appearance, and insignias help
+establish the illustration. The credited writer sees the finished image and
+files an in-universe caption in their own voice. The accessible image description
+describes the scene. A caption retry reuses the stored image.
+The resulting WebP lives in the configured asset store. In split-role
+installations, point the API and worker roles to the same persistent asset
+store. Image generation uses the newspaper's API key and incurs a separate
+image-generation charge. An upgrade of an existing universe illustrates its
+current front page, and each subsequent edition gets its own assignment.
 
 Campaign authors can call `PgStore::record_public_campaign_reveal` in the
 transaction that releases a development to the whole universe. Supply the

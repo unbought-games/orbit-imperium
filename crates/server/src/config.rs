@@ -106,7 +106,7 @@ mod universe_config_tests {
     }
 
     #[test]
-    fn profile_credentials_are_optional_scoped_to_oidc_and_unused_on_workers() {
+    fn profile_credentials_are_optional_and_unused_on_workers_without_a_newspaper() {
         assert!(
             ServeConfig::parse(|k| (k == "ORBIT_ALLOW_INSECURE_HTTP").then(|| "1".into()))
                 .unwrap()
@@ -158,6 +158,26 @@ mod universe_config_tests {
             .profiles
             .is_none()
         );
+    }
+
+    #[test]
+    fn separate_art_worker_uses_the_installed_catalog_and_public_profile_client() {
+        let config = ServeConfig::parse(|key| match key {
+            "ORBIT_ROLE" => Some("worker".into()),
+            "ORBIT_PRESS_OPENAI_API_KEY" => Some("test-newsroom".into()),
+            "ORBIT_COSMETIC_ACCESS" => Some("supporter".into()),
+            "ORBIT_OIDC_ISSUER" => Some("https://accounts.unbought.games/api/auth".into()),
+            "ORBIT_ACCOUNTS_PROFILE_CREDENTIAL" => Some("profile-secret".into()),
+            _ => None,
+        })
+        .unwrap();
+        assert!(config.profiles.is_some());
+        assert!(config.asset_store.is_some());
+        assert_eq!(
+            config.cosmetic_policy,
+            orbit_application::CosmeticPolicy::Supporter
+        );
+        assert!(config.oidc.is_none());
     }
 
     #[test]
@@ -272,7 +292,6 @@ impl ServeConfig {
                         | "ORBIT_ALLOW_INSECURE_HTTP"
                         | "ORBIT_ORIGIN"
                         | "ORBIT_BIND"
-                        | "ORBIT_ASSETS"
                 )
             {
                 None
@@ -382,17 +401,24 @@ impl ServeConfig {
         {
             return Err("Official Orbit requires the Unbought issuer".into());
         }
-        let profiles = if api {
+        let newspaper = crate::newspaper_cli::configured(get);
+        let needs_art = api || newspaper.is_some();
+        let profiles = if needs_art {
             match get("ORBIT_ACCOUNTS_PROFILE_CREDENTIAL") {
                 Some(credential) => {
-                    let issuer = &oidc
-                        .as_ref()
-                        .ok_or("Public profiles require OIDC authentication")?
-                        .issuer;
+                    let issuer = if api {
+                        oidc.as_ref()
+                            .ok_or("Public profiles require OIDC authentication")?
+                            .issuer
+                            .clone()
+                    } else {
+                        get("ORBIT_OIDC_ISSUER")
+                            .ok_or("The press art profile client requires ORBIT_OIDC_ISSUER")?
+                    };
                     let base = get("ORBIT_ACCOUNTS_API_URL")
                         .unwrap_or_else(|| issuer.trim_end_matches("/api/auth").to_owned());
                     Some(
-                        orbit_transport_http::AccountProfiles::new(&base, issuer, &credential)
+                        orbit_transport_http::AccountProfiles::new(&base, &issuer, &credential)
                             .map_err(|_| "Invalid Accounts profile configuration")?,
                     )
                 }
@@ -409,14 +435,16 @@ impl ServeConfig {
         } else {
             None
         };
-        let cosmetic_policy = if api {
+        let cosmetic_policy = if needs_art {
             match get("ORBIT_COSMETIC_ACCESS")
                 .as_deref()
                 .unwrap_or("unrestricted")
             {
                 "unrestricted" => orbit_application::CosmeticPolicy::Unrestricted,
                 "all" => orbit_application::CosmeticPolicy::All,
-                "supporter" if profiles.is_some() => orbit_application::CosmeticPolicy::Supporter,
+                "supporter" if !api || profiles.is_some() => {
+                    orbit_application::CosmeticPolicy::Supporter
+                }
                 "supporter" => {
                     return Err(
                         "Supporter cosmetic access requires Accounts profile configuration".into(),
@@ -431,7 +459,7 @@ impl ServeConfig {
         } else {
             orbit_application::CosmeticPolicy::Unrestricted
         };
-        let cosmetic_catalog = if api {
+        let cosmetic_catalog = if needs_art {
             get("ORBIT_COSMETIC_CATALOG")
         } else {
             None
@@ -447,13 +475,13 @@ impl ServeConfig {
         } else {
             Default::default()
         };
-        let asset_store = if api {
+        let asset_store = if needs_art {
             Some(orbit_storage_assets::AssetConfig::parse(get)?)
         } else {
             None
         };
         Ok(Self {
-            newspaper: crate::newspaper_cli::configured(get),
+            newspaper,
             media_limits,
             asset_store,
             cosmetic_catalog,

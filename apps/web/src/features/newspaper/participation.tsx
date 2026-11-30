@@ -73,6 +73,7 @@ export function TipForm({ search }: { search: PressSearch }) {
   const [anonymous, setAnonymous] = useState(false)
   const [report, setReport] = useState(search.report ?? '')
   const [choosing, setChoosing] = useState(false)
+  const [shareAppearance, setShareAppearance] = useState(false)
   const [sent, setSent] = useState(false)
   const action = usePressAction()
   const load = useCallback(
@@ -100,6 +101,10 @@ export function TipForm({ search }: { search: PressSearch }) {
         onSubmit={async (e) => {
           e.preventDefault()
           if (!body.trim() || (report && !attachment)) return
+          const appearance =
+            report && !anonymous && shareAppearance
+              ? { share_appearance: true }
+              : {}
           const ok = await action.send(
             search.clipping
               ? {
@@ -108,12 +113,14 @@ export function TipForm({ search }: { search: PressSearch }) {
                   body,
                   anonymous,
                   report: report || null,
+                  ...appearance,
                 }
               : {
                   type: 'SubmitTip',
                   body,
                   anonymous,
                   report: report || null,
+                  ...appearance,
                   context: anonymous ? null : (search.context ?? null),
                 },
           )
@@ -139,7 +146,10 @@ export function TipForm({ search }: { search: PressSearch }) {
           Attribution
           <Select
             value={anonymous ? 'anonymous' : 'signed'}
-            onChange={(e) => setAnonymous(e.target.value === 'anonymous')}
+            onChange={(e) => {
+              setAnonymous(e.target.value === 'anonymous')
+              setShareAppearance(false)
+            }}
           >
             <option value="signed">Signed with my player name</option>
             <option value="anonymous">Anonymous to the newsroom</option>
@@ -153,6 +163,16 @@ export function TipForm({ search }: { search: PressSearch }) {
         {report ? (
           <div className={styles.attachment}>
             <h3>Report shared with the newsroom</h3>
+            {!anonymous && (
+              <label className={styles.appearanceOption}>
+                <input
+                  type="checkbox"
+                  checked={shareAppearance}
+                  onChange={(e) => setShareAppearance(e.currentTarget.checked)}
+                />
+                Include my equipped ship appearances as illustration references
+              </label>
+            )}
             <LoadingRegion
               loading={preview.loading}
               label="Preparing report preview"
@@ -191,6 +211,7 @@ export function TipForm({ search }: { search: PressSearch }) {
               size="small"
               onClick={() => {
                 setReport('')
+                setShareAppearance(false)
                 setChoosing(false)
               }}
             >

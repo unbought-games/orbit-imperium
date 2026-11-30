@@ -409,6 +409,13 @@ pub trait GameStore: Send + Sync {
     ) -> impl Future<Output = Result<PublicPressView, StoreError>> + Send {
         async { Err(StoreError::NotFound) }
     }
+    fn press_art_object_key(
+        &self,
+        _universe: UniverseId,
+        _clipping: uuid::Uuid,
+    ) -> impl Future<Output = Result<String, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
     fn press_query(
         &self,
         _q: PressQueryRequest,

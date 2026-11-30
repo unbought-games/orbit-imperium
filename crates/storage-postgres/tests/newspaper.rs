@@ -1,3 +1,7 @@
+#[path = "newspaper/authors.rs"]
+mod authors;
+#[path = "newspaper/press_mail.rs"]
+mod press_mail;
 use orbit_application::*;
 use orbit_storage_postgres::{MvpAccount, PgStore};
 use serde_json::json;
@@ -94,6 +98,7 @@ fn draft(reply: Uuid) -> EditionDraft {
         masthead: "The Record".into(),
         figures: vec![],
         articles: vec![ArticleDraft {
+            author_id: None,
             byline: "Vera".into(),
             section: "Salvage".into(),
             headline: "A player answers".into(),
@@ -130,12 +135,28 @@ async fn anonymous_tip_freezes_only_recipient_projection_and_discloses_no_automa
         b,
         AT,
         PressAction::SubmitTip {
+            share_appearance: false,
             body: "  Look at the cargo.  ".into(),
             anonymous: true,
             context: Some(b.player.to_string()),
             report: Some(id),
         },
     );
+    let forbidden = request(
+        b,
+        AT,
+        PressAction::SubmitTip {
+            body: "Keep my identity private".into(),
+            report: Some(id),
+            context: None,
+            anonymous: true,
+            share_appearance: true,
+        },
+    );
+    assert!(matches!(
+        p.store.press_command(forbidden).await,
+        Err(StoreError::Conflict)
+    ));
     let (first, retry) = tokio::join!(
         p.store.press_command(q.clone()),
         p.store.press_command(q.clone())
@@ -153,6 +174,7 @@ async fn anonymous_tip_freezes_only_recipient_projection_and_discloses_no_automa
     ));
     let changed = PressCommandRequest {
         action: PressAction::SubmitTip {
+            share_appearance: false,
             body: "Changed".into(),
             anonymous: false,
             context: None,
@@ -394,6 +416,7 @@ async fn one_edition_one_ad_and_one_notice_survive_replay_while_late_replies_and
             b,
             AT,
             PressAction::Dispute {
+                share_appearance: false,
                 clipping: clip,
                 body: "Wrong tanker.".into(),
                 anonymous: true,
@@ -500,6 +523,7 @@ async fn only_the_published_alliance_artwork_can_enter_the_desk_or_a_placement()
                 b,
                 AT,
                 PressAction::SubmitTip {
+                    share_appearance: false,
                     body: "From the guild.".into(),
                     anonymous,
                     context: None,
@@ -579,6 +603,7 @@ async fn only_the_published_alliance_artwork_can_enter_the_desk_or_a_placement()
 
 fn article(headline: &str, corrects: Option<Uuid>) -> ArticleDraft {
     ArticleDraft {
+        author_id: None,
         byline: "Pip".into(),
         section: "Reporting".into(),
         headline: headline.into(),
@@ -596,7 +621,7 @@ fn public_api(store: PgStore) -> axum::Router {
         orbit_transport_http::HttpConfig {
             account_url: None,
             origin: "https://game.test".into(),
-            assets: "missing".into(),
+            assets: concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web").into(),
             login_per_minute: 30,
             signup: None,
             signup_per_minute: 5,
@@ -656,6 +681,7 @@ async fn public_corrections_list_only_published_direct_followups_without_changin
             b,
             AT,
             PressAction::Dispute {
+                share_appearance: false,
                 clipping: original,
                 body: "The fuel was crystal.".into(),
                 anonymous: true,
@@ -728,4 +754,56 @@ async fn public_corrections_list_only_published_direct_followups_without_changin
         .0,
         StatusCode::NOT_FOUND
     );
+}
+
+#[tokio::test]
+async fn controlled_editions_remain_marked_in_the_archive_when_the_calendar_catches_up() {
+    let press = Press::new().await;
+    let b = press.b;
+    press
+        .store
+        .schedule_press_edition(b.universe, NOON, true)
+        .await
+        .unwrap();
+    press.store.press_schedule(b.universe, NOON).await.unwrap();
+    let draft = EditionDraft {
+        masthead: "The Record".into(),
+        articles: vec![article("A clock rehearsal", None)],
+        figures: vec![],
+    };
+    let printed = press
+        .store
+        .publish_press_edition(b.universe, b.epoch, NOON, draft)
+        .await
+        .unwrap();
+    assert!(printed.summary.rehearsal);
+    press
+        .store
+        .set_test_time(NOON + PRESS_DAY_MS)
+        .await
+        .unwrap();
+    let PublicPressView::Editions(page) = press
+        .store
+        .press_public(
+            b.universe,
+            PublicPressQuery::Editions {
+                before: None,
+                limit: 10,
+            },
+        )
+        .await
+        .unwrap()
+    else {
+        panic!("archive expected")
+    };
+    assert!(page.editions[0].rehearsal);
+    let PublicPressView::Edition(issue) = press
+        .store
+        .press_public(b.universe, PublicPressQuery::Edition(printed.summary.id))
+        .await
+        .unwrap()
+    else {
+        panic!("edition expected")
+    };
+    assert!(issue.summary.rehearsal);
 }

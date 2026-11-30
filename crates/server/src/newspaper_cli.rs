@@ -15,11 +15,15 @@ pub fn configured(get: impl Fn(&str) -> Option<String>) -> Option<PressConfig> {
             .map(|value| value.trim().to_owned())
             .filter(|v| !v.is_empty())
     };
-    Some(PressConfig::new(
+    let mut config = PressConfig::new(
         read("ORBIT_PRESS_OPENAI_API_KEY")?,
         read("ORBIT_PRESS_EDITOR_MODEL").unwrap_or_else(|| "gpt-6.1-terra".into()),
         read("ORBIT_PRESS_WRITER_MODEL").unwrap_or_else(|| "gpt-6-luna".into()),
-    ))
+    );
+    if let Some(model) = read("ORBIT_PRESS_IMAGE_MODEL") {
+        config.image_model = model
+    }
+    Some(config)
 }
 
 pub fn parse(args: &[String]) -> Result<(UniverseId, i64), String> {

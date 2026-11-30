@@ -16,7 +16,9 @@ export const pressEdition: EditionSummary = {
   masthead: 'The Andromeda Record',
   headline: 'Eight seconds of debris. Three pilots claim the salvage.',
 }
+export const veraId = id(802)
 export const pressStory: Clipping = {
+  author_id: veraId,
   id: id(751),
   edition: pressEdition.id,
   byline: 'Vera Wake',
@@ -39,6 +41,7 @@ export const pressIssue: Edition = {
     {
       ...pressStory,
       id: id(752),
+      author_id: id(803),
       byline: 'Pip Bell',
       section: 'Community',
       headline: 'A seventh moonshot, on the house',
@@ -66,6 +69,7 @@ export const pressIssue: Edition = {
 export const printedCorrection: Clipping = {
   ...pressStory,
   id: id(754),
+  author_id: id(804),
   edition: id(755),
   section: 'Corrections',
   headline: 'Two pilots claimed the salvage',
@@ -85,6 +89,13 @@ const correctionEdition: Edition = {
   ads: [],
   figures: [],
 }
+const latestGuestEdition: EditionSummary = {
+  id: id(757),
+  number: 20,
+  published_at: Date.UTC(2026, 11, 1, 12),
+  masthead: pressEdition.masthead,
+  headline: 'A new moon for the outer worlds',
+}
 export const pressDesk: Desk = {
   closes_at: Date.UTC(2026, 10, 30, 12),
   placement: null,
@@ -95,6 +106,17 @@ export const pressDesk: Desk = {
 }
 
 export async function installPrintedCopy(page: Page) {
+  await page.route(
+    (url) =>
+      url.pathname === pressApi + '/editions' &&
+      url.searchParams.get('limit') === '1',
+    (r) =>
+      r.request().method() === 'GET'
+        ? r.fulfill({
+            json: { editions: [latestGuestEdition], next_before: null },
+          })
+        : r.fallback(),
+  )
   const copies = new Map<string, unknown>([
     ['/editions/' + pressEdition.id, pressIssue],
     ['/editions/' + correctionEdition.id, correctionEdition],
@@ -122,6 +144,33 @@ export async function installPrintedCopy(page: Page) {
 }
 export async function installPressFixture(page: Page) {
   await installPrintedCopy(page)
+  await page.route(
+    (url) =>
+      url.pathname === '/v1/universes/' + binding.universe + '/social/query',
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      const { query, context } = route.request().postDataJSON()
+      if (
+        !matchesFixtureContext(context) ||
+        query?.type !== 'PressNotices' ||
+        query.cursor
+      )
+        return route.fallback()
+      return route.fulfill({
+        json: {
+          ...context,
+          conversations: [],
+          messages: [],
+          circulars: [],
+          contacts: [],
+          contact: null,
+          next_cursor: null,
+          press_notices: [],
+        },
+      })
+    },
+  )
+
   await page.route(
     (url) => url.pathname === '/v1/auth/config',
     (r) =>

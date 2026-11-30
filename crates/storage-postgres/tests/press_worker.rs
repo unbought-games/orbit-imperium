@@ -245,3 +245,143 @@ async fn lease_takeover_replays_the_saved_call_and_fences_its_predecessor() {
         .bind(u.0).bind(tomorrow).fetch_one(&db).await.unwrap();
     assert_eq!(figure_count, 8);
 }
+
+#[tokio::test]
+async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
+    let url = std::env::var("TEST_DATABASE_URL").unwrap();
+    let store = PgStore::connect(&url)
+        .await
+        .unwrap()
+        .with_newspaper_enabled(true);
+    let db = sqlx::PgPool::connect(&url).await.unwrap();
+    store.migrate().await.unwrap();
+    let u = UniverseId(Uuid::new_v4());
+    let accounts = std::array::from_fn(|i| orbit_storage_postgres::MvpAccount {
+        name: format!("breadth-{u}-{i}"),
+        password: Uuid::new_v4().to_string(),
+    });
+    store
+        .bootstrap_mvp_fleets(u, 0, &accounts, &[71; 32])
+        .await
+        .unwrap();
+    let noon = DAY_MS + NOON_MS;
+    store.press_schedule(u, noon).await.unwrap();
+    let meeting = store.press_claim(u, noon).await.unwrap().unwrap();
+    store.press_worker_tool(&meeting,"assign","set_brief",&json!({"brief":"Cover all three beats.","assignments":{"community":"Find a classified.","diplomacy":"Ask an alliance.","salvage":"Cover the field."}}),noon).await.unwrap();
+    store
+        .press_checkpoint(meeting.token, &json!([]), None, true)
+        .await
+        .unwrap();
+    let mut accepted = Vec::new();
+    for _ in 0..3 {
+        let writer = store.press_claim(u, noon).await.unwrap().unwrap();
+        if writer.desk == "community" {
+            let mut copy = json!({"section":"Community","headline":"A moonshot on credit","body":"A new offer is in the classifieds.","sources":[],"quotes":[]});
+            copy["image"] = json!({"src":"https://example.invalid/secret.png","alt":"ship","caption":"Docked."});
+            assert!(
+                matches!(store.press_worker_tool(&writer,"bad-photo","file_story",&copy,noon).await,
+                Err(StoreError::PressFiling(msg)) if msg.contains("image.src"))
+            );
+            copy.as_object_mut().unwrap().remove("image");
+            let receipt = store
+                .press_worker_tool(&writer, "file", "file_story", &copy, noon)
+                .await
+                .unwrap();
+            accepted.push(receipt["filed"].clone());
+            store
+                .press_checkpoint(writer.token, &json!([]), None, true)
+                .await
+                .unwrap();
+        } else {
+            store
+                .press_finish_unfiled(&writer, &json!([]), noon)
+                .await
+                .unwrap();
+        }
+    }
+    store.press_schedule(u, noon).await.unwrap();
+    let first_edit = store.press_claim(u, noon).await.unwrap().unwrap();
+    assert_eq!(first_edit.purpose, "edit");
+    let selection = json!({"articles":accepted});
+    let receipt = store
+        .press_worker_tool(
+            &first_edit,
+            "choose",
+            "select_for_edition",
+            &selection,
+            noon,
+        )
+        .await
+        .unwrap();
+    assert_eq!(receipt["recommissioned"], true);
+    assert_eq!(
+        receipt,
+        store
+            .press_worker_tool(
+                &first_edit,
+                "choose",
+                "select_for_edition",
+                &selection,
+                noon
+            )
+            .await
+            .unwrap()
+    );
+    store
+        .press_checkpoint(first_edit.token, &json!([]), None, true)
+        .await
+        .unwrap();
+    let mut desks = Vec::new();
+    for _ in 0..2 {
+        let writer = store.press_claim(u, noon).await.unwrap().unwrap();
+        assert_eq!(writer.purpose, "followup");
+        assert!(writer.assignment.contains("A moonshot on credit"));
+        desks.push(writer.desk.clone());
+        store
+            .press_finish_unfiled(&writer, &json!([]), noon)
+            .await
+            .unwrap();
+    }
+    desks.sort();
+    assert_eq!(desks, ["diplomacy", "salvage"]);
+    let final_edit = store.press_claim(u, noon).await.unwrap().unwrap();
+    let result = store
+        .press_worker_tool(&final_edit, "final", "select_for_edition", &selection, noon)
+        .await
+        .unwrap();
+    assert_eq!(result["selected"], selection["articles"]);
+    store
+        .press_checkpoint(final_edit.token, &json!([]), None, true)
+        .await
+        .unwrap();
+    for (kind, facts) in [
+        (
+            "player_totals",
+            json!({"players":2,"total_displayed_points":"500"}),
+        ),
+        ("planet_totals", json!({"planets":4})),
+    ] {
+        sqlx::query("INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts) VALUES($1,$2,$3,$3,'Public feed',$4,$4,$5)")
+            .bind(u.0).bind(meeting.epoch).bind(kind).bind(noon-1000).bind(facts).execute(&db).await.unwrap();
+    }
+    store.press_schedule(u, noon).await.unwrap();
+    let publish = store.press_claim(u, noon).await.unwrap().unwrap();
+    assert_eq!(publish.purpose, "publish");
+    store.press_print(&publish, noon).await.unwrap();
+    let issue: serde_json::Value =
+        sqlx::query_scalar("SELECT edition FROM press_editions WHERE universe=$1")
+            .bind(u.0)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    let articles = issue["articles"].as_array().unwrap();
+    assert_eq!(articles.len(), 3);
+    assert_eq!(articles[0]["headline"], "A moonshot on credit");
+    assert_eq!(articles[1]["section"], "Gazetteer");
+    assert_eq!(articles[2]["section"], "Scoreboard");
+    for article in &articles[1..] {
+        assert_eq!(article["byline"], "The Census Desk");
+        let cited:i64=sqlx::query_scalar("SELECT count(*) FROM press_records r JOIN press_observations o ON o.id=(r.data#>>'{sources,0,id}')::uuid WHERE r.id=$1 AND o.universe=$2 AND r.data#>>'{sources,0,kind}'='Observation'").bind(Uuid::parse_str(article["id"].as_str().unwrap()).unwrap()).bind(u.0).fetch_one(&db).await.unwrap();
+        assert_eq!(cited, 1);
+    }
+}

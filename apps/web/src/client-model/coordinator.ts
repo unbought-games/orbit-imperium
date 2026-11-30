@@ -95,6 +95,7 @@ type DispatchContext = {
 
 export class Coordinator {
   private mailboxReads = new Map<string, import('./social').SocialAction>()
+  private newspaperEnabled = false
   private mailboxVersion = 0
   private mailboxRequests = new Map<boolean, Promise<void>>()
   readonly store = createGameStore()
@@ -877,6 +878,28 @@ export class Coordinator {
       throw error
     }
   }
+  /** A reply changes the contents of an interview while a folder read may be in flight. */
+  invalidateMailbox() {
+    this.mailboxVersion++
+  }
+  setNewspaperEnabled(enabled: boolean) {
+    if (enabled === this.newspaperEnabled) return
+    this.newspaperEnabled = enabled
+    this.mailboxVersion++
+    if (!enabled) {
+      this.store.setState(({ mailbox, archivedMailbox }) => ({
+        mailbox: mailbox && { ...mailbox, pressNotices: [] },
+        archivedMailbox: archivedMailbox && {
+          ...archivedMailbox,
+          pressNotices: [],
+        },
+      }))
+    }
+    // The shell may have started its first inbox read before discovery completed.
+    void this.refreshMailbox().catch(() => {})
+    if (this.store.getState().archivedMailbox)
+      void this.refreshMailbox(true).catch(() => {})
+  }
   refreshMailbox(archived = false) {
     const current = this.mailboxRequests.get(archived)
     if (current) return current
@@ -888,14 +911,20 @@ export class Coordinator {
       (query) => this.socialQuery(query),
       () => this.mailboxVersion,
       active,
-      (mailbox) =>
+      (mailbox) => {
+        // Discovery can change as this result is delivered. A new reader must
+        // never join a completed request that observed the old capability.
+        if (this.mailboxRequests.get(archived) === work)
+          this.mailboxRequests.delete(archived)
         this.store.setState({
           [archived ? 'archivedMailbox' : 'mailbox']: reconcileMailboxReads(
             mailbox,
             this.mailboxReads.values(),
           ),
-        }),
+        })
+      },
       archived,
+      () => this.newspaperEnabled,
     ).finally(() => {
       if (this.mailboxRequests.get(archived) === work)
         this.mailboxRequests.delete(archived)
@@ -927,6 +956,8 @@ export class Coordinator {
         this.mailboxReads.set(`message:${action.message}`, action)
       if (action.type === 'ReadApplication')
         this.mailboxReads.set(`application:${action.application}`, action)
+      if (action.type === 'ReadPressNotice')
+        this.mailboxReads.set(`press:${action.notice}`, action)
       if (action.type === 'ReadCircular')
         this.mailboxReads.set(`circular:${action.circular}`, action)
       this.mailboxVersion++

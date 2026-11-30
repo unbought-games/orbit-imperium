@@ -7,6 +7,7 @@ const keys = [
   'ORBIT_PRESS_OPENAI_API_KEY',
   'ORBIT_PRESS_EDITOR_MODEL',
   'ORBIT_PRESS_WRITER_MODEL',
+  'ORBIT_PRESS_IMAGE_MODEL',
 ]
 
 /** The local launcher reads only the newspaper settings. Explicit environment wins. */

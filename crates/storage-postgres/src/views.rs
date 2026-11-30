@@ -145,7 +145,16 @@ impl GameStore for PgStore {
         u: UniverseId,
         q: PublicPressQuery,
     ) -> Result<PublicPressView, StoreError> {
-        self.read_public_press(u, q).await
+        let mut view = self.read_public_press(u, q).await?;
+        self.add_press_illustration(u, &mut view).await?;
+        Ok(view)
+    }
+    async fn press_art_object_key(
+        &self,
+        u: UniverseId,
+        clipping: uuid::Uuid,
+    ) -> Result<String, StoreError> {
+        self.press_art_object(u, clipping).await
     }
     async fn press_query(&self, q: PressQueryRequest) -> Result<PressView, StoreError> {
         self.read_press(q).await

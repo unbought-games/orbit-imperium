@@ -11,6 +11,7 @@ mod logging;
 mod metrics;
 mod newspaper_cli;
 mod newsroom;
+mod press_art;
 mod public_universe;
 mod ranking_snapshots;
 mod rankings_cli;

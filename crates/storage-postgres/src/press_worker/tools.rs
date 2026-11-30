@@ -82,7 +82,7 @@ impl PgStore {
             "list_copy" => copy_list(&mut tx, turn).await,
             "dismiss_staff" => dismiss(&mut tx, turn, args, now).await,
             "set_brief" => brief(&mut tx, turn, args, now).await,
-            "select_for_edition" => publishing::select(&mut tx, turn, args).await,
+            "select_for_edition" => publishing::select(&mut tx, turn, args, now).await,
             "file_story" => file_copy(&mut tx, turn, args).await,
             "await_comment" => newsroom::await_comment(&mut tx, turn, args).await,
             "look_up_universe" | "search_observations" => {
@@ -122,20 +122,37 @@ async fn dismiss(
     let reason = string(args, "reason", 800)?;
     let byline = string(args, "replacement_byline", 70)?;
     let persona = string(args, "replacement_persona", 600)?;
+    // Pending tool calls from earlier releases may lack publication copy.
+    let public_text = |key: &str, max| -> Result<Option<&str>, StoreError> {
+        if args.get(key).is_none() {
+            return Ok(None);
+        }
+        let value = string(args, key, max)?;
+        if !orbit_application::valid_social_body(value)
+            || value.contains(['"', '“', '”', '\n', '\r'])
+        {
+            return Err(StoreError::Conflict);
+        }
+        Ok(Some(value))
+    };
+    let bio = public_text("replacement_bio", 360)?;
+    let public_reason = public_text("public_reason", 160)?;
     if !orbit_application::valid_social_body(byline) || byline.contains(['"', '“', '”', '\n', '\r'])
     {
         return Err(StoreError::Conflict);
     }
     let desk:String=sqlx::query_scalar("UPDATE press_staff SET dismissed_at=$4,dismissal_reason=$5 WHERE id=$1 AND universe=$2 AND epoch=$3 AND desk<>'editor' AND dismissed_at IS NULL RETURNING desk")
        .bind(staff).bind(turn.universe).bind(turn.epoch).bind(now).bind(reason).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
-    let replacement:Uuid=sqlx::query_scalar("INSERT INTO press_staff(universe,epoch,desk,byline,persona,hired_at) VALUES($1,$2,$3,$4,$5,$6) RETURNING id")
-       .bind(turn.universe).bind(turn.epoch).bind(&desk).bind(byline).bind(persona).bind(now).fetch_one(&mut **tx).await.map_err(db_error)?;
+    let replacement:Uuid=sqlx::query_scalar("INSERT INTO press_staff(universe,epoch,desk,byline,persona,hired_at,public_bio) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id")
+       .bind(turn.universe).bind(turn.epoch).bind(&desk).bind(byline).bind(persona).bind(now).bind(bio).fetch_one(&mut **tx).await.map_err(db_error)?;
     // The fired writer's transcript and filed copy retain their original bylines.
     sqlx::query("INSERT INTO press_turns(production,staff,purpose,cause,assignment,available_at)
        SELECT production,$2,purpose,cause || ':' || $2::uuid::text,assignment,available_at FROM press_turns
        WHERE staff=$1 AND NOT finished AND production=$3 ON CONFLICT DO NOTHING")
        .bind(staff).bind(replacement).bind(turn.production).execute(&mut **tx).await.map_err(db_error)?;
-    Ok(json!({"dismissed":staff,"successor":replacement,"desk":desk,"byline":byline}))
+    Ok(
+        json!({"dismissed":staff,"successor":replacement,"desk":desk,"byline":byline,"public_reason":public_reason}),
+    )
 }
 async fn brief(tx: &mut Tx<'_>, turn: &Turn, args: &Value, now: i64) -> Result<Value, StoreError> {
     let brief = string(args, "brief", 2400)?;
@@ -166,9 +183,10 @@ async fn brief(tx: &mut Tx<'_>, turn: &Turn, args: &Value, now: i64) -> Result<V
 async fn file_copy(tx: &mut Tx<'_>, turn: &Turn, args: &Value) -> Result<Value, StoreError> {
     let mut article = args.clone();
     article["byline"] = json!(turn.byline);
-    let mut draft: ArticleDraft =
-        serde_json::from_value(article.clone()).map_err(|_| StoreError::Conflict)?;
-    super::copy::prepare(&mut draft)?;
+    let mut draft: ArticleDraft = serde_json::from_value(article).map_err(|error| {
+        StoreError::PressFiling(format!("Correct the file_story arguments: {error}"))
+    })?;
+    super::copy::prepare(&mut draft).map_err(|error| publishing::filing_problem(error, "A reader-facing field contains a raw record ID. Put the citation in sources and remove the ID from the headline, section, body, dek and caption."))?;
     publishing::validate_copy(tx, turn, &mut draft).await?;
     let id:Uuid=sqlx::query_scalar("INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2) ON CONFLICT(turn_id) DO UPDATE SET copy=excluded.copy RETURNING id")
       .bind(turn.id).bind(json!(draft)).fetch_one(&mut **tx).await.map_err(db_error)?;

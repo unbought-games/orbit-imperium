@@ -58,6 +58,8 @@ pub use ports::*;
 pub use session::*;
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
+    #[error("press filing declined: {0}")]
+    PressFiling(String),
     #[error(transparent)]
     CommandTime(CommandTimeError),
     #[error("cosmetic access denied")]

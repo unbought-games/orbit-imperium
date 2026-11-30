@@ -8,12 +8,14 @@ use serde_json::{Value, json};
 use sqlx::Row;
 use uuid::Uuid;
 
+mod authors;
 mod desk;
 pub(crate) use desk::mutate as press_desk_mutate;
 mod player;
 mod publication;
 pub(crate) use publication::{check_article, print_edition};
 mod reads;
+pub(crate) use reads::{mark_notice_read, press_unread, social_press_page};
 
 fn decode<T: DeserializeOwned>(v: Value) -> Result<T, StoreError> {
     serde_json::from_value(v).map_err(|_| StoreError::CorruptData)

@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+resvg = { version = "=0.47.0", default-features = false }
+
 tracing.workspace = true
 reqwest.workspace = true
 unbought-auth.workspace = true
@@ -213,4 +216,8 @@ required-features = ["test-support"]
 
 [[test]]
 name = "press_evidence"
+required-features = ["test-support"]
+
+[[test]]
+name = "press_authors_upgrade"
 required-features = ["test-support"]

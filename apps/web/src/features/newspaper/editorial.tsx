@@ -1,13 +1,19 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { Byline } from './byline'
+import { PrintPosition } from './print-position'
+import { PressLink } from './controls'
 import { PublishedCorrections } from './published-corrections'
-import { Share2 } from 'lucide-react'
+import { ArrowLeft, Share2 } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/form'
 import { copyReportLink } from '../copy-report-link'
 import {
   pressArt,
+  printedCaption,
   pressDate,
+  isRehearsalEdition,
   clippingPath,
+  editionPath,
   type EditionSummary,
   type Clipping,
   type PressImage,
@@ -17,69 +23,133 @@ import styles from './newspaper.module.css'
 export function Masthead({
   issue,
   name,
-  children,
+  archived = false,
 }: {
   issue?: EditionSummary
   name: string
-  children?: ReactNode
+  archived?: boolean
 }) {
+  const advanced = issue && isRehearsalEdition(issue)
   return (
     <header className={styles.masthead}>
+      <h2>{issue?.masthead?.trim() || name}</h2>
       <div className={styles.dateline}>
-        <span>{issue ? pressDate(issue.published_at) : 'Daily newspaper'}</span>
-        <span>
-          {issue ? 'Edition No. ' + issue.number : 'Published at 12:00 UTC'}
-        </span>
+        {issue ? (
+          <>
+            <time dateTime={new Date(issue.published_at).toISOString()}>
+              {pressDate(issue.published_at)} UTC
+            </time>
+            <span>
+              {archived ? 'Archived edition' : 'Edition'} No. {issue.number}
+            </span>
+          </>
+        ) : (
+          <span>Daily newspaper · 12:00 UTC</span>
+        )}
       </div>
-      <h2>{issue?.masthead ?? name}</h2>
-      {children}
+      {advanced && (
+        <p className={styles.rehearsal}>
+          Development edition · Press clock advanced
+        </p>
+      )}
+    </header>
+  )
+}
+export function PublicationCredit({
+  name,
+  issue,
+}: {
+  name: string
+  issue?: EditionSummary
+}) {
+  return (
+    <header className={styles.publicationCredit}>
+      <h2>{name}</h2>
+      {issue && (
+        <small>
+          Edition No. {issue.number} ·{' '}
+          <time dateTime={new Date(issue.published_at).toISOString()}>
+            {pressDate(issue.published_at)} UTC
+          </time>
+          {isRehearsalEdition(issue) && ' · Time-advanced development edition'}
+        </small>
+      )}
     </header>
   )
 }
 export function Photograph({ image }: { image: PressImage }) {
   const src = pressArt(image.src)
+  const caption = printedCaption(image.caption)
   return src ? (
-    <figure className={styles.photograph}>
+    <figure
+      className={styles.photograph}
+      data-landscape={src.startsWith('/v1/public/universes/') || undefined}
+    >
       <div>
         <img src={src} alt={image.alt} />
       </div>
-      {image.caption && <figcaption>{image.caption}</figcaption>}
+      {caption && <figcaption>{caption}</figcaption>}
     </figure>
   ) : null
 }
 export function ClippingBody({
   story,
   universe,
+  issueNumber,
   publicReader = false,
   children,
 }: {
   story: Clipping
   universe: string
+  issueNumber?: number
   publicReader?: boolean
   children?: ReactNode
 }) {
+  const returnLabel = (
+    <>
+      <ArrowLeft aria-hidden="true" size={16} />
+      Back to edition{issueNumber ? ' No. ' + issueNumber : ''}
+    </>
+  )
   return (
-    <article className={styles.article}>
-      <div className={styles.kicker}>{story.section}</div>
-      <h2>{story.headline}</h2>
-      {story.dek && <p className={styles.dek}>{story.dek}</p>}
-      <p className={styles.byline}>By {story.byline}</p>
-      <PublishedCorrections
-        universe={universe}
-        clipping={story.id}
-        publicReader={publicReader}
-      />
-      {story.image && <Photograph image={story.image} />}
-      <div className={styles.copy}>
-        {story.body
-          .split(/\n+/)
-          .filter(Boolean)
-          .map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-      </div>
-      {children}
-    </article>
+    <PrintPosition record={story}>
+      <article className={styles.article}>
+        {publicReader ? (
+          <a
+            className={styles.editionBack}
+            href={editionPath(universe, story.edition)}
+          >
+            {returnLabel}
+          </a>
+        ) : (
+          <PressLink
+            className={styles.editionBack}
+            search={{ edition: story.edition }}
+          >
+            {returnLabel}
+          </PressLink>
+        )}
+        <div className={styles.kicker}>{story.section}</div>
+        <h2>{story.headline}</h2>
+        {story.dek && <p className={styles.dek}>{story.dek}</p>}
+        <Byline story={story} universe={universe} publicReader={publicReader} />
+        <PublishedCorrections
+          universe={universe}
+          clipping={story.id}
+          publicReader={publicReader}
+        />
+        {story.image && <Photograph image={story.image} />}
+        <div className={styles.copy}>
+          {story.body
+            .split(/\n+/)
+            .filter(Boolean)
+            .map((p, i) => (
+              <p key={i}>{p}</p>
+            ))}
+        </div>
+        {children}
+      </article>
+    </PrintPosition>
   )
 }
 export function ShareClipping({

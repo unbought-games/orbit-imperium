@@ -54,6 +54,7 @@ impl PgStore {
         let optional = |size, name| (size > 0).then(|| pool(size, name));
         Ok(Self {
             newspaper_enabled: false,
+            press_art_cosmetics: Default::default(),
             pool: pool(limits.control, "control"),
             workloads: WorkloadPools {
                 admission: optional(limits.admission, "admission"),

@@ -17,15 +17,30 @@ pub struct PressConfig {
     api_key: String,
     editor_model: String,
     writer_model: String,
+    pub(crate) image_model: String,
 }
 impl PressConfig {
+    pub(crate) fn caption_model(&self, desk: &str) -> &str {
+        if matches!(desk, "editor" | "editorial") {
+            &self.editor_model
+        } else {
+            &self.writer_model
+        }
+    }
+    pub(crate) fn openai_key(&self) -> &str {
+        &self.api_key
+    }
     pub fn new(api_key: String, editor_model: String, writer_model: String) -> Self {
         Self {
             api_key,
             editor_model,
             writer_model,
+            image_model: "gpt-image-2.6-flare".into(),
         }
     }
+}
+pub(crate) fn responses_endpoint() -> Result<String, String> {
+    agent::endpoint()
 }
 pub async fn run(store: PgStore, config: PressConfig, mut drain: watch::Receiver<bool>) {
     let runtime = match agent::Runtime::new(store.clone(), config).await {

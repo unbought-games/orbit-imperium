@@ -4702,6 +4702,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/universes/{universe}/newspaper/authors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public newspaper staff and archived bylines */
+        get: operations["listNewspaperAuthors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/universes/{universe}/newspaper/authors/{author}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A public newspaper biography and page of printed articles */
+        get: operations["getNewspaperAuthor"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/universes/{universe}/newspaper/art/{clipping}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published newspaper illustration */
+        get: operations["getNewspaperIllustration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7753,6 +7804,21 @@ export interface components {
             type: "Unblock";
             /** Format: uuid */
             player: string;
+        } | {
+            /** @constant */
+            type: "ReadPressNotice";
+            /** Format: uuid */
+            notice: string;
+        } | {
+            /** @constant */
+            type: "HidePressNotice";
+            /** Format: uuid */
+            notice: string;
+        } | {
+            /** @constant */
+            type: "RestorePressNotice";
+            /** Format: uuid */
+            notice: string;
         };
         SocialQuery: {
             /** @constant */
@@ -7793,6 +7859,17 @@ export interface components {
         } | {
             /** @constant */
             type: "UnreadSummary";
+            /** @default false */
+            include_press: boolean;
+        } | {
+            /** @constant */
+            type: "PressNotices";
+            cursor: string | null;
+            limit: number;
+            /** @default false */
+            archived: boolean;
+            /** @default false */
+            unread_only: boolean;
         };
         SocialQueryRequest: {
             context: components["schemas"]["QueryContext"];
@@ -7859,6 +7936,7 @@ export interface components {
             next_cursor: string | null;
             application_notices?: components["schemas"]["ApplicationNotice"][];
             unread_counts?: components["schemas"]["SocialUnreadCounts"];
+            press_notices?: components["schemas"]["PressNotice"][];
         };
         SiloCapacity4: {
             occupied: components["schemas"]["Decimal"];
@@ -9749,11 +9827,14 @@ export interface components {
             circulars: number;
             applications: number;
             reports: number;
+            press?: number;
         };
         PressAction: {
             /** @constant */
             type: "SubmitTip";
             body: string;
+            /** @description Share the sender's depicted, equipped ship liveries with this signed report. Omission keeps appearances private. */
+            share_appearance?: boolean;
             anonymous: boolean;
             context?: string | null;
             report?: string | null;
@@ -9763,6 +9844,8 @@ export interface components {
             /** Format: uuid */
             clipping: string;
             body: string;
+            /** @description Share the sender's depicted, equipped ship liveries with this signed report. Omission keeps appearances private. */
+            share_appearance?: boolean;
             anonymous: boolean;
             report?: string | null;
         } | {
@@ -9890,6 +9973,8 @@ export interface components {
             body: string;
             image: components["schemas"]["PressImage"] | null;
             corrects: string | null;
+            /** Format: uuid */
+            author_id?: string;
         };
         EditionSummary: {
             /** Format: uuid */
@@ -9898,6 +9983,8 @@ export interface components {
             published_at: number;
             masthead: string;
             headline: string;
+            /** @description This issue was published using a controlled rehearsal clock. Omitted for ordinary editions. */
+            rehearsal?: boolean;
         };
         EditionPage: {
             editions: components["schemas"]["EditionSummary"][];
@@ -9913,6 +10000,8 @@ export interface components {
             articles: components["schemas"]["Clipping"][];
             ads: components["schemas"]["PrintedAd"][];
             figures: components["schemas"]["PressFigure"][];
+            /** @description This issue was published using a controlled rehearsal clock. Omitted for ordinary editions. */
+            rehearsal?: boolean;
         };
         PressView: {
             closes_at: number;
@@ -9942,6 +10031,47 @@ export interface components {
             /** Format: uuid */
             id: string;
             headline: string;
+        };
+        AuthorLink: {
+            /** Format: uuid */
+            id: string;
+            byline: string;
+        };
+        PressAuthor: {
+            /** Format: uuid */
+            id: string;
+            byline: string;
+            desk: string;
+            bio: string;
+            /** @enum {string} */
+            kind: "staff" | "desk" | "archive";
+            hired_at: number | null;
+            dismissed_at: number | null;
+            dismissal_reason: string | null;
+            personnel_clipping: string | null;
+            predecessor: components["schemas"]["AuthorLink"] | null;
+            successor: components["schemas"]["AuthorLink"] | null;
+            article_count: number;
+        };
+        AuthorArticle: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            edition: string;
+            published_at: number;
+            headline: string;
+            section: string;
+            dek: string;
+            corrects: string | null;
+        };
+        AuthorDirectory: {
+            authors: components["schemas"]["PressAuthor"][];
+            next_before: string | null;
+        };
+        AuthorProfile: {
+            author: components["schemas"]["PressAuthor"];
+            articles: components["schemas"]["AuthorArticle"][];
+            next_before: string | null;
         };
     };
     responses: never;
@@ -11406,6 +11536,115 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClippingCorrection"][];
+                };
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listNewspaperAuthors: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printed material */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorDirectory"];
+                };
+            };
+            /** @description Cursor or page size is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNewspaperAuthor: {
+        parameters: {
+            query?: {
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                universe: string;
+                author: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printed material */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorProfile"];
+                };
+            };
+            /** @description Cursor or page size is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNewspaperIllustration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+                clipping: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published illustration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/webp": string;
                 };
             };
             /** @description Newspaper unavailable or publication unknown */

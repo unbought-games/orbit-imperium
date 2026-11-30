@@ -11,6 +11,9 @@ pub enum SocialAction {
     Restore { player: PlayerId, message: Uuid },
     Circular { alliance: Uuid, body: String },
     ReadApplication { application: Uuid },
+    ReadPressNotice { notice: Uuid },
+    HidePressNotice { notice: Uuid },
+    RestorePressNotice { notice: Uuid },
     ReadCircular { circular: Uuid },
     HideCircular { circular: Uuid },
     RestoreCircular { circular: Uuid },
@@ -23,7 +26,18 @@ pub enum SocialAction {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SocialQuery {
-    UnreadSummary {},
+    UnreadSummary {
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        include_press: bool,
+    },
+    PressNotices {
+        cursor: Option<Uuid>,
+        limit: u32,
+        #[serde(default)]
+        archived: bool,
+        #[serde(default)]
+        unread_only: bool,
+    },
     Conversations {
         cursor: Option<Uuid>,
         limit: u32,
@@ -129,6 +143,8 @@ pub struct ApplicationNotice {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SocialUnreadCounts {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub press: Option<u32>,
     pub conversations: u32,
     pub circulars: u32,
     pub applications: u32,
@@ -146,6 +162,8 @@ pub struct SocialView {
     pub circulars: Vec<SocialCircular>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub application_notices: Vec<ApplicationNotice>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub press_notices: Vec<PressNotice>,
     pub contacts: Vec<SocialContact>,
     pub contact: Option<SocialContact>,
     pub next_cursor: Option<Uuid>,

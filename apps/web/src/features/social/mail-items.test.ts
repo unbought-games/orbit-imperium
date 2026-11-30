@@ -1,4 +1,4 @@
-import { inboxReadTargets } from './inbox-management'
+import { inboxReadTargets, inboxWork } from './inbox-management'
 import { expect, it } from 'vitest'
 import { mailItems, matchingMail, reportMailItems } from './mail-items'
 import { validateMessagesSearch } from '../../shell/page-search'
@@ -275,4 +275,81 @@ it('shows only ship and defense counts in inbox and archived scan summaries rega
   expect(
     reportMailItems([{ ...header, preview: undefined }], 'self')[0].strength,
   ).toEqual([])
+})
+
+it('interleaves interviews and printed copy with ordinary mail and addresses each selected delivery by notice ID', () => {
+  const common = { sequence: 1, read: false, edition: 'issue-id' }
+  const rows = mailItems(
+    {
+      circulars: [],
+      conversations: [],
+      pressNotices: [
+        {
+          ...common,
+          id: 'request',
+          created_at: 30,
+          type: 'Interview',
+          interview: 'interview-id',
+          byline: 'Tess Vale',
+          question: 'Did a freighter arrive?',
+          deadline: 60,
+          replies: [],
+        },
+        {
+          ...common,
+          id: 'story',
+          created_at: 10,
+          type: 'Clipping',
+          clipping: 'clipping-id',
+          headline: 'The empty dock',
+        },
+        {
+          ...common,
+          id: 'edition',
+          created_at: 5,
+          type: 'Edition',
+          headline: 'The noon edition',
+          read: true,
+        },
+      ],
+    },
+    [
+      {
+        id: 'mission',
+        kind: 'Delivered',
+        observed_at: 20,
+        hidden: false,
+        read: true,
+      },
+    ],
+    'me',
+  )
+  expect(rows.map((r) => r.id)).toEqual([
+    'request',
+    'mission',
+    'story',
+    'edition',
+  ])
+  expect(matchingMail(rows, 'Vale', true).map((r) => r.id)).toEqual(['request'])
+  expect(matchingMail(rows, 'freighter', true, 'Alliance')).toEqual([])
+  expect(inboxWork(rows, 'read').messages).toEqual([
+    { type: 'ReadPressNotice', notice: 'request' },
+    { type: 'ReadPressNotice', notice: 'story' },
+  ])
+  for (const [operation, type] of [
+    ['archive', 'HidePressNotice'],
+    ['restore', 'RestorePressNotice'],
+  ] as const) {
+    expect(inboxWork(rows, operation).messages).toEqual(
+      ['request', 'story', 'edition'].map((notice) => ({ type, notice })),
+    )
+  }
+  const id = '00000000-0000-4000-8000-000000000012'
+  expect(validateMessagesSearch({ notice: id, folder: 'Archived' })).toEqual({
+    notice: id,
+    folder: 'Archived',
+  })
+  expect(() => validateMessagesSearch({ notice: 'invalid' })).toThrow(
+    'invalid notice',
+  )
 })

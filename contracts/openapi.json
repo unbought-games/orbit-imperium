@@ -7023,6 +7023,173 @@
         },
         "x-bot-category": "public"
       }
+    },
+    "/v1/public/universes/{universe}/newspaper/authors": {
+      "get": {
+        "operationId": "listNewspaperAuthors",
+        "summary": "Public newspaper staff and archived bylines",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Printed material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorDirectory"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          },
+          "400": {
+            "description": "Cursor or page size is invalid"
+          }
+        },
+        "x-bot-category": "public"
+      }
+    },
+    "/v1/public/universes/{universe}/newspaper/authors/{author}": {
+      "get": {
+        "operationId": "getNewspaperAuthor",
+        "summary": "A public newspaper biography and page of printed articles",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "author",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Printed material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorProfile"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          },
+          "400": {
+            "description": "Cursor or page size is invalid"
+          }
+        },
+        "x-bot-category": "public"
+      }
+    },
+    "/v1/public/universes/{universe}/newspaper/art/{clipping}": {
+      "get": {
+        "operationId": "getNewspaperIllustration",
+        "summary": "A published newspaper illustration",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "clipping",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Published illustration",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          }
+        },
+        "x-bot-category": "public"
+      }
     }
   },
   "components": {
@@ -19885,6 +20052,60 @@
                 "format": "uuid"
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "notice"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadPressNotice"
+              },
+              "notice": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "notice"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "HidePressNotice"
+              },
+              "notice": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "notice"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "RestorePressNotice"
+              },
+              "notice": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
           }
         ]
       },
@@ -20110,12 +20331,55 @@
             "properties": {
               "type": {
                 "const": "UnreadSummary"
+              },
+              "include_press": {
+                "type": "boolean",
+                "default": false
               }
             },
             "required": [
               "type"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "cursor",
+              "limit"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "PressNotices"
+              },
+              "cursor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "archived": {
+                "type": "boolean",
+                "default": false
+              },
+              "unread_only": {
+                "type": "boolean",
+                "default": false
+              }
+            }
           }
         ]
       },
@@ -20403,6 +20667,12 @@
           },
           "unread_counts": {
             "$ref": "#/components/schemas/SocialUnreadCounts"
+          },
+          "press_notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressNotice"
+            }
           }
         }
       },
@@ -29072,6 +29342,11 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 99
+          },
+          "press": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
           }
         },
         "required": [
@@ -29092,6 +29367,10 @@
               },
               "body": {
                 "type": "string"
+              },
+              "share_appearance": {
+                "type": "boolean",
+                "description": "Share the sender's depicted, equipped ship liveries with this signed report. Omission keeps appearances private."
               },
               "anonymous": {
                 "type": "boolean"
@@ -29137,6 +29416,10 @@
               },
               "body": {
                 "type": "string"
+              },
+              "share_appearance": {
+                "type": "boolean",
+                "description": "Share the sender's depicted, equipped ship liveries with this signed report. Omission keeps appearances private."
               },
               "anonymous": {
                 "type": "boolean"
@@ -29647,6 +29930,10 @@
                 "type": "null"
               }
             ]
+          },
+          "author_id": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -29680,6 +29967,10 @@
           },
           "headline": {
             "type": "string"
+          },
+          "rehearsal": {
+            "type": "boolean",
+            "description": "This issue was published using a controlled rehearsal clock. Omitted for ordinary editions."
           }
         },
         "required": [
@@ -29753,6 +30044,10 @@
             "items": {
               "$ref": "#/components/schemas/PressFigure"
             }
+          },
+          "rehearsal": {
+            "type": "boolean",
+            "description": "This issue was published using a controlled rehearsal clock. Omitted for ordinary editions."
           }
         },
         "required": [
@@ -29891,6 +30186,232 @@
         "required": [
           "id",
           "headline"
+        ],
+        "additionalProperties": false
+      },
+      "AuthorLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "byline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "byline"
+        ],
+        "additionalProperties": false
+      },
+      "PressAuthor": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "byline": {
+            "type": "string"
+          },
+          "desk": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "staff",
+              "desk",
+              "archive"
+            ]
+          },
+          "hired_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dismissed_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dismissal_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "personnel_clipping": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "predecessor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "successor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuthorLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "article_count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "byline",
+          "desk",
+          "bio",
+          "kind",
+          "hired_at",
+          "dismissed_at",
+          "dismissal_reason",
+          "personnel_clipping",
+          "predecessor",
+          "successor",
+          "article_count"
+        ],
+        "additionalProperties": false
+      },
+      "AuthorArticle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "edition": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "published_at": {
+            "type": "integer"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "dek": {
+            "type": "string"
+          },
+          "corrects": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "edition",
+          "published_at",
+          "headline",
+          "section",
+          "dek",
+          "corrects"
+        ],
+        "additionalProperties": false
+      },
+      "AuthorDirectory": {
+        "type": "object",
+        "properties": {
+          "authors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressAuthor"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "authors",
+          "next_before"
+        ],
+        "additionalProperties": false
+      },
+      "AuthorProfile": {
+        "type": "object",
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/PressAuthor"
+          },
+          "articles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuthorArticle"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "author",
+          "articles",
+          "next_before"
         ],
         "additionalProperties": false
       }

@@ -7,6 +7,8 @@ use crate::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+mod authors;
+pub use authors::*;
 mod attachment;
 pub use attachment::press_report_attachment;
 mod desk;
@@ -40,12 +42,16 @@ pub enum PressAction {
         anonymous: bool,
         context: Option<String>,
         report: Option<Uuid>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        share_appearance: bool,
     },
     Dispute {
         clipping: Uuid,
         body: String,
         anonymous: bool,
         report: Option<Uuid>,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        share_appearance: bool,
     },
     PlaceAd {
         closes_at: i64,
@@ -138,6 +144,8 @@ pub struct PrintedAd {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct EditionSummary {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rehearsal: bool,
     pub id: Uuid,
     pub number: i64,
     pub published_at: i64,
@@ -160,6 +168,8 @@ pub struct PrintedEdition {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Clipping {
     pub id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub author_id: Option<Uuid>,
     pub edition: Uuid,
     pub byline: String,
     pub section: String,
@@ -191,10 +201,22 @@ pub fn next_press_time(at: i64) -> i64 {
 
 #[derive(Clone, Debug)]
 pub enum PublicPressQuery {
-    Editions { before: Option<i64>, limit: u32 },
+    Editions {
+        before: Option<i64>,
+        limit: u32,
+    },
     Edition(Uuid),
     Clipping(Uuid),
     Corrections(Uuid),
+    Authors {
+        before: Option<Uuid>,
+        limit: u32,
+    },
+    Author {
+        id: Uuid,
+        before: Option<Uuid>,
+        limit: u32,
+    },
 }
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
@@ -203,6 +225,8 @@ pub enum PublicPressView {
     Edition(PrintedEdition),
     Clipping(Clipping),
     Corrections(Vec<ClippingCorrection>),
+    Authors(AuthorDirectory),
+    Author(AuthorProfile),
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ClippingCorrection {

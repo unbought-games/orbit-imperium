@@ -16,6 +16,17 @@ try{execFileSync('npx',['openapi-typescript','contracts/openapi.json','-o',outpu
 console.log('OpenAPI schemas compile and generated TypeScript has no drift.');
 
 const id='00000000-0000-4000-8000-000000000001';
+const definitions = schema.components.schemas;
+const authorResponse = ajv.compile({components: schema.components, $ref: '#/components/schemas/PressAuthor'});
+const author = {id, byline:'M. Vell', desk:'editor', kind:'staff', bio:'Edits the Record.', hired_at:1,
+ dismissed_at:null, dismissal_reason:null, predecessor:null, successor:null, personnel_clipping:null, article_count:0};
+assert.ok(authorResponse(author));
+assert.equal(authorResponse({...author, persona:'private instructions'}),false);
+assert.equal(definitions.Clipping.required.includes('author_id'),false,'historical printed clippings decode without a credit');
+const pressMail = ajv.compile({components:schema.components,$ref:'#/components/schemas/SocialQuery'});
+assert.ok(pressMail({type:'PressNotices',cursor:null,limit:24,archived:false,unread_only:true}));
+assert.ok(pressMail({type:'UnreadSummary',include_press:true}));
+assert.equal(pressMail({type:'PressNotices',cursor:null,limit:24,player:id}),false);
 const correctionsPath = '/v1/public/universes/{universe}/newspaper/clippings/{clipping}/corrections';
 const correctionsResponse = schema.paths[correctionsPath].get.responses['200'].content['application/json'].schema;
 const corrections = ajv.compile({ components: schema.components, ...correctionsResponse });

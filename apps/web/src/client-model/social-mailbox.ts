@@ -3,6 +3,7 @@ import type { SocialAction, SocialQuery, SocialView } from './social'
 type S = components['schemas']
 export type SocialMailbox = {
   conversations: S['SocialConversation'][]
+  pressNotices?: S['PressNotice'][]
   applicationNotices?: S['ApplicationNotice'][]
   circulars: S['SocialCircular'][]
 }
@@ -12,12 +13,16 @@ type MailboxPage =
   | 'Circulars'
   | 'ArchivedConversations'
   | 'ArchivedCirculars'
+  | 'PressNotices'
 
 async function readMailboxPage(
   read: ReadSocial,
   type: MailboxPage,
   cursor: string | null,
+  archived: boolean,
 ) {
+  if (type === 'PressNotices')
+    return read({ type, cursor, limit: 50, archived, unread_only: false })
   if (type === 'Circulars' && cursor === null) {
     try {
       return await read({
@@ -45,13 +50,14 @@ async function readMailboxPage(
 export async function readMailbox(
   read: ReadSocial,
   archived = false,
+  newspaperEnabled = false,
 ): Promise<SocialMailbox> {
   async function pages(type: MailboxPage) {
     const result: SocialView[] = []
     const cursors = new Set<string>()
     let cursor: string | null = null
     do {
-      const page = await readMailboxPage(read, type, cursor)
+      const page = await readMailboxPage(read, type, cursor, archived)
       if (!page) throw new Error('Unable to confirm your inbox. Try again.')
       result.push(page)
       cursor = page.next_cursor
@@ -61,11 +67,17 @@ export async function readMailbox(
     } while (cursor)
     return result
   }
-  const [conversations, circulars] = await Promise.all([
+  const [conversations, circulars, press] = await Promise.all([
     pages(archived ? 'ArchivedConversations' : 'Conversations'),
     pages(archived ? 'ArchivedCirculars' : 'Circulars'),
+    newspaperEnabled ? pages('PressNotices') : [],
   ])
   return {
+    pressNotices: [
+      ...new Map(
+        press.flatMap((page) => page.press_notices ?? []).map((n) => [n.id, n]),
+      ).values(),
+    ],
     applicationNotices: circulars[0]?.application_notices ?? [],
     conversations: [
       ...new Map(
@@ -96,6 +108,18 @@ export function acceptMailboxAction(
           ? { ...c, unread: false }
           : c,
       ),
+    }
+  if (action.type === 'ReadPressNotice')
+    return {
+      ...mailbox,
+      pressNotices: mailbox.pressNotices?.map((n) =>
+        n.id === action.notice ? { ...n, read: true } : n,
+      ),
+    }
+  if (action.type === (archived ? 'RestorePressNotice' : 'HidePressNotice'))
+    return {
+      ...mailbox,
+      pressNotices: mailbox.pressNotices?.filter((n) => n.id !== action.notice),
     }
   if (action.type === 'ReadApplication')
     return {
@@ -143,7 +167,10 @@ export function updateMailboxFolders(
     mailbox: acceptMailboxAction(state.mailbox, action),
     archivedMailbox: acceptMailboxAction(state.archivedMailbox, action, true),
   }
-  const restore = action.type === 'Restore' || action.type === 'RestoreCircular'
+  const restore =
+    action.type === 'Restore' ||
+    action.type === 'RestoreCircular' ||
+    action.type === 'RestorePressNotice'
   const destination = restore ? 'mailbox' : 'archivedMailbox'
   const source = restore ? state.archivedMailbox : state.mailbox
   const folder = next[destination]
@@ -172,6 +199,19 @@ export function updateMailboxFolders(
       }
     }
   } else if (
+    action.type === 'HidePressNotice' ||
+    action.type === 'RestorePressNotice'
+  ) {
+    const row = source.pressNotices?.find((n) => n.id === action.notice)
+    if (row)
+      next[destination] = {
+        ...folder,
+        pressNotices: [
+          ...(folder.pressNotices ?? []).filter((n) => n.id !== row.id),
+          row,
+        ],
+      }
+  } else if (
     action.type === 'HideCircular' ||
     action.type === 'RestoreCircular'
   ) {
@@ -192,6 +232,7 @@ export async function readStableMailbox(
   active: () => boolean,
   commit: (mailbox: SocialMailbox) => void,
   archived = false,
+  newspaperEnabled: () => boolean = () => false,
 ): Promise<void> {
   while (active()) {
     const started = version()
@@ -202,6 +243,7 @@ export async function readStableMailbox(
             ? read(query)
             : Promise.resolve(null),
         archived,
+        newspaperEnabled(),
       )
       if (!active()) throw new Error('Unable to confirm your inbox. Try again.')
       if (started === version()) {

@@ -44,8 +44,9 @@ impl PgStore {
         q: SocialQueryRequest,
     ) -> Result<SocialView, StoreError> {
         let limit = match &q.query {
-            SocialQuery::UnreadSummary {} => 99,
-            SocialQuery::ArchivedConversations { limit, .. }
+            SocialQuery::UnreadSummary { .. } => 99,
+            SocialQuery::PressNotices { limit, .. }
+            | SocialQuery::ArchivedConversations { limit, .. }
             | SocialQuery::Conversations { limit, .. }
             | SocialQuery::Messages { limit, .. }
             | SocialQuery::ArchivedCirculars { limit, .. }
@@ -67,13 +68,43 @@ impl PgStore {
             messages: vec![],
             circulars: vec![],
             application_notices: vec![],
+            press_notices: vec![],
             contacts: vec![],
             contact: None,
             next_cursor: None,
         };
         match q.query {
-            SocialQuery::UnreadSummary {} => {
-                view.unread_counts = Some(unread_summary(&mut tx, b, limit).await?);
+            SocialQuery::UnreadSummary { include_press } => {
+                let mut counts = unread_summary(&mut tx, b, limit).await?;
+                if include_press {
+                    counts.press = Some(if self.newspaper_enabled {
+                        crate::newspaper::press_unread(&mut tx, b).await?.min(99) as u32
+                    } else {
+                        0
+                    });
+                }
+                view.unread_counts = Some(counts);
+            }
+            SocialQuery::PressNotices {
+                cursor,
+                archived,
+                unread_only,
+                ..
+            } => {
+                if !self.newspaper_enabled {
+                    return Err(StoreError::NotFound);
+                }
+                let (rows, next) = crate::newspaper::social_press_page(
+                    &mut tx,
+                    b,
+                    cursor,
+                    limit,
+                    archived,
+                    unread_only,
+                )
+                .await?;
+                view.next_cursor = next;
+                view.press_notices = rows;
             }
             SocialQuery::Conversations { cursor, .. } => {
                 inbox(&mut tx, b, cursor, limit, false, &mut view).await?
@@ -140,6 +171,7 @@ async fn unread_summary(
     ).bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(i64::from(cap))
         .fetch_one(&mut **tx).await.map_err(db_error)?;
     Ok(SocialUnreadCounts {
+        press: None,
         conversations: conversations as u32,
         circulars: circulars as u32,
         applications: applications as u32,

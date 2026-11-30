@@ -45,6 +45,30 @@ export async function startGame() {
     root.render(<DetailPlayground />)
     return
   }
+  const issue = matchPublicRoute('pressEdition', location.pathname)
+  if (issue) {
+    const { PublicEdition } = await import(
+      './features/newspaper/public-edition'
+    )
+    root.render(<PublicEdition universe={issue[1]} id={issue[2]} />)
+    return
+  }
+  const author =
+    matchPublicRoute('pressAuthor', location.pathname) ??
+    matchPublicRoute('pressDirectory', location.pathname)
+  if (author) {
+    const { PublicAuthors } = await import(
+      './features/newspaper/public-authors'
+    )
+    root.render(
+      <PublicAuthors
+        universe={author[1]}
+        id={author[2]}
+        cursor={new URLSearchParams(location.search).get('before') ?? undefined}
+      />,
+    )
+    return
+  }
   const clipping = matchPublicRoute('clipping', location.pathname)
   if (clipping) {
     const { PublicClipping } = await import(

@@ -1,6 +1,6 @@
 import { commandId } from './command-id'
 import { universeApi } from './api-path'
-import { request } from './http'
+import { readJsonResponse, request } from './http'
 import { ContractDataError, decodeResponse } from '../client-model/schema'
 import type { components } from '../contracts'
 import type { Binding } from '../client-model/commands'
@@ -15,17 +15,67 @@ import type {
 
 const publicBase = (universe: string) =>
   '/v1/public/universes/' + encodeURIComponent(universe) + '/newspaper'
-export function listEditions(universe: string, before?: number, limit = 20) {
+// Compare the publication timestamp with the serving clock. A reader's device may be on the wrong date.
+async function readDatedPage(path: string) {
+  const response = await fetch(path, {
+    credentials: 'same-origin',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000),
+  })
+  return {
+    body: await readJsonResponse(response),
+    servedAt: Date.parse(response.headers.get('Date') ?? ''),
+  }
+}
+export async function listEditions(
+  universe: string,
+  before?: number,
+  limit = 20,
+) {
   const query = new URLSearchParams({ limit: String(limit) })
   if (before) query.set('before', String(before))
-  return request(publicBase(universe) + '/editions?' + query).then((value) =>
-    decodeResponse<EditionPage>('EditionPage', value),
+  const { body, servedAt } = await readDatedPage(
+    publicBase(universe) + '/editions?' + query,
+  )
+  const page = decodeResponse<EditionPage>('EditionPage', body)
+  return {
+    ...page,
+    editions: page.editions.map((issue) => ({ ...issue, servedAt })),
+  }
+}
+export async function readEdition(universe: string, id: string) {
+  const { body, servedAt } = await readDatedPage(
+    publicBase(universe) + '/editions/' + encodeURIComponent(id),
+  )
+  return { ...decodeResponse<Edition>('PrintedEdition', body), servedAt }
+}
+export async function listAuthors(universe: string, before?: string) {
+  const params = new URLSearchParams({ limit: '24' })
+  if (before) params.set('before', before)
+  const value = await request(publicBase(universe) + '/authors?' + params)
+  return decodeResponse<components['schemas']['AuthorDirectory']>(
+    'AuthorDirectory',
+    value,
   )
 }
-export function readEdition(universe: string, id: string) {
-  return request(
-    publicBase(universe) + '/editions/' + encodeURIComponent(id),
-  ).then((value) => decodeResponse<Edition>('PrintedEdition', value))
+export async function readAuthor(
+  universe: string,
+  author: string,
+  before?: string,
+) {
+  const params = new URLSearchParams({ limit: '24' })
+  if (before) params.set('before', before)
+  const value = await request(
+    publicBase(universe) +
+      '/authors/' +
+      encodeURIComponent(author) +
+      '?' +
+      params,
+  )
+  return decodeResponse<components['schemas']['AuthorProfile']>(
+    'AuthorProfile',
+    value,
+  )
 }
 export function readClipping(universe: string, id: string) {
   return request(

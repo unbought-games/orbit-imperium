@@ -47,7 +47,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "search_newsroom",
-        "Find attributable tips, disputes, notes, interviews, replies, paid notices, story files and clippings. Search text also matches IDs and coordinates.",
+        "Find attributable tips, disputes, notes, interviews, replies, classifieds, display ads, story files and clippings. Search text also matches IDs and coordinates.",
         object(
             json!({"text":text,"kind":kind,"since":int,"until":int,"limit":int}),
             &[],
@@ -125,7 +125,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "file_story",
-        "File one complete clipping and end the turn. Use line breaks for paragraphs. Use natural attribution in prose. Put verified record kinds and IDs only in structured sources, quotes and corrects. Supply exact reply text for every direct quote. For a correction supply the original clipping ID. Choose only a cleared illustration.",
+        "File one complete clipping and end the turn. Use line breaks for paragraphs. Use natural attribution in prose. Put verified record kinds and IDs only in structured sources, quotes and corrects. Supply exact reply text for every direct quote. For a correction supply the original clipping ID. For a cleared archive photo write a short, funny caption in your own voice and separate literal alt text.",
         object(
             json!({
                 "section":text,"headline":text,"dek":text,"body":text,"image":image,"corrects":uuid,"sources":source,"quotes":array(quote)
@@ -135,19 +135,21 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "select_for_edition",
-        "Approve the issue and end your turn. List filed-copy IDs in reading order, lead first.",
+        "Lay out three distinct stories, lead first. List the accepted filed-copy IDs in reading order. A short first selection commissions the uncovered slots once; after the final layout the publisher can use public-register briefs to fill remaining space.",
         object(json!({"articles":array(uuid.clone())}), &["articles"]),
     );
     add(
         "dismiss_staff",
-        "Dismiss a reporter for an editorial decision, record the reason and hire a named successor on the same desk. Old bylines stand.",
+        "Dismiss a reporter for an editorial decision, record the reason and hire a named successor on the same desk. Old bylines stand. Supply a brief public_reason for the printed personnel notice (160 characters) and a reader-facing replacement_bio (360 characters). Keep private deliberations in reason and operating instructions in replacement_persona.",
         object(
-            json!({"staff":uuid,"reason":text,"replacement_byline":text,"replacement_persona":text}),
+            json!({"staff":uuid,"reason":text,"replacement_byline":text,"replacement_persona":text,"replacement_bio":text,"public_reason":text}),
             &[
                 "staff",
                 "reason",
                 "replacement_byline",
                 "replacement_persona",
+                "replacement_bio",
+                "public_reason",
             ],
         ),
     );

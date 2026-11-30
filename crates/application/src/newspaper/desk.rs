@@ -91,6 +91,9 @@ pub enum DeskAction {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ArticleDraft {
+    /// Set from the filing turn by the publisher. Model-authored JSON cannot supply a staff identity.
+    #[serde(skip)]
+    pub author_id: Option<Uuid>,
     pub byline: String,
     pub section: String,
     pub headline: String,

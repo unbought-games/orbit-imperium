@@ -48,12 +48,21 @@ export function useRead<T>(
   }, [read, revision])
   useEffect(() => {
     if (!refreshOnFocus || !read) return
+    let frame = 0
     const revisit = () => {
-      if (!document.hidden) refresh()
+      if (document.hidden || frame) return
+      // Returning to a tab can fire both visibilitychange and focus.
+      frame = requestAnimationFrame(() => {
+        frame = 0
+        refresh()
+      })
     }
+    document.addEventListener('visibilitychange', revisit)
     window.addEventListener('focus', revisit)
     const interval = window.setInterval(revisit, 120_000)
     return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('visibilitychange', revisit)
       window.removeEventListener('focus', revisit)
       window.clearInterval(interval)
     }
@@ -67,6 +76,9 @@ export function useRead<T>(
 }
 function usePressSession(enabled: boolean) {
   const { view, model } = useGameSession()
+  useEffect(() => {
+    model.setNewspaperEnabled(enabled)
+  }, [model, enabled])
   const { runtime } = useAuthSession()
   const { account, universe, epoch, player } = view.binding
   const csrf = runtime.status === 'authenticated' ? runtime.session.csrf : ''

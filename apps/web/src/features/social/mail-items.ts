@@ -5,7 +5,12 @@ import type { SocialMailbox } from '../../client-model/social-mailbox'
 import type { components } from '../../contracts'
 import { orbReportGlance } from '../command-hud/report-glance'
 import { reportKindLabel, reportListPreview } from '../report-preview'
-import { MessagesSquare, Megaphone, UserRoundPlus } from 'lucide-react'
+import {
+  MessagesSquare,
+  Megaphone,
+  UserRoundPlus,
+  Newspaper,
+} from 'lucide-react'
 
 type Header = components['schemas']['ReportHeader4']
 export function mailItems(
@@ -55,31 +60,58 @@ export function mailItems(
     tone: 'alliance',
     facts: [],
   }))
+  const newspaper = (mailbox?.pressNotices ?? []).map((notice) => ({
+    kind: 'notice' as const,
+    id: notice.id,
+    title:
+      notice.type === 'Interview' ? 'Request for comment' : notice.headline,
+    label:
+      notice.type === 'Interview'
+        ? 'Interview'
+        : notice.type === 'Edition'
+          ? 'Newspaper edition'
+          : 'Newspaper clipping',
+    preview:
+      notice.type === 'Interview'
+        ? notice.byline + ' · ' + notice.question
+        : notice.type === 'Edition'
+          ? 'A new edition is in print.'
+          : 'A clipping from the newsroom.',
+    at: notice.created_at,
+    unread: !notice.read,
+    icon: Newspaper,
+    tone: 'newspaper',
+    facts: [],
+  }))
   const observations = reportMailItems(
     reports.filter((r) => r.hidden === archived),
     viewer,
     names,
   )
-  return [...direct, ...circulars, ...applications, ...observations].sort(
-    (a, b) => {
-      const recent = b.at - a.at
-      // Match the server cursor for reports observed in the same tick.
-      const tie =
-        a.kind === 'report' && b.kind === 'report'
-          ? b.id.localeCompare(a.id)
-          : a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)
-      if (sort === 'newest') return recent || tie
-      if (sort === 'oldest') return -recent || tie
-      return (
-        compareReportValues(
-          a.kind === 'report' ? reportMetric(a.header, sort) : null,
-          b.kind === 'report' ? reportMetric(b.header, sort) : null,
-        ) ||
-        recent ||
-        tie
-      )
-    },
-  )
+  return [
+    ...direct,
+    ...circulars,
+    ...applications,
+    ...newspaper,
+    ...observations,
+  ].sort((a, b) => {
+    const recent = b.at - a.at
+    // Match the server cursor for reports observed in the same tick.
+    const tie =
+      a.kind === 'report' && b.kind === 'report'
+        ? b.id.localeCompare(a.id)
+        : a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)
+    if (sort === 'newest') return recent || tie
+    if (sort === 'oldest') return -recent || tie
+    return (
+      compareReportValues(
+        a.kind === 'report' ? reportMetric(a.header, sort) : null,
+        b.kind === 'report' ? reportMetric(b.header, sort) : null,
+      ) ||
+      recent ||
+      tie
+    )
+  })
 }
 export function reportMailItems(
   reports: Header[],
@@ -133,6 +165,7 @@ export function matchingMail(
 const scopeByKind = {
   conversation: 'Conversations',
   report: 'Reports',
+  notice: 'Inbox',
   circular: 'Alliance',
   application: 'Alliance',
 } satisfies Record<MailItem['kind'], MailScope>

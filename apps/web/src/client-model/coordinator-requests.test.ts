@@ -622,3 +622,55 @@ it('tutorial epoch changes rediscover the binding and discard the old guidance r
   expect(model.accessLost).toBe(false)
   expect(model.store.getState().tutorial.error).toBeNull()
 })
+
+it.each(['in flight', 'at delivery'] as const)(
+  'loads newspaper mail immediately when the first inbox read sees the capability change %s',
+  async (when) => {
+    const { model, port } = await setup()
+    const gate = deferred<void>()
+    const observed: string[] = []
+    const notice = {
+      type: 'Edition' as const,
+      id: id(85),
+      headline: 'In print',
+      edition: id(86),
+      created_at: 1,
+      sequence: 1,
+      read: false,
+    }
+    Object.assign(port, {
+      socialQuery: async (
+        context: QueryContext,
+        query: import('./social').SocialQuery,
+      ) => {
+        observed.push(query.type)
+        await gate.promise
+        return {
+          ...context,
+          conversations: [],
+          circulars: [],
+          messages: [],
+          contacts: [],
+          contact: null,
+          next_cursor: null,
+          press_notices: query.type === 'PressNotices' ? [notice] : [],
+        }
+      },
+    })
+    const delivered = deferred<void>()
+    const stop = model.subscribe((next, previous) => {
+      if (next.mailbox?.pressNotices?.some((n) => n.id === notice.id))
+        delivered.resolve()
+      if (when === 'at delivery' && !previous.mailbox && next.mailbox)
+        model.setNewspaperEnabled(true)
+    })
+    const work = model.refreshMailbox()
+    if (when === 'in flight') model.setNewspaperEnabled(true)
+    gate.resolve()
+    await work
+    expect(observed.filter((q) => q === 'PressNotices')).toHaveLength(1)
+    await delivered.promise
+    expect(model.store.getState().mailbox?.pressNotices).toEqual([notice])
+    stop()
+  },
+)

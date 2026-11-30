@@ -1,3 +1,18 @@
+import {
+  installAuthorFixture,
+  authorCursor,
+  earlierArticle,
+  formerAuthor,
+  namesakeId,
+} from './fixtures/newspaper-authors'
+import {
+  installPressNotices,
+  noticeId,
+  interviewQuestion,
+  interviewId,
+  pressReply,
+} from './fixtures/press-notices'
+import { installEmptyMessageMembership } from './fixtures/message-membership'
 import { expect, test } from './fixtures/test'
 import { binding, id, installGameFixture } from './fixtures/game'
 import {
@@ -10,6 +25,8 @@ import {
   pressApi,
   pressEdition,
   pressStory,
+  pressIssue,
+  veraId,
   printedCorrection,
 } from './fixtures/newspaper'
 
@@ -85,9 +102,12 @@ test('a reader shares the lead clipping with someone outside the game', async ({
     await expect(
       article.getByRole('heading', { name: pressStory.headline }),
     ).toBeVisible()
-    await expect(
-      article.getByText('By Vera Wake', { exact: true }),
-    ).toBeVisible()
+    const byline = article.getByRole('link', { name: 'Vera Wake', exact: true })
+    await expect(byline).toBeVisible()
+    await expect(byline).toHaveAttribute(
+      'href',
+      '/newspaper/' + binding.universe + '/authors/' + veraId,
+    )
     await expect(
       article.getByText('The Record congratulates at most one of them.', {
         exact: false,
@@ -118,7 +138,279 @@ test('a reader shares the lead clipping with someone outside the game', async ({
     await expect(
       visitor.getByRole('complementary', { name: 'Published corrections' }),
     ).toHaveCount(0)
+    await withFixtureResponse(visitor, get(pressApi + '/editions'), () =>
+      withFixtureResponse(
+        visitor,
+        get(pressApi + '/editions/' + printedCorrection.edition),
+        () => visitor.getByRole('link', { name: /Back to edition/ }).click(),
+      ),
+    )
+    await expect(
+      visitor.getByText('Archived edition No. 19', { exact: true }),
+    ).toBeVisible()
+    await expect(visitor).toHaveURL(
+      new URL(
+        '/newspaper/' +
+          binding.universe +
+          '/editions/' +
+          printedCorrection.edition,
+        address,
+      ).href,
+    )
+    await expect(
+      visitor.getByRole('link', {
+        name: printedCorrection.headline,
+        exact: true,
+      }),
+    ).toBeVisible()
   } finally {
     await guest.close()
+  }
+})
+
+test('the staff archive keeps a dismissed namesake’s older reporting on the selected moon', async ({
+  page,
+}) => {
+  const moon = id(6)
+  await installGameFixture(page, { protocol: 4 })
+  await installPressFixture(page)
+  await installAuthorFixture(page)
+  const articlePath = '/u/andromeda/b/' + moon + '/newspaper'
+  const get =
+    (path: string, required: Record<string, string> = {}) =>
+    (r: import('@playwright/test').Response) => {
+      const url = new URL(r.url())
+      return (
+        r.request().method() === 'GET' &&
+        url.pathname === pressApi + path &&
+        Object.entries(required).every(
+          ([key, val]) => url.searchParams.get(key) === val,
+        )
+      )
+    }
+  await withFixtureResponse(page, get('/editions', { limit: '20' }), () =>
+    withBootstrapResponse(page, () =>
+      page.goto(articlePath + '?section=archive'),
+    ),
+  )
+  await withFixtureResponse(page, get('/authors'), () =>
+    page.getByRole('link', { name: 'Staff archive', exact: true }).click(),
+  )
+  const dismissed = page.getByRole('link', { name: /Vera Wake.*Dismissed/ })
+  await withFixtureResponse(page, get('/authors/' + veraId), () =>
+    dismissed.click(),
+  )
+  await expect(
+    page.getByText(formerAuthor.dismissal_reason!, { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Vera Wake', exact: true }),
+  ).toHaveAttribute('href', new RegExp(namesakeId + '$'))
+  await withFixtureResponse(
+    page,
+    get('/authors/' + veraId, { before: authorCursor }),
+    () => page.getByRole('link', { name: 'Older articles' }).click(),
+  )
+  await withFixtureResponse(
+    page,
+    get('/editions/' + earlierArticle.edition),
+    () =>
+      withFixtureResponse(page, get('/clippings/' + earlierArticle.id), () =>
+        page
+          .getByRole('link', { name: new RegExp(earlierArticle.headline) })
+          .click(),
+      ),
+  )
+  await expect(
+    page.getByRole('heading', { name: earlierArticle.headline }),
+  ).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(articlePath + '\\?'))
+  await expect(
+    page.getByRole('link', { name: 'Vera Wake', exact: true }),
+  ).toHaveAttribute('href', new RegExp(veraId + '$'))
+  await withFixtureResponse(
+    page,
+    get('/editions/' + earlierArticle.edition),
+    () => page.getByRole('link', { name: /Back to edition/ }).click(),
+  )
+  await expect(
+    page.getByText('Archived edition No. 1', { exact: true }),
+  ).toBeVisible()
+  expect(new URL(page.url()).pathname).toBe(articlePath)
+  expect(new URL(page.url()).searchParams.get('edition')).toBe(
+    earlierArticle.edition,
+  )
+})
+
+test('an interview arrives alongside direct mail and accepts an on-record reply in the Inbox', async ({
+  page,
+}) => {
+  await installGameFixture(page, { protocol: 4 })
+  await installPressFixture(page)
+  await installPressNotices(page)
+  await installEmptyMessageMembership(page)
+  const address = '/u/andromeda/b/' + id(6) + '/messages'
+  const posted =
+    (
+      path: string,
+      match: (input: {
+        query: { type: string; archived?: boolean }
+        action: {
+          type: string
+          notice?: string
+          interview?: string
+          body?: string
+        }
+      }) => boolean,
+    ) =>
+    (response: import('@playwright/test').Response) =>
+      response.request().method() === 'POST' &&
+      new URL(response.url()).pathname ===
+        '/v1/universes/' + binding.universe + path &&
+      match(response.request().postDataJSON())
+  await withFixtureResponse(
+    page,
+    posted(
+      '/social/query',
+      (input) => input.query.type === 'PressNotices' && !input.query.archived,
+    ),
+    () => withBootstrapResponse(page, () => page.goto(address)),
+  )
+  const inbox = page.getByRole('region', { name: 'Combined inbox' })
+  await expect(
+    inbox.getByRole('link', { name: 'Open conversation with Nova' }),
+  ).toBeVisible()
+  const interview = inbox.getByRole('link', {
+    name: 'Request for comment · Unread',
+  })
+  await withFixtureResponse(
+    page,
+    posted(
+      '/social/commands',
+      (input) =>
+        input.action.type === 'ReadPressNotice' &&
+        input.action.notice === noticeId,
+    ),
+    () => interview.click(),
+  )
+  await expect(page).toHaveURL(
+    new URL(address + '?notice=' + noticeId, page.url()).href,
+  )
+  await expect(page.getByText(interviewQuestion, { exact: true })).toBeVisible()
+  await page.getByLabel('Reply on the record').fill(pressReply)
+  await withFixtureResponse(
+    page,
+    posted(
+      '/newspaper/commands',
+      (input) =>
+        input.action.type === 'Reply' &&
+        input.action.interview === interviewId &&
+        input.action.body === pressReply,
+    ),
+    () => page.getByRole('button', { name: 'Send reply' }).click(),
+  )
+  await expect(
+    page.getByLabel('Your reply').getByText(pressReply, { exact: true }),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'Back to inbox' }).click()
+  await expect(
+    inbox.getByRole('link', { name: 'Request for comment', exact: true }),
+  ).toBeVisible()
+})
+
+test('returning to an open edition adds the new photograph and story without losing the reader’s place', async ({
+  page,
+}) => {
+  await page.clock.pauseAt(new Date('2030-01-01T12:00:00Z'))
+  await page.setViewportSize({ width: 390, height: 844 })
+  await installPrintedCopy(page)
+  const path = pressApi + '/editions/' + pressEdition.id
+  const matches = (r: import('@playwright/test').Response) =>
+    r.request().method() === 'GET' && new URL(r.url()).pathname === path
+  await page.route(
+    (url) => url.pathname === path,
+    (r) =>
+      r.request().method() === 'GET'
+        ? r.fulfill({
+            json: {
+              ...pressIssue,
+              articles: [
+                { ...pressStory, image: null },
+                ...pressIssue.articles.slice(1),
+              ],
+            },
+          })
+        : r.fallback(),
+  )
+  const address =
+    '/newspaper/' + binding.universe + '/editions/' + pressEdition.id
+  await withFixtureResponse(page, matches, () => page.goto(address))
+  const headline = page.getByRole('link', {
+    name: pressIssue.articles[1].headline,
+    exact: true,
+  })
+  await headline.focus()
+  await headline.evaluate((el) => el.scrollIntoView({ block: 'center' }))
+  await expect(headline).toBeFocused()
+  const before = await headline.boundingBox()
+  const caption =
+    'By press time, the only thing waiting at the field was our photographer.'
+  const lateStory = {
+    ...pressStory,
+    id: id(951),
+    headline: 'A dispatch from the outer docks',
+    image: null,
+  }
+  let refreshRequests = 0
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      refreshRequests++
+      await held
+      return route.fulfill({
+        json: {
+          ...pressIssue,
+          articles: [
+            {
+              ...pressStory,
+              image: {
+                ...pressStory.image!,
+                src: '/art/atlas/objects/large-cargo-640.webp',
+                caption,
+              },
+            },
+            ...pressIssue.articles.slice(1),
+            lateStory,
+          ],
+        },
+      })
+    },
+  )
+  try {
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    // Allow the coalesced focus/visibility frame; the periodic poll stays frozen.
+    await page.clock.runFor(17)
+    await expect.poll(() => refreshRequests).toBe(1)
+    await expect(headline).toBeFocused()
+    await expect(page.locator('figure')).toHaveCount(0)
+    await withFixtureResponse(page, matches, async () => release())
+    await expect(page.locator('figcaption')).toHaveText(caption)
+    await expect(page.locator('figure img')).toHaveAttribute(
+      'src',
+      '/art/atlas/objects/large-cargo-640.webp',
+    )
+    await expect(
+      page.getByRole('link', { name: lateStory.headline, exact: true }),
+    ).toBeVisible()
+    await expect(headline).toBeFocused()
+    const after = await headline.boundingBox()
+    expect(Math.abs(after!.y - before!.y)).toBeLessThanOrEqual(1)
+  } finally {
+    release()
   }
 })

@@ -2,9 +2,9 @@ import { useCallback, useEffect } from 'react'
 import { readClipping, readEdition } from '../../adapters/newspaper'
 import { LoadingRegion } from '../../ui/loading-region'
 import { PressProblem } from './controls'
-import { ClippingBody, Masthead, ShareClipping } from './editorial'
+import { ClippingBody, PublicationCredit, ShareClipping } from './editorial'
 import { useRead } from './data'
-import { clippingPath } from './model'
+import { clippingPath, paperName } from './model'
 import styles from './newspaper.module.css'
 export function PublicClipping({
   universe,
@@ -15,10 +15,11 @@ export function PublicClipping({
 }) {
   const story = useRead(
     useCallback(() => readClipping(universe, id), [universe, id]),
+    true,
   )
   const eid = story.value?.edition
   const load = useCallback(() => readEdition(universe, eid!), [universe, eid])
-  const edition = useRead(eid ? load : null)
+  const edition = useRead(eid ? load : null, true)
   useEffect(() => {
     if (story.value && edition.value)
       document.title = story.value.headline + ' · ' + edition.value.masthead
@@ -42,9 +43,10 @@ export function PublicClipping({
         ) : null}
         {story.value && (
           <div className={styles.sheet}>
-            {edition.value && (
-              <Masthead issue={edition.value} name={edition.value.masthead} />
-            )}
+            <PublicationCredit
+              issue={edition.value}
+              name={paperName(edition.value?.masthead)}
+            />
             {edition.error ? (
               <PressProblem
                 operation="Read clipping edition"
@@ -53,7 +55,12 @@ export function PublicClipping({
                 retry={edition.refresh}
               />
             ) : null}
-            <ClippingBody story={story.value} universe={universe} publicReader>
+            <ClippingBody
+              story={story.value}
+              universe={universe}
+              issueNumber={edition.value?.number}
+              publicReader
+            >
               {story.value.corrects && (
                 <a href={clippingPath(universe, story.value.corrects)}>
                   Read the original clipping

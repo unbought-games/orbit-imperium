@@ -622,6 +622,30 @@
     "file": "newspaper.spec.ts",
     "project": "",
     "titlePath": [
+      "returning to an open edition adds the new photograph and story without losing the reader’s place"
+    ],
+    "risk": "A reader returning after the art desk or a supplementary story finishes must see the next print data without losing the focused headline during revalidation."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "an interview arrives alongside direct mail and accepts an on-record reply in the Inbox"
+    ],
+    "risk": "A press interview in the normal Inbox must open its own message on the selected moon, clear unread on opening, and send a reply to the interview."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "the staff archive keeps a dismissed namesake’s older reporting on the selected moon"
+    ],
+    "risk": "Selecting a former reporter and paging to older work must keep their stable identity and the selected moon through to the article."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
       "a reader shares the lead clipping with someone outside the game"
     ],
     "risk": "The overview lead must open its issue and produce a permanent clipping URL that opens the same credited story in an anonymous browser. Published corrections must preserve the body context in-game and remain navigable from the anonymous share link."

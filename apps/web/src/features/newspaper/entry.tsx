@@ -1,3 +1,4 @@
+import { isRehearsalEdition } from './model'
 import { useSearch } from '@tanstack/react-router'
 import { ArrowRight, Newspaper, Send } from 'lucide-react'
 import { useGameScreen } from '../../shell/screen-context'
@@ -15,6 +16,7 @@ export function NewspaperLead() {
       <span>
         <small>
           {lead.masthead} · No. {lead.number}
+          {isRehearsalEdition(lead) ? ' · Time-advanced edition' : ''}
         </small>
         <strong>{lead.headline}</strong>
       </span>
@@ -72,16 +74,5 @@ export function PageTip() {
           .join(' · ')}
       />
     </footer>
-  )
-}
-export function PressMailLink() {
-  const press = usePress()
-  if (!press) return null
-  const unread = press.desk.value?.unread
-  return (
-    <PressLink className={styles.tipLink} search={{ section: 'inbox' }}>
-      <Newspaper size={16} aria-hidden="true" />
-      Press mail{unread ? ' (' + unread + ' unread)' : ''}
-    </PressLink>
   )
 }

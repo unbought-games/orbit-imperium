@@ -17,6 +17,7 @@ import {
 } from './model'
 import type { CommandHudState } from './use-command-hud'
 import { useMarkShownReportsRead } from '../use-mark-shown-reports-read'
+import { unreadNewspaperCount } from '../../client-model/inbox-unread'
 import { useHudInbox } from './use-hud-inbox'
 import styles from './hud.module.css'
 import inboxStyles from './hud-inbox.module.css'
@@ -183,11 +184,17 @@ export function HudInbox({
         </div>
       ) : hud.inboxError || hud.state.mailbox === null ? null : (
         <p role="status" className={styles.noticeText}>
-          {inbox.rows.length
-            ? 'You’re all caught up.'
-            : incomingAttacks(hud.state).length
-              ? 'No unread intelligence.'
-              : 'No new intelligence. All channels clear.'}
+          {unreadNewspaperCount(hud.state) > 0 ? (
+            <Link {...routeTarget(universe, 'messages', body)} onClick={close}>
+              Read your remaining mail in the Inbox
+            </Link>
+          ) : inbox.rows.length ? (
+            'You’re all caught up.'
+          ) : incomingAttacks(hud.state).length ? (
+            'No unread intelligence.'
+          ) : (
+            'No new intelligence. All channels clear.'
+          )}
         </p>
       )}
     </div>

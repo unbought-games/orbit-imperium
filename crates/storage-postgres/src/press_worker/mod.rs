@@ -6,6 +6,7 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, Postgres, Transaction};
 use uuid::Uuid;
 
+mod briefs;
 mod copy;
 mod evidence;
 mod newsroom;
@@ -63,6 +64,15 @@ const STAFF: [(&str, &str, &str); 4] = [
 
 impl PgStore {
     pub async fn press_schedule(&self, universe: UniverseId, now: i64) -> Result<(), StoreError> {
+        self.schedule_press_edition(universe, now, false).await
+    }
+
+    pub async fn schedule_press_edition(
+        &self,
+        universe: UniverseId,
+        now: i64,
+        rehearsal: bool,
+    ) -> Result<(), StoreError> {
         let mut tx = self.pool.begin().await.map_err(db_error)?;
         let epoch: Uuid = sqlx::query_scalar("SELECT epoch FROM universes WHERE id=$1 FOR SHARE")
             .bind(universe.0)
@@ -98,8 +108,10 @@ impl PgStore {
         .await
         .map_err(db_error)?;
         let deadline = if printed { today + DAY_MS } else { today };
-        sqlx::query("INSERT INTO press_production(universe,epoch,deadline) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING")
-            .bind(universe.0).bind(epoch).bind(deadline).execute(&mut *tx).await.map_err(db_error)?;
+        sqlx::query("INSERT INTO press_production(universe,epoch,deadline,rehearsal) VALUES ($1,$2,$3,$4)
+            ON CONFLICT (universe,epoch,deadline) DO UPDATE SET rehearsal=true
+            WHERE excluded.rehearsal AND NOT press_production.rehearsal AND NOT press_production.published")
+            .bind(universe.0).bind(epoch).bind(deadline).bind(rehearsal).execute(&mut *tx).await.map_err(db_error)?;
         let (production,brief,selected):(Uuid,Option<String>,bool)=sqlx::query_as("SELECT id,brief,selection IS NOT NULL FROM press_production WHERE universe=$1 AND epoch=$2 AND deadline=$3 FOR UPDATE")
             .bind(universe.0).bind(epoch).bind(deadline).fetch_one(&mut *tx).await.map_err(db_error)?;
         let editor:Uuid=sqlx::query_scalar("SELECT id FROM press_staff WHERE universe=$1 AND epoch=$2 AND desk='editor' AND dismissed_at IS NULL")

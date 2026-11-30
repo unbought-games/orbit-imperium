@@ -88,7 +88,10 @@ async fn invalidate_social(
             .map_err(db_error)?;
             recipients.extend(players.into_iter().map(PlayerId));
         }
-        SocialAction::Read { .. }
+        SocialAction::ReadPressNotice { .. }
+        | SocialAction::HidePressNotice { .. }
+        | SocialAction::RestorePressNotice { .. }
+        | SocialAction::Read { .. }
         | SocialAction::Restore { .. }
         | SocialAction::RestoreCircular { .. }
         | SocialAction::Hide { .. }
@@ -111,6 +114,16 @@ impl PgStore {
             && !valid_social_body(body)
         {
             return Err(StoreError::Conflict);
+        }
+        if !self.newspaper_enabled
+            && matches!(
+                &q.action,
+                SocialAction::ReadPressNotice { .. }
+                    | SocialAction::HidePressNotice { .. }
+                    | SocialAction::RestorePressNotice { .. }
+            )
+        {
+            return Err(StoreError::NotFound);
         }
         let b = q.context.binding;
         let mut tx = self.begin_tx(self.admission_pool()?).await?;

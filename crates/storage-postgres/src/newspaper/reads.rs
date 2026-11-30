@@ -7,7 +7,7 @@ impl PgStore {
         crate::binding::check_read(&mut tx, b).await?;
         let at = now(&mut tx).await?;
         let closes_at = next_closes_at(&mut tx, b, at).await?;
-        let unread=sqlx::query_scalar("SELECT count(*) FROM press_notices WHERE universe=$1 AND epoch=$2 AND player=$3 AND read_at IS NULL").bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).fetch_one(&mut *tx).await.map_err(db_error)?;
+        let unread = press_unread(&mut tx, b).await?;
         let mut view = PressView {
             closes_at,
             unread,
@@ -18,7 +18,7 @@ impl PgStore {
                 view.placement = player::placement(&mut tx, b, closes_at).await?;
             }
             PressQuery::Inbox { before } => {
-                let (notices, next_before) = inbox(&mut tx, b, before).await?;
+                let (notices, next_before) = inbox(&mut tx, b, before, 25, false, false).await?;
                 view.notices = notices;
                 view.next_before = next_before;
             }
@@ -35,13 +35,22 @@ impl PgStore {
         u: UniverseId,
         q: PublicPressQuery,
     ) -> Result<PublicPressView, StoreError> {
+        if !self.newspaper_enabled {
+            return Err(StoreError::NotFound);
+        }
         let pool = self.read_pool()?;
         match q {
+            PublicPressQuery::Authors { before, limit } => Ok(PublicPressView::Authors(
+                authors::directory(self, u, before, limit).await?,
+            )),
+            PublicPressQuery::Author { id, before, limit } => Ok(PublicPressView::Author(
+                authors::profile(self, u, id, before, limit).await?,
+            )),
             PublicPressQuery::Editions { before, limit } => {
                 if !(1..=50).contains(&limit) || before.is_some_and(|n| n <= 0) {
                     return Err(StoreError::InvalidCursor);
                 }
-                let rows=sqlx::query("SELECT e.id,e.number,e.closes_at,e.edition->>'masthead' AS masthead,e.edition->>'headline' AS headline FROM press_editions e JOIN universes u ON u.id=e.universe AND u.epoch=e.epoch WHERE u.id=$1 AND ($2::bigint IS NULL OR number<$2) ORDER BY number DESC LIMIT $3")
+                let rows=sqlx::query("SELECT e.id,e.number,e.closes_at,e.edition->>'masthead' AS masthead,e.edition->>'headline' AS headline,coalesce(p.rehearsal,false) AS rehearsal FROM press_editions e LEFT JOIN press_production p ON (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at) JOIN universes u ON u.id=e.universe AND u.epoch=e.epoch WHERE u.id=$1 AND ($2::bigint IS NULL OR number<$2) ORDER BY number DESC LIMIT $3")
                     .bind(u.0).bind(before).bind(i64::from(limit)+1).fetch_all(pool).await.map_err(db_error)?;
                 let more = rows.len() > limit as usize;
                 let editions: Vec<_> = rows
@@ -50,6 +59,7 @@ impl PgStore {
                     .map(|r| EditionSummary {
                         id: r.get("id"),
                         number: r.get("number"),
+                        rehearsal: r.get("rehearsal"),
                         published_at: r.get("closes_at"),
                         masthead: r.get("masthead"),
                         headline: r.get("headline"),
@@ -63,7 +73,9 @@ impl PgStore {
             }
             PublicPressQuery::Edition(id) => {
                 let v: Value = sqlx::query_scalar(
-                    "SELECT edition FROM press_editions WHERE universe=$1 AND id=$2",
+                    "SELECT CASE WHEN p.rehearsal THEN e.edition || '{\"rehearsal\":true}'::jsonb ELSE e.edition END
+                      FROM press_editions e LEFT JOIN press_production p ON (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at)
+                      WHERE e.universe=$1 AND e.id=$2",
                 )
                 .bind(u.0)
                 .bind(id)
@@ -71,7 +83,9 @@ impl PgStore {
                 .await
                 .map_err(db_error)?
                 .ok_or(StoreError::NotFound)?;
-                Ok(PublicPressView::Edition(decode(v)?))
+                let mut edition: PrintedEdition = decode(v)?;
+                authors::enrich(pool, u, &mut edition.articles).await?;
+                Ok(PublicPressView::Edition(edition))
             }
             PublicPressQuery::Corrections(id) => {
                 // Only publication creates Clipping records. Resolve the original even
@@ -98,15 +112,54 @@ impl PgStore {
             PublicPressQuery::Clipping(id) => {
                 let v:Value=sqlx::query_scalar("SELECT data->'article' FROM press_records WHERE universe=$1 AND id=$2 AND kind='Clipping'")
                     .bind(u.0).bind(id).fetch_optional(pool).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
-                Ok(PublicPressView::Clipping(decode(v)?))
+                let mut article: Clipping = decode(v)?;
+                authors::enrich(pool, u, std::slice::from_mut(&mut article)).await?;
+                Ok(PublicPressView::Clipping(article))
             }
         }
     }
+}
+pub(crate) async fn mark_notice_read(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    notice: Uuid,
+    at: i64,
+) -> Result<(), StoreError> {
+    let result=sqlx::query("UPDATE press_notices SET read_at=COALESCE(read_at,GREATEST(at_ms,$5)) WHERE universe=$1 AND epoch=$2 AND player=$3 AND id=$4")
+        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(notice).bind(at).execute(&mut **tx).await.map_err(db_error)?;
+    if result.rows_affected() != 1 {
+        return Err(StoreError::NotFound);
+    }
+    Ok(())
+}
+pub(crate) async fn press_unread(tx: &mut Tx<'_>, b: Binding) -> Result<i64, StoreError> {
+    sqlx::query_scalar("SELECT count(*) FROM press_notices WHERE universe=$1 AND epoch=$2 AND player=$3 AND read_at IS NULL AND archived_at IS NULL")
+        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).fetch_one(&mut **tx).await.map_err(db_error)
+}
+pub(crate) async fn social_press_page(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    cursor: Option<Uuid>,
+    limit: u32,
+    archived: bool,
+    unread_only: bool,
+) -> Result<(Vec<PressNotice>, Option<Uuid>), StoreError> {
+    let before=match cursor{
+        Some(id)=>Some(sqlx::query_scalar("SELECT sequence FROM press_notices WHERE universe=$1 AND epoch=$2 AND player=$3 AND id=$4")
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(id).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::InvalidCursor)?),
+        None=>None,
+    };
+    let (rows, next) = inbox(tx, b, before, limit, archived, unread_only).await?;
+    let next_id = rows.last().filter(|_| next.is_some()).map(|n| n.id);
+    Ok((rows, next_id))
 }
 async fn inbox(
     tx: &mut Tx<'_>,
     b: Binding,
     before: Option<i64>,
+    limit: u32,
+    archived: bool,
+    unread_only: bool,
 ) -> Result<(Vec<PressNotice>, Option<i64>), StoreError> {
     if before.is_some_and(|x| x <= 0) {
         return Err(StoreError::InvalidCursor);
@@ -116,12 +169,12 @@ async fn inbox(
         WHEN 'Clipping' THEN jsonb_build_object('type','Clipping','clipping',n.subject,'edition',r.data->'article'->'edition','headline',r.data->'article'->'headline')
         WHEN 'Interview' THEN jsonb_build_object('type','Interview','interview',n.subject,'byline',r.data->'byline','question',r.data->'question','deadline',r.data->'deadline','replies',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id,'sent_at',s.at_ms,'body',s.data->'body') ORDER BY s.at_ms,s.id) FROM press_records s WHERE s.universe=n.universe AND s.epoch=n.epoch AND s.kind='Reply' AND s.data->>'interview'=n.subject::text),'[]'::jsonb)) END AS content
         FROM press_notices n LEFT JOIN press_editions e ON n.kind='Edition' AND e.id=n.subject LEFT JOIN press_records r ON n.kind<>'Edition' AND r.id=n.subject
-        WHERE n.universe=$1 AND n.epoch=$2 AND n.player=$3 AND ($4::bigint IS NULL OR n.sequence<$4) ORDER BY n.sequence DESC LIMIT 26")
-        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(before).fetch_all(&mut **tx).await.map_err(db_error)?;
-    let more = rows.len() > 25;
+        WHERE n.universe=$1 AND n.epoch=$2 AND n.player=$3 AND ($4::bigint IS NULL OR n.sequence<$4) AND (n.archived_at IS NOT NULL)=$5 AND (NOT $6 OR n.read_at IS NULL) ORDER BY n.sequence DESC LIMIT $7")
+        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(before).bind(archived).bind(unread_only).bind(i64::from(limit)+1).fetch_all(&mut **tx).await.map_err(db_error)?;
+    let more = rows.len() > limit as usize;
     let notices = rows
         .into_iter()
-        .take(25)
+        .take(limit as usize)
         .map(|r| {
             Ok(PressNotice {
                 id: r.get("id"),

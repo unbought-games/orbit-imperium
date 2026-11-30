@@ -11,27 +11,32 @@ import { routeTarget } from '../../shell/route-target'
 import { Link } from '../../ui/link'
 import { useMailSession } from '../social/social-session'
 import { PressLink, PressProblem } from './controls'
-import { ClippingBody, Photograph, ShareClipping, Masthead } from './editorial'
+import { ReaderLink, type ReaderContext } from './author-link'
+import { PrintPosition } from './print-position'
+import { Byline } from './byline'
+import { GamePaper } from './paper-frame'
+import { ClippingBody, Photograph, ShareClipping } from './editorial'
 import { useRead, usePress } from './data'
 import {
   pressArt,
   pressDate,
+  isRehearsalEdition,
   type Clipping,
   type Ad,
   type Edition,
-  type PressSearch,
 } from './model'
 import styles from './newspaper.module.css'
 
 function StoryTeaser({
   story,
   lead = false,
-}: {
+  ...reader
+}: ReaderContext & {
   story: Clipping
   lead?: boolean
 }) {
-  const search: PressSearch = {
-    section: 'article',
+  const search = {
+    section: 'article' as const,
     clipping: story.id,
     edition: story.edition,
   }
@@ -39,20 +44,27 @@ function StoryTeaser({
     <article className={lead ? styles.lead : styles.teaser}>
       <div className={styles.kicker}>{story.section}</div>
       <h3>
-        <PressLink search={search}>{story.headline}</PressLink>
+        <ReaderLink {...reader} to={search}>
+          {story.headline}
+        </ReaderLink>
       </h3>
       {story.dek && <p className={styles.dek}>{story.dek}</p>}
-      <p className={styles.byline}>By {story.byline}</p>
+      <Byline story={story} {...reader} />
       {lead && story.image && <Photograph image={story.image} />}
     </article>
   )
 }
-function PrintedAd({ ad }: { ad: Ad }) {
-  const { view, universeName, body } = useGameScreen()
-  const { drafts } = useMailSession()
+function AdCopy({
+  ad,
+  credit,
+  contact = false,
+}: {
+  ad: Ad
+  credit: string
+  contact?: boolean
+}) {
   const src = pressArt(ad.artwork)
-  const mine = view.binding.player === ad.author
-  const copy = (
+  return (
     <>
       <span className={styles.kicker}>
         {ad.kind === 'Display' ? 'Advertisement' : 'Classified'}
@@ -61,10 +73,40 @@ function PrintedAd({ ad }: { ad: Ad }) {
       <strong>{ad.headline}</strong>
       <span>{ad.body}</span>
       <small>
-        {mine ? 'Placed by you' : 'Message ' + ad.author_name}{' '}
-        {!mine && <ArrowUpRight size={14} />}
+        {credit} {contact && <ArrowUpRight size={14} />}
       </small>
     </>
+  )
+}
+function PublicAd({ ad, universe }: { ad: Ad; universe: string }) {
+  return (
+    <div className={styles.adPlacement}>
+      <div className={styles.ad}>
+        <AdCopy ad={ad} credit={'Placed by ' + ad.author_name} />
+      </div>
+      {ad.clipping && (
+        <ReaderLink
+          publicReader
+          universe={universe}
+          to={{ section: 'article', clipping: ad.clipping }}
+          className={styles.responseLink}
+        >
+          Read the clipping this ad answers
+        </ReaderLink>
+      )}
+    </div>
+  )
+}
+function PrintedAd({ ad }: { ad: Ad }) {
+  const { view, universeName, body } = useGameScreen()
+  const { drafts } = useMailSession()
+  const mine = view.binding.player === ad.author
+  const copy = (
+    <AdCopy
+      ad={ad}
+      credit={mine ? 'Placed by you' : 'Message ' + ad.author_name}
+      contact={!mine}
+    />
   )
   const contact = mine ? (
     <div className={styles.ad}>{copy}</div>
@@ -103,13 +145,16 @@ function PrintedAd({ ad }: { ad: Ad }) {
     </div>
   )
 }
-function FrontPage({ edition }: { edition: Edition }) {
+export function FrontPage({
+  edition,
+  ...reader
+}: ReaderContext & { edition: Edition }) {
   const [lead, ...others] = edition.articles
   return (
-    <>
+    <PrintPosition record={edition}>
       <div className={styles.columns}>
         <div>
-          {lead && <StoryTeaser story={lead} lead />}
+          {lead && <StoryTeaser story={lead} lead {...reader} />}
           {edition.figures.length > 0 && (
             <section
               className={styles.figures}
@@ -126,11 +171,17 @@ function FrontPage({ edition }: { edition: Edition }) {
         </div>
         <div className={styles.side}>
           {others.slice(0, 2).map((story) => (
-            <StoryTeaser key={story.id} story={story} />
+            <StoryTeaser key={story.id} story={story} {...reader} />
           ))}
-          {edition.ads.slice(0, 1).map((ad) => (
-            <PrintedAd key={ad.id} ad={ad} />
-          ))}
+          {edition.ads
+            .slice(0, 1)
+            .map((ad) =>
+              reader.publicReader ? (
+                <PublicAd key={ad.id} ad={ad} universe={reader.universe} />
+              ) : (
+                <PrintedAd key={ad.id} ad={ad} />
+              ),
+            )}
         </div>
       </div>
       {(others.length > 2 || edition.ads.length > 1) && (
@@ -139,43 +190,52 @@ function FrontPage({ edition }: { edition: Edition }) {
           aria-label="More in this edition"
         >
           {others.slice(2).map((story) => (
-            <StoryTeaser key={story.id} story={story} />
+            <StoryTeaser key={story.id} story={story} {...reader} />
           ))}
-          {edition.ads.slice(1).map((ad) => (
-            <PrintedAd key={ad.id} ad={ad} />
-          ))}
+          {edition.ads
+            .slice(1)
+            .map((ad) =>
+              reader.publicReader ? (
+                <PublicAd key={ad.id} ad={ad} universe={reader.universe} />
+              ) : (
+                <PrintedAd key={ad.id} ad={ad} />
+              ),
+            )}
         </section>
       )}
-    </>
+    </PrintPosition>
   )
 }
 export function Reader({ edition }: { edition?: string }) {
-  const { view, universeName } = useGameScreen()
+  const { view } = useGameScreen()
   const { latest } = usePress()!
   const current = latest.value?.editions[0]
   const id = edition ?? current?.id
   const universe = view.binding.universe
   const load = useCallback(() => readEdition(universe, id!), [universe, id])
-  const result = useRead(id ? load : null)
+  const result = useRead(id ? load : null, true)
   const summary = result.value ?? (current?.id === id ? current : undefined)
-  const failure = result.error || (!edition && latest.error)
+  const failure = result.error || latest.error
   return (
-    <>
-      <Masthead name={'The ' + universeName + ' Record'} issue={summary} />
+    <GamePaper issue={summary} reading>
       <LoadingRegion
         label="Loading the edition"
         loading={!summary && (result.loading || (!edition && latest.loading))}
       >
         {failure ? (
           <PressProblem
-            operation="Read edition"
-            message="The edition couldn’t load. Try again."
+            operation={result.error ? 'Read edition' : 'Check latest edition'}
+            message={
+              result.error
+                ? 'The edition couldn’t load. Try again.'
+                : 'The latest edition couldn’t be checked. Try again.'
+            }
             error={failure}
-            retry={id ? result.refresh : latest.refresh}
+            retry={result.error ? result.refresh : latest.refresh}
           />
         ) : null}
         {result.value ? (
-          <FrontPage edition={result.value} />
+          <FrontPage edition={result.value} universe={universe} />
         ) : !id && latest.value && !failure ? (
           <div className={styles.empty}>
             <h3>The first edition is in the works</h3>
@@ -187,20 +247,30 @@ export function Reader({ edition }: { edition?: string }) {
           </div>
         ) : null}
       </LoadingRegion>
-    </>
+    </GamePaper>
   )
 }
 export function ArticleReader({ id }: { id: string }) {
-  const { view, universeName } = useGameScreen()
+  const { view } = useGameScreen()
   const u = view.binding.universe
-  const story = useRead(useCallback(() => readClipping(u, id), [u, id]))
+  const story = useRead(
+    useCallback(() => readClipping(u, id), [u, id]),
+    true,
+  )
   const eid = story.value?.edition
   const load = useCallback(() => readEdition(u, eid!), [u, eid])
-  const issue = useRead(eid ? load : null)
+  const issue = useRead(eid ? load : null, true)
   const clip = story.value
   return (
-    <>
-      <Masthead name={'The ' + universeName + ' Record'} issue={issue.value} />
+    <GamePaper issue={issue.value} section="article" reading>
+      {issue.error ? (
+        <PressProblem
+          operation="Read clipping edition"
+          error={issue.error}
+          message="Edition details couldn’t load."
+          retry={issue.refresh}
+        />
+      ) : null}
       <LoadingRegion loading={story.loading && !clip} label="Opening clipping">
         {story.error ? (
           <PressProblem
@@ -211,7 +281,11 @@ export function ArticleReader({ id }: { id: string }) {
           />
         ) : null}
         {clip && (
-          <ClippingBody story={clip} universe={u}>
+          <ClippingBody
+            story={clip}
+            universe={u}
+            issueNumber={issue.value?.number}
+          >
             {clip.corrects && (
               <PressLink
                 search={{ section: 'article', clipping: clip.corrects }}
@@ -228,13 +302,10 @@ export function ArticleReader({ id }: { id: string }) {
                 Place a response ad
               </PressLink>
             </div>
-            <PressLink search={{ edition: clip.edition }}>
-              Back to this edition
-            </PressLink>
           </ClippingBody>
         )}
       </LoadingRegion>
-    </>
+    </GamePaper>
   )
 }
 export function Archive({ before }: { before?: number }) {
@@ -246,6 +317,9 @@ export function Archive({ before }: { before?: number }) {
   return (
     <section className={styles.inner}>
       <h2>Edition archive</h2>
+      <PressLink className={styles.staffLink} search={{ section: 'staff' }}>
+        Staff archive <ArrowUpRight size={16} aria-hidden="true" />
+      </PressLink>
       <LoadingRegion
         loading={page.loading && !page.value}
         label="Loading the archive"
@@ -268,7 +342,8 @@ export function Archive({ before }: { before?: number }) {
                 search={{ edition: issue.id }}
               >
                 <small>
-                  No. {issue.number} · {pressDate(issue.published_at)}
+                  No. {issue.number} · {pressDate(issue.published_at)} UTC
+                  {isRehearsalEdition(issue) ? ' · Time-advanced edition' : ''}
                 </small>
                 <strong>{issue.headline}</strong>
                 <ArrowUpRight size={16} />

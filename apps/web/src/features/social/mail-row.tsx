@@ -42,7 +42,9 @@ export function MailRow({
       ? { report: item.id }
       : item.kind === 'circular'
         ? { circular: item.id }
-        : { player: item.id }
+        : item.kind === 'notice'
+          ? { notice: item.id }
+          : { player: item.id }
   const origin =
     scope !== 'Inbox' || item.kind === 'conversation' ? { folder: scope } : {}
   return (
