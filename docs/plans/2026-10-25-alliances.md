@@ -34,9 +34,9 @@
 Canonical wire shapes are already defined in `contracts/openapi.json` under `Alliance*` and `PublicAlliance`, and generated in `apps/web/src/contracts.ts`. Every field, discriminant, optional omission and enum in that schema is the interface contract. Coordinator owns modifications to OpenAPI and regeneration; workers request contract changes rather than editing it independently.
 
 API endpoints:
-- POST `/api/v4/universes/{universe}/alliances/query`: `AllianceQueryRequest -> AllianceView` (Directory, Mine, Detail).
-- POST `/api/v4/universes/{universe}/alliances/commands`: `AllianceCommandRequest -> AllianceCommandResult`.
-- GET `/api/v4/universes/{universe}/alliances/{alliance}`: `PublicAlliance` with no session requirement.
+- POST `/v1/universes/{universe}/alliances/query`: `AllianceQueryRequest -> AllianceView` (Directory, Mine, Detail).
+- POST `/v1/universes/{universe}/alliances/commands`: `AllianceCommandRequest -> AllianceCommandResult`.
+- GET `/v1/universes/{universe}/alliances/{alliance}`: `PublicAlliance` with no session requirement.
 - Public browser URL `/alliances/{universe}/{alliance}`. In-game route `/u/$universe/alliance`, optional `alliance` search parameter selects detail; no parameter means own alliance/directory.
 
 The complete action union is Create, Join, Apply, Withdraw, Accept, Reject, Leave, Kick, Update, SaveRole, DeleteRole, AssignRoles, Transfer, Disband, CreatePost, EditPost, DeletePost, PinPost. Commands carry stable command_id and expected_revision (nullable for create/join/apply/withdraw). A mismatched reused ID is conflict; an identical retry returns its original result, including after leave/disband. Authorized state changes return synchronously after durable commit. Revision conflicts have no partial effects.

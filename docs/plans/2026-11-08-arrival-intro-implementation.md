@@ -41,7 +41,7 @@ CASCADE, art_slot smallint NOT NULL CHECK (art_slot BETWEEN 1 AND 15))`.
 4. **Application**: `world_view` adds `arrival_pending`, `joined_at_ms` and
    `body_appearances` to `BoundView4`; Galaxy adds `body_appearances` to
    `NamedGalaxy`. `ArrivalAction = SetAppearance { body, slot } | Complete`.
-5. **HTTP**: `POST /api/v1/universes/{id}/arrival` with
+5. **HTTP**: `POST /v1/universes/{id}/arrival` with
    `{ context, action }`, CSRF-protected, principal must match the binding.
    Returns `{ pending }`.
 6. **Contracts**: extend `contracts/openapi.json`, run `npm run contracts`.
