@@ -239,7 +239,7 @@ test('the mobile HUD keeps confirmed hostile traffic across fleet navigation unt
       (response) =>
         response.request().method() === 'POST' &&
         new URL(response.url()).pathname ===
-          `/api/v4/universes/${binding.universe}/overview`,
+          `/v1/universes/${binding.universe}/overview`,
       () => f.refresh(),
     )
   expect(await overlay()).toBe('none')

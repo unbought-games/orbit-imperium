@@ -115,7 +115,7 @@ export async function recruitmentFixture(
     data.presentation = detail.presentation.public
     data.summary.visual_identity = identity
     const catalogRequest = (url: URL) =>
-      url.pathname === '/api/alliance-presentation/catalog' &&
+      url.pathname === '/v1/alliance-presentation/catalog' &&
       url.searchParams.get('alliance') === alliance
     await page.route(catalogRequest, (route) =>
       route.fulfill({
@@ -143,7 +143,7 @@ export async function recruitmentFixture(
               supporter: false,
               group: 'legacy',
               access: 'available',
-              asset_url: `/api/media/insignias/compass/${'0'.repeat(64)}.svg`,
+              asset_url: `/v1/media/insignias/compass/${'0'.repeat(64)}.svg`,
             },
           ],
           max_file_bytes: 20971520,
@@ -166,7 +166,7 @@ export async function recruitmentFixture(
   let applications: S['AllianceApplication'][] = []
   const commands: S['AllianceCommandRequest'][] = [],
     enrollments: unknown[] = []
-  await page.route('**/api/auth/config', (route) =>
+  await page.route('*://*/v1/auth/config', (route) =>
     route.fulfill({
       json: {
         mode: 'oidc',
@@ -174,7 +174,7 @@ export async function recruitmentFixture(
       },
     }),
   )
-  await page.route('**/api/v1/bootstrap', (route) => {
+  await page.route('*://*/v1/bootstrap', (route) => {
     if (signedIn && hasEmpire) return route.fallback()
     return route.fulfill({
       json: {
@@ -195,7 +195,7 @@ export async function recruitmentFixture(
       },
     })
   })
-  await page.route('**/api/auth/login?*', (route) => {
+  await page.route('*://*/v1/auth/login?*', (route) => {
     signedIn = true
     const target = new URL(route.request().url()).searchParams.get('return_to')!
     expect(target).toBe(
@@ -206,7 +206,7 @@ export async function recruitmentFixture(
       body: `<script>location.replace(${JSON.stringify(target)})</script>`,
     })
   })
-  await page.route('**/api/auth/enroll', (route) => {
+  await page.route('*://*/v1/auth/enroll', (route) => {
     enrollments.push(route.request().postDataJSON())
     hasEmpire = true
     return route.fulfill({ status: 204 })
@@ -217,7 +217,7 @@ export async function recruitmentFixture(
   await page.route(
     (url) =>
       url.pathname ===
-      `/api/v4/universes/${binding.universe}/alliances/${alliance}`,
+      `/v1/universes/${binding.universe}/alliances/${alliance}`,
     (route) =>
       route.request().method() !== 'GET'
         ? route.fallback()
@@ -251,7 +251,7 @@ export async function recruitmentFixture(
   await page.route(
     (url) =>
       url.pathname ===
-      `/api/v4/universes/${binding.universe}/alliances/commands`,
+      `/v1/universes/${binding.universe}/alliances/commands`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const command = route

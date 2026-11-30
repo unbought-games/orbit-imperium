@@ -17,7 +17,7 @@ a dashboard or latency alarms.
 | `orbit_http_observations_dropped_total` | Request/phase observations omitted after reaching the bounded series limit; nonzero increases invalidate complete-coverage claims |
 
 `route` is Axum's matched template, such as
-`/api/v4/universes/{id}/commands`, never a raw URI. Unmatched/static fallback
+`/v1/universes/{id}/commands`, never a raw URI. Unmatched/static fallback
 requests use `unmatched`. Methods have a fixed allowlist, with other verbs grouped
 as `OTHER`. Action labels distinguish upgrades, ship/defense/missile orders,
 research, dispatches, recalls, cancellations and presence. Other commands use

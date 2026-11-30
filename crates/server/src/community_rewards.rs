@@ -111,29 +111,23 @@ impl Integration {
         Router::new()
             .route("/invite/{code}", get(invitation_entry::page))
             .route("/invite/{code}/preview.png", get(invitation_entry::image))
-            .route("/api/v1/invitations/{code}", get(invitation_entry::preview))
-            .route("/api/v1/rewards", get(owner))
-            .route("/api/v1/rewards/actions", post(action))
-            .route("/api/v1/rewards/marks", get(account_marks))
+            .route("/v1/invitations/{code}", get(invitation_entry::preview))
+            .route("/v1/rewards", get(owner))
+            .route("/v1/rewards/actions", post(action))
+            .route("/v1/rewards/marks", get(account_marks))
             .route(
-                "/api/v1/rewards/alliances/{alliance}/honors",
+                "/v1/rewards/alliances/{alliance}/honors",
                 get(alliance_honors),
             )
+            .route("/v1/rewards/invitation-preview", get(invitation_preview))
+            .route("/v1/rewards/service/status", post(service_status))
+            .route("/v1/rewards/service/diagnostics", post(service_diagnostics))
             .route(
-                "/api/v1/rewards/invitation-preview",
-                get(invitation_preview),
-            )
-            .route("/api/v1/rewards/service/status", post(service_status))
-            .route(
-                "/api/v1/rewards/service/diagnostics",
-                post(service_diagnostics),
-            )
-            .route(
-                "/api/v1/rewards/service/invitation-evidence",
+                "/v1/rewards/service/invitation-evidence",
                 post(invitation_evidence),
             )
             .route(
-                "/api/v1/rewards/service/alliance-snapshot",
+                "/v1/rewards/service/alliance-snapshot",
                 post(alliance_snapshot),
             )
             .layer(axum::middleware::map_response(
@@ -192,20 +186,15 @@ impl Integration {
         ),
         StatusCode,
     > {
-        let cookie = h
-            .get("cookie")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| {
-                v.split(';')
-                    .find_map(|p| p.trim().strip_prefix("orbit_session="))
-            })
+        let digest = orbit_transport_http::resolve_player_session_digest(&self.store, h)
+            .await
+            .map_err(session_status)?
             .ok_or(StatusCode::UNAUTHORIZED)?;
-        let digest = hex::encode(Sha256::digest(cookie.as_bytes()));
         let identity = self
             .store
             .revalidate_oidc(&digest, self.oidc.as_ref().ok_or(StatusCode::UNAUTHORIZED)?)
             .await
-            .map_err(|_| StatusCode::UNAUTHORIZED)?;
+            .map_err(session_status)?;
         if identity.issuer != self.issuer {
             return Err(StatusCode::UNAUTHORIZED);
         }
@@ -216,6 +205,7 @@ impl Integration {
             .map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?
             .ok_or(StatusCode::UNAUTHORIZED)?;
         if mutation
+            && !h.contains_key(header::AUTHORIZATION)
             && (h.get("origin").and_then(|v| v.to_str().ok()) != Some(self.origin.as_str())
                 || h.get("x-csrf-token").and_then(|v| v.to_str().ok())
                     != Some(session.csrf.as_str()))
@@ -430,7 +420,7 @@ async fn action(
 }
 pub fn disabled_router() -> Router {
     Router::new().route(
-        "/api/v1/rewards",
+        "/v1/rewards",
         get(|| async { response(json!({"enabled":false})) }),
     )
 }
@@ -454,6 +444,14 @@ fn callback_authorized(s: &Integration, headers: &HeaderMap) -> Result<(), Statu
         return Err(StatusCode::UNAUTHORIZED);
     }
     Ok(())
+}
+fn session_status(error: orbit_application::StoreError) -> StatusCode {
+    match error {
+        orbit_application::StoreError::Conflict | orbit_application::StoreError::NotFound => {
+            StatusCode::UNAUTHORIZED
+        }
+        _ => StatusCode::SERVICE_UNAVAILABLE,
+    }
 }
 fn store_status(error: orbit_application::StoreError) -> StatusCode {
     match error {
@@ -682,7 +680,7 @@ async fn alliance_honors(
                 .filter(|(kind, _)| *kind == "insignia")
                 .and_then(|(_, id)| catalog.get(id))
                 .map(|item| format!(
-                    "/api/alliance-presentation/symbols/{}?alliance={alliance}",
+                    "/v1/alliance-presentation/symbols/{}?alliance={alliance}",
                     item.id
                 ))
         );

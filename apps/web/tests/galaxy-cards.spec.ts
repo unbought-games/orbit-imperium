@@ -237,7 +237,7 @@ test('Galaxy uses the signed-in supporter identity for the owned planet', async 
   page,
 }) => {
   await setup(page)
-  await page.route('**/api/auth/config', (route) =>
+  await page.route('*://*/v1/auth/config', (route) =>
     route.fulfill({ json: { mode: 'oidc', universes: [] } }),
   )
   await playerProfilesFixture(page, () => [

@@ -43,7 +43,7 @@ const command = (...args) =>
   })
 let server,
   at = 1790000000000
-const api = '/api/v4/universes/' + universe + '/'
+const api = '/v1/universes/' + universe + '/'
 const zero = { metal: '0', crystal: '0', deuterium: '0' }
 const schema = JSON.parse(readFileSync('contracts/openapi.json', 'utf8'))
 const ajv = new Ajv({ strict: false })
@@ -165,7 +165,7 @@ async function json(response) {
 }
 async function login(name, password) {
   const headers = { Origin: base, 'Content-Type': 'application/json' }
-  const response = await fetch(base + '/api/v1/session', {
+  const response = await fetch(base + '/v1/session', {
     method: 'POST',
     headers,
     body: JSON.stringify({ name, password }),

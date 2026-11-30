@@ -63,7 +63,7 @@ try {
   page.setDefaultTimeout(30000)
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  const login = await page.request.post(`${base}/api/v1/session`, { headers: { Origin: base }, data: { name: 'user', password: 'password' } })
+  const login = await page.request.post(`${base}/v1/session`, { headers: { Origin: base }, data: { name: 'user', password: 'password' } })
   assert.equal(login.status(), 200)
   const session = await login.json()
   const slug = session.memberships[0].universe_name.toLowerCase().replaceAll(' ', '-')

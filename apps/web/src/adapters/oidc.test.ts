@@ -17,7 +17,7 @@ it('passes config cancellation through and preserves local or OIDC configuration
     const fetch = vi.fn().mockResolvedValue(Response.json(config))
     vi.stubGlobal('fetch', fetch)
     expect(await oidcHttp.config(signal)).toEqual(config)
-    expect(fetch).toHaveBeenCalledWith('/api/auth/config', { signal })
+    expect(fetch).toHaveBeenCalledWith('/v1/auth/config', { signal })
   }
 })
 
@@ -46,7 +46,7 @@ it('returns the verified identity claims without inventing game state', async ()
   const fetch = vi.fn().mockResolvedValue(Response.json(identity))
   vi.stubGlobal('fetch', fetch)
   expect(await oidcHttp.identity()).toEqual(identity)
-  expect(fetch).toHaveBeenCalledWith('/api/auth/identity', {
+  expect(fetch).toHaveBeenCalledWith('/v1/auth/identity', {
     signal: undefined,
     cache: 'no-store',
   })
@@ -70,9 +70,9 @@ it('enrollment obtains the current session CSRF token before submitting the sele
   vi.stubGlobal('fetch', fetch)
   await oidcHttp.enroll('selected-universe')
   expect(fetch.mock.calls).toEqual([
-    ['/api/v1/session'],
+    ['/v1/session'],
     [
-      '/api/auth/enroll',
+      '/v1/auth/enroll',
       {
         method: 'POST',
         headers: {

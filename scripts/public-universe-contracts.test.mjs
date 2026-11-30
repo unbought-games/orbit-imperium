@@ -12,7 +12,7 @@ const examples = [...readFileSync('docs/operations/public-universe-api.md', 'utf
 test('public feed documentation matches the anonymous versioned wire contracts', () => {
   assert.equal(examples.length, 2);
   for (const [index, feed] of ['players', 'planets'].entries()) {
-    const operation = contract.paths[`/api/public/v1/universes/{universe}/${feed}`].get;
+    const operation = contract.paths[`/v1/public/universes/{universe}/${feed}`].get;
     assert.deepEqual(operation.security, []);
     assert.equal(operation['x-bot-category'], 'public');
     const check = validate(feed === 'players' ? 'PublicPlayers' : 'PublicPlanets');

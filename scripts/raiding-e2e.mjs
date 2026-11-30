@@ -35,10 +35,10 @@ try {
  client=new pg.Client({connectionString:url+db});await client.connect();
  await client.query('CREATE TABLE orbit_test_clock(at_ms bigint NOT NULL); INSERT INTO orbit_test_clock VALUES(1000000)');
  await start();
- const login=async(a)=>{const res=await fetch(base+'/api/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(a)});assert.equal(res.status,200);const session=await res.json();return{session,headers:{Origin:base,'Content-Type':'application/json',Cookie:res.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf}}};
+ const login=async(a)=>{const res=await fetch(base+'/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(a)});assert.equal(res.status,200);const session=await res.json();return{session,headers:{Origin:base,'Content-Type':'application/json',Cookie:res.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf}}};
  let a=await login(accounts[0]),b=await login(accounts[1]);
- const post=(auth,path,data,protocol=4)=>fetch(`${base}/api/v${protocol}/universes/${u}/${path}`,{method:'POST',headers:auth.headers,body:JSON.stringify(data)});
- const discover=async(auth)=>valid('BindingCandidate4',await(await fetch(`${base}/api/v4/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth.headers})).json()).binding;
+ const post=(auth,path,data)=>fetch(`${base}/v1/universes/${u}/${path}`,{method:'POST',headers:auth.headers,body:JSON.stringify(data)});
+ const discover=async(auth)=>valid('BindingCandidate4',await(await fetch(`${base}/v1/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth.headers})).json()).binding;
  let ab=await discover(a),bb=await discover(b),context=binding=>({binding,request_id:randomUUID()});
  const view=async(auth=a,binding=ab)=>{const res=await post(auth,'overview',context(binding));if(res.status===503)return null;assert.equal(res.status,200);return valid('BoundView4',await res.json())};
  // HTTP 200 is a committed snapshot, not a scheduler catch-up barrier.
@@ -49,12 +49,11 @@ try {
  },'settled view');
  const initial=await fresh();let body=initial.bodies[0].id;
  assert.equal(initial.bodies.length,1);assert.equal(Object.keys(initial.bodies[0].levels).length,10);assert.ok(Object.values(initial.bodies[0].levels).every(x=>x===0));assert.ok(initial.research.every(x=>x.level===0));assert.deepEqual(initial.bodies[0].amounts,{metal:'1000000000',crystal:'1000000000',deuterium:'0'});assert.deepEqual(initial.bodies[0].inventories,[]);assert.ok(!('production' in initial.bodies[0]));
- assert.equal((await post(a,'overview',context(ab),2)).status,426);
  assert.equal((await post(b,'overview',context(ab))).status,404);
  assert.equal((await post(a,'overview',context({...ab,epoch:randomUUID()}))).status,409);
  const inspect=async(request)=>{const res=await post(a,'progression-options',{context:context(ab),request});assert.equal(res.status,200);return valid('BoundProgressionOptions4',await res.json())};
  for(const request of [{type:'Upgrade',body,building:'FusionReactor'},{type:'Research',host:body,research:'ImpulseDrive'},{type:'Manufacture',body,item:{kind:'Missile',id:'AntiBallisticMissile'},quantity:'1'}])assert.equal((await inspect(request)).blockers[0].code,'UnavailableContent');
- const receipt=async(id,auth=a)=>{const res=await fetch(`${base}/api/v4/universes/${u}/commands/${id}?epoch=${ab.epoch}`,{headers:auth.headers});assert.equal(res.status,200);return valid('BoundReceipt4',await res.json())};
+ const receipt=async(id,auth=a)=>{const res=await fetch(`${base}/v1/universes/${u}/commands/${id}?epoch=${ab.epoch}`,{headers:auth.headers});assert.equal(res.status,200);return valid('BoundReceipt4',await res.json())};
  const send=async(command,expected='Committed')=>{const gameplay={protocol:4,binding:ab,command_id:commandIdAt(at),command};const envelope={gameplay,presence:{protocol:4,binding:ab,command_id:pairedPresenceId(gameplay.command_id),command:{type:'World',action:{type:'RecordForegroundPresence',body:command.type==='World'&&['MarkReportRead','SetReportHidden'].includes(command.action.type)?null:body,cause:'GameplayGesture',paired_command_id:gameplay.command_id}}}};const res=await post(a,'commands',envelope);assert.equal(res.status,202);const r=await until(async()=>{const x=await receipt(envelope.gameplay.command_id);return x.status!=='Pending'&&x},command.type);assert.equal(r.status,expected,JSON.stringify(r));return envelope};
  const advance=async(t)=>{assert.ok(t>=at);at=t;await client.query('UPDATE orbit_test_clock SET at_ms=$1',[at]);return fresh()};
  await stop();await prepareProgression(client,u,[{player:ab.player,research:{ComputerTechnology:2},inventory:{LightFighter:101,SmallCargo:6,EspionageProbe:6}},{player:bb.player,inventory:{LightFighter:7,RocketLauncher:6}}]);await start();

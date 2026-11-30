@@ -7,7 +7,7 @@ import styles from './history.module.css'
 export function OrbitProfilePage({ profile }: { profile?: string }) {
   const { data, error, retry } = useArchive<OrbitProfile>(
     'OrbitProfile',
-    profile ? `/api/v4/orbit-profiles/${profile}` : '/api/v4/my-profile',
+    profile ? `/v1/orbit-profiles/${profile}` : '/v1/my-profile',
   )
   return (
     <main id="main-content" className={styles.page}>

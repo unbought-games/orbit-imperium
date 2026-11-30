@@ -194,7 +194,7 @@ test(
     const sent: S['CommandEnvelopeV4'][] = []
     await page.route(
       (url) =>
-        url.pathname === `/api/v4/universes/${binding.universe}/commands`,
+        url.pathname === `/v1/universes/${binding.universe}/commands`,
       async (route) => {
         if (route.request().method() !== 'POST') return route.fallback()
         const pair = route.request().postDataJSON()

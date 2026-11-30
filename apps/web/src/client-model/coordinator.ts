@@ -752,9 +752,7 @@ export class Coordinator {
         !this.platform.isOnline() ||
         e instanceof ContractDataError ||
         failure(e).status === 429 ||
-        (failure(e).status === 503 &&
-          failure(e).code === 'SessionRefreshing') ||
-        failure(e).code === 'ClientUpdateRequired'
+        (failure(e).status === 503 && failure(e).code === 'SessionRefreshing')
       )
         return
       if (

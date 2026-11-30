@@ -17,7 +17,7 @@ const player: PlayerDisplay = {
       foreground: '#cbb68d',
       background: '#152b40',
     },
-    asset_url: `/api/media/insignias/compass/${'a'.repeat(64)}.svg`,
+    asset_url: `/v1/media/insignias/compass/${'a'.repeat(64)}.svg`,
   },
 }
 function storage() {

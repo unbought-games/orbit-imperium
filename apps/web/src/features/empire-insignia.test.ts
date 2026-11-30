@@ -8,7 +8,7 @@ function renderInsignia(shape: InsigniaRecipe['shape']) {
   return renderToStaticMarkup(
     createElement(EmpireInsignia, {
       appearance: {
-        asset_url: '/api/media/insignias/compass/wayfinder.svg',
+        asset_url: '/v1/media/insignias/compass/wayfinder.svg',
         recipe: {
           version: 2,
           symbol: 'compass',

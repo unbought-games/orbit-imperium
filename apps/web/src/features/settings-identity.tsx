@@ -19,7 +19,7 @@ export function SettingsIdentity() {
     save,
   } = useArchive<EmpireProfile>(
     'EmpireProfile',
-    `/api/v4/empire-profiles/${view.binding.player}?library=false`,
+    `/v1/empire-profiles/${view.binding.player}?library=false`,
   )
   const [saved, setSaved] = useState(false)
   // Reset the edit session only after a confirmed save; refresh conflicts retain the draft.

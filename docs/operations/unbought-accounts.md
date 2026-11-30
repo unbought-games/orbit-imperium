@@ -6,20 +6,20 @@ Official Orbit uses `ORBIT_AUTH_MODE=oidc` and the issuer
 `ORBIT_ORIGIN` and PostgreSQL settings. HTTPS origins always use Secure cookies.
 The [HTTP opt-in](../architecture/deployment.md#browser-origin-http-and-https)
 does not relax the OIDC library’s HTTPS/loopback requirements for issuers and callbacks. Register the exact
-`ORBIT_ORIGIN/api/auth/callback` and `ORBIT_ORIGIN/api/auth/backchannel-logout`
+`ORBIT_ORIGIN/v1/auth/callback` and `ORBIT_ORIGIN/v1/auth/backchannel-logout`
 URLs at the accounts service. Its verification-return URL is
-`ORBIT_ORIGIN/api/auth/login?verify=true`.
+`ORBIT_ORIGIN/v1/auth/login?verify=true`.
 
 Set `ORBIT_ACCOUNT_URL=https://accounts.unbought.games/account` on the official
 API to show **Unbought Games account** in the desktop player menu. The URL is
-runtime configuration, exposed as `account_url` by `/api/auth/config`; restart
+runtime configuration, exposed as `account_url` by `/v1/auth/config`; restart
 the API after changing it. Unset or blank hides the link, so local development
 and self-hosted servers do not advertise official Accounts by default. An
 explicit absolute HTTP(S) URL can point a development instance at a local account
 service. URLs containing credentials or other schemes are rejected at startup.
 This setting controls a navigation link only; it does not change authentication.
 
-Homepage account links use `/api/auth/entry` (`?signup=true` for registration).
+Homepage account links use `/v1/auth/entry` (`?signup=true` for registration).
 Only the configured origin `https://orbitimperium.com` together with the official
 Accounts issuer starts authentication immediately. Community installations keep
 their existing `/login` and `/signup` screens, including installations using OIDC.
@@ -76,7 +76,7 @@ The private metrics listener exports `orbit_auth_seconds` with fixed `phase`
 `auth_unavailable` and `game_unavailable`, even when bootstrap returns HTTP 200.
 No user, session, token or request identifiers appear in these metrics.
 
-A non-privileged authenticated observer can request `GET /api/v1/bootstrap` with
+A non-privileged authenticated observer can request `GET /v1/bootstrap` with
 `X-Orbit-Auth-Metadata: 1`. Only authenticated OIDC cookie responses may contain
 `result.authentication.identity_valid_until` (Unix seconds, the current verified
 identity expiry, distinct from the idle cookie deadline) and
@@ -116,7 +116,7 @@ supporter column is needed. Fresh sign-in and normal token refresh replace the
 snapshot, including clearing a removed tier. Older stored sessions without the
 field continue to work.
 
-`/api/auth/identity` continues to expose a limited current identity projection,
+`/v1/auth/identity` continues to expose a limited current identity projection,
 without OAuth tokens or provider session IDs. In-game player names now use the
 public-profile API below, including the signed-in player's own name.
 
@@ -146,7 +146,7 @@ A fresh verified sign-in invalidates that player's cached public snapshot and
 fences any older response already in flight, while still honoring upstream rate
 limits.
 
-Orbit's `POST /api/v1/universes/{universe}/player-profiles` takes a normal bound
+Orbit's `POST /v1/universes/{universe}/player-profiles` takes a normal bound
 query context and a source: `SelfAccount`, `Galaxy` (galaxy/system), `Incoming`,
 or `Report` (report ID). It authenticates the requester, checks CSRF, current
 membership and epoch, and resolves identities through the same authorized game
@@ -224,3 +224,31 @@ Migration 0046 permits anonymous page entries in that outbox. Its existing worke
 handles bounded batches, retries and quarantine. Deploy [analytics collector PR #7](https://github.com/unbought-games/analytics/pull/7)
 and the Accounts server-acquisition change before depending on the new fields.
 No release or deployment is performed by this implementation.
+
+## Native player sessions
+
+For local integration, run each service with the PostgreSQL image pinned in its
+own Compose file. Accounts uses PostgreSQL 17 for the transaction deadline on
+refresh-token rotation. On PostgreSQL 16, initial sign-in succeeds, then the
+first identity refresh fails with an unknown `transaction_timeout` setting.
+Validate a local session by opening the bound overview again after 60 seconds
+and renewing it after returning to the foreground.
+
+The iOS app opens `GET /v1/auth/native/login` in a system browser with an
+independent random state, an S256 code challenge, and `code_challenge_method=S256`.
+Orbit uses the same confidential Accounts client and registered
+`/v1/auth/callback` as the web game. Following a successful sign-in, Orbit
+redirects to `orbitimperium://auth/callback` with the original state and a
+single-use code valid for 90 seconds. The app checks the state and posts the code
+and its original `code_verifier` to `/v1/auth/native/exchange`. It stores the
+returned access token in Keychain and sends it in the Authorization bearer header.
+
+The session belongs to the mapped Orbit account and resolves its current
+memberships on each authenticated request. A foreground POST to
+`/v1/session/renew` renews the Accounts session and the Orbit inactivity
+deadline. Configure `ORBIT_NATIVE_SESSION_IDLE_SECONDS` on the API for a
+deadline between one second and 30 days. The default is 14 days. Device sign-out
+posts to `/v1/auth/native/logout`. Signing out all app devices posts to
+`/v1/auth/native/logout-all` and also invalidates outstanding app handoff codes
+for that account. Central Accounts session revocation applies to app and browser
+sessions through the registered backchannel and normal identity revalidation.

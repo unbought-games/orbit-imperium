@@ -472,7 +472,7 @@ test(`combat outcome and follow-up lead the first viewport across supported view
   const worldQuery = (response: Response) =>
     response.request().method() === 'POST' &&
     new URL(response.url()).pathname ===
-      `/api/v4/universes/${binding.universe}/world`
+      `/v1/universes/${binding.universe}/world`
       ? response.request().postDataJSON()
       : null
   const harvestEstimate = (count: string) => (response: Response) => {
@@ -866,7 +866,7 @@ for (const width of [390]) {
     await expect(attack).toContainText('7m 33s')
     await expect(outbound).toContainText('12m 33s')
     // A stale snapshot must not clear threats when the arrival estimate elapses.
-    await page.route('**/api/**/overview', (route) =>
+    await page.route('*://*/v1/**/overview', (route) =>
       route.fulfill({ status: 503, json: { code: 'Unavailable' } }),
     )
     // The one-second step above verifies ticking. Jump to expiry without
@@ -877,7 +877,7 @@ for (const width of [390]) {
       'Attack Incoming · Hostile',
     )
     await expect(attack.getByRole('heading')).toHaveCSS('color', color)
-    await page.unroute('**/api/**/overview')
+    await page.unroute('*://*/v1/**/overview')
     await withBootstrapResponse(page, () =>
       page.goto(`/u/andromeda/b/${body.id}/overview`),
     )

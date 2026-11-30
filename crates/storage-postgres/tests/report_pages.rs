@@ -101,7 +101,7 @@ async fn filtered_pages_are_bounded_ordered_private_and_cursor_scoped() {
         },
     );
     for negotiated in [false, true] {
-        let mut req = Request::post(format!("/api/v4/universes/{u}/reports"))
+        let mut req = Request::post(format!("/v1/universes/{u}/reports"))
             .header("content-type", "application/json")
             .header("origin", "http://localhost")
             .header("cookie", format!("orbit_session={}", auth.token))

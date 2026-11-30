@@ -6,7 +6,7 @@ test('copy fallback selects the complete public URL and Escape returns focus to 
   page,
   mount,
 }) => {
-  const path = `/api/v4/universes/${id(3)}/reports/${id(70)}/share`
+  const path = `/v1/universes/${id(3)}/reports/${id(70)}/share`
   await page.route('**' + path, (route) => {
     expect(route.request().postDataJSON().action).toEqual({ type: 'Status' })
     return route.fulfill({
@@ -124,7 +124,7 @@ test('a newer unstar while confirmation is open cannot submit the opposite actio
 test('publishing and revoking a private report link leaves its confirmed star on the real toolbar', async ({
   page,
 }) => {
-  const path = `/api/v4/universes/${id(3)}/reports/${id(70)}/share`
+  const path = `/v1/universes/${id(3)}/reports/${id(70)}/share`
   const token = id(75)
   const actions: string[] = []
   let published = false,

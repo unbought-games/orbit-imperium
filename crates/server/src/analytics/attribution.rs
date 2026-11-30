@@ -194,7 +194,7 @@ pub(super) async fn middleware(
         && headers
             .get(header::ACCEPT)
             .is_some_and(|v| v.to_str().unwrap_or_default().contains("text/html"));
-    let logout = path == "/api/v1/session" && request.method() == axum::http::Method::DELETE;
+    let logout = path == "/v1/session" && request.method() == axum::http::Method::DELETE;
     if logout {
         let mut response = next.run(request).await;
         if response.status().is_success() {
@@ -209,7 +209,7 @@ pub(super) async fn middleware(
     }
     let auth = matches!(
         path.as_str(),
-        "/api/auth/login" | "/api/auth/entry" | "/api/auth/callback" | "/api/auth/enroll"
+        "/v1/auth/login" | "/v1/auth/entry" | "/v1/auth/callback" | "/v1/auth/enroll"
     );
     let disabled = super::blocked(&headers)
         || headers.get(header::COOKIE).is_some_and(|v| {
@@ -262,7 +262,7 @@ pub(super) async fn middleware(
     // acquisition on a shared browser. A new anonymous landing remains eligible.
     if matches!(
         path.as_str(),
-        "/api/auth/login" | "/api/auth/entry" | "/api/auth/callback"
+        "/v1/auth/login" | "/v1/auth/entry" | "/v1/auth/callback"
     ) && old.as_ref().is_some_and(|j| j.bound.is_some())
     {
         old = None;
@@ -272,6 +272,7 @@ pub(super) async fn middleware(
             .and_then(|v| reqwest::Url::parse(v).ok())
             && referrer.origin() == url.origin()
             && !referrer.path().starts_with("/api/")
+            && !referrer.path().starts_with("/v1/")
         {
             current = source(
                 &referrer,
@@ -321,7 +322,7 @@ pub(super) async fn middleware(
         .get::<orbit_application::ServerAnalyticsIdentity>()
     {
         journey.bound = Some(identity.0.0);
-        if path == "/api/auth/callback" {
+        if path == "/v1/auth/callback" {
             journey.returned_page = response
                 .headers()
                 .get(header::LOCATION)

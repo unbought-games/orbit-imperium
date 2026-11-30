@@ -82,7 +82,7 @@ export async function bundledAssets(
     if (!/^[a-z0-9-]+\.svg$/.test(file)) continue
     const bytes = await boundedFile(join(directory, file), MAX_ASSET_BYTES)
     assets.set(
-      `/api/media/insignias/${file.slice(0, -4)}/${digest(bytes)}.svg`,
+      `/v1/media/insignias/${file.slice(0, -4)}/${digest(bytes)}.svg`,
       bytes,
     )
   }

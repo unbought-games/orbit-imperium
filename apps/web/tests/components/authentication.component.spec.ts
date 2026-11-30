@@ -114,7 +114,7 @@ test('retrying unavailable sign-in configuration renders the hosted account link
       name: 'Continue with your Unbought Account',
       exact: true,
     }),
-  ).toHaveAttribute('href', /\/api\/auth\/login\?return_to=/)
+  ).toHaveAttribute('href', /\/v1\/auth\/login\?return_to=/)
   expect(
     await page.evaluate(() => window.authenticationScene.configReads()),
   ).toBe(2)
@@ -204,7 +204,7 @@ test('the hosted sign-in action carries the complete protected destination and t
     exact: true,
   })
   const url = new URL((await link.getAttribute('href'))!, page.url())
-  expect(url.pathname).toBe('/api/auth/login')
+  expect(url.pathname).toBe('/v1/auth/login')
   expect(url.searchParams.get('return_to')).toBe(
     '/u/andromeda/b/planet/messages#last',
   )

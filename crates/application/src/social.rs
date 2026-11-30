@@ -23,6 +23,7 @@ pub enum SocialAction {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SocialQuery {
+    UnreadSummary {},
     Conversations {
         cursor: Option<Uuid>,
         limit: u32,
@@ -125,9 +126,19 @@ pub struct ApplicationNotice {
     pub id: Uuid,
     pub username: String,
 }
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SocialUnreadCounts {
+    pub conversations: u32,
+    pub circulars: u32,
+    pub applications: u32,
+    pub reports: u32,
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SocialView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unread_counts: Option<SocialUnreadCounts>,
     pub binding: Binding,
     pub request_id: Uuid,
     pub conversations: Vec<SocialConversation>,
@@ -171,6 +182,19 @@ impl<S: GameStore> GameService<S> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unread_summary_accepts_no_paging_or_identity_fields() {
+        assert!(
+            serde_json::from_value::<SocialQuery>(serde_json::json!({"type":"UnreadSummary"}))
+                .is_ok()
+        );
+        assert!(
+            serde_json::from_value::<SocialQuery>(
+                serde_json::json!({"type":"UnreadSummary","limit":1})
+            )
+            .is_err()
+        );
+    }
     #[test]
     fn markdown_bounds() {
         assert!(valid_social_body("**Hello**\n> world"));

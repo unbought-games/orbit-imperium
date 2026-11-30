@@ -42,7 +42,7 @@ async fn call(
     endpoint: &str,
     fields: Value,
 ) -> (StatusCode, Value) {
-    let mut request = Request::post(format!("/api/v1/universes/{}/{endpoint}", b.universe))
+    let mut request = Request::post(format!("/v1/universes/{}/{endpoint}", b.universe))
         .header("origin", "https://game.test")
         .header("cookie", format!("orbit_session={}", login.token))
         .header("content-type", "application/json")
@@ -252,7 +252,7 @@ async fn insignia_library_storage_access_and_public_identity_work_together() {
     let response = app
         .clone()
         .oneshot(
-            Request::get(format!("/api/media/insignias/orphan/{orphan_hash}.svg"))
+            Request::get(format!("/v1/media/insignias/orphan/{orphan_hash}.svg"))
                 .header("cookie", format!("orbit_session={}", login.token))
                 .body(Body::empty())
                 .unwrap(),
@@ -272,7 +272,7 @@ async fn insignia_library_storage_access_and_public_identity_work_together() {
         .write(&key, older.to_vec())
         .await
         .unwrap();
-    let media_url = format!("/api/media/insignias/compass/{hash}.svg");
+    let media_url = format!("/v1/media/insignias/compass/{hash}.svg");
     let response = app
         .clone()
         .oneshot(Request::get(&media_url).body(Body::empty()).unwrap())
@@ -413,7 +413,7 @@ async fn insignia_library_storage_access_and_public_identity_work_together() {
         seen["insignia"]["recipe"]["symbol"], "test-star",
         "another authorized player sees the equipped identity"
     );
-    let old_profile = Request::post(format!("/api/v1/universes/{}/player-profiles", b.universe))
+    let old_profile = Request::post(format!("/v1/universes/{}/player-profiles", b.universe))
         .header("origin", "https://game.test").header("cookie", format!("orbit_session={}", login.token))
         .header("x-csrf-token", &login.session.csrf).header("content-type", "application/json")
         .header("x-orbit-insignia", "1")
@@ -426,7 +426,7 @@ async fn insignia_library_storage_access_and_public_identity_work_together() {
         response["players"][0]["insignia"]["recipe"]["symbol"],
         "compass"
     );
-    let old_editor = Request::post(format!("/api/v1/universes/{}/insignias", b.universe))
+    let old_editor = Request::post(format!("/v1/universes/{}/insignias", b.universe))
         .header("origin", "https://game.test")
         .header("cookie", format!("orbit_session={}", login.token))
         .header("x-csrf-token", &login.session.csrf)
@@ -440,7 +440,7 @@ async fn insignia_library_storage_access_and_public_identity_work_together() {
         app.clone().oneshot(old_editor).await.unwrap().status(),
         StatusCode::CONFLICT
     );
-    let legacy_request = Request::post(format!("/api/v1/universes/{}/player-profiles",b.universe))
+    let legacy_request = Request::post(format!("/v1/universes/{}/player-profiles",b.universe))
         .header("origin","https://game.test").header("cookie",format!("orbit_session={}",login.token))
         .header("x-csrf-token",&login.session.csrf).header("content-type","application/json")
         .body(Body::from(json!({"context":{"binding":b,"request_id":Uuid::new_v4()},"source":{"type":"SelfAccount"}}).to_string())).unwrap();

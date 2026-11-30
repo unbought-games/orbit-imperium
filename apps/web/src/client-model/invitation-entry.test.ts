@@ -20,7 +20,7 @@ it('preserves the exact game invitation through sign-in and new-account entry', 
       oidcLoginPath(path, false, signup),
       'https://orbit.example',
     )
-    expect(url.pathname).toBe('/api/auth/login')
+    expect(url.pathname).toBe('/v1/auth/login')
     expect(url.searchParams.get('return_to')).toBe(path)
     expect(url.searchParams.get('signup')).toBe(signup ? 'true' : null)
   }

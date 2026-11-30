@@ -41,7 +41,7 @@ async fn bootstrap(app: &axum::Router, cookie: &str) -> serde_json::Value {
     let response = app
         .clone()
         .oneshot(
-            Request::get("/api/v1/bootstrap")
+            Request::get("/v1/bootstrap")
                 .header("cookie", format!("orbit_session={cookie}"))
                 .header("x-orbit-auth-metadata", "1")
                 .body(Body::empty())

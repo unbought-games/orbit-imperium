@@ -11,7 +11,7 @@ import { ShipAppearancesContext } from '../../src/shell/ship-appearances-context
 import { Button } from '../../src/ui/button'
 
 const compass =
-  '/api/media/insignias/compass/d07116e0f20572f45284a7ad35203fa68395324df3381d3ac5e6165d272d3739.svg'
+  '/v1/media/insignias/compass/d07116e0f20572f45284a7ad35203fa68395324df3381d3ac5e6165d272d3739.svg'
 const preview = '/art/ship-skins/orbit-light-fighter/concord-v1/preview.webp'
 function initialState(): ShipAppearanceState {
   return {

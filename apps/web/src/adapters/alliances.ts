@@ -1,7 +1,8 @@
+import { universeApi } from './api-path'
 import { commandId } from './command-id'
 import type { components } from '../contracts'
 import type { Binding } from '../client-model/commands'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { request } from './http'
 type S = components['schemas']
 export async function allianceQuery(
@@ -10,10 +11,10 @@ export async function allianceQuery(
   query: S['AllianceQuery'],
   request_id: string = commandId(crypto),
 ): Promise<S['AllianceView']> {
-  const result = validate<S['AllianceView']>(
+  const result = decodeResponse<S['AllianceView']>(
     'AllianceView',
     await request(
-      `/api/v4/universes/${binding.universe}/alliances/query`,
+      `${universeApi(binding.universe)}/alliances/query`,
       'POST',
       { context: { binding, request_id }, query },
       csrf,
@@ -61,10 +62,10 @@ export async function allianceCommand(
           },
         }
       : command
-  const result = validate<S['AllianceCommandResult']>(
+  const result = decodeResponse<S['AllianceCommandResult']>(
     'AllianceCommandResult',
     await request(
-      `/api/v4/universes/${binding.universe}/alliances/commands`,
+      `${universeApi(binding.universe)}/alliances/commands`,
       'POST',
       { context: { binding, request_id }, ...authored },
       csrf,
@@ -82,7 +83,7 @@ export async function readPublicAlliance(
   signal: AbortSignal,
 ): Promise<S['PublicAlliance']> {
   const response = await fetch(
-    `/api/v4/universes/${encodeURIComponent(universe)}/alliances/${encodeURIComponent(alliance)}`,
+    `${universeApi(universe)}/alliances/${encodeURIComponent(alliance)}`,
     {
       signal: AbortSignal.any([signal, AbortSignal.timeout(12000)]),
       credentials: 'omit',
@@ -100,7 +101,10 @@ export async function readPublicAlliance(
         ? 'This alliance is no longer available.'
         : 'Alliance unavailable. Please try again.',
     )
-  return validate<S['PublicAlliance']>('PublicAlliance', await response.json())
+  return decodeResponse<S['PublicAlliance']>(
+    'PublicAlliance',
+    await response.json(),
+  )
 }
 
 export async function readAllianceInvitation(
@@ -110,7 +114,7 @@ export async function readAllianceInvitation(
 ): Promise<S['PublicAlliance']> {
   return readRecruitment(
     'PublicAlliance',
-    `/api/v4/universes/${encodeURIComponent(universe)}/invitations/${encodeURIComponent(invitation)}`,
+    `${universeApi(universe)}/invitations/${encodeURIComponent(invitation)}`,
     signal,
   )
 }
@@ -144,7 +148,7 @@ export async function readRecruitmentDirectory(
 ): Promise<S['RecruitmentDirectory']> {
   return readRecruitment(
     'RecruitmentDirectory',
-    `/api/v4/universes/${encodeURIComponent(universe)}/recruitment?${search}`,
+    `${universeApi(universe)}/recruitment?${search}`,
     signal,
   )
 }
@@ -166,5 +170,5 @@ async function readRecruitment<T>(
         ? 'This invitation or universe is no longer available. Ask for a new link or browse recruiting alliances.'
         : 'Unable to load recruitment. Please try again.',
     )
-  return validate<T>(schema, await response.json())
+  return decodeResponse<T>(schema, await response.json())
 }

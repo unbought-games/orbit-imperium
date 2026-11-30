@@ -1,4 +1,4 @@
-/** Only an exact anonymous bootstrap may skip the full game startup/validation. */
+/** Keep anonymous homepage hydration independent of the game bundle. */
 export function anonymousLanding(payload: unknown): boolean | null {
   if (!payload || typeof payload !== 'object') return null
   const value = payload as Record<string, unknown>
@@ -10,7 +10,10 @@ export function anonymousLanding(payload: unknown): boolean | null {
   )
     return null
   const result = value.result as Record<string, unknown>
-  return result.status === 'anonymous' && Object.keys(result).length === 1
+  return result.status === 'anonymous' &&
+    !['session', 'game', 'authentication', 'code'].some((key) =>
+      Object.hasOwn(result, key),
+    )
     ? value.signup_enabled
     : null
 }

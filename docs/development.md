@@ -122,11 +122,19 @@ Provision PostgreSQL before starting the application. See [deployment requiremen
 
 ### Clients during deployments
 
+Orbit clients use the origin-relative `/v1` API. The universe's game protocol
+selects its rules and payload shapes. Discover it once through bootstrap or
+`GET /v1/universes/{universe}/binding?request_id={uuid}`. Adding fields to a
+response is compatible under `/v1`. Clients ignore unfamiliar fields at every
+depth, including in stream events and command receipts. Continue validating
+required fields, types, binding identity and command IDs. The server validates
+incoming requests against the existing contract.
+
 Each frontend build includes a unique identity in its JavaScript and
 `client-build.json`. Ship that metadata with the rest of the immutable asset
 bundle. The server advertises the installed identity in
-`X-Orbit-Client-Build` response headers; existing API and live-stream requests
-check it before decoding game data. Custom or older bundles without the metadata
+`X-Orbit-Client-Build` response headers. The web client processes successful
+HTTP responses and stream events across a build change. Custom or older bundles without the metadata
 continue to work without automatic version detection. Vite's development proxy
 removes the header because HMR owns the development client.
 

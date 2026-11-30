@@ -21,7 +21,7 @@ import {
   id,
 } from './fixtures/game'
 
-const commandsPath = `/api/v4/universes/${binding.universe}/commands`
+const commandsPath = `/v1/universes/${binding.universe}/commands`
 function matchesWorldAction(action: string) {
   return (response: Response) =>
     response.request().method() === 'POST' &&

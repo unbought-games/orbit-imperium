@@ -4,15 +4,15 @@ import { browserDependencies, prepareRuntime } from './runtime'
 import { bootstrapFixture } from '../test-support/bootstrap'
 import type { Bootstrap } from '../client-model/bootstrap'
 import { HttpError } from './http'
-import { ClientUpdateRequired } from './client-update'
+import { ContractDataError } from '../client-model/contract-error'
 
 it.each([false, true])(
-  'a completed authentication requiring a new client suspends the old account without a credential error (signup=%s)',
+  'a completed authentication with unreadable data suspends the old account without a credential error (signup=%s)',
   async (signup) => {
     const deps = browserDependencies()
     const initial = await prepareRuntime(bootstrapFixture(), 'document', deps)
     const accepted = vi.fn(async () => {
-      throw new ClientUpdateRequired()
+      throw new ContractDataError('Bootstrap')
     })
     const owner = new RuntimeController(initial, deps, {
       bootstrap: accepted,

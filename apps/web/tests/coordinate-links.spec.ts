@@ -378,7 +378,7 @@ test('shared locations show an access error without offering enrollment', async 
   page,
 }) => {
   await setup(page)
-  await page.route('**/api/v1/bootstrap', (route) =>
+  await page.route('*://*/v1/bootstrap', (route) =>
     route.fulfill({
       json: {
         version: 1,

@@ -6,7 +6,7 @@ import {
   type Session,
 } from '../client-model/bootstrap'
 import type { ClientPlatform } from '../client-model/commands'
-import { ContractDataError, validate } from '../client-model/schema'
+import { ContractDataError, decodeResponse } from '../client-model/schema'
 import { clientUpdate } from './client-update'
 import { clearLegacyOrderStorage } from './legacy-order-storage'
 import { gamePort, http } from './http'
@@ -76,7 +76,7 @@ export async function prepareRuntime(
   source: BootstrapSource,
   deps: RuntimeDependencies,
 ): Promise<AppRuntime> {
-  validate<Bootstrap>('Bootstrap', payload)
+  payload = decodeResponse<Bootstrap>('Bootstrap', payload)
   const { result } = payload,
     signupEnabled = payload.signup_enabled
   if (result.status !== 'authenticated')
@@ -101,7 +101,7 @@ export async function prepareRuntime(
   let model: Coordinator | undefined
   try {
     model = new Coordinator(
-      deps.createPort(result.session.csrf, snapshot.candidate),
+      deps.createPort(result.session.csrf),
       deps.platform,
       deps.createUpdates?.(),
     )

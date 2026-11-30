@@ -19,7 +19,7 @@ struct News {
 }
 pub fn router(store: Arc<dyn FeedStore>) -> Router {
     Router::new()
-        .route("/api/announcements", get(feed))
+        .route("/v1/announcements", get(feed))
         .with_state(Arc::new(News {
             store,
             cache: Mutex::new(None),
@@ -90,7 +90,7 @@ mod tests {
         }
     }
     async fn get(app: Router, etag: Option<&str>) -> Response {
-        let mut request = axum::http::Request::builder().uri("/api/announcements");
+        let mut request = axum::http::Request::builder().uri("/v1/announcements");
         if let Some(etag) = etag {
             request = request.header(header::IF_NONE_MATCH, etag);
         }

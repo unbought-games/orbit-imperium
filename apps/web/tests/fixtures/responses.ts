@@ -62,7 +62,7 @@ export function withBootstrapResponse(
     page,
     (response) =>
       response.request().method() === 'GET' &&
-      new URL(response.url()).pathname === '/api/v1/bootstrap',
+      new URL(response.url()).pathname === '/v1/bootstrap',
     navigate,
   )
 }
@@ -101,7 +101,7 @@ export function withSharedReportResponse(
   return withFixtureResponse(
     page,
     (response) =>
-      new URL(response.url()).pathname === `/api/v4/shared-reports/${token}`,
+      new URL(response.url()).pathname === `/v1/shared-reports/${token}`,
     navigate,
   )
 }

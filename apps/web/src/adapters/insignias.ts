@@ -1,5 +1,6 @@
+import { universeApi } from './api-path'
 import type { components } from '../contracts'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { commandId } from './command-id'
 import { HttpError } from './http'
 export type InsigniaState = components['schemas']['InsigniaState']
@@ -18,7 +19,7 @@ export function insigniasApi(
   ): Promise<InsigniaState> => {
     const request_id = commandId(crypto)
     const send = (version: string) =>
-      fetch(`/api/v1/universes/${binding.universe}/insignias`, {
+      fetch(`${universeApi(binding.universe)}/insignias`, {
         method: 'POST',
         cache: 'no-store',
         credentials: 'same-origin',
@@ -44,7 +45,7 @@ export function insigniasApi(
     }
     if (!response.ok)
       throw new HttpError(response.status, 'Insignia request failed')
-    const state = validate<InsigniaState>(
+    const state = decodeResponse<InsigniaState>(
       'InsigniaState',
       await response.json(),
     )

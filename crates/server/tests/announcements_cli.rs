@@ -65,7 +65,7 @@ async fn operator_can_publish_edit_withdraw_restore_and_serve_without_a_database
         .await
         .unwrap();
     });
-    let response = reqwest::get(format!("http://{address}/api/announcements"))
+    let response = reqwest::get(format!("http://{address}/v1/announcements"))
         .await
         .unwrap();
     assert!(response.status().is_success());

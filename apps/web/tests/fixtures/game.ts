@@ -1,5 +1,5 @@
 import { validate, ContractDataError } from '../../src/client-model/schema'
-import { unexpectedFixtureApi } from './api-diagnostics'
+import { unexpectedFixtureApi, isOrbitApiUrl } from './api-diagnostics'
 import { sameBinding } from '../../src/client-model/commands'
 import { withBootstrapResponse } from './responses'
 import { productionFixture } from '../../src/test-support/production'
@@ -15,8 +15,8 @@ export const binding = {
   universe: id(3),
   epoch: id(4),
 }
-const boundApi = (version: number, name: string) =>
-  `/api/v${version}/universes/${binding.universe}/${name}`
+const boundApi = (name: string) =>
+  `/v1/universes/${binding.universe}/${name}`
 
 function fixtureContract<T>(schema: string, value: unknown) {
   try {
@@ -92,7 +92,7 @@ export function fixtureApiPath(page: Page, resource: string) {
   const game = installedGames.get(page)
   if (!game)
     throw Error('Install the game fixture before sending bound API requests')
-  return boundApi(game.protocol, resource)
+  return boundApi(resource)
 }
 export function inactiveTutorial(route: Route, revision: string) {
   const query = route.request().postDataJSON()
@@ -128,7 +128,7 @@ export function routeWorld(
   options?: { times?: number },
 ) {
   return page.route(
-    `**${boundApi(4, 'world')}`,
+    `**${boundApi('world')}`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const query = route.request().postDataJSON()
@@ -163,7 +163,7 @@ export function matchesFixtureGameplay(
 }
 
 export const fixtureReportPath = (suffix?: string) =>
-  boundApi(4, suffix ? `reports/${suffix}` : 'reports')
+  boundApi(suffix ? `reports/${suffix}` : 'reports')
 
 export function fixtureReportContext(
   route: Route,
@@ -192,7 +192,7 @@ export function installReportReadReceipt(
   page: Page,
   header: { id: string; read: boolean },
 ) {
-  return page.route(`**${boundApi(4, 'commands')}`, (route) => {
+  return page.route(`**${boundApi('commands')}`, (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const pair = route.request().postDataJSON()
     const command = pair?.gameplay?.command
@@ -225,7 +225,7 @@ export function installSessionRenewal(
   csrf: string,
   signedIn = () => true,
 ) {
-  return page.route('**/api/v1/session/renew', (route) => {
+  return page.route('*://*/v1/session/renew', (route) => {
     if (
       route.request().method() !== 'POST' ||
       route.request().headers()['x-csrf-token'] !== csrf
@@ -312,7 +312,7 @@ export async function installGameFixture(
   await page.route('**/*', async (route) => {
     if (
       route.request().resourceType() !== 'document' ||
-      new URL(route.request().url()).pathname.startsWith('/api/')
+      new URL(route.request().url()).pathname.startsWith('/v1/')
     )
       return route.fallback()
     // The local HTML connection can reset during reload. Retry only safe GET
@@ -327,7 +327,7 @@ export async function installGameFixture(
     return route.fulfill({ response, body: html })
   })
   let preferences = { galaxy_probe_count: '1' }
-  await page.route('**/api/**', async (route) => {
+  await page.route(isOrbitApiUrl, async (route) => {
     const request = route.request(),
       url = new URL(request.url())
     const sampledAt =
@@ -336,18 +336,18 @@ export async function installGameFixture(
         : (options.sampledAt ?? Date.now())
     const is = (method: string, path: string) =>
       request.method() === method && url.pathname === path
-    const post = (name: string, version: number = protocol) =>
-      is('POST', boundApi(version, name))
-    if (post('dispatch-observations', 1) && signedIn && request.headers()['x-csrf-token'] === csrf)
+    const post = (name: string) =>
+      is('POST', boundApi(name))
+    if (post('dispatch-observations') && signedIn && request.headers()['x-csrf-token'] === csrf)
       return route.fulfill({ status: 204 })
     if (
-      is('DELETE', '/api/v1/session') &&
+      is('DELETE', '/v1/session') &&
       request.headers()['x-csrf-token'] === csrf
     ) {
       signedIn = false
       return route.fulfill({ status: 204 })
     }
-    if (!signedIn && is('GET', '/api/v1/bootstrap'))
+    if (!signedIn && is('GET', '/v1/bootstrap'))
       return route.fulfill({
         json: {
           version: 1,
@@ -355,11 +355,11 @@ export async function installGameFixture(
           result: { status: 'anonymous' },
         },
       })
-    if (!signedIn && is('GET', '/api/v1/session'))
+    if (!signedIn && is('GET', '/v1/session'))
       return route.fulfill({ status: 401, json: { code: 'Unauthorized' } })
     if (
       options.allianceHonors &&
-      is('GET', `/api/v1/rewards/alliances/${options.allianceHonors}/honors`)
+      is('GET', `/v1/rewards/alliances/${options.allianceHonors}/honors`)
     )
       return route.fulfill({
         json: { alliance_id: options.allianceHonors, honors: [] },
@@ -367,12 +367,12 @@ export async function installGameFixture(
     const commandId = url.pathname.split('/').at(-1)
     if (
       commandId &&
-      is('GET', boundApi(protocol, `commands/${commandId}`)) &&
+      is('GET', boundApi(`commands/${commandId}`)) &&
       url.searchParams.get('epoch') === binding.epoch &&
       options.missingReceipt?.(commandId)
     )
       return route.fulfill({ status: 404, json: { code: 'NotFound' } })
-    if (is('GET', '/api/auth/config'))
+    if (is('GET', '/v1/auth/config'))
       return route.fulfill({
         json: {
           mode: 'local',
@@ -385,7 +385,7 @@ export async function installGameFixture(
           ],
         },
       })
-    if (url.pathname === '/api/announcements') return route.fallback()
+    if (url.pathname === '/v1/announcements') return route.fallback()
     let context
     try {
       context = request.postDataJSON()
@@ -406,19 +406,19 @@ export async function installGameFixture(
     // the overview loads the player's public name. Customization tests supply
     // these observations. Only their passive reads are unavailable by default.
     if (
-      (post('ship-appearances', 1) && context?.action?.type === 'Load') ||
-      (is('GET', `/api/v4/empire-profiles/${binding.player}`) &&
+      (post('ship-appearances') && context?.action?.type === 'Load') ||
+      (is('GET', `/v1/empire-profiles/${binding.player}`) &&
         url.searchParams.get('library') === 'false')
     )
       return route.fulfill({ status: 404, json: { code: 'NotFound' } })
-    if (post('player-preferences', 1)) {
+    if (post('player-preferences')) {
       if (context.preferences) preferences = context.preferences
       return route.fulfill({ json: { ...context.context, preferences } })
     }
-    if (post('world', 4) && context?.type === 'Tutorial')
+    if (post('world') && context?.type === 'Tutorial')
       return inactiveTutorial(route, options.viewerRevision?.() ?? '1')
     if (
-      post('player-profiles', 1) &&
+      post('player-profiles') &&
       ['SelfAccount', 'Incoming', 'Galaxy', 'Rankings', 'Report'].includes(
         context?.source?.type,
       )
@@ -450,12 +450,7 @@ export async function installGameFixture(
       ],
     }
 
-    if (
-      (protocol !== 2 && is('GET', boundApi(2, 'binding'))) ||
-      (protocol === 4 && is('GET', boundApi(3, 'binding')))
-    )
-      return route.fulfill({ status: 426, json: { code: 'UpgradeRequired' } })
-    if (is('GET', boundApi(protocol, 'binding')))
+    if (is('GET', boundApi('binding')))
       return route.fulfill({
         json: {
           protocol,
@@ -465,7 +460,7 @@ export async function installGameFixture(
         },
       })
     if (
-      is('GET', boundApi(4, 'updates')) &&
+      is('GET', boundApi('updates')) &&
       url.searchParams.get('epoch') === binding.epoch
     )
       return route.fulfill({ status: 503, json: { code: 'Unavailable' } })
@@ -605,7 +600,7 @@ export async function installGameFixture(
         : {}),
     }
 
-    if (is('GET', '/api/v1/bootstrap'))
+    if (is('GET', '/v1/bootstrap'))
       return route.fulfill({
         headers: options.snapshotHeaders?.(),
         json: {
@@ -631,9 +626,9 @@ export async function installGameFixture(
           },
         },
       })
-    if (is('GET', '/api/v1/rewards'))
+    if (is('GET', '/v1/rewards'))
       return route.fulfill({ json: { enabled: false } })
-    if (is('GET', '/api/v1/session')) return route.fulfill({ json: session })
+    if (is('GET', '/v1/session')) return route.fulfill({ json: session })
     if (
       (post('settings') || post('overview')) &&
       !matchesFixtureContext(context)
@@ -643,7 +638,7 @@ export async function installGameFixture(
     if (post('overview'))
       return route.fulfill({ json: view, headers: options.snapshotHeaders?.() })
     if (
-      post('presence', 4) &&
+      post('presence') &&
       context?.command?.action?.type === 'RecordForegroundPresence'
     )
       return route.fulfill({
@@ -659,7 +654,7 @@ export async function installGameFixture(
         },
       })
     if (
-      post('social/query', 4) &&
+      post('social/query') &&
       ['Conversations', 'Messages', 'Circulars', 'Contacts','ArchivedConversations','ArchivedCirculars'].includes(
         context?.query?.type,
       )
@@ -708,20 +703,20 @@ export async function installGameFixture(
     const refused = unavailableReads.get(page)
     if (
       (refused?.allianceMembership &&
-        post('alliances/query', 4) &&
+        post('alliances/query') &&
         context?.query?.type === 'Mine') ||
       (refused?.insigniaLibrary &&
-        post('insignias', 1) &&
+        post('insignias') &&
         context?.action?.type === 'Load') ||
       (refused?.empireProfile &&
-        is('GET', `/api/v4/empire-profiles/${refused.empireProfile}`)) ||
+        is('GET', `/v1/empire-profiles/${refused.empireProfile}`)) ||
       (refused?.invitation &&
-        is('GET', boundApi(4, `invitations/${refused.invitation}`)))
+        is('GET', boundApi(`invitations/${refused.invitation}`)))
     )
       return route.fulfill({ status: 404, json: { code: 'NotFound' } })
     if (
       refused?.world &&
-      post('world', 4) &&
+      post('world') &&
       refused.world.includes(context?.type)
     )
       return route.fulfill({ status: 404, json: { code: 'NotFound' } })
@@ -786,7 +781,7 @@ export async function playerProfilesFixture(
     expires_at?: number
   }> | null,
 ) {
-  await page.route(`**${boundApi(1, 'player-profiles')}`, async (route) => {
+  await page.route(`**${boundApi('player-profiles')}`, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const { context, source } = route.request().postDataJSON()
     if (!matchesFixtureContext(context)) return route.fallback()

@@ -33,7 +33,7 @@ export function EmpireProfilePage({ player }: { player: string }) {
     dismissReview,
   } = useArchive<EmpireProfile>(
     'EmpireProfile',
-    `/api/v4/empire-profiles/${player}?${query}`,
+    `/v1/empire-profiles/${player}?${query}`,
   )
   const title = useIdentityTitle(profile?.title)
   useEffect(() => {

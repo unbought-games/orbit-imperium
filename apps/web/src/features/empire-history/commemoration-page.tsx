@@ -13,7 +13,7 @@ import styles from './history.module.css'
 export function CommemorationPage({ publication }: { publication: string }) {
   const { data, error, retry } = useArchive<HistoricalDetail>(
     'HistoricalDetail',
-    `/api/v4/commemorations/${publication}`,
+    `/v1/commemorations/${publication}`,
   )
   return (
     <main id="main-content" className={styles.page}>

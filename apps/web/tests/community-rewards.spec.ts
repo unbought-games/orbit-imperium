@@ -24,7 +24,7 @@ async function rewardsFixture(page: Page, accountUrl?: string) {
     { player: binding.player, username: 'Aurelia' },
   ])
   const owner = automaticTitlesFixture()
-  await page.route('**/api/v1/rewards', (route) => {
+  await page.route('*://*/v1/rewards', (route) => {
     for (const invitation of owner.invitations) {
       if (invitation.game_id === 'orbit-imperium')
         invitation.url = new URL(
@@ -34,7 +34,7 @@ async function rewardsFixture(page: Page, accountUrl?: string) {
     }
     return route.fulfill({ json: owner })
   })
-  await page.route('**/api/v1/rewards/actions', (route) => {
+  await page.route('*://*/v1/rewards/actions', (route) => {
     const { action } = route.request().postDataJSON()
     if (action.type !== 'claim') return route.fallback()
     {
@@ -60,7 +60,7 @@ async function rewardsFixture(page: Page, accountUrl?: string) {
     return route.fulfill({ json: { contract_version: 1, result: {}, owner } })
   })
   await page.route(
-    `**/api/v1/universes/${binding.universe}/insignias`,
+    `*://*/v1/universes/${binding.universe}/insignias`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { context, action } = route.request().postDataJSON()
@@ -91,7 +91,7 @@ async function openRewardsFromAccount(page: Page, width: number) {
   )
   await withFixtureResponse(
     page,
-    (response) => new URL(response.url()).pathname === '/api/v1/rewards',
+    (response) => new URL(response.url()).pathname === '/v1/rewards',
     () => page.goto('/u/andromeda/b/00000000-0000-4000-8000-000000000005/menu'),
   )
   const menu = page.getByRole('navigation', { name: 'Menu destinations' })
@@ -126,7 +126,7 @@ async function openRewardsFromAccount(page: Page, width: number) {
   })
   await withFixtureResponse(
     page,
-    (response) => new URL(response.url()).pathname === '/api/v1/rewards',
+    (response) => new URL(response.url()).pathname === '/v1/rewards',
     () => rewards.tap(),
   )
   await expect(page).toHaveURL(
@@ -178,7 +178,7 @@ test(
     })
     await withFixtureResponse(
       page,
-      (r) => new URL(r.url()).pathname === '/api/v1/rewards/actions',
+      (r) => new URL(r.url()).pathname === '/v1/rewards/actions',
       () => dialog.getByRole('button', { name: 'Claim permanently' }).click(),
     )
     await expect(

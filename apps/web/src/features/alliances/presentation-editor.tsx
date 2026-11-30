@@ -856,7 +856,7 @@ export function PresentationEditor({
                   <ButtonLinkAnchor
                     variant="ghost"
                     size="small"
-                    href={`/api/v4/universes/${detail.summary.universe}/alliances/${detail.summary.id}/image`}
+                    href={`/v1/universes/${detail.summary.universe}/alliances/${detail.summary.id}/image`}
                     download={`${detail.summary.tag}-recruitment.png`}
                   >
                     Download published card

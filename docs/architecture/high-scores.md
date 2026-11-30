@@ -47,7 +47,7 @@ baseline shows New. Historical alliance ranks retain the memberships at capture.
 
 ## Request and presentation
 
-`POST /api/v4/universes/{universe}/rankings` keeps the existing session,
+`POST /v1/universes/{universe}/rankings` keeps the existing session,
 Origin, CSRF, membership and epoch checks. Its no-store response carries the
 sample time, queued-work indicator, player and alliance rows, baseline time
 and previous ranks. Individual holdings and private rosters stay on the server.

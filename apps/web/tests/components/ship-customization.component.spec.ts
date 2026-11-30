@@ -23,7 +23,7 @@ test.beforeEach(async ({ context }) => {
     )
     const hash = createHash('sha256').update(bytes).digest('hex')
     await context.route(
-      `**/api/media/insignias/${symbol}/${hash}.svg`,
+      `*://*/v1/media/insignias/${symbol}/${hash}.svg`,
       (route) => route.fulfill({ contentType: 'image/svg+xml', body: bytes }),
     )
   }
@@ -307,7 +307,7 @@ test('hangar retains edits across emblem observations and allows another save wh
   const emblemDelivery = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname ===
-        '/api/media/insignias/forge-starwing/ce58d05bd105345e680f2f3d5d88aa35c2b7f4fce3eee5d4d2c521d90b827591.svg' &&
+        '/v1/media/insignias/forge-starwing/ce58d05bd105345e680f2f3d5d88aa35c2b7f4fce3eee5d4d2c521d90b827591.svg' &&
       response.ok(),
   )
   await page.evaluate(async () => {
@@ -321,7 +321,7 @@ test('hangar retains edits across emblem observations and allows another save wh
         background: '#233f61',
       },
       asset_url:
-        '/api/media/insignias/forge-starwing/ce58d05bd105345e680f2f3d5d88aa35c2b7f4fce3eee5d4d2c521d90b827591.svg',
+        '/v1/media/insignias/forge-starwing/ce58d05bd105345e680f2f3d5d88aa35c2b7f4fce3eee5d4d2c521d90b827591.svg',
     }
     snapshot.emblem_revision = 2
     await scene.observe(snapshot)

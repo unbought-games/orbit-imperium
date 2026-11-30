@@ -72,7 +72,7 @@ through existing authorized alliance presentation commands.
 
 ## Preflight
 
-`POST /api/v1/rewards/service/status` uses the reverse callback credential and
+`POST /v1/rewards/service/status` uses the reverse callback credential and
 returns the contract version, catalog release IDs, supported kinds, deployment
 identity and combined readiness. `/service/diagnostics` adds safe worker
 observations and capped backlog counts. It exposes no player or secret data. `worker_ready` means a worker has
@@ -118,8 +118,8 @@ references and renderer families; arbitrary payloads are rejected. Alliance mark
 remain distinct named historical awards while their referenced cosmetics provide
 concrete crest equipment access.
 
-Authenticated `/api/v1/rewards/marks` returns only the owner's installed marks and
-observation expiry. Public `/api/v1/rewards/alliances/{id}/honors` returns collective
+Authenticated `/v1/rewards/marks` returns only the owner's installed marks and
+observation expiry. Public `/v1/rewards/alliances/{id}/honors` returns collective
 award history and supported rendering definitions, without member activity or
 recipient snapshots. Profile clients opt into permitted account honors with
 `X-Orbit-Rewards: 1`. The supported mark renderer is part of the negotiated cosmetic reader. Its data
@@ -130,6 +130,11 @@ Profile rendering uses the thin `/service/observations` endpoint in batches of a
 most 100 subjects. It receives only bounded membership access and account-owned
 cosmetic references, without balances, offers, gifts, financial data or history.
 The full owner endpoint serves the authenticated rewards destination separately.
+When the integration is enabled, `GET /v1/rewards` and `POST /v1/rewards/actions`
+use the signed-in player's current OIDC identity. A browser mutation requires
+the Orbit session cookie, matching origin and CSRF token. A native device uses
+its revocable player bearer. Recruitment permissions still determine which
+alliance credit invitations the player may create.
 
 ## Game invitations
 

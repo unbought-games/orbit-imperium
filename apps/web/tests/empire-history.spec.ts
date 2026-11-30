@@ -1,3 +1,4 @@
+import { observesOrbitApi } from './fixtures/api-diagnostics'
 import { expectFleetPageFits } from './fixtures/fleet-layout'
 import type { Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
@@ -94,7 +95,7 @@ async function fixture(
   data.closed = closed
   data.removed = removed
   const requests: unknown[] = []
-  await page.route('**/api/v1/session', (route) =>
+  await page.route('*://*/v1/session', (route) =>
     owner
       ? route.fulfill({
           json: {
@@ -112,7 +113,7 @@ async function fixture(
         })
       : route.fulfill({ status: 401, json: { code: 'Unauthenticated' } }),
   )
-  await page.route('**/api/v4/empire-profiles/**', (route) => {
+  await page.route('*://*/v1/empire-profiles/**', (route) => {
     const req = route.request()
     if (req.method() === 'POST') {
       const command = req.postDataJSON()
@@ -143,12 +144,12 @@ async function fixture(
       },
     })
   })
-  await page.route('**/api/v4/orbit-profiles/**', (route) =>
+  await page.route('*://*/v1/orbit-profiles/**', (route) =>
     route.fulfill({
       json: { id: profile, owner, empires: [{ ...data, entries: [] }] },
     }),
   )
-  await page.route('**/api/v4/my-profile', (route) =>
+  await page.route('*://*/v1/my-profile', (route) =>
     route.fulfill({
       json: { id: profile, owner, empires: [{ ...data, entries: [] }] },
     }),
@@ -202,10 +203,10 @@ async function fixture(
       },
     },
   }
-  await page.route('**/api/v4/history/**', (route) =>
+  await page.route('*://*/v1/history/**', (route) =>
     route.fulfill({ json: detail }),
   )
-  await page.route('**/api/v4/commemorations/**', (route) =>
+  await page.route('*://*/v1/commemorations/**', (route) =>
     route.fulfill({ json: detail }),
   )
   return { data, requests }
@@ -232,7 +233,7 @@ for (const width of [390]) {
       const now = Date.now()
       await page.clock.install({ time: now })
       const { data } = await fixture(page, { owner: false, closed: true })
-      const asset = `/api/media/insignias/compass/${'a'.repeat(64)}.svg`
+      const asset = `/v1/media/insignias/compass/${'a'.repeat(64)}.svg`
       data.display!.insignia = {
         recipe: {
           version: 1,
@@ -252,16 +253,16 @@ for (const width of [390]) {
 
       const api: string[] = []
       page.on('request', (r) => {
-        if (r.url().includes('/api/')) api.push(r.url())
+        if (observesOrbitApi(new URL(r.url()))) api.push(r.url())
       })
-      await loaded(page, `/api/v4/orbit-profiles/${profile}`, () =>
+      await loaded(page, `/v1/orbit-profiles/${profile}`, () =>
         page.goto(`/profiles/${profile}`),
       )
       await expect(
         page.getByRole('heading', { name: 'Andromeda', exact: true }),
       ).toBeVisible()
       await capture(page, 'overview', width)
-      await loaded(page, `/api/v4/empire-profiles/${player}`, () =>
+      await loaded(page, `/v1/empire-profiles/${player}`, () =>
         page.getByRole('link', { name: 'Explore this empire' }).click(),
       )
       await expect(

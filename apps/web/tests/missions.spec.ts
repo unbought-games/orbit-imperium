@@ -23,7 +23,7 @@ test('paginated inbox remains usable after leaving a pending report detail', asy
   let first = '',
     cursor = '',
     second = ''
-  await page.route(/\/api\/v4\/universes\/[^/]+\/reports$/, async (route) => {
+  await page.route(/\/v1\/universes\/[^/]+\/reports$/, async (route) => {
     const query = route.request().postDataJSON()
     if (query.filter?.unread_only !== false || query.filter.hidden)
       return route.fallback()
@@ -69,7 +69,7 @@ test('paginated inbox remains usable after leaving a pending report detail', asy
   const requested = new Promise<void>((resolve) => {
     reached = resolve
   })
-  await page.route(`**/api/v4/universes/*/reports/${first}`, async (route) => {
+  await page.route(`*://*/v1/universes/*/reports/${first}`, async (route) => {
     reached()
     await held
     await route.continue()

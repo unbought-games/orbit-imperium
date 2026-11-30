@@ -48,7 +48,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
   let applicationRead = false
   await page.route(
     (url) =>
-      url.pathname === `/api/v4/universes/${binding.universe}/alliances/query`,
+      url.pathname === `/v1/universes/${binding.universe}/alliances/query`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { query, context } = route.request().postDataJSON()
@@ -68,7 +68,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
   )
   await page.route(
     (url) =>
-      url.pathname === `/api/v4/universes/${binding.universe}/social/commands`,
+      url.pathname === `/v1/universes/${binding.universe}/social/commands`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { context, action, command_id } = route.request().postDataJSON()
@@ -84,7 +84,7 @@ test('a report opened from a searched inbox returns to the same filtered list on
   )
   await page.route(
     (url) =>
-      url.pathname === `/api/v4/universes/${binding.universe}/social/query`,
+      url.pathname === `/v1/universes/${binding.universe}/social/query`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { query, context } = route.request().postDataJSON()

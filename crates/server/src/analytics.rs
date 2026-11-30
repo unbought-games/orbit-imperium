@@ -74,7 +74,7 @@ struct Config {
 }
 pub fn disabled_router() -> Router {
     Router::new().route(
-        "/api/analytics",
+        "/v1/analytics",
         get(|| async {
             (
                 [(axum::http::header::CACHE_CONTROL, "no-store")],
@@ -160,7 +160,7 @@ impl Integration {
     }
     pub fn router(self: &Arc<Self>) -> Router {
         Router::new()
-            .route("/api/analytics", get(status).post(bridge))
+            .route("/v1/analytics", get(status).post(bridge))
             .layer(DefaultBodyLimit::max(4096))
             .with_state(self.clone())
     }

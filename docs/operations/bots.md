@@ -113,13 +113,13 @@ retain their normal Origin/CSRF checks. Use HTTPS outside explicitly local setup
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" \
-  "$BASE/api/v4/universes/$UNIVERSE/binding?request_id=$REQUEST_ID"
+  "$BASE/v1/universes/$UNIVERSE/binding?request_id=$REQUEST_ID"
 curl -H "Authorization: Bearer $TOKEN" \
-  "$BASE/api/v4/universes/$UNIVERSE/bot-status"
+  "$BASE/v1/universes/$UNIVERSE/bot-status"
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  --data-binary @query.json "$BASE/api/v4/universes/$UNIVERSE/world"
+  --data-binary @query.json "$BASE/v1/universes/$UNIVERSE/world"
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
-  --data-binary @command.json "$BASE/api/v4/universes/$UNIVERSE/machine/commands"
+  --data-binary @command.json "$BASE/v1/universes/$UNIVERSE/machine/commands"
 ```
 
 A galaxy query is the ordinary `WorldQuery4`:
@@ -142,7 +142,7 @@ later. Poll the normal receipt route with the original epoch:
 
 ```sh
 curl -H "Authorization: Bearer $TOKEN" \
-  "$BASE/api/v4/universes/$UNIVERSE/commands/$COMMAND_ID?epoch=$EPOCH"
+  "$BASE/v1/universes/$UNIVERSE/commands/$COMMAND_ID?epoch=$EPOCH"
 ```
 
 Persist command IDs and envelopes before sending. After response loss, retry the
@@ -154,7 +154,7 @@ refreshes overview after a recovered receipt must defer that read while inactive
 
 ## Capability and accounting matrix
 
-Paths below are relative to `/api/v4/universes/{universe}/`, unless explicit.
+Paths below are relative to `/v1/universes/{universe}/`, unless explicit.
 This is the complete current web gameplay surface. Each future route must declare
 its category and recovery contract before being exposed to bots.
 
@@ -174,7 +174,7 @@ its category and recovery contract before being exposed to bots.
 | Share report/revoke publication | `POST reports/{report}/share` | 1 per mutation; `context.request_id` binds payload and retained result |
 | Share status | same path, `type=Status` | 0; awake only |
 | Rankings | `POST rankings` | 0; awake only |
-| Player profiles/Bot labels | `POST /api/v1/universes/{universe}/player-profiles` | 0; awake only; Galaxy source uses the same charged/replayed tactical query |
+| Player profiles/Bot labels | `POST /v1/universes/{universe}/player-profiles` | 0; awake only; Galaxy source uses the same charged/replayed tactical query |
 | Alliance directory, details, members, applications, board | `POST alliances/query` | 0; awake only; ordinary permission/page limits |
 | Alliance create/join/apply/withdraw/accept/reject/leave/disband, settings, roles, members, posts and pins | `POST alliances/commands` | 1 per admitted mutation; ordinary `command_id` recovery |
 | Combat simulation from supplied inputs | `POST combat-simulation` | 0; uses catalog and caller-supplied data, not live opponent intelligence |
@@ -216,7 +216,7 @@ exhaustion alone; sleep/retirement/disablement block fresh gameplay intelligence
 orbit bots retire --universe "$UNIVERSE" --player "$PLAYER" --reason 'operator decision'
 curl -X POST -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   --data '{"reason":"finished participating"}' \
-  "$BASE/api/v4/universes/$UNIVERSE/bot-retire"
+  "$BASE/v1/universes/$UNIVERSE/bot-retire"
 ```
 
 Retirement is terminal and idempotent; the first reason/time remains authoritative.

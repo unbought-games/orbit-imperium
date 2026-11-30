@@ -14,10 +14,8 @@ test('a recent reload keeps the empire visible with an accessible recovery actio
   await expect(page.locator('main h1')).toContainText('Empire —')
   await page.evaluate(key => sessionStorage.setItem(key, String(Date.now())), reloadStorageKey)
   deployed = true
-  // The adapter cancels the response body as soon as it sees the mismatched build.
-  const mismatch = page.waitForResponse(response => response.url().endsWith('/overview'))
-  await refreshGame(page)
-  expect((await mismatch).status()).toBe(200)
+  await withFixtureResponse(page, response => response.url().endsWith('/overview') &&
+    response.headers()['x-orbit-client-build'] === 'another-build', () => refreshGame(page))
   for (const viewport of viewports) {
     await page.setViewportSize(viewport)
     await expect(page.getByText(/Automatic refresh is paused/)).toBeVisible()
@@ -33,7 +31,7 @@ test('a recent reload keeps the empire visible with an accessible recovery actio
   test(`offline actions and uncertain orders stay actionable after recovery (390x844)`, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await installGameFixture(page, { protocol: 4 })
-    await withFixtureResponse(page, response => response.url().endsWith('/api/v1/bootstrap'), () => page.goto(`/u/andromeda/b/${body.id}/overview`))
+    await withFixtureResponse(page, response => response.url().endsWith('/v1/bootstrap'), () => page.goto(`/u/andromeda/b/${body.id}/overview`))
     await expect(page.locator('main h1')).toContainText('Empire —')
     await page.getByRole('button', { name: 'Rename planet [1:371:12]' }).click()
     const draft = page.getByRole('textbox', { name: 'Planet name' })
@@ -77,7 +75,7 @@ for (const viewport of [{ width: 390, height: 844 }]) {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.clock.pauseAt(new Date())
     const purchases = await installGameFixture(page, { protocol: 4 })
-    await withFixtureResponse(page, r => r.url().endsWith('/api/v1/bootstrap'), () => page.goto(`/u/andromeda/b/${body.id}/overview`))
+    await withFixtureResponse(page, r => r.url().endsWith('/v1/bootstrap'), () => page.goto(`/u/andromeda/b/${body.id}/overview`))
     await expect(page.locator('main h1')).toContainText('Empire —')
     await page.getByRole('button', { name: 'Rename planet [1:371:12]' }).click()
     const draft = page.getByRole('textbox', { name: 'Planet name' })
@@ -85,7 +83,7 @@ for (const viewport of [{ width: 390, height: 844 }]) {
     await page.getByTestId('command-orb').click()
     const hud = page.getByRole('dialog', { name: 'Command uplink', exact: true })
     await expect(hud.getByText('SECURE CONNECTION', { exact: true })).toBeVisible()
-    await page.route('**/api/**/overview', route => route.fulfill({ status: 503, headers: { 'Retry-After': '4' }, json: { code: 'SessionRefreshing' } }))
+    await page.route('*://*/v1/**/overview', route => route.fulfill({ status: 503, headers: { 'Retry-After': '4' }, json: { code: 'SessionRefreshing' } }))
     const pending = page.waitForResponse(r => r.url().endsWith('/overview') && r.status() === 503)
     await refreshGame(page)
     await page.clock.runFor(1)

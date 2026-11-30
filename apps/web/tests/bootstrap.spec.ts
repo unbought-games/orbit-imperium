@@ -1,9 +1,10 @@
+import { isStartupRead } from './fixtures/api-diagnostics'
 import { test, expect } from './fixtures/test'
 
 test('production HTML bootstraps an authenticated refresh without startup reads or screen flashes', async ({
   page,
 }) => {
-  const login = await page.request.post('/api/v1/session', {
+  const login = await page.request.post('/v1/session', {
     headers: { Origin: process.env.ORBIT_TEST_BASE_URL! },
     data: { name: 'alpha', password: process.env.ALPHA_PASSWORD! },
   })
@@ -28,26 +29,18 @@ test('production HTML bootstraps an authenticated refresh without startup reads 
   })
   const calls: string[] = []
   page.on('request', (r) => {
-    if (r.url().includes('/api/')) calls.push(new URL(r.url()).pathname)
+    const url = new URL(r.url())
+    if (isStartupRead(url)) calls.push(url.pathname)
   })
   // Polling is allowed after activation, but cannot provide initial data in this test.
-  await page.route('**/api/**/overview', (route) =>
+  await page.route('*://*/v1/**/overview', (route) =>
     route.fulfill({ status: 503, json: { code: 'Unavailable' } }),
   )
   const response = await page.goto('/')
   expect(response?.headers()['cache-control']).toBe('private, no-store')
   expect(response?.headers()['vary']).toBe('Cookie')
   await expect(page.getByRole('heading', { name: /^Empire —/ })).toBeVisible()
-  expect(
-    calls.filter(
-      (p) =>
-        p === '/api/v1/bootstrap' ||
-        p === '/api/v1/session' ||
-        p === '/api/v1/registration' ||
-        p.endsWith('/binding') ||
-        p.endsWith('/settings'),
-    ),
-  ).toEqual([])
+  expect(calls).toEqual([])
   expect(
     await page.evaluate(() => Reflect.get(window, 'startupFlashes')),
   ).toEqual([])
@@ -56,10 +49,11 @@ test('production HTML bootstraps an authenticated refresh without startup reads 
   await page.reload()
   await expect(page.getByRole('heading', { name: /^Empire —/ })).toBeVisible()
   expect(page.url()).toBe(deep)
+  expect(calls).toEqual([])
   expect(
     await page.evaluate(() => Reflect.get(window, 'startupFlashes')),
   ).toEqual([])
-  await page.request.delete('/api/v1/session', {
+  await page.request.delete('/v1/session', {
     headers: {
       Origin: process.env.ORBIT_TEST_BASE_URL!,
       'X-CSRF-Token': session.csrf,
@@ -73,7 +67,7 @@ test('production HTML bootstraps an authenticated refresh without startup reads 
 test('successful login keeps its cookie when initial game loading is unavailable', async ({
   page,
 }) => {
-  await page.route('**/api/v1/session?bootstrap=true', async (route) => {
+  await page.route('*://*/v1/session?bootstrap=true', async (route) => {
     const response = await route.fetch()
     const payload = await response.json()
     payload.result.game = { status: 'unavailable', code: 'Unavailable' }
@@ -87,7 +81,7 @@ test('successful login keeps its cookie when initial game loading is unavailable
     page.getByRole('button', { name: 'Retry connection' }),
   ).toBeVisible()
   await expect(page.getByLabel('Password')).toHaveCount(0)
-  expect((await page.request.get('/api/v1/session')).status()).toBe(200)
+  expect((await page.request.get('/v1/session')).status()).toBe(200)
   await page.getByRole('button', { name: 'Retry connection' }).click()
   await expect(page.getByRole('heading', { name: /^Empire —/ })).toBeVisible()
 })

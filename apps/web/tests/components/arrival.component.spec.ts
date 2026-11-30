@@ -22,8 +22,8 @@ async function ports(page: Page, recruited: boolean) {
         })
       },
     )
-  await define('/api/v1/session', 'GET', () => session)
-  await define(`/api/v4/empire-profiles/${binding.player}`, 'GET', () => ({
+  await define('/v1/session', 'GET', () => session)
+  await define(`/v1/empire-profiles/${binding.player}`, 'GET', () => ({
     player: binding.player,
     profile: binding.account,
     universe: binding.universe,
@@ -40,12 +40,12 @@ async function ports(page: Page, recruited: boolean) {
     next: null,
   }))
   await define(
-    `/api/v4/universes/${binding.universe}/alliances/${alliance}`,
+    `/v1/universes/${binding.universe}/alliances/${alliance}`,
     'GET',
     () => publicData,
   )
   await page.route(
-    (url) => url.pathname === `/api/v1/universes/${binding.universe}/arrival`,
+    (url) => url.pathname === `/v1/universes/${binding.universe}/arrival`,
     async (route) => {
       const req = route.request(),
         data = req.postDataJSON()

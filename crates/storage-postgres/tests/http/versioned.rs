@@ -70,7 +70,7 @@ async fn versioned_binding_authorization_queries_and_response_contracts() {
             .await
             .unwrap();
         let cookie = format!("orbit_session={}", auth.token);
-        let base = format!("/api/v{protocol}/universes/{}", u.0);
+        let base = format!("/v1/universes/{}", u.0);
         let request_id = Uuid::new_v4();
         let discovery = format!("binding?request_id={request_id}");
         let candidate = private_json(
@@ -127,46 +127,20 @@ async fn versioned_binding_authorization_queries_and_response_contracts() {
             }
         }
 
-        // Every route version gates on membership before disclosing the universe protocol.
-        for route_version in 2..=4 {
-            for universe in std::iter::once(u).chain(foreign_universes.iter().copied()) {
-                for suffix in [&discovery, &receipt] {
-                    let status = if universe != u {
-                        404
-                    } else if route_version != protocol {
-                        426
-                    } else if suffix == &receipt {
-                        404
-                    } else {
-                        200
-                    };
-                    let body = private_json(
-                        app.clone()
-                            .oneshot(
-                                Request::get(format!(
-                                    "/api/v{route_version}/universes/{}/{suffix}",
-                                    universe.0
-                                ))
-                                .header("cookie", &cookie)
-                                .body(Body::empty())
-                                .unwrap(),
-                            )
-                            .await
+        // Membership is checked without revealing another universe's rules.
+        for universe in &foreign_universes {
+            for suffix in [&discovery, &receipt] {
+                let response = app
+                    .clone()
+                    .oneshot(
+                        Request::get(format!("/v1/universes/{}/{suffix}", universe.0))
+                            .header("cookie", &cookie)
+                            .body(Body::empty())
                             .unwrap(),
-                        status,
                     )
-                    .await;
-                    if status != 200 {
-                        assert_eq!(
-                            body["code"],
-                            if status == 426 {
-                                "UnsupportedProtocol"
-                            } else {
-                                "NotFound"
-                            }
-                        );
-                    }
-                }
+                    .await
+                    .unwrap();
+                assert_eq!(private_json(response, 404).await["code"], "NotFound");
             }
         }
 
@@ -175,17 +149,15 @@ async fn versioned_binding_authorization_queries_and_response_contracts() {
             // Even with a mismatched path binding and protocol, authentication and CSRF win.
             let mut invalid_context = context.clone();
             invalid_context["binding"]["universe"] = json!(Uuid::new_v4());
-            let wrong_version = if protocol == 4 { 2 } else { protocol + 1 };
             for (authenticated, origin, csrf, status) in [
                 (false, "https://game.test", "csrf", 401),
                 (true, "https://wrong.test", auth.session.csrf.as_str(), 403),
                 (true, "https://game.test", "wrong-csrf", 403),
             ] {
-                let mut request =
-                    Request::post(format!("/api/v{wrong_version}/universes/{}/{route}", u.0))
-                        .header("content-type", "application/json")
-                        .header("origin", origin)
-                        .header("x-csrf-token", csrf);
+                let mut request = Request::post(format!("{base}/{route}"))
+                    .header("content-type", "application/json")
+                    .header("origin", origin)
+                    .header("x-csrf-token", csrf);
                 if authenticated {
                     request = request.header("cookie", &cookie);
                 }

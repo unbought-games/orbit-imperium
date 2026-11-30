@@ -21,7 +21,7 @@ for (const width of [1440, 390]) {
       exact: true,
     })
     const auth = new URL((await join.getAttribute('href'))!, page.url())
-    expect(auth.pathname).toBe('/api/auth/login')
+    expect(auth.pathname).toBe('/v1/auth/login')
     expect(auth.searchParams.get('signup')).toBe('true')
     expect(auth.searchParams.get('return_to')).toBe(`/invite/${code}`)
     const bounds = (await join.boundingBox())!

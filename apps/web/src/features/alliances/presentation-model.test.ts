@@ -94,7 +94,7 @@ it.each(['flagship', 'transmission', 'citadel'])(
 
 it('media URLs are local and still renditions are explicit', () => {
   expect(mediaPath('world', 'image', true, 256)).toBe(
-    '/api/v4/universes/world/alliance-media/image?still=true&size=256',
+    '/v1/universes/world/alliance-media/image?still=true&size=256',
   )
   expect(mediaPath('world', 'https://outside.test/image')).toContain(
     'https%3A%2F%2Foutside.test%2Fimage',

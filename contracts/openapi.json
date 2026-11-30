@@ -5,7 +5,7 @@
     "version": "1.0.0"
   },
   "paths": {
-    "/api/v1/session": {
+    "/v1/session": {
       "post": {
         "responses": {
           "200": {
@@ -64,7 +64,18 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          }
+        ]
       },
       "delete": {
         "responses": {
@@ -74,234 +85,7 @@
         }
       }
     },
-    "/api/v1/universes/{id}/overview": {
-      "get": {
-        "responses": {
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Protocol 1 game routes retired; use v2 binding bootstrap."
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "deprecated": true,
-        "x-bot-category": "retired",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v1/universes/{id}/quotes": {
-      "post": {
-        "responses": {
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Protocol 1 game routes retired; use v2 binding bootstrap."
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QuoteRequest"
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "deprecated": true,
-        "x-bot-category": "retired",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v1/universes/{id}/commands": {
-      "post": {
-        "responses": {
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Protocol 1 game routes retired; use v2 binding bootstrap."
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Envelope"
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "deprecated": true,
-        "x-bot-category": "retired",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v1/universes/{id}/commands/{commandId}": {
-      "get": {
-        "responses": {
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Protocol 1 game routes retired; use v2 binding bootstrap."
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "commandId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "deprecated": true,
-        "x-bot-category": "retired",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v2/universes/{universe}/binding": {
+    "/v1/universes/{universe}/binding": {
       "get": {
         "parameters": [
           {
@@ -329,7 +113,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BindingCandidate"
+                  "$ref": "#/components/schemas/GameBindingCandidate"
                 }
               }
             }
@@ -339,7 +123,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -349,7 +133,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -376,7 +160,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -386,7 +170,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -396,7 +180,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -406,7 +190,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -416,7 +200,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -426,7 +210,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -436,7 +220,7 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Problem"
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -449,12 +233,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v2/universes/{universe}/overview": {
+    "/v1/universes/{universe}/overview": {
       "post": {
         "parameters": [
           {
@@ -492,2138 +279,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoundView"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryContext"
-              }
-            }
-          }
-        },
-        "x-bot-category": "free-observation",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v2/universes/{universe}/quotes": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundQuote"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QuoteQuery"
-              }
-            }
-          }
-        },
-        "x-bot-category": "free-observation",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v2/universes/{universe}/commands": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundReceipt"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommandEnvelopeV2"
-              }
-            }
-          }
-        },
-        "x-bot-category": "admission",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v2/universes/{universe}/commands/{command_id}": {
-      "get": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "epoch",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "command_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundReceipt"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "COMMAND_HISTORY_EXPIRED. No retained outcome for this expired identity. Refresh current state.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "x-bot-category": "recovery-or-metadata",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v2/universes/{universe}/settings": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundSettings"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryContext"
-              }
-            }
-          }
-        },
-        "x-bot-category": "recovery-or-metadata",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/binding": {
-      "get": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "request_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BindingCandidate3"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "x-bot-category": "recovery-or-metadata",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/overview": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundView3"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryContext"
-              }
-            }
-          }
-        },
-        "x-bot-category": "free-observation",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/quotes": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundQuote3"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QuoteQuery3"
-              }
-            }
-          }
-        },
-        "x-bot-category": "free-observation",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/commands": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "202": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundReceipt3"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CommandEnvelopeV3"
-              }
-            }
-          }
-        },
-        "x-bot-category": "admission",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/commands/{command_id}": {
-      "get": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "epoch",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "command_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundReceipt3"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "410": {
-            "description": "COMMAND_HISTORY_EXPIRED. No retained outcome for this expired identity. Refresh current state.",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "x-bot-category": "recovery-or-metadata",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/settings": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundSettings3"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QueryContext"
-              }
-            }
-          }
-        },
-        "x-bot-category": "recovery-or-metadata",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v3/universes/{universe}/progression-options": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundProgressionOptions"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProgressionOptionsQuery"
-              }
-            }
-          }
-        },
-        "x-bot-category": "free-observation",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v4/universes/{universe}/binding": {
-      "get": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "request_id",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BindingCandidate4"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem4"
-                }
-              }
-            }
-          }
-        },
-        "x-bot-category": "recovery-or-metadata",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
-      }
-    },
-    "/api/v4/universes/{universe}/overview": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundView4"
+                  "$ref": "#/components/schemas/GameView"
                 }
               }
             }
@@ -2753,12 +409,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/quotes": {
+    "/v1/universes/{universe}/quotes": {
       "post": {
         "parameters": [
           {
@@ -2796,7 +455,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoundQuote4"
+                  "$ref": "#/components/schemas/GameQuote"
                 }
               }
             }
@@ -2926,12 +585,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/commands": {
+    "/v1/universes/{universe}/commands": {
       "post": {
         "parameters": [
           {
@@ -2950,7 +612,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoundReceipt4"
+                  "$ref": "#/components/schemas/GameReceipt"
                 }
               }
             }
@@ -3068,7 +730,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ForegroundAction4"
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/CommandEnvelopeV2"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CommandEnvelopeV3"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ForegroundAction4"
+                  }
+                ]
               }
             }
           }
@@ -3080,12 +752,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/commands/{command_id}": {
+    "/v1/universes/{universe}/commands/{command_id}": {
       "get": {
         "parameters": [
           {
@@ -3122,7 +797,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoundReceipt4"
+                  "$ref": "#/components/schemas/GameReceipt"
                 }
               }
             }
@@ -3252,12 +927,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/settings": {
+    "/v1/universes/{universe}/settings": {
       "post": {
         "parameters": [
           {
@@ -3279,7 +957,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoundSettings4"
+                  "$ref": "#/components/schemas/GameSettings"
                 }
               }
             }
@@ -3409,12 +1087,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/progression-options": {
+    "/v1/universes/{universe}/progression-options": {
       "post": {
         "parameters": [
           {
@@ -3452,7 +1133,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/BoundProgressionOptions4"
+                  "$ref": "#/components/schemas/GameProgressionOptions"
                 }
               }
             }
@@ -3582,12 +1263,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/world": {
+    "/v1/universes/{universe}/world": {
       "post": {
         "parameters": [
           {
@@ -3755,12 +1439,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/reports": {
+    "/v1/universes/{universe}/reports": {
       "post": {
         "parameters": [
           {
@@ -3939,12 +1626,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/reports/{report}": {
+    "/v1/universes/{universe}/reports/{report}": {
       "post": {
         "parameters": [
           {
@@ -4112,12 +1802,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/presence": {
+    "/v1/universes/{universe}/presence": {
       "post": {
         "parameters": [
           {
@@ -4266,12 +1959,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v1/registration": {
+    "/v1/registration": {
       "get": {
         "responses": {
           "200": {
@@ -4393,7 +2089,7 @@
         ]
       }
     },
-    "/api/v1/bootstrap": {
+    "/v1/bootstrap": {
       "get": {
         "responses": {
           "200": {
@@ -4426,7 +2122,7 @@
         ]
       }
     },
-    "/api/v4/universes/{universe}/updates": {
+    "/v1/universes/{universe}/updates": {
       "get": {
         "parameters": [
           {
@@ -4583,12 +2279,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v1/universes/{universe}/player-profiles": {
+    "/v1/universes/{universe}/player-profiles": {
       "post": {
         "parameters": [
           {
@@ -4762,35 +2461,40 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v1/session/renew": {
+    "/v1/session/renew": {
       "post": {
-        "description": "Renew a live session after foreground player activity. Requires the session cookie, matching Origin and X-CSRF-Token. Passive reads and streams never renew.",
+        "description": "Renew a live session after foreground player activity. Browser clients send the session cookie, matching Origin and X-CSRF-Token. Native players send their device bearer.",
         "parameters": [
           {
             "name": "X-CSRF-Token",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Required with browser cookie authentication."
           },
           {
             "name": "Origin",
             "in": "header",
-            "required": true,
+            "required": false,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Required with browser cookie authentication."
           }
         ],
         "responses": {
           "204": {
-            "description": "Renewed; Set-Cookie resets the browser idle deadline."
+            "description": "Session renewed. Browser clients receive a refreshed session cookie."
           },
           "401": {
             "description": "Session expired or revoked."
@@ -4799,12 +2503,20 @@
             "description": "Origin or CSRF mismatch."
           },
           "503": {
-            "description": "Renewal unavailable; retain the existing cookie and retry on activity."
+            "description": "Renewal unavailable. Retain the existing credential and retry on activity."
           }
-        }
+        },
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ]
       }
     },
-    "/api/v4/universes/{universe}/rankings": {
+    "/v1/universes/{universe}/rankings": {
       "post": {
         "parameters": [
           {
@@ -4966,11 +2678,14 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ]
       }
     },
-    "/api/v4/universes/{universe}/combat-simulation": {
+    "/v1/universes/{universe}/combat-simulation": {
       "post": {
         "parameters": [
           {
@@ -5119,12 +2834,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/reports/{report}/share": {
+    "/v1/universes/{universe}/reports/{report}/share": {
       "post": {
         "parameters": [
           {
@@ -5291,12 +3009,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/shared-reports/{token}": {
+    "/v1/shared-reports/{token}": {
       "get": {
         "operationId": "readSharedReport",
         "security": [],
@@ -5328,7 +3049,7 @@
         }
       }
     },
-    "/api/v4/universes/{universe}/alliances/query": {
+    "/v1/universes/{universe}/alliances/query": {
       "post": {
         "parameters": [
           {
@@ -5489,12 +3210,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/alliances/commands": {
+    "/v1/universes/{universe}/alliances/commands": {
       "post": {
         "parameters": [
           {
@@ -5643,12 +3367,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/alliances/{alliance}": {
+    "/v1/universes/{universe}/alliances/{alliance}": {
       "get": {
         "parameters": [
           {
@@ -5805,7 +3532,7 @@
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/machine/commands": {
+    "/v1/universes/{universe}/machine/commands": {
       "post": {
         "parameters": [
           {
@@ -5961,7 +3688,7 @@
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/bot-status": {
+    "/v1/universes/{universe}/bot-status": {
       "get": {
         "operationId": "botStatus",
         "summary": "Read bot policy and eligibility without presence",
@@ -6017,7 +3744,7 @@
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/bot-retire": {
+    "/v1/universes/{universe}/bot-retire": {
       "post": {
         "operationId": "retireBot",
         "summary": "Permanently retire the authenticated bot; idempotent and unmetered",
@@ -6087,7 +3814,7 @@
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/catalog": {
+    "/v1/universes/{universe}/catalog": {
       "post": {
         "parameters": [
           {
@@ -6236,6 +3963,9 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -6243,7 +3973,7 @@
         "summary": "Read active catalog metadata without gameplay observations"
       }
     },
-    "/api/v4/universes/{universe}/social/query": {
+    "/v1/universes/{universe}/social/query": {
       "post": {
         "parameters": [
           {
@@ -6392,12 +4122,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v4/universes/{universe}/social/commands": {
+    "/v1/universes/{universe}/social/commands": {
       "post": {
         "parameters": [
           {
@@ -6546,12 +4279,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v1/universes/{universe}/insignias": {
+    "/v1/universes/{universe}/insignias": {
       "post": {
         "parameters": [
           {
@@ -6701,12 +4437,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/v1/universes/{universe}/arrival": {
+    "/v1/universes/{universe}/arrival": {
       "post": {
         "parameters": [
           {
@@ -6868,12 +4607,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
       }
     },
-    "/api/media/insignias/{symbol}/{version}": {
+    "/v1/media/insignias/{symbol}/{version}": {
       "get": {
         "summary": "Read an immutable operator-published insignia SVG",
         "parameters": [
@@ -6917,181 +4659,7 @@
         }
       }
     },
-    "/api/v3/universes/{universe}/progression-options/bulk": {
-      "post": {
-        "parameters": [
-          {
-            "name": "universe",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-Orbit-View-Metadata",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "enum": [
-                "1"
-              ]
-            }
-          },
-          {
-            "name": "X-Orbit-Minimum-Revision",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "$ref": "#/components/schemas/Decimal"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Bound response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BoundProgressionOptionsBatch"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Access or bot participation denied",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "oneOf": [
-                    {
-                      "$ref": "#/components/schemas/BotDenial"
-                    },
-                    {
-                      "$ref": "#/components/schemas/Problem"
-                    }
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "413": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "426": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Typed service problem",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem3"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProgressionOptionsBatchQuery"
-              }
-            }
-          }
-        },
-        "x-bot-category": "free-observation",
-        "security": [
-          {
-            "MachineBearer": []
-          },
-          {
-            "BrowserSession": []
-          }
-        ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
-        "operationId": "progressionOptionsBatchV3"
-      }
-    },
-    "/api/v4/universes/{universe}/progression-options/bulk": {
+    "/v1/universes/{universe}/progression-options/bulk": {
       "post": {
         "parameters": [
           {
@@ -7259,13 +4827,16 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
         "operationId": "progressionOptionsBatchV4"
       }
     },
-    "/api/public/v1/universes/{universe}/players": {
+    "/v1/public/universes/{universe}/players": {
       "get": {
         "operationId": "publicUniversePlayers",
         "summary": "Published public universe players",
@@ -7406,7 +4977,7 @@
         }
       }
     },
-    "/api/public/v1/universes/{universe}/planets": {
+    "/v1/public/universes/{universe}/planets": {
       "get": {
         "operationId": "publicUniversePlanets",
         "summary": "Published public universe planets",
@@ -7547,7 +5118,7 @@
         }
       }
     },
-    "/api/v4/universes/{universe}/recruitment": {
+    "/v1/universes/{universe}/recruitment": {
       "get": {
         "parameters": [
           {
@@ -7734,7 +5305,7 @@
         "operationId": "alliance_recruitment"
       }
     },
-    "/api/v4/universes/{universe}/invitations/{token}": {
+    "/v1/universes/{universe}/invitations/{token}": {
       "get": {
         "parameters": [
           {
@@ -7892,7 +5463,7 @@
         "operationId": "alliance_invitations"
       }
     },
-    "/api/v4/empire-profiles/{player}": {
+    "/v1/empire-profiles/{player}": {
       "get": {
         "responses": {
           "200": {
@@ -7996,7 +5567,7 @@
         }
       }
     },
-    "/api/v4/orbit-profiles/{id}": {
+    "/v1/orbit-profiles/{id}": {
       "get": {
         "responses": {
           "200": {
@@ -8026,7 +5597,7 @@
         ]
       }
     },
-    "/api/v4/my-profile": {
+    "/v1/my-profile": {
       "get": {
         "responses": {
           "200": {
@@ -8045,7 +5616,7 @@
         }
       }
     },
-    "/api/v4/history/{id}": {
+    "/v1/history/{id}": {
       "get": {
         "responses": {
           "200": {
@@ -8075,7 +5646,7 @@
         ]
       }
     },
-    "/api/v4/commemorations/{id}": {
+    "/v1/commemorations/{id}": {
       "get": {
         "responses": {
           "200": {
@@ -8105,7 +5676,7 @@
         ]
       }
     },
-    "/api/alliance-presentation/catalog": {
+    "/v1/alliance-presentation/catalog": {
       "get": {
         "summary": "Alliance presentation and media",
         "x-bot-category": "social-or-status",
@@ -8123,7 +5694,7 @@
         }
       }
     },
-    "/api/v4/universes/{universe}/alliances/media": {
+    "/v1/universes/{universe}/alliances/media": {
       "post": {
         "summary": "Alliance presentation and media",
         "x-bot-category": "social-or-status",
@@ -8162,7 +5733,7 @@
         ]
       }
     },
-    "/api/v4/universes/{universe}/alliances/{alliance}/media/{media}/content": {
+    "/v1/universes/{universe}/alliances/{alliance}/media/{media}/content": {
       "put": {
         "summary": "Alliance presentation and media",
         "x-bot-category": "social-or-status",
@@ -8229,7 +5800,7 @@
         }
       }
     },
-    "/api/v4/universes/{universe}/alliance-media/{media}": {
+    "/v1/universes/{universe}/alliance-media/{media}": {
       "get": {
         "summary": "Display authorized alliance media",
         "x-bot-category": "public",
@@ -8302,7 +5873,7 @@
         }
       }
     },
-    "/api/v4/universes/{universe}/alliances/{alliance}/image": {
+    "/v1/universes/{universe}/alliances/{alliance}/image": {
       "get": {
         "summary": "Download the published alliance recruitment card",
         "x-bot-category": "public",
@@ -8341,7 +5912,7 @@
         }
       }
     },
-    "/api/alliance-presentation/symbols/{id}": {
+    "/v1/alliance-presentation/symbols/{id}": {
       "get": {
         "summary": "Public raster display of an installed free alliance symbol",
         "parameters": [
@@ -8370,7 +5941,7 @@
         }
       }
     },
-    "/api/v1/universes/{universe}/player-preferences": {
+    "/v1/universes/{universe}/player-preferences": {
       "post": {
         "parameters": [
           {
@@ -8408,7 +5979,7 @@
         "x-bot-category": "recovery-or-metadata"
       }
     },
-    "/api/v1/rewards": {
+    "/v1/rewards": {
       "get": {
         "responses": {
           "200": {
@@ -8424,7 +5995,7 @@
         }
       }
     },
-    "/api/v1/rewards/actions": {
+    "/v1/rewards/actions": {
       "post": {
         "responses": {
           "200": {
@@ -8450,7 +6021,7 @@
         }
       }
     },
-    "/api/v1/rewards/invitation-preview": {
+    "/v1/rewards/invitation-preview": {
       "get": {
         "parameters": [
           {
@@ -8476,7 +6047,7 @@
         }
       }
     },
-    "/api/v1/rewards/marks": {
+    "/v1/rewards/marks": {
       "get": {
         "responses": {
           "200": {
@@ -8492,7 +6063,7 @@
         }
       }
     },
-    "/api/v1/rewards/alliances/{alliance}/honors": {
+    "/v1/rewards/alliances/{alliance}/honors": {
       "get": {
         "responses": {
           "200": {
@@ -8519,7 +6090,7 @@
         ]
       }
     },
-    "/api/v1/invitations/{code}": {
+    "/v1/invitations/{code}": {
       "get": {
         "parameters": [
           {
@@ -8545,7 +6116,7 @@
         }
       }
     },
-    "/api/v4/universes/{universe}/reports/read": {
+    "/v1/universes/{universe}/reports/read": {
       "post": {
         "parameters": [
           {
@@ -8703,12 +6274,15 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
           }
         ],
         "description": "Atomically mark the supplied displayed report IDs read for the authenticated recipient. No history traversal. Other preferences remain unchanged. Retries are idempotent. At most 10000 displayed reports per request."
       }
     },
-    "/api/v1/universes/{universe}/ship-appearances": {
+    "/v1/universes/{universe}/ship-appearances": {
       "post": {
         "x-bot-category": "profile-or-tactical",
         "description": "Account ship design revisions and independently pinned empire equipment. Rendering is asynchronous.",
@@ -8757,7 +6331,7 @@
         }
       }
     },
-    "/api/v1/universes/{universe}/dispatch-observations": {
+    "/v1/universes/{universe}/dispatch-observations": {
       "post": {
         "description": "Record bounded browser timing milestones for the signed-in universe member. Requires a same-origin session and CSRF token.",
         "x-bot-category": "recovery-or-metadata",
@@ -8799,6 +6373,153 @@
         "responses": {
           "204": {
             "description": "Timings received"
+          }
+        }
+      }
+    },
+    "/v1/auth/native/login": {
+      "get": {
+        "summary": "Begin native player sign-in in the system browser.",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 16,
+              "maxLength": 128,
+              "pattern": "^[A-Za-z0-9._~-]+$"
+            }
+          },
+          {
+            "name": "code_challenge",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 43,
+              "maxLength": 43
+            }
+          },
+          {
+            "name": "code_challenge_method",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "S256"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Redirects to Accounts. A verified callback later returns to orbitimperium://auth/callback with code and state."
+          },
+          "400": {
+            "description": "Invalid native sign-in parameters."
+          },
+          "403": {
+            "description": "OIDC authentication is disabled."
+          }
+        }
+      }
+    },
+    "/v1/auth/native/exchange": {
+      "post": {
+        "summary": "Exchange an unused handoff code and original PKCE verifier for a native device session.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "code_verifier"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "code_verifier": {
+                    "type": "string",
+                    "minLength": 43,
+                    "maxLength": 128
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A new player credential for this device. Store in Keychain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "access_token",
+                    "token_type"
+                  ],
+                  "properties": {
+                    "access_token": {
+                      "type": "string"
+                    },
+                    "token_type": {
+                      "type": "string",
+                      "enum": [
+                        "Bearer"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Expired, consumed or unmatched handoff."
+          }
+        }
+      }
+    },
+    "/v1/auth/native/logout": {
+      "post": {
+        "summary": "Sign out this native device.",
+        "security": [
+          {
+            "NativePlayer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "401": {
+            "description": "Invalid, revoked or expired native session."
+          }
+        }
+      }
+    },
+    "/v1/auth/native/logout-all": {
+      "post": {
+        "summary": "Sign out all native devices belonging to this player account.",
+        "security": [
+          {
+            "NativePlayer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked."
+          },
+          "401": {
+            "description": "Invalid, revoked or expired native session."
           }
         }
       }
@@ -9460,32 +7181,6 @@
             "additionalProperties": false
           }
         ]
-      },
-      "Envelope": {
-        "type": "object",
-        "properties": {
-          "command_id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "epoch": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "protocol": {
-            "const": 1
-          },
-          "command": {
-            "$ref": "#/components/schemas/Command"
-          }
-        },
-        "required": [
-          "command_id",
-          "epoch",
-          "protocol",
-          "command"
-        ],
-        "additionalProperties": false
       },
       "Receipt": {
         "oneOf": [
@@ -10413,22 +8108,6 @@
           "binding",
           "command_id",
           "command"
-        ],
-        "additionalProperties": false
-      },
-      "QuoteQuery": {
-        "type": "object",
-        "properties": {
-          "context": {
-            "$ref": "#/components/schemas/QueryContext"
-          },
-          "request": {
-            "$ref": "#/components/schemas/QuoteRequest"
-          }
-        },
-        "required": [
-          "context",
-          "request"
         ],
         "additionalProperties": false
       },
@@ -13367,73 +11046,6 @@
           "request"
         ],
         "additionalProperties": false
-      },
-      "Problem3": {
-        "oneOf": [
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "const": "about:blank"
-              },
-              "status": {
-                "type": "integer",
-                "minimum": 400,
-                "maximum": 599
-              },
-              "code": {
-                "enum": [
-                  "Malformed",
-                  "UnsupportedProtocol",
-                  "Unauthenticated",
-                  "Forbidden",
-                  "NotFound",
-                  "EpochChanged",
-                  "Conflict",
-                  "RateLimited",
-                  "Unavailable",
-                  "BodyTooLarge",
-                  "COMMAND_EXPIRED",
-                  "COMMAND_HISTORY_EXPIRED",
-                  "COMMAND_IN_FUTURE",
-                  "COMMAND_ID_UNSUPPORTED"
-                ]
-              }
-            },
-            "required": [
-              "type",
-              "status",
-              "code"
-            ],
-            "additionalProperties": false
-          },
-          {
-            "type": "object",
-            "properties": {
-              "type": {
-                "const": "about:blank"
-              },
-              "status": {
-                "type": "integer",
-                "minimum": 400,
-                "maximum": 599
-              },
-              "code": {
-                "const": "GameRejected"
-              },
-              "game_code": {
-                "$ref": "#/components/schemas/GameError3"
-              }
-            },
-            "required": [
-              "type",
-              "status",
-              "code",
-              "game_code"
-            ],
-            "additionalProperties": false
-          }
-        ]
       },
       "Mission4": {
         "type": "string",
@@ -21992,6 +19604,18 @@
                 "maximum": 100
               }
             }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "UnreadSummary"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -22276,6 +19900,9 @@
             "items": {
               "$ref": "#/components/schemas/ApplicationNotice"
             }
+          },
+          "unread_counts": {
+            "$ref": "#/components/schemas/SocialUnreadCounts"
           }
         }
       },
@@ -22953,7 +20580,7 @@
           },
           "asset_url": {
             "type": "string",
-            "pattern": "^(?:/api/media/insignias/[a-z0-9-]{1,64}/[0-9a-f]{64}\\.svg|/api/alliance-presentation/symbols/[a-z0-9-]{1,64}\\?alliance=[0-9a-f-]{36})$"
+            "pattern": "^(?:/v1/media/insignias/[a-z0-9-]{1,64}/[0-9a-f]{64}\\.svg|/v1/alliance-presentation/symbols/[a-z0-9-]{1,64}\\?alliance=[0-9a-f-]{36})$"
           },
           "layers": {
             "type": "array",
@@ -23061,7 +20688,7 @@
           },
           "asset_url": {
             "type": "string",
-            "pattern": "^/api/media/insignias/[a-z0-9-]{1,64}/[0-9a-f]{64}\\.svg$"
+            "pattern": "^/v1/media/insignias/[a-z0-9-]{1,64}/[0-9a-f]{64}\\.svg$"
           },
           "access": {
             "$ref": "#/components/schemas/InsigniaAccess"
@@ -23849,7 +21476,7 @@
           },
           "asset_url": {
             "type": "string",
-            "pattern": "^(?:/api/media/insignias/[a-z0-9-]{1,64}/[0-9a-f]{64}\\.svg|/api/alliance-presentation/symbols/[a-z0-9-]{1,64}\\?alliance=[0-9a-f-]{36})$"
+            "pattern": "^(?:/v1/media/insignias/[a-z0-9-]{1,64}/[0-9a-f]{64}\\.svg|/v1/alliance-presentation/symbols/[a-z0-9-]{1,64}\\?alliance=[0-9a-f-]{36})$"
           }
         },
         "required": [
@@ -30921,6 +28548,39 @@
             "type": "boolean"
           }
         }
+      },
+      "SocialUnreadCounts": {
+        "description": "Visible unread inbox items, capped at 99 per category. Returned only by UnreadSummary.",
+        "type": "object",
+        "properties": {
+          "conversations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "circulars": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "applications": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "reports": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          }
+        },
+        "required": [
+          "conversations",
+          "circulars",
+          "applications",
+          "reports"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -30934,6 +28594,11 @@
         "in": "cookie",
         "name": "orbit_session",
         "description": "Browser mutations also require same-origin and X-CSRF-Token."
+      },
+      "NativePlayer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A revocable native device session bound to an Orbit player account."
       }
     },
     "parameters": {

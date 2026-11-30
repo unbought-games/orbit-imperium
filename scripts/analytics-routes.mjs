@@ -12,7 +12,7 @@ const publicRoutes = readFileSync('apps/web/src/public-route-patterns.ts', 'utf8
 for (const match of publicRoutes.matchAll(/: '(\/[^']+)'/g)) routes.add(match[1])
 for (const name of ['crates/server/src/community_rewards.rs', 'crates/transport-http/src/lib.rs']) {
   for (const match of readFileSync(name, 'utf8').matchAll(/\.route\(\s*"(\/[^"{}]*(?:\{[^}]+\}[^"{}]*)*)"/g)) {
-    if (!match[1].startsWith('/api/') && !match[1].includes('.')) routes.add(match[1].replace(/\{([^}]+)\}/g, ':$1'))
+    if (!match[1].startsWith('/api/') && !match[1].startsWith('/v1/') && !match[1].includes('.')) routes.add(match[1].replace(/\{([^}]+)\}/g, ':$1'))
   }
 }
 writeFileSync('apps/web/src/analytics-routes.json', JSON.stringify([...routes].sort(), null, 2) + '\n')

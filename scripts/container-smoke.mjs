@@ -26,7 +26,7 @@ async function shippedHomepage() {
  assert.equal(response.status, 200);
  const html = await response.text();
  assert.match(html, /<div id="root">[\s\S]*?<h1\b/);
- assert.ok(html.includes('href="/api/auth/entry"'), 'missing prerendered login link');
+ assert.ok(html.includes('href="/v1/auth/entry"'), 'missing prerendered login link');
  for (const [tag, attribute, mime] of [
   [/<script\b[^>]*type="module"[^>]*>/g, 'src', /javascript/],
   [/<link\b[^>]*rel="stylesheet"[^>]*>/g, 'href', /text\/css/],
@@ -58,16 +58,16 @@ try{
  assert.equal(empty,'0','container startup must not create accounts');
  const applied=compose('exec','-T','db','psql','-U','orbit','-d',db,'-Atc','SELECT version FROM _sqlx_migrations ORDER BY version').toString().trim();
  assert.deepEqual(applied?applied.split('\n').map(Number):[],migrationVersions,'container CLI setup must apply every production migration');
- const login=await fetch(base+'/api/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'alpha',password})});if(!login.ok)throw new Error('container login failed');
+ const login=await fetch(base+'/v1/registration',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'alpha',password})});if(!login.ok)throw new Error('container login failed');
  const session=await login.json(),u=session.memberships[0].universe,cookie=login.headers.get('set-cookie').split(';')[0];const headers={Origin:base,'Content-Type':'application/json',Cookie:cookie,'X-CSRF-Token':session.csrf};
- const candidate=await(await fetch(`${base}/api/v${protocol}/universes/${u}/binding?request_id=${randomUUID()}`,{headers})).json();
- const view=await(await fetch(`${base}/api/v${protocol}/universes/${u}/overview`,{method:"POST",headers,body:JSON.stringify({binding:candidate.binding,request_id:randomUUID()})})).json();
+ const candidate=await(await fetch(`${base}/v1/universes/${u}/binding?request_id=${randomUUID()}`,{headers})).json();
+ const view=await(await fetch(`${base}/v1/universes/${u}/overview`,{method:"POST",headers,body:JSON.stringify({binding:candidate.binding,request_id:randomUUID()})})).json();
  if(!view.capabilities.some(c=>c.capability==='Attack'&&c.enabled))throw new Error('raids capability missing');
  const request={type:'Upgrade',body:view.bodies[0].id,building:'MetalMine'};
- const quote=await(await fetch(`${base}/api/v${protocol}/universes/${u}/quotes`,{method:'POST',headers,body:JSON.stringify({context:{binding:view.binding,request_id:randomUUID()},request})})).json();
- const id=commandIdAt(Date.now());const command={...request,type:'StartUpgrade',expected_terms_hash:quote.terms.terms_hash};const gameplay={command_id:id,binding:view.binding,protocol,command};const envelope={gameplay,presence:{protocol:4,binding:view.binding,command_id:pairedPresenceId(id),command:{type:'World',action:{type:'RecordForegroundPresence',body:view.bodies[0].id,cause:'GameplayGesture',paired_command_id:id}}}};const response=await fetch(`${base}/api/v${protocol}/universes/${u}/commands`,{method:'POST',headers,body:JSON.stringify(envelope)});if(response.status!==202)throw new Error('container admission failed');
+ const quote=await(await fetch(`${base}/v1/universes/${u}/quotes`,{method:'POST',headers,body:JSON.stringify({context:{binding:view.binding,request_id:randomUUID()},request})})).json();
+ const id=commandIdAt(Date.now());const command={...request,type:'StartUpgrade',expected_terms_hash:quote.terms.terms_hash};const gameplay={command_id:id,binding:view.binding,protocol,command};const envelope={gameplay,presence:{protocol:4,binding:view.binding,command_id:pairedPresenceId(id),command:{type:'World',action:{type:'RecordForegroundPresence',body:view.bodies[0].id,cause:'GameplayGesture',paired_command_id:id}}}};const response=await fetch(`${base}/v1/universes/${u}/commands`,{method:'POST',headers,body:JSON.stringify(envelope)});if(response.status!==202)throw new Error('container admission failed');
  run(['restart',name]);await ready();
  // A killed worker retains its 15-second fenced lease; allow that normal recovery window.
- let complete=false,last;for(let i=0;i<300;i++){const receipt=await(await fetch(`${base}/api/v${protocol}/universes/${u}/commands/${id}?epoch=${view.binding.epoch}`,{headers})).json();last=receipt;if(receipt.status==='Committed'){complete=true;break;}await new Promise(r=>setTimeout(r,100))}if(!complete)throw new Error(`container receipt missing after restart: ${last?.status??'unknown'} ${last?.code??''}`);
+ let complete=false,last;for(let i=0;i<300;i++){const receipt=await(await fetch(`${base}/v1/universes/${u}/commands/${id}?epoch=${view.binding.epoch}`,{headers})).json();last=receipt;if(receipt.status==='Committed'){complete=true;break;}await new Promise(r=>setTimeout(r,100))}if(!complete)throw new Error(`container receipt missing after restart: ${last?.status??'unknown'} ${last?.code??''}`);
  console.log('Production container passed: explicit setup, empty account state, signup, readiness, command admission, restart and durable receipt.');
 }catch(e){console.error(e.message);process.exitCode=1}finally{await portLease.release();try{run(['rm','-f',name])}catch{}compose('exec','-T','db','dropdb','-U','orbit','--force',db);for(const p of [envFile])try{unlinkSync(p)}catch{}}

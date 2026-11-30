@@ -3,7 +3,7 @@ import { test, expect } from './fixtures/test'
 import { body, installGameFixture } from './fixtures/game'
 
 async function anonymous(page: import('@playwright/test').Page, signup = true) {
-  await page.route('**/api/auth/entry*', (route) =>
+  await page.route('*://*/v1/auth/entry*', (route) =>
     route.fulfill({
       status: 303,
       headers: {
@@ -14,13 +14,13 @@ async function anonymous(page: import('@playwright/test').Page, signup = true) {
       },
     }),
   )
-  await page.route('**/api/analytics', (route) =>
+  await page.route('*://*/v1/analytics', (route) =>
     route.fulfill({ json: { enabled: false } }),
   )
-  await page.route('**/api/auth/config', (route) =>
+  await page.route('*://*/v1/auth/config', (route) =>
     route.fulfill({ json: { mode: 'local', universes: [] } }),
   )
-  await page.route('**/api/v1/bootstrap', (route) =>
+  await page.route('*://*/v1/bootstrap', (route) =>
     route.fulfill({
       json: {
         version: 1,

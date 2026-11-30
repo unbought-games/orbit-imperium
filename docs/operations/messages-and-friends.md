@@ -34,10 +34,15 @@ have no reply-all. Opening a circular marks it read for the recipient. Reply pri
 
 The API follows the existing authenticated bound-query/command protocol:
 
-- `POST /api/v4/universes/{universe}/social/query` takes `SocialQueryRequest`.
-- `POST /api/v4/universes/{universe}/social/commands` takes `SocialCommandRequest`.
+- `POST /v1/universes/{universe}/social/query` takes `SocialQueryRequest`.
+- `POST /v1/universes/{universe}/social/commands` takes `SocialCommandRequest`.
 
-Both require the normal session, same-origin/CSRF checks and current binding.
+The bound `UnreadSummary` query returns `SocialView.unread_counts` in one request.
+It counts visible unread conversations, circulars, application notices accessible to
+the reviewer, and reports. Each count stops at 99. Its message and roster lists
+are empty. Existing folder queries keep their original response shape.
+
+Both require an authenticated player session and the current binding. Cookie requests require the configured origin and CSRF token. Native clients can use their device bearer.
 Responses are private/no-store. Query pages require a limit from 1 to 100. The UI
 uses 30 entries per conversation, circular, or contact folder page and 50 messages per history page. The combined inbox joins the social mailbox with paged report headers, newest first. The Alliance filter groups circulars with pending application notices for eligible reviewers. Opening an application marks the notice read for that reviewer. Inbox search covers conversations, circulars, applicants and loaded reports.
 

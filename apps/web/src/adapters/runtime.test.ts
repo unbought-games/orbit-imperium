@@ -88,7 +88,7 @@ it('hydrates completed guidance from the bound document before the shell request
   })
   deps.readEmbedded = () => payload
   const world = vi.fn()
-  const port = { ...deps.createPort('csrf', snapshot.candidate), world }
+  const port = { ...deps.createPort('csrf'), world }
   deps.createPort = () => port
   const pendingScreen = vi.fn()
   const runtime = await loadInitialRuntime(deps, false, pendingScreen)
@@ -124,7 +124,7 @@ it('reload restores only the unresolved envelope alongside the authoritative ser
   const deps = dependencies()
   const storage = memoryStorage()
   deps.platform.pendingCommands = new PendingCommands(() => storage)
-  const port = deps.createPort('csrf', {} as never)
+  const port = deps.createPort('csrf')
   deps.createPort = () => port
   const payload = bootstrapFixture()
   const first = await prepareRuntime(payload, 'document', deps)

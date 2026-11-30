@@ -14,7 +14,7 @@ it('sends a bound view source and CSRF, never a subject or credential', async ()
   const fetch = vi.fn().mockImplementation(async (_, options) => {
     const { context, source } = JSON.parse(options.body)
     expect(source).toEqual({ type: 'Galaxy', galaxy: 1, system: 2 })
-    return Response.json({ ...context, players: [] })
+    return Response.json({ ...context, players: [], subject: 'private' })
   })
   vi.stubGlobal('fetch', fetch)
   await expect(
@@ -22,7 +22,7 @@ it('sends a bound view source and CSRF, never a subject or credential', async ()
       { type: 'Galaxy', galaxy: 1, system: 2 },
       new AbortController().signal,
     ),
-  ).resolves.toMatchObject({ players: [] })
+  ).resolves.toEqual({ binding, request_id: expect.any(String), players: [] })
   expect(fetch.mock.calls[0][1].headers).toEqual({
     'content-type': 'application/json',
     'x-csrf-token': 'csrf',
@@ -32,14 +32,13 @@ it('sends a bound view source and CSRF, never a subject or credential', async ()
     'x-orbit-alliance-presentation': '1',
   })
 })
-it('rejects wrong bindings, request correlation, private fields and unknown tiers', async () => {
+it('rejects wrong bindings, request correlation and unknown tiers', async () => {
   for (const transform of [
     (r: Record<string, unknown>) => ({
       ...r,
       binding: { ...binding, universe: id(9) },
     }),
     (r: Record<string, unknown>) => ({ ...r, request_id: id(9) }),
-    (r: Record<string, unknown>) => ({ ...r, subject: 'private' }),
     (r: Record<string, unknown>) => ({
       ...r,
       players: [

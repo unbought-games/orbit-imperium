@@ -8,7 +8,7 @@ describe('anonymous landing startup boundary', () => {
         anonymousLanding({
           version: 1,
           signup_enabled: enabled,
-          result: { status: 'anonymous' },
+          result: { status: 'anonymous', future: { extra: true } },
         }),
       ).toBe(enabled)
   })

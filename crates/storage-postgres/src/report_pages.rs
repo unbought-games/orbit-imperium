@@ -55,6 +55,15 @@ fn costs(rules: &Ruleset) -> serde_json::Value {
         .unwrap_or(serde_json::Value::Null)
 }
 
+pub(crate) async fn unread_report_count(
+    tx: &mut crate::ordering::Tx<'_>,
+    b: Binding,
+) -> Result<u32, StoreError> {
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM (SELECT 1 FROM mission_report_recipients p JOIN mission_reports r ON r.id=p.report WHERE p.recipient=$1 AND NOT p.hidden AND NOT p.read AND r.universe=$2 LIMIT 99) unread")
+            .bind(b.player.0).bind(b.universe.0).fetch_one(&mut **tx).await.map_err(db_error)?;
+    Ok(count as u32)
+}
+
 impl PgStore {
     pub(crate) async fn report_page(
         &self,
@@ -159,8 +168,7 @@ impl PgStore {
                 Ok((item.id, revision.to_string()))
             })
             .collect::<Result<_, StoreError>>()?;
-        let unread_count: i64 = sqlx::query_scalar("SELECT count(*) FROM (SELECT 1 FROM mission_report_recipients p JOIN mission_reports r ON r.id=p.report WHERE p.recipient=$1 AND NOT p.hidden AND NOT p.read AND r.universe=$2 LIMIT 99) unread")
-            .bind(b.player.0).bind(b.universe.0).fetch_one(&mut *tx).await.map_err(db_error)?;
+        let unread_count = unread_report_count(&mut tx, b).await?;
         let cursor_record = if has_more {
             let last = items.last().ok_or(StoreError::CorruptData)?;
             Some((
@@ -191,7 +199,7 @@ impl PgStore {
                         through: cut.to_string(),
                         created,
                     }),
-                    unread_count: unread_count as u32,
+                    unread_count,
                     player_names: Default::default(),
                     items,
                     next_cursor: cursor_record.as_ref().map(|c| c.0.to_string()),

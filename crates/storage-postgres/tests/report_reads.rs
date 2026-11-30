@@ -91,7 +91,7 @@ async fn displayed_reports_are_atomic_private_idempotent_and_not_limited_to_400(
         },
     );
     let request = |binding, reports: Vec<Uuid>, csrf: bool| {
-        let mut req = Request::post(format!("/api/v4/universes/{universe}/reports/read"))
+        let mut req = Request::post(format!("/v1/universes/{universe}/reports/read"))
             .header("content-type", "application/json")
             .header("origin", "http://localhost")
             .header("cookie", format!("orbit_session={}", login.token));

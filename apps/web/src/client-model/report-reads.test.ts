@@ -8,7 +8,7 @@ import type { components } from '../contracts'
 type Result = components['schemas']['ReportsReadResult']
 async function setup() {
   const { session, snapshot } = readyFixture(4)
-  const port = gamePort(session.csrf, snapshot.candidate)
+  const port = gamePort(session.csrf)
   let sequence = 100
   const model = new Coordinator(port, {
     newId: () => id(sequence++),

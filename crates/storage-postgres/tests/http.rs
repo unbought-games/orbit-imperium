@@ -52,7 +52,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let response = app
         .clone()
         .oneshot(
-            Request::post("/api/v1/session")
+            Request::post("/v1/session")
                 .header("content-type", "application/json")
                 .body(Body::from(login.clone()))
                 .unwrap(),
@@ -63,7 +63,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let response = app
         .clone()
         .oneshot(
-            Request::post("/api/v1/session")
+            Request::post("/v1/session")
                 .header("content-type", "application/json")
                 .header("origin", "https://game.test")
                 .body(Body::from(login))
@@ -89,12 +89,12 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
         )
         .await
         .unwrap();
-    assert_eq!(old.status(), 426);
+    assert_eq!(old.status(), 404);
     let candidate = app
         .clone()
         .oneshot(
             Request::get(format!(
-                "/api/v2/universes/{u}/binding?request_id={}",
+                "/v1/universes/{u}/binding?request_id={}",
                 Uuid::new_v4()
             ))
             .header("cookie", &cookie)
@@ -107,7 +107,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let candidate: serde_json::Value =
         serde_json::from_slice(&candidate.into_body().collect().await.unwrap().to_bytes()).unwrap();
     let stream_url = format!(
-        "/api/v4/universes/{u}/updates?epoch={}",
+        "/v1/universes/{u}/updates?epoch={}",
         candidate["binding"]["epoch"].as_str().unwrap()
     );
     let stream = app
@@ -239,7 +239,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let response = app
         .clone()
         .oneshot(
-            Request::post(format!("/api/v2/universes/{u}/overview"))
+            Request::post(format!("/v1/universes/{u}/overview"))
                 .header("cookie", &cookie)
                 .header("origin", "https://game.test")
                 .header("x-csrf-token", session["csrf"].as_str().unwrap())
@@ -263,7 +263,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let response = app
         .clone()
         .oneshot(
-            Request::post(format!("/api/v2/universes/{u}/overview"))
+            Request::post(format!("/v1/universes/{u}/overview"))
                 .header("cookie", &cookie)
                 .header("origin", "https://game.test")
                 .header("x-csrf-token", session["csrf"].as_str().unwrap())
@@ -298,7 +298,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let response = app
         .clone()
         .oneshot(
-            Request::delete("/api/v1/session")
+            Request::delete("/v1/session")
                 .header("cookie", &cookie)
                 .header("origin", "https://game.test")
                 .body(Body::empty())
@@ -310,7 +310,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
     let response = app
         .clone()
         .oneshot(
-            Request::delete("/api/v1/session")
+            Request::delete("/v1/session")
                 .header("cookie", &cookie)
                 .header("origin", "https://game.test")
                 .header("x-csrf-token", session["csrf"].as_str().unwrap())
@@ -332,7 +332,7 @@ async fn real_http_origin_csrf_cookie_and_privacy() {
 
     let response = app
         .oneshot(
-            Request::get("/api/v1/session")
+            Request::get("/v1/session")
                 .header("cookie", cookie)
                 .body(Body::empty())
                 .unwrap(),

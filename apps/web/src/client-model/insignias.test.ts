@@ -16,14 +16,14 @@ const snapshot = (): InsigniaState => ({
       id: 'test-star',
       name: 'Test star',
       supporter: true,
-      asset_url: `/api/media/insignias/test-star/${'a'.repeat(64)}.svg`,
+      asset_url: `/v1/media/insignias/test-star/${'a'.repeat(64)}.svg`,
       access: 'available',
     },
   ],
   policy: 'supporter',
   appearance: {
     recipe: defaultInsignia,
-    asset_url: `/api/media/insignias/compass/${'b'.repeat(64)}.svg`,
+    asset_url: `/v1/media/insignias/compass/${'b'.repeat(64)}.svg`,
   },
   expires_at: 100,
 })

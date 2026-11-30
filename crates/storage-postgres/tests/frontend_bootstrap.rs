@@ -45,7 +45,7 @@ async fn bootstrap_authentication_privacy_and_legacy_compatibility() {
         let r = app
             .clone()
             .oneshot(
-                Request::get("/api/v1/bootstrap")
+                Request::get("/v1/bootstrap")
                     .header("cookie", cookie)
                     .body(Body::empty())
                     .unwrap(),
@@ -64,7 +64,7 @@ async fn bootstrap_authentication_privacy_and_legacy_compatibility() {
         let r = app
             .clone()
             .oneshot(
-                Request::post("/api/v1/session?bootstrap=true")
+                Request::post("/v1/session?bootstrap=true")
                     .header("origin", "https://game.test")
                     .header("content-type", "application/json")
                     .body(Body::from(
@@ -91,7 +91,7 @@ async fn bootstrap_authentication_privacy_and_legacy_compatibility() {
         let r = app
             .clone()
             .oneshot(
-                Request::get("/api/v1/session")
+                Request::get("/v1/session")
                     .header("cookie", &cookie)
                     .body(Body::empty())
                     .unwrap(),
@@ -149,7 +149,7 @@ async fn bootstrap_authentication_privacy_and_legacy_compatibility() {
         let r = app
             .clone()
             .oneshot(
-                Request::get("/api/v1/bootstrap")
+                Request::get("/v1/bootstrap")
                     .header("cookie", cookie)
                     .body(Body::empty())
                     .unwrap(),
@@ -230,7 +230,7 @@ async fn bootstrap_signup_and_expiry_keep_auth_outcomes_distinct() {
     };
     let app = router(store.clone(), config);
     let request = |origin: &str| {
-        Request::post("/api/v1/registration?bootstrap=true")
+        Request::post("/v1/registration?bootstrap=true")
             .header("origin", origin)
             .header("content-type", "application/json")
             .body(Body::from(r#"{"name":"bootstrap-new","password":"p"}"#))
@@ -319,7 +319,7 @@ async fn bootstrap_signup_and_expiry_keep_auth_outcomes_distinct() {
     let response = app
         .clone()
         .oneshot(
-            Request::get("/api/v1/bootstrap")
+            Request::get("/v1/bootstrap")
                 .header("cookie", &cookie)
                 .header("x-orbit-bootstrap-tutorial", "1")
                 .header("x-orbit-universe", &slug)
@@ -342,7 +342,7 @@ async fn bootstrap_signup_and_expiry_keep_auth_outcomes_distinct() {
         .await
         .unwrap();
     let get = || {
-        Request::get("/api/v1/bootstrap")
+        Request::get("/v1/bootstrap")
             .header("cookie", &cookie)
             .body(Body::empty())
             .unwrap()

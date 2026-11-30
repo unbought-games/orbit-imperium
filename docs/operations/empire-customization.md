@@ -367,7 +367,7 @@ ORBIT_APPEARANCE_RENDER_TOKEN=<shared-secret-at-least-32-characters>
 The backend appends `/v1/render`; set the renderer's bearer credential to the same
 secret. Restrict the renderer's asset fetches to installed originals or the exact
 trusted game origin. That origin accepts the same bearer credential only on
-`/api/media/insignias/<symbol>/<hash>.svg`, not on game commands or identity APIs.
+`/v1/media/insignias/<symbol>/<hash>.svg`, not on game commands or identity APIs.
 The renderer is an internal service; never expose its credential to browsers.
 When it is absent, the API still starts and saves designs; render requests have a
 recoverable failure status. No bootstrap additions or frontend flag are required
