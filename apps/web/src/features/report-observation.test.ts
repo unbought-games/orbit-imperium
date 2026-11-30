@@ -67,6 +67,34 @@ it('distinguishes observed zero resources, an empty fleet and unrevealed defense
   expect(text).not.toContain('No defenses')
 })
 
+it('omits unreadable sections and keeps valid quantities from partially readable scans', () => {
+  const fleet = {
+    visibility: 'Known',
+    value: [{ item: { id: 'Cruiser' }, count: 'invalid' }],
+  }
+  const resources = {
+    visibility: 'Known',
+    value: { metal: null, crystal: 'invalid' },
+  }
+  const empty = render({ kind: 'Espionage', fleet, resources })
+  expect(empty).not.toMatch(
+    /Stationed ships|No stationed ships|Resources|Cruiser/,
+  )
+  const partial = render({
+    kind: 'Espionage',
+    fleet: {
+      ...fleet,
+      value: [...fleet.value, { item: { id: 'SmallCargo' }, count: '0' }],
+    },
+    resources: {
+      ...resources,
+      value: { ...resources.value, deuterium: '1000000' },
+    },
+  })
+  expect(partial).toContain('Resources1Stationed shipsSmall Cargo0')
+  expect(partial).not.toContain('Cruiser')
+})
+
 it('floors combat points and resource observations while preserving unknown data', () => {
   const text = render({
     kind: 'Combat',

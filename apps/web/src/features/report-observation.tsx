@@ -35,7 +35,6 @@ const record = (v: unknown): RecordValue =>
     : {}
 const text = (v: unknown) =>
   typeof v === 'string' || typeof v === 'number' ? String(v) : 'Unknown'
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 // Spy Contact historically encodes planet as an omitted kind and moon explicitly.
 function SpyContactEndpoint({
   at,
@@ -62,58 +61,45 @@ function SpyContactEndpoint({
 const isCount = (value: unknown): value is string =>
   typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(value)
 
-function Resources({
-  value,
-  debris = false,
-}: {
-  value: unknown
-  debris?: boolean
-}) {
-  const r = record(value)
-  return (
+function renderResources(value: unknown, debris = false) {
+  const resources = record(value)
+  const kinds = debris
+    ? debrisResourceKinds(resources.deuterium)
+    : resourceKinds
+  const amounts = kinds.flatMap((resource) => {
+    const amount = resources[resource]
+    return isCount(amount)
+      ? [<ResourceQuantity key={resource} resource={resource} value={amount} />]
+      : []
+  })
+  return amounts.length ? (
     <div
       className={styles.resources}
       role="group"
       aria-label="Resource amounts"
     >
-      {(debris ? debrisResourceKinds(r.deuterium) : resourceKinds).flatMap(
-        (resource) => {
-          const amount = r[resource]
-          return isCount(amount)
-            ? [
-                <ResourceQuantity
-                  key={resource}
-                  resource={resource}
-                  value={amount}
-                />,
-              ]
-            : []
-        },
-      )}
+      {amounts}
     </div>
-  )
+  ) : null
 }
-function Units({ value, emptyLabel }: { value: unknown; emptyLabel: string }) {
-  const units = list(value)
-  return units.length ? (
-    <dl className={styles.grid}>
-      {units.map((unit, i) => {
-        const row = record(unit)
-        const name = record(row.item).id ?? row.ship_type
-        if (!isCount(row.count) || typeof name !== 'string') return null
-        return (
-          <div key={i}>
-            <dt>{label(name)}</dt>
-            <dd>
-              <NumberValue value={row.count} />
-            </dd>
-          </div>
-        )
-      })}
-    </dl>
-  ) : (
-    <Text>{emptyLabel}</Text>
-  )
+function renderUnits(value: unknown, emptyLabel: string) {
+  if (!Array.isArray(value)) return null
+  if (!value.length) return <Text>{emptyLabel}</Text>
+  const rows = value.flatMap((unit, i) => {
+    const row = record(unit)
+    const name = record(row.item).id ?? row.ship_type
+    if (!isCount(row.count) || typeof name !== 'string' || !name.trim())
+      return []
+    return [
+      <div key={i}>
+        <dt>{label(name)}</dt>
+        <dd>
+          <NumberValue value={row.count} />
+        </dd>
+      </div>,
+    ]
+  })
+  return rows.length ? <dl className={styles.grid}>{rows}</dl> : null
 }
 function Levels({
   rows,
@@ -194,10 +180,12 @@ function KnownSection({
   const observation = record(value)
   if (observation.visibility !== 'Known' || observation.value == null)
     return null
+  const content = children(observation.value)
+  if (content == null) return null
   return (
     <Section>
       <Heading level={3}>{title}</Heading>
-      {children(observation.value)}
+      {content}
     </Section>
   )
 }
@@ -368,12 +356,13 @@ function ReportObservationContent({
               ))}
             </dl>
             <Heading level={3}>Permanently destroyed defenses</Heading>
-            <Units
-              value={Object.entries(record(payload.destroyed)).map(
-                ([id, count]) => ({ item: { id }, count }),
-              )}
-              emptyLabel="No defenses destroyed"
-            />
+            {renderUnits(
+              Object.entries(record(payload.destroyed)).map(([id, count]) => ({
+                item: { id },
+                count,
+              })),
+              'No defenses destroyed',
+            )}
             <Text>Missile damage has no defense recovery or debris.</Text>
           </>
         )}
@@ -410,7 +399,7 @@ function ReportObservationContent({
               °C.
             </Text>
             <Heading level={3}>Resources at founding</Heading>
-            <Resources value={payload.resources} />
+            {renderResources(payload.resources)}
           </>
         ) : (
           <Text>
@@ -477,13 +466,13 @@ function ReportObservationContent({
           </div>
         )}
         <KnownSection title="Resources" value={payload.resources}>
-          {(v) => <Resources value={v} />}
+          {renderResources}
         </KnownSection>
         <KnownSection title="Stationed ships" value={payload.fleet}>
-          {(v) => <Units value={v} emptyLabel="No stationed ships" />}
+          {(v) => renderUnits(v, 'No stationed ships')}
         </KnownSection>
         <KnownSection title="Defenses" value={payload.defenses}>
-          {(v) => <Units value={v} emptyLabel="No defenses" />}
+          {(v) => renderUnits(v, 'No defenses')}
         </KnownSection>
         <KnownSection title="Buildings" value={knownLevels(payload.buildings)}>
           {(v) => (
@@ -575,11 +564,11 @@ function ReportObservationContent({
           </p>
         </header>
         <Heading level={3}>Your ships lost</Heading>
-        <Units value={payload.own_lost_ships} emptyLabel="No ships lost" />
+        {renderUnits(payload.own_lost_ships, 'No ships lost')}
         <div className={combatStyles.resources}>
           <div className={combatStyles.resourceGroup}>
             <h3>Your cargo lost</h3>
-            <Resources value={payload.own_cargo_loss} />
+            {renderResources(payload.own_cargo_loss)}
           </div>
         </div>
       </section>
@@ -674,7 +663,7 @@ function ReportObservationContent({
           <>
             <Heading level={3}>Harvested resources</Heading>
             {payload.harvested ? (
-              <Resources value={payload.harvested} debris />
+              renderResources(payload.harvested, true)
             ) : (
               <Text>
                 Harvested amount unavailable. This older report recorded only
@@ -693,7 +682,7 @@ function ReportObservationContent({
                 ? 'Delivered resources'
                 : 'Carried resources'}
             </Heading>
-            <Resources value={payload.cargo} />
+            {renderResources(payload.cargo)}
           </>
         )}
         {kind === 'Returned' && record(payload.destination).type === 'Site' && (
@@ -705,7 +694,7 @@ function ReportObservationContent({
         {'ships' in payload && (
           <>
             <Heading level={3}>Your ships</Heading>
-            <Units value={payload.ships} emptyLabel="No ships" />
+            {renderUnits(payload.ships, 'No ships')}
           </>
         )}
       </Panel>
