@@ -487,7 +487,7 @@ pub(super) fn response<S>(
                 let mut appearance = serde_json::to_value(c.appearance(recipe)).unwrap();
                 if let Some(id) = alliance {
                     let public_url = |symbol: &str| {
-                        format!("/api/alliance-presentation/symbols/{symbol}?alliance={id}")
+                        format!("/v1/alliance-presentation/symbols/{symbol}?alliance={id}")
                     };
                     appearance["asset_url"] = serde_json::json!(public_url(
                         appearance["recipe"]["symbol"].as_str().unwrap_or("compass")

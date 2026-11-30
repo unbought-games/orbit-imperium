@@ -18,7 +18,7 @@ test('two keyboard sign-ins expose separate owned planets and revoke logout',asy
  await expect(beta.getByRole('region',{name:'Completed research'})).toBeVisible();
  await diagnosticScreenshot(beta, {path:'target/ui-mobile.png',fullPage:true});
  await signOut(alpha);await expect(alpha.getByLabel('Password')).toBeVisible();
- expect((await a.request.get('/api/v1/session')).status()).toBe(401);
- expect((await b.request.get('/api/v1/session')).status()).toBe(200);
+ expect((await a.request.get('/v1/session')).status()).toBe(401);
+ expect((await b.request.get('/v1/session')).status()).toBe(200);
  await a.close();await b.close();
 });

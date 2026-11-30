@@ -70,7 +70,7 @@ impl PgStore {
                             .map(|(i, v)| ShipArtworkVariant {
                                 width: v.width,
                                 height: v.height,
-                                url: format!("/api/media/ship-appearances/{id}/{i}"),
+                                url: format!("/v1/media/ship-appearances/{id}/{i}"),
                             })
                             .collect(),
                     })

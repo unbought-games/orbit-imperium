@@ -60,7 +60,7 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
         || path.starts_with("/commemorations/")
         || path == "/profile";
     let namespace = path.split('/').nth(1).unwrap_or_default();
-    if matches!(namespace, "api" | "health")
+    if matches!(namespace, "api" | "v1" | "health")
         || matches!(path.as_ref(), "/homepage.html" | "/homepage-closed.html")
     {
         return StatusCode::NOT_FOUND.into_response();
@@ -560,9 +560,9 @@ mod tests {
         for path in [
             "/api",
             "/api/unknown",
-            "/api/v1/unknown",
-            "/api/v2/unknown",
-            "/api/v3/unknown",
+            "/v1",
+            "/v1/unknown",
+            "/%761/unknown",
             "/%61pi/v3/unknown",
             "/health",
             "/health/unknown",

@@ -109,7 +109,7 @@ checks do not make later storage changes safe; runtime checks detect them.
 
 ## Installed and trusted insignia originals
 
-Exact media path: `/api/media/insignias/<id>/<sha256>.svg`. Bundled free originals
+Exact media path: `/v1/media/insignias/<id>/<sha256>.svg`. Bundled free originals
 are resolved directly from installed files. Optional `ORBIT_SHIP_ASSET_DIRECTORY`
 is the root of an installed game asset store; files are read only at
 `insignias/v1/<id>/<sha256>.svg`. Mount separately installed originals read-only;

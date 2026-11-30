@@ -93,7 +93,7 @@ test('a missing saved title stays selected and a conflicting edit stays local un
     page,
     (r) =>
       r.request().method() === 'POST' &&
-      new URL(r.url()).pathname === `/api/v4/empire-profiles/${binding.player}`,
+      new URL(r.url()).pathname === `/v1/empire-profiles/${binding.player}`,
     () => submit.click(),
     409,
   )

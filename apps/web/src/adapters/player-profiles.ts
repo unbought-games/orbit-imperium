@@ -1,6 +1,7 @@
+import { universeApi } from './api-path'
 import { commandId } from './command-id'
 import type { components } from '../contracts'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 export type ProfileSource = components['schemas']['ProfileSource']
 export type PlayerDisplay = components['schemas']['PlayerDisplay']
 export type PlayerProfiles = components['schemas']['PlayerProfiles']
@@ -13,7 +14,7 @@ export function playerProfilesApi(binding: Binding, csrf: string) {
   ): Promise<PlayerProfiles> => {
     const request_id = commandId(crypto)
     const response = await fetch(
-      `/api/v1/universes/${binding.universe}/player-profiles`,
+      `${universeApi(binding.universe)}/player-profiles`,
       {
         method: 'POST',
         signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
@@ -30,7 +31,7 @@ export function playerProfilesApi(binding: Binding, csrf: string) {
       },
     )
     if (!response.ok) throw new Error('Player profiles unavailable')
-    const result = validate<PlayerProfiles>(
+    const result = decodeResponse<PlayerProfiles>(
       'PlayerProfiles',
       await response.json(),
     )

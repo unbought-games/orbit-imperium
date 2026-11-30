@@ -6,9 +6,9 @@ import type { EmpireProfile } from '../../src/adapters/empire-history'
 import type { components } from '../../src/contracts'
 import { ContractDataError, validate } from '../../src/client-model/schema'
 import { defaultTitle } from '../../src/client-model/empire-identity'
-const archive = '/api/v4/empire-profiles/' + binding.player
+const archive = '/v1/empire-profiles/' + binding.player
 const observations =
-  '/api/v1/universes/' + binding.universe + '/player-profiles'
+  '/v1/universes/' + binding.universe + '/player-profiles'
 export const isCurrentObservation = (r: Response) =>
   r.request().method() === 'POST' &&
   new URL(r.url()).pathname === observations &&
@@ -23,7 +23,7 @@ export const loaded = (page: Page, action: () => Promise<unknown>) =>
 type ProfileCommand = components['schemas']['ProfileCommand']
 
 export async function installIdentityArchive(page: Page, data: EmpireProfile) {
-  const ownerPath = `/api/v4/empire-profiles/${data.player}`
+  const ownerPath = `/v1/empire-profiles/${data.player}`
   const writes: ProfileCommand[] = []
   await page.route(
     (url) => url.pathname === ownerPath,
@@ -81,7 +81,7 @@ export async function installObservedEmpire(page: Page) {
     expires_at: null,
   }
   await page.route(
-    (u) => u.pathname === '/api/v1/session',
+    (u) => u.pathname === '/v1/session',
     (r) => {
       if (r.request().method() !== 'GET') return r.fallback()
       return r.fulfill({

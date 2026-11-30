@@ -1,18 +1,58 @@
-import { it, expect, vi } from 'vitest'
+import { afterEach, it, expect, vi } from 'vitest'
 import { RuntimeController } from './runtime-controller'
 import { browserDependencies, prepareRuntime } from './runtime'
 import { bootstrapFixture } from '../test-support/bootstrap'
 import type { Bootstrap } from '../client-model/bootstrap'
 import { HttpError } from './http'
-import { ClientUpdateRequired } from './client-update'
+import { clientUpdate } from './client-update'
+import { ContractDataError } from '../client-model/contract-error'
+
+afterEach(() => {
+  clientUpdate.store.setState({ status: 'current' }, true)
+  vi.unstubAllGlobals()
+})
+
+it.each(['manual', 'automatic'] as const)(
+  'a %s recovery offers reload for unreadable data without a build header, then clears it on a valid response',
+  async (source) => {
+    const owner = new RuntimeController(
+      { status: 'unavailable', signupEnabled: false },
+      browserDependencies(),
+    )
+    const invalid =
+      source === 'automatic'
+        ? Response.json({ version: 99 })
+        : new Response('{')
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(invalid)
+        .mockResolvedValueOnce(
+          Response.json({
+            version: 1,
+            signup_enabled: true,
+            result: { status: 'anonymous' },
+          }),
+        ),
+    )
+
+    await owner.retry(false, source)
+    expect(clientUpdate.store.getState().status).toBe('incompatible')
+    expect(owner.store.getState().runtime.status).toBe('unavailable')
+    await owner.retry(false, source)
+    expect(owner.store.getState().runtime.status).toBe('anonymous')
+    expect(clientUpdate.store.getState().status).toBe('current')
+  },
+)
 
 it.each([false, true])(
-  'a completed authentication requiring a new client suspends the old account without a credential error (signup=%s)',
+  'a completed authentication with unreadable data suspends the old account without a credential error (signup=%s)',
   async (signup) => {
     const deps = browserDependencies()
     const initial = await prepareRuntime(bootstrapFixture(), 'document', deps)
     const accepted = vi.fn(async () => {
-      throw new ClientUpdateRequired()
+      throw new ContractDataError('Bootstrap')
     })
     const owner = new RuntimeController(initial, deps, {
       bootstrap: accepted,
@@ -21,6 +61,7 @@ it.each([false, true])(
       logout: vi.fn(),
     })
     await owner.authenticate(signup, 'other-player', 'password')
+    expect(clientUpdate.store.getState().status).toBe('incompatible')
     expect(owner.store.getState()).toMatchObject({
       runtime: { status: 'unavailable' },
       busy: false,

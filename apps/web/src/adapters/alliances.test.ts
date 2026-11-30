@@ -140,7 +140,7 @@ it('validates command identity and never rewrites a supplied id', async () => {
     'identity',
   )
 })
-it('public reads omit credentials and reject private fields', async () => {
+it('public reads omit credentials and strip unknown fields', async () => {
   const fetch = vi
     .fn()
     .mockResolvedValue(Response.json({ summary, public_text: 'Welcome' }))
@@ -159,5 +159,5 @@ it('public reads omit credentials and reject private fields', async () => {
   )
   await expect(
     readPublicAlliance(binding.universe, id(5), new AbortController().signal),
-  ).rejects.toThrow()
+  ).resolves.toEqual({ summary, public_text: 'Welcome' })
 })

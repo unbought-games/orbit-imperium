@@ -1,5 +1,5 @@
 import type { components } from '../contracts'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { HttpError } from './http'
 
 export type CommunityOwner = components['schemas']['CommunityOwner']
@@ -46,28 +46,28 @@ export function communityRewardsApi(csrf: string, send: typeof fetch = fetch) {
         response.status,
         response.status === 409 ? 'RewardsChanged' : 'RewardsUnavailable',
       )
-    return validate<T>(schema, await response.json())
+    return decodeResponse<T>(schema, await response.json())
   }
   return {
     owner: (signal: AbortSignal) =>
-      call<CommunityStatus>('/api/v1/rewards', 'CommunityStatus', signal),
+      call<CommunityStatus>('/v1/rewards', 'CommunityStatus', signal),
     marks: (signal: AbortSignal) =>
-      call<CommunityMarks>('/api/v1/rewards/marks', 'CommunityMarks', signal),
+      call<CommunityMarks>('/v1/rewards/marks', 'CommunityMarks', signal),
     allianceHonors: (alliance: string, signal: AbortSignal) =>
       call<CommunityAllianceHonors>(
-        `/api/v1/rewards/alliances/${encodeURIComponent(alliance)}/honors`,
+        `/v1/rewards/alliances/${encodeURIComponent(alliance)}/honors`,
         'CommunityAllianceHonors',
         signal,
       ),
     invitationPreview: (code: string, signal: AbortSignal) =>
       call<CommunityInvitationPreview>(
-        `/api/v1/rewards/invitation-preview?code=${encodeURIComponent(code)}`,
+        `/v1/rewards/invitation-preview?code=${encodeURIComponent(code)}`,
         'CommunityInvitationPreview',
         signal,
       ),
     invitation: (code: string, signal: AbortSignal) =>
       call<GameInvitationPresentation>(
-        `/api/v1/invitations/${encodeURIComponent(code)}`,
+        `/v1/invitations/${encodeURIComponent(code)}`,
         'GameInvitationPresentation',
         signal,
       ),
@@ -78,7 +78,7 @@ export function communityRewardsApi(csrf: string, send: typeof fetch = fetch) {
       keepalive = false,
     ) =>
       call<CommunityActionResponse>(
-        '/api/v1/rewards/actions',
+        '/v1/rewards/actions',
         'CommunityActionResponse',
         signal,
         request,

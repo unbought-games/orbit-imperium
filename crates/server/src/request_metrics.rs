@@ -174,7 +174,7 @@ mod tests {
     use super::*;
     fn sample(elapsed: Duration) -> RequestObservation {
         RequestObservation {
-            route: "/api/v4/universes/{id}/commands".into(),
+            route: "/v1/universes/{id}/commands".into(),
             method: "POST",
             action: RequestAction::ShipOrder,
             status: Some(202),
@@ -208,8 +208,7 @@ mod tests {
         );
         let mut text = String::new();
         metrics.render(&mut text);
-        let labels =
-            "route=\"/api/v4/universes/{id}/commands\",method=\"POST\",action=\"ship_order\"";
+        let labels = "route=\"/v1/universes/{id}/commands\",method=\"POST\",action=\"ship_order\"";
         assert!(text.contains(&format!(
             "orbit_http_request_seconds_bucket{{{labels},outcome=\"accepted\",le=\"0.25\"}} 1"
         )));

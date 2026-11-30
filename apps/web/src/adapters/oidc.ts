@@ -17,12 +17,12 @@ export interface OidcIdentity {
 
 export const oidcHttp = {
   async config(signal: AbortSignal): Promise<OidcConfig> {
-    const response = await fetch('/api/auth/config', { signal })
+    const response = await fetch('/v1/auth/config', { signal })
     if (!response.ok) throw new Error('Unable to load sign-in options.')
     return response.json()
   },
   async identity(signal?: AbortSignal): Promise<OidcIdentity | null> {
-    const response = await fetch('/api/auth/identity', {
+    const response = await fetch('/v1/auth/identity', {
       signal,
       cache: 'no-store',
     })
@@ -35,8 +35,8 @@ export const oidcHttp = {
     recruitment?: { alliance: string; invitation: string | null },
     invitationCode?: string,
   ): Promise<void> {
-    const session = await fetch('/api/v1/session').then((r) => r.json())
-    const result = await fetch('/api/auth/enroll', {
+    const session = await fetch('/v1/session').then((r) => r.json())
+    const result = await fetch('/v1/auth/enroll', {
       method: 'POST',
       headers: {
         'content-type': 'application/json',

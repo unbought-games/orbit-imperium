@@ -8,7 +8,7 @@ account or universe membership. Do not treat unlisted links as confidential once
 forwarded. The UI explains that saved copies and chat-service cached previews
 cannot be recalled.
 
-`POST /api/v4/universes/{universe}/reports/{report}/share` accepts a binding
+`POST /v1/universes/{universe}/reports/{report}/share` accepts a binding
 context and `Status`, `Create { options }`, or `Revoke`. Management requires the
 current account's recipient binding, same-origin request, and CSRF token. Each
 recipient has an independent random link. Repeated creation returns the existing
@@ -22,7 +22,7 @@ refresh events to other open tabs; report command commits
 lock recipient rows before revalidating their facts to prevent lost updates.
 Archiving from report details uses the ArchiveReport command. A shared report requires explicit confirmation to revoke the link in the archive transaction. The star is preserved. Moving the report to the inbox leaves the revoked link unavailable.
 
-`GET /api/v4/shared-reports/{token}` reads only the publishing recipient's stored
+`GET /v1/shared-reports/{token}` reads only the publishing recipient's stored
 observation. A recursive allowlist removes internal fields, substitutes local
 participant identifiers, drops return timings, and preserves unknown espionage
 sections. Contact-lost reports cannot reveal the defender's outcome. Resource

@@ -66,7 +66,7 @@ it.each(['QuotaExceededError', 'SecurityError'])(
 it('rechecks an uncertain profile edit only for its original account and preserves it through a rotated CSRF token', async () => {
   const storage = memoryStorage()
   vi.stubGlobal('localStorage', storage)
-  const path = '/api/v4/empire-profiles/' + profile.player
+  const path = '/v1/empire-profiles/' + profile.player
   const epoch = 1_000_000
   const fetcher = vi
     .fn()

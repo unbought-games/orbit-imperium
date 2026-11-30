@@ -398,7 +398,7 @@ export async function installTutorialFixture(page: Page, stage = 'opening') {
     sampled_at: Date.now(),
     as_of_ms: Date.now(),
   })
-  const prefix = `/api/v4/universes/${binding.universe}`
+  const prefix = `/v1/universes/${binding.universe}`
   await page.route(`**${prefix}/world`, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const q = route.request().postDataJSON()
@@ -594,7 +594,7 @@ export async function embedTutorialOnNextReload(
   tutorial: S['TutorialView4'],
 ) {
   const payload = await page.evaluate(async () => {
-    const response = await fetch('/api/v1/bootstrap')
+    const response = await fetch('/v1/bootstrap')
     if (!response.ok) throw new Error('Unable to prepare the fixture snapshot')
     return (await response.json()) as S['Bootstrap']
   })

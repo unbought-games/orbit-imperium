@@ -1,3 +1,4 @@
+import { universeApi } from './api-path'
 import type { DispatchObservation } from '../client-model/dispatch-observations'
 
 // Batch milestones after the gameplay request has left. Idle clients own no timers.
@@ -11,21 +12,18 @@ export function dispatchObservationPort(csrf: string) {
     for (const [universe, observations] of pending) {
       pending.delete(universe)
       for (let i = 0; i < observations.length; i += 24) {
-        void fetch(
-          `/api/v1/universes/${encodeURIComponent(universe)}/dispatch-observations`,
-          {
-            method: 'POST',
-            credentials: 'same-origin',
-            keepalive: true,
-            headers: {
-              'Content-Type': 'application/json',
-              'X-CSRF-Token': csrf,
-            },
-            body: JSON.stringify({
-              observations: observations.slice(i, i + 24),
-            }),
+        void fetch(`${universeApi(universe)}/dispatch-observations`, {
+          method: 'POST',
+          credentials: 'same-origin',
+          keepalive: true,
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrf,
           },
-        ).catch(() => {})
+          body: JSON.stringify({
+            observations: observations.slice(i, i + 24),
+          }),
+        }).catch(() => {})
       }
     }
   }

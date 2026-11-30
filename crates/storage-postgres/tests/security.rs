@@ -40,7 +40,7 @@ async fn negative_http_inputs_foreign_operations_and_hidden_revisions() {
             observer: None,
         },
     );
-    let path = format!("/api/v2/universes/{u}/commands");
+    let path = format!("/v1/universes/{u}/commands");
     let template = serde_json::json!({"command_id":Uuid::new_v4(),"binding":{"account":alpha.session.account,"player":av.player,"universe":u,"epoch":av.epoch},"protocol":2,"command":{"type":"LaunchTransport","origin":av.bodies[0].id,"target":bv.bodies[0].id,"ships":[{"owner":av.player,"ship_type":"SmallCargo","count":"2"}],"cargo":{"metal":"0","crystal":"0","deuterium":"0"},"speed_percent":100,"expected_terms_hash":"a".repeat(64)}});
     let mut invalid = Vec::new();
     for amount in [
@@ -98,7 +98,7 @@ async fn negative_http_inputs_foreign_operations_and_hidden_revisions() {
     quote["type"] = serde_json::json!("Transport");
     quote["speed_percent"] = serde_json::json!(15);
     quote.as_object_mut().unwrap().remove("expected_terms_hash");
-    let invalid_quote=app.clone().oneshot(Request::post(format!("/api/v2/universes/{u}/quotes")).header("content-type","application/json").header("origin","https://game.test").header("cookie",format!("orbit_session={}",alpha.token)).header("x-csrf-token",&alpha.session.csrf).body(Body::from(serde_json::json!({"context":{"binding":template["binding"],"request_id":Uuid::new_v4()},"request":quote}).to_string())).unwrap()).await.unwrap();
+    let invalid_quote=app.clone().oneshot(Request::post(format!("/v1/universes/{u}/quotes")).header("content-type","application/json").header("origin","https://game.test").header("cookie",format!("orbit_session={}",alpha.token)).header("x-csrf-token",&alpha.session.csrf).body(Body::from(serde_json::json!({"context":{"binding":template["binding"],"request_id":Uuid::new_v4()},"request":quote}).to_string())).unwrap()).await.unwrap();
     assert_eq!(invalid_quote.status(), 400);
     let oversized = app
         .clone()

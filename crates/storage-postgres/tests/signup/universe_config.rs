@@ -470,8 +470,8 @@ async fn universe_policy_two_http_instances_refresh_and_fail_closed() {
         store.apply_universe_config(&doc).await.unwrap();
         for app in &apps {
             for (path, field) in [
-                ("/api/v1/registration", "enabled"),
-                ("/api/v1/bootstrap", "signup_enabled"),
+                ("/v1/registration", "enabled"),
+                ("/v1/bootstrap", "signup_enabled"),
             ] {
                 let response = app.clone().oneshot(get(path)).await.unwrap();
                 assert_eq!(response.status(), 200);
@@ -493,7 +493,7 @@ async fn universe_policy_two_http_instances_refresh_and_fail_closed() {
     }
     let signup = || {
         Request::builder()
-            .uri("/api/v1/registration")
+            .uri("/v1/registration")
             .method("POST")
             .header("Origin", "https://game.example")
             .header("Content-Type", "application/json")
@@ -519,20 +519,20 @@ async fn universe_policy_two_http_instances_refresh_and_fail_closed() {
     for app in &apps {
         assert_eq!(
             app.clone()
-                .oneshot(get("/api/v1/registration"))
+                .oneshot(get("/v1/registration"))
                 .await
                 .unwrap()
                 .status(),
             503
         );
         assert_eq!(app.clone().oneshot(signup()).await.unwrap().status(), 503);
-        let bootstrap = app.clone().oneshot(get("/api/v1/bootstrap")).await.unwrap();
+        let bootstrap = app.clone().oneshot(get("/v1/bootstrap")).await.unwrap();
         let json: serde_json::Value =
             serde_json::from_slice(&bootstrap.into_body().collect().await.unwrap().to_bytes())
                 .unwrap();
         assert_eq!(json["signup_enabled"], false);
         let session = Request::builder()
-            .uri("/api/v1/session")
+            .uri("/v1/session")
             .header("Cookie", &cookie)
             .body(Body::empty())
             .unwrap();
@@ -551,14 +551,14 @@ async fn universe_policy_two_http_instances_refresh_and_fail_closed() {
     for app in &apps {
         let response = tokio::time::timeout(
             std::time::Duration::from_secs(2),
-            app.clone().oneshot(get("/api/v1/registration")),
+            app.clone().oneshot(get("/v1/registration")),
         )
         .await
         .unwrap()
         .unwrap();
         assert_eq!(response.status(), 503);
         let session = Request::builder()
-            .uri("/api/v1/session")
+            .uri("/v1/session")
             .header("Cookie", &cookie)
             .body(Body::empty())
             .unwrap();

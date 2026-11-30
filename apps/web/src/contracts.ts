@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/api/v1/session": {
+    "/v1/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -85,214 +85,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{id}/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @deprecated
-         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Protocol 1 game routes retired; use v2 binding bootstrap. */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/universes/{id}/quotes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @deprecated
-         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QuoteRequest"];
-                };
-            };
-            responses: {
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Protocol 1 game routes retired; use v2 binding bootstrap. */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/universes/{id}/commands": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * @deprecated
-         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
-         */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["Envelope"];
-                };
-            };
-            responses: {
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Protocol 1 game routes retired; use v2 binding bootstrap. */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/universes/{id}/commands/{commandId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * @deprecated
-         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
-         */
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    id: string;
-                    commandId: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Protocol 1 game routes retired; use v2 binding bootstrap. */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content?: never;
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/universes/{universe}/binding": {
+    "/v1/universes/{universe}/binding": {
         parameters: {
             query?: never;
             header?: never;
@@ -319,7 +112,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BindingCandidate"];
+                        "application/json": components["schemas"]["GameBindingCandidate"];
                     };
                 };
                 /** @description Typed service problem */
@@ -328,7 +121,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -337,7 +130,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Access or bot participation denied */
@@ -355,7 +148,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -364,7 +157,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -373,7 +166,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -382,7 +175,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -391,7 +184,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -400,7 +193,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -409,7 +202,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
             };
@@ -422,7 +215,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/universes/{universe}/overview": {
+    "/v1/universes/{universe}/overview": {
         parameters: {
             query?: never;
             header?: never;
@@ -456,7 +249,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BoundView"];
+                        "application/json": components["schemas"]["GameView"];
                     };
                 };
                 /** @description Typed service problem */
@@ -465,7 +258,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -474,7 +267,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Access or bot participation denied */
@@ -492,7 +285,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -501,7 +294,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -510,7 +303,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -519,7 +312,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -528,7 +321,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -537,7 +330,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -546,7 +339,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
             };
@@ -557,811 +350,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v2/universes/{universe}/quotes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QuoteQuery"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundQuote"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/universes/{universe}/commands": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["CommandEnvelopeV2"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundReceipt"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/universes/{universe}/commands/{command_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        get: {
-            parameters: {
-                query: {
-                    epoch: string;
-                };
-                header?: never;
-                path: {
-                    universe: string;
-                    command_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundReceipt"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description COMMAND_HISTORY_EXPIRED. No retained outcome for this expired identity. Refresh current state. */
-                410: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v2/universes/{universe}/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QueryContext"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundSettings"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v3/universes/{universe}/binding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        get: {
-            parameters: {
-                query: {
-                    request_id: string;
-                };
-                header?: never;
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BindingCandidate3"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v3/universes/{universe}/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QueryContext"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundView3"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v3/universes/{universe}/quotes": {
+    "/v1/universes/{universe}/quotes": {
         parameters: {
             query?: never;
             header?: never;
@@ -1395,7 +384,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BoundQuote3"];
+                        "application/json": components["schemas"]["GameQuote"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1404,7 +393,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1413,7 +402,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Access or bot participation denied */
@@ -1431,7 +420,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1440,7 +429,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1449,7 +438,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1458,7 +447,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1467,7 +456,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1476,7 +465,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1485,7 +474,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
             };
@@ -1496,7 +485,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v3/universes/{universe}/commands": {
+    "/v1/universes/{universe}/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -1517,7 +506,7 @@ export interface paths {
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["CommandEnvelopeV3"];
+                    "application/json": components["schemas"]["CommandEnvelopeV2"] | components["schemas"]["CommandEnvelopeV3"] | components["schemas"]["ForegroundAction4"];
                 };
             };
             responses: {
@@ -1527,7 +516,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BoundReceipt3"];
+                        "application/json": components["schemas"]["GameReceipt"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1536,7 +525,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1545,7 +534,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Access or bot participation denied */
@@ -1563,7 +552,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1572,7 +561,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1581,7 +570,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1590,7 +579,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1599,7 +588,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1608,7 +597,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
                 /** @description Typed service problem */
@@ -1617,7 +606,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
+                        "application/problem+json": components["schemas"]["Problem4"];
                     };
                 };
             };
@@ -1628,7 +617,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v3/universes/{universe}/commands/{command_id}": {
+    "/v1/universes/{universe}/commands/{command_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -1656,946 +645,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BoundReceipt3"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description COMMAND_HISTORY_EXPIRED. No retained outcome for this expired identity. Refresh current state. */
-                410: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v3/universes/{universe}/settings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QueryContext"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundSettings3"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v3/universes/{universe}/progression-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ProgressionOptionsQuery"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundProgressionOptions"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem3"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v4/universes/{universe}/binding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        get: {
-            parameters: {
-                query: {
-                    request_id: string;
-                };
-                header?: never;
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BindingCandidate4"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-            };
-        };
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v4/universes/{universe}/overview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QueryContext"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundView4"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v4/universes/{universe}/quotes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: {
-                    "X-Orbit-View-Metadata"?: "1";
-                    "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-                };
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["QuoteQuery3"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundQuote4"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v4/universes/{universe}/commands": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path: {
-                    universe: string;
-                };
-                cookie?: never;
-            };
-            requestBody: {
-                content: {
-                    "application/json": components["schemas"]["ForegroundAction4"];
-                };
-            };
-            responses: {
-                /** @description Bound response */
-                202: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundReceipt4"];
-                    };
-                };
-                /** @description Typed service problem */
-                400: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                401: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Access or bot participation denied */
-                403: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                    };
-                };
-                /** @description Typed service problem */
-                404: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                409: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                413: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                422: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                426: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                429: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-                /** @description Typed service problem */
-                503: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/problem+json": components["schemas"]["Problem4"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v4/universes/{universe}/commands/{command_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        get: {
-            parameters: {
-                query: {
-                    epoch: string;
-                };
-                header?: never;
-                path: {
-                    universe: string;
-                    command_id: string;
-                };
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description Bound response */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": components["schemas"]["BoundReceipt4"];
+                        "application/json": components["schemas"]["GameReceipt"];
                     };
                 };
                 /** @description Typed service problem */
@@ -2707,7 +757,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/settings": {
+    "/v1/universes/{universe}/settings": {
         parameters: {
             query?: never;
             header?: never;
@@ -2741,7 +791,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BoundSettings4"];
+                        "application/json": components["schemas"]["GameSettings"];
                     };
                 };
                 /** @description Typed service problem */
@@ -2842,7 +892,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/progression-options": {
+    "/v1/universes/{universe}/progression-options": {
         parameters: {
             query?: never;
             header?: never;
@@ -2876,7 +926,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["BoundProgressionOptions4"];
+                        "application/json": components["schemas"]["GameProgressionOptions"];
                     };
                 };
                 /** @description Typed service problem */
@@ -2977,7 +1027,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/world": {
+    "/v1/universes/{universe}/world": {
         parameters: {
             query?: never;
             header?: never;
@@ -3112,7 +1162,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/reports": {
+    "/v1/universes/{universe}/reports": {
         parameters: {
             query?: never;
             header?: never;
@@ -3248,7 +1298,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/reports/{report}": {
+    "/v1/universes/{universe}/reports/{report}": {
         parameters: {
             query?: never;
             header?: never;
@@ -3383,7 +1433,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/presence": {
+    "/v1/universes/{universe}/presence": {
         parameters: {
             query?: never;
             header?: never;
@@ -3515,7 +1565,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/registration": {
+    "/v1/registration": {
         parameters: {
             query?: never;
             header?: never;
@@ -3633,7 +1683,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/bootstrap": {
+    "/v1/bootstrap": {
         parameters: {
             query?: never;
             header?: never;
@@ -3673,7 +1723,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/updates": {
+    "/v1/universes/{universe}/updates": {
         parameters: {
             query?: never;
             header?: never;
@@ -3805,7 +1855,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{universe}/player-profiles": {
+    "/v1/universes/{universe}/player-profiles": {
         parameters: {
             query?: never;
             header?: never;
@@ -3945,7 +1995,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/session/renew": {
+    "/v1/session/renew": {
         parameters: {
             query?: never;
             header?: never;
@@ -3954,20 +2004,22 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Renew a live session after foreground player activity. Requires the session cookie, matching Origin and X-CSRF-Token. Passive reads and streams never renew. */
+        /** @description Renew a live session after foreground player activity. Browser clients send the session cookie, matching Origin and X-CSRF-Token. Native players send their device bearer. */
         post: {
             parameters: {
                 query?: never;
-                header: {
-                    "X-CSRF-Token": string;
-                    Origin: string;
+                header?: {
+                    /** @description Required with browser cookie authentication. */
+                    "X-CSRF-Token"?: string;
+                    /** @description Required with browser cookie authentication. */
+                    Origin?: string;
                 };
                 path?: never;
                 cookie?: never;
             };
             requestBody?: never;
             responses: {
-                /** @description Renewed; Set-Cookie resets the browser idle deadline. */
+                /** @description Session renewed. Browser clients receive a refreshed session cookie. */
                 204: {
                     headers: {
                         [name: string]: unknown;
@@ -3988,7 +2040,7 @@ export interface paths {
                     };
                     content?: never;
                 };
-                /** @description Renewal unavailable; retain the existing cookie and retry on activity. */
+                /** @description Renewal unavailable. Retain the existing credential and retry on activity. */
                 503: {
                     headers: {
                         [name: string]: unknown;
@@ -4003,7 +2055,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/rankings": {
+    "/v1/universes/{universe}/rankings": {
         parameters: {
             query?: never;
             header?: never;
@@ -4138,7 +2190,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/combat-simulation": {
+    "/v1/universes/{universe}/combat-simulation": {
         parameters: {
             query?: never;
             header?: never;
@@ -4270,7 +2322,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/reports/{report}/share": {
+    "/v1/universes/{universe}/reports/{report}/share": {
         parameters: {
             query?: never;
             header?: never;
@@ -4287,7 +2339,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/shared-reports/{token}": {
+    "/v1/shared-reports/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4303,7 +2355,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliances/query": {
+    "/v1/universes/{universe}/alliances/query": {
         parameters: {
             query?: never;
             header?: never;
@@ -4438,7 +2490,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliances/commands": {
+    "/v1/universes/{universe}/alliances/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -4570,7 +2622,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliances/{alliance}": {
+    "/v1/universes/{universe}/alliances/{alliance}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4702,7 +2754,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/machine/commands": {
+    "/v1/universes/{universe}/machine/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -4722,7 +2774,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/bot-status": {
+    "/v1/universes/{universe}/bot-status": {
         parameters: {
             query?: never;
             header?: never;
@@ -4742,7 +2794,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/bot-retire": {
+    "/v1/universes/{universe}/bot-retire": {
         parameters: {
             query?: never;
             header?: never;
@@ -4762,7 +2814,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/catalog": {
+    "/v1/universes/{universe}/catalog": {
         parameters: {
             query?: never;
             header?: never;
@@ -4782,7 +2834,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/social/query": {
+    "/v1/universes/{universe}/social/query": {
         parameters: {
             query?: never;
             header?: never;
@@ -4914,7 +2966,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/social/commands": {
+    "/v1/universes/{universe}/social/commands": {
         parameters: {
             query?: never;
             header?: never;
@@ -5046,7 +3098,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{universe}/insignias": {
+    "/v1/universes/{universe}/insignias": {
         parameters: {
             query?: never;
             header?: never;
@@ -5181,7 +3233,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{universe}/arrival": {
+    "/v1/universes/{universe}/arrival": {
         parameters: {
             query?: never;
             header?: never;
@@ -5319,7 +3371,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/media/insignias/{symbol}/{version}": {
+    "/v1/media/insignias/{symbol}/{version}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5372,24 +3424,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v3/universes/{universe}/progression-options/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
-        post: operations["progressionOptionsBatchV3"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v4/universes/{universe}/progression-options/bulk": {
+    "/v1/universes/{universe}/progression-options/bulk": {
         parameters: {
             query?: never;
             header?: never;
@@ -5406,7 +3441,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/v1/universes/{universe}/players": {
+    "/v1/public/universes/{universe}/players": {
         parameters: {
             query?: never;
             header?: never;
@@ -5427,7 +3462,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/public/v1/universes/{universe}/planets": {
+    "/v1/public/universes/{universe}/planets": {
         parameters: {
             query?: never;
             header?: never;
@@ -5448,7 +3483,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/recruitment": {
+    "/v1/universes/{universe}/recruitment": {
         parameters: {
             query?: never;
             header?: never;
@@ -5465,7 +3500,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/invitations/{token}": {
+    "/v1/universes/{universe}/invitations/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5482,7 +3517,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/empire-profiles/{player}": {
+    "/v1/empire-profiles/{player}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5580,7 +3615,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/orbit-profiles/{id}": {
+    "/v1/orbit-profiles/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5624,7 +3659,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/my-profile": {
+    "/v1/my-profile": {
         parameters: {
             query?: never;
             header?: never;
@@ -5666,7 +3701,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/history/{id}": {
+    "/v1/history/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5710,7 +3745,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/commemorations/{id}": {
+    "/v1/commemorations/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5754,7 +3789,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/alliance-presentation/catalog": {
+    "/v1/alliance-presentation/catalog": {
         parameters: {
             query?: never;
             header?: never;
@@ -5790,7 +3825,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliances/media": {
+    "/v1/universes/{universe}/alliances/media": {
         parameters: {
             query?: never;
             header?: never;
@@ -5832,7 +3867,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliances/{alliance}/media/{media}/content": {
+    "/v1/universes/{universe}/alliances/{alliance}/media/{media}/content": {
         parameters: {
             query?: never;
             header?: never;
@@ -5878,7 +3913,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliance-media/{media}": {
+    "/v1/universes/{universe}/alliance-media/{media}": {
         parameters: {
             query?: never;
             header?: never;
@@ -5923,7 +3958,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/alliances/{alliance}/image": {
+    "/v1/universes/{universe}/alliances/{alliance}/image": {
         parameters: {
             query?: never;
             header?: never;
@@ -5962,7 +3997,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/alliance-presentation/symbols/{id}": {
+    "/v1/alliance-presentation/symbols/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6000,7 +4035,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{universe}/player-preferences": {
+    "/v1/universes/{universe}/player-preferences": {
         parameters: {
             query?: never;
             header?: never;
@@ -6041,7 +4076,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rewards": {
+    "/v1/rewards": {
         parameters: {
             query?: never;
             header?: never;
@@ -6076,7 +4111,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rewards/actions": {
+    "/v1/rewards/actions": {
         parameters: {
             query?: never;
             header?: never;
@@ -6115,7 +4150,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rewards/invitation-preview": {
+    "/v1/rewards/invitation-preview": {
         parameters: {
             query?: never;
             header?: never;
@@ -6152,7 +4187,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rewards/marks": {
+    "/v1/rewards/marks": {
         parameters: {
             query?: never;
             header?: never;
@@ -6187,7 +4222,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/rewards/alliances/{alliance}/honors": {
+    "/v1/rewards/alliances/{alliance}/honors": {
         parameters: {
             query?: never;
             header?: never;
@@ -6224,7 +4259,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/invitations/{code}": {
+    "/v1/invitations/{code}": {
         parameters: {
             query?: never;
             header?: never;
@@ -6261,7 +4296,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v4/universes/{universe}/reports/read": {
+    "/v1/universes/{universe}/reports/read": {
         parameters: {
             query?: never;
             header?: never;
@@ -6278,7 +4313,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{universe}/ship-appearances": {
+    "/v1/universes/{universe}/ship-appearances": {
         parameters: {
             query?: never;
             header?: never;
@@ -6329,7 +4364,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/universes/{universe}/dispatch-observations": {
+    "/v1/universes/{universe}/dispatch-observations": {
         parameters: {
             query?: never;
             header?: never;
@@ -6358,6 +4393,194 @@ export interface paths {
             responses: {
                 /** @description Timings received */
                 204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/native/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Begin native player sign-in in the system browser. */
+        get: {
+            parameters: {
+                query: {
+                    state: string;
+                    code_challenge: string;
+                    code_challenge_method: "S256";
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Redirects to Accounts. A verified callback later returns to orbitimperium://auth/callback with code and state. */
+                303: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid native sign-in parameters. */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description OIDC authentication is disabled. */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/native/exchange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exchange an unused handoff code and original PKCE verifier for a native device session. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        code: string;
+                        code_verifier: string;
+                    };
+                };
+            };
+            responses: {
+                /** @description A new player credential for this device. Store in Keychain. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            access_token: string;
+                            /** @enum {string} */
+                            token_type: "Bearer";
+                        };
+                    };
+                };
+                /** @description Expired, consumed or unmatched handoff. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/native/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign out this native device. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid, revoked or expired native session. */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/native/logout-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sign out all native devices belonging to this player account. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Revoked. */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Invalid, revoked or expired native session. */
+                401: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -6530,15 +4753,6 @@ export interface components {
             type: "RecallFleet";
             /** Format: uuid */
             fleet: string;
-        };
-        Envelope: {
-            /** Format: uuid */
-            command_id: string;
-            /** Format: uuid */
-            epoch: string;
-            /** @constant */
-            protocol: 1;
-            command: components["schemas"]["Command"];
         };
         Receipt: {
             /** Format: uuid */
@@ -6773,10 +4987,6 @@ export interface components {
             binding: components["schemas"]["Binding"];
             command_id: components["schemas"]["CommandSubmissionId"];
             command: components["schemas"]["Command"];
-        };
-        QuoteQuery: {
-            context: components["schemas"]["QueryContext"];
-            request: components["schemas"]["QuoteRequest"];
         };
         BoundReceipt: {
             /** Format: uuid */
@@ -7434,20 +5644,6 @@ export interface components {
         ProgressionOptionsQuery: {
             context: components["schemas"]["QueryContext"];
             request: components["schemas"]["ProgressionQuoteRequest"];
-        };
-        Problem3: {
-            /** @constant */
-            type: "about:blank";
-            status: number;
-            /** @enum {unknown} */
-            code: "Malformed" | "UnsupportedProtocol" | "Unauthenticated" | "Forbidden" | "NotFound" | "EpochChanged" | "Conflict" | "RateLimited" | "Unavailable" | "BodyTooLarge" | "COMMAND_EXPIRED" | "COMMAND_HISTORY_EXPIRED" | "COMMAND_IN_FUTURE" | "COMMAND_ID_UNSUPPORTED";
-        } | {
-            /** @constant */
-            type: "about:blank";
-            status: number;
-            /** @constant */
-            code: "GameRejected";
-            game_code: components["schemas"]["GameError3"];
         };
         /** @enum {string} */
         Mission4: "Transport" | "Harvest" | "Espionage" | "Attack" | "Deploy" | "Colonize" | "Hold" | "DestroyMoon";
@@ -9486,6 +7682,9 @@ export interface components {
             kind: "Friends" | "Requests" | "Blocks";
             cursor: string | null;
             limit: number;
+        } | {
+            /** @constant */
+            type: "UnreadSummary";
         };
         SocialQueryRequest: {
             context: components["schemas"]["QueryContext"];
@@ -9551,6 +7750,7 @@ export interface components {
             contact: components["schemas"]["SocialContact"] | null;
             next_cursor: string | null;
             application_notices?: components["schemas"]["ApplicationNotice"][];
+            unread_counts?: components["schemas"]["SocialUnreadCounts"];
         };
         SiloCapacity4: {
             occupied: components["schemas"]["Decimal"];
@@ -11435,6 +9635,13 @@ export interface components {
             created_at: number;
             read: boolean;
         };
+        /** @description Visible unread inbox items, capped at 99 per category. Returned only by UnreadSummary. */
+        SocialUnreadCounts: {
+            conversations: number;
+            circulars: number;
+            applications: number;
+            reports: number;
+        };
     };
     responses: never;
     parameters: {
@@ -11889,125 +10096,6 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem4"];
-                };
-            };
-        };
-    };
-    progressionOptionsBatchV3: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Orbit-View-Metadata"?: "1";
-                "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
-            };
-            path: {
-                universe: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProgressionOptionsBatchQuery"];
-            };
-        };
-        responses: {
-            /** @description Bound response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BoundProgressionOptionsBatch"];
-                };
-            };
-            /** @description Typed service problem */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Access or bot participation denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
-                };
-            };
-            /** @description Typed service problem */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
-                };
-            };
-            /** @description Typed service problem */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem3"];
                 };
             };
         };

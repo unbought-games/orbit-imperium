@@ -130,7 +130,7 @@ impl Drop for Completion {
             }
         }
         if sample.action == RequestAction::FleetDispatch
-            && sample.route == "/api/v4/universes/{id}/commands"
+            && sample.route == "/v1/universes/{id}/commands"
             && let Some((universe, command)) =
                 *self.correlation.lock().unwrap_or_else(|e| e.into_inner())
         {

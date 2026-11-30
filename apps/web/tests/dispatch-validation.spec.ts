@@ -210,7 +210,7 @@ async function setup(page: Page, options: { beforeNavigation?: () => Promise<voi
   })
   await playerProfilesFixture(page, () => [{ player: binding.player, username: 'Commander' }])
   await options.beforeNavigation?.()
-  await withFixtureResponse(page, response => new URL(response.url()).pathname === '/api/v1/bootstrap', () =>
+  await withFixtureResponse(page, response => new URL(response.url()).pathname === '/v1/bootstrap', () =>
     page.goto(`/u/andromeda/b/${body.id}/dispatch`),
   )
   // Cold route compilation can share the host with other fixture workers.

@@ -1,3 +1,4 @@
+import { isStartupRead } from './fixtures/api-diagnostics'
 import {navigate,menuDestination,signOut} from './fixtures/navigation'
 import { test, expect } from './fixtures/test'
 import { readFileSync } from 'node:fs'
@@ -59,7 +60,7 @@ test('browser-history deep links survive login, refresh, history and native new-
   await tab.close()
   await navigate(page, 'Research')
   const startupReads: string[]=[]
-  page.on('request',r=>{const p=new URL(r.url()).pathname;if(p==='/api/v1/bootstrap'||p==='/api/v1/session'||p==='/api/v1/registration'||p.endsWith('/binding')||p.endsWith('/settings'))startupReads.push(p)})
+  page.on('request',r=>{const url = new URL(r.url()); if (isStartupRead(url)) startupReads.push(url.pathname)})
   const refreshed = await page.reload()
   expect(refreshed?.status()).toBe(200)
   expect(refreshed?.headers()['cache-control']).toBe('private, no-store')

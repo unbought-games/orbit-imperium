@@ -37,16 +37,13 @@ it('sends only the bound query context and simulation inputs to the universe sim
       new Response(JSON.stringify(response)),
   )
   vi.stubGlobal('fetch', fetch)
-  const received = await gamePort(session.csrf, snapshot.candidate).simulate!(
-    context,
-    inputs,
-  )
+  const received = await gamePort(session.csrf).simulate!(context, inputs)
   expect(received.samples).toHaveLength(10)
   expect(received.samples[0].attacker[0].count).toBe(20_000)
   expect(fetch).toHaveBeenCalledTimes(1)
   const [url, options] = fetch.mock.calls[0]
   expect(url).toBe(
-    `/api/v4/universes/${context.binding.universe}/combat-simulation`,
+    `/v1/universes/${context.binding.universe}/combat-simulation`,
   )
   expect(options?.method).toBe('POST')
   expect(JSON.parse(String(options?.body))).toEqual({ context, inputs })

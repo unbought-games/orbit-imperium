@@ -723,7 +723,7 @@ async fn http_scan_is_explicit_paid_post_with_csrf_and_free_authorized_report_re
     let response = app
         .clone()
         .oneshot(
-            Request::post("/api/v1/session")
+            Request::post("/v1/session")
                 .header("content-type", "application/json")
                 .header("origin", "https://game.test")
                 .body(HttpBody::from(
@@ -740,7 +740,7 @@ async fn http_scan_is_explicit_paid_post_with_csrf_and_free_authorized_report_re
         .to_owned();
     let session: Value =
         serde_json::from_slice(&response.into_body().collect().await.unwrap().to_bytes()).unwrap();
-    let path = format!("/api/v4/universes/{}/commands", f.u);
+    let path = format!("/v1/universes/{}/commands", f.u);
     let pair = scan(&f);
     let denied = app
         .clone()
@@ -790,7 +790,7 @@ async fn http_scan_is_explicit_paid_post_with_csrf_and_free_authorized_report_re
         let response = app
             .clone()
             .oneshot(post(
-                format!("/api/v4/universes/{}/reports/{id}", f.u),
+                format!("/v1/universes/{}/reports/{id}", f.u),
                 serde_json::to_value(context(f.b)).unwrap(),
             ))
             .await
@@ -814,7 +814,7 @@ async fn http_scan_is_explicit_paid_post_with_csrf_and_free_authorized_report_re
     wrong.universe = UniverseId(Uuid::new_v4());
     let response = app
         .oneshot(post(
-            format!("/api/v4/universes/{}/reports/{id}", f.u),
+            format!("/v1/universes/{}/reports/{id}", f.u),
             serde_json::to_value(context(wrong)).unwrap(),
         ))
         .await

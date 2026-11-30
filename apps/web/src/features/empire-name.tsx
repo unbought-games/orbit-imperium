@@ -110,7 +110,7 @@ function NameEditor({
     save,
   } = useArchive<EmpireProfile>(
     'EmpireProfile',
-    `/api/v4/empire-profiles/${player}?library=false`,
+    `/v1/empire-profiles/${player}?library=false`,
   )
   const refreshProfiles = useRefreshPlayerProfiles()
   return (

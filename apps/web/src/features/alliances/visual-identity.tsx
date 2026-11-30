@@ -93,7 +93,7 @@ export function AllianceCrestMark({
   const url = (id: string) =>
     id === 'compass'
       ? compassUrl
-      : `/api/alliance-presentation/symbols/${encodeURIComponent(id)}`
+      : `/v1/alliance-presentation/symbols/${encodeURIComponent(id)}`
   return (
     <EmpireInsignia
       size={size}

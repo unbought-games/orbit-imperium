@@ -35,25 +35,24 @@ try {
  client=new pg.Client({connectionString:url+db});await client.connect();
  await client.query('CREATE TABLE orbit_test_clock(at_ms bigint NOT NULL); INSERT INTO orbit_test_clock VALUES(1000000)');
  await start();
- const login=async(a)=>{const res=await fetch(base+'/api/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(a)});assert.equal(res.status,200);const session=await res.json();return{session,headers:{Origin:base,'Content-Type':'application/json',Cookie:res.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf}}};
+ const login=async(a)=>{const res=await fetch(base+'/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(a)});assert.equal(res.status,200);const session=await res.json();return{session,headers:{Origin:base,'Content-Type':'application/json',Cookie:res.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf}}};
  const a=await login(accounts[0]),b=await login(accounts[1]);
- const post=(auth,path,data,protocol=3)=>fetch(`${base}/api/v${protocol}/universes/${u}/${path}`,{method:'POST',headers:auth.headers,body:JSON.stringify(data)});
- const discover=async(auth)=>valid('BindingCandidate3',await(await fetch(`${base}/api/v3/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth.headers})).json()).binding;
+ const post=(auth,path,data)=>fetch(`${base}/v1/universes/${u}/${path}`,{method:'POST',headers:auth.headers,body:JSON.stringify(data)});
+ const discover=async(auth)=>valid('BindingCandidate3',await(await fetch(`${base}/v1/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth.headers})).json()).binding;
  const ab=await discover(a),bb=await discover(b),context=binding=>({binding,request_id:randomUUID()});
  const view=async(auth=a,binding=ab)=>{const res=await post(auth,'overview',context(binding));if(res.status===503)return null;assert.equal(res.status,200);return valid('BoundView3',await res.json())};
  const fresh=()=>until(()=>view(),'view');
  const initial=await fresh(),body=initial.bodies[0].id;
  assert.equal(initial.bodies.length,1);assert.equal(Object.keys(initial.bodies[0].levels).length,10);assert.ok(Object.values(initial.bodies[0].levels).every(x=>x===0));assert.ok(initial.research.every(x=>x.level===0));assert.deepEqual(initial.bodies[0].amounts,{metal:'1000000000',crystal:'1000000000',deuterium:'0'});assert.deepEqual(initial.bodies[0].inventories,[]);assert.ok(!('production' in initial.bodies[0]));
- assert.equal((await post(a,'overview',context(ab),2)).status,426);
  assert.equal((await post(b,'overview',context(ab))).status,404);
  assert.equal((await post(a,'overview',context({...ab,epoch:randomUUID()}))).status,409);
  const transport={type:'Transport',origin:body,target:(await view(b,bb)).bodies[0].id,ships:[{owner:ab.player,ship_type:'SmallCargo',count:'1'}],cargo:{metal:'0',crystal:'0',deuterium:'0'},speed_percent:100};
  assert.equal((await post(a,'progression-options',{context:context(ab),request:transport})).status,400);
- const unavailable=await post(a,'quotes',{context:context(ab),request:transport});assert.equal(unavailable.status,422);assert.equal(valid('Problem3',await unavailable.json()).game_code,'UnavailableContent');
+ const unavailable=await post(a,'quotes',{context:context(ab),request:transport});assert.equal(unavailable.status,422);assert.equal(valid('Problem4',await unavailable.json()).game_code,'UnavailableContent');
  const settings=valid('BoundSettings3',await(await post(a,'settings',context(ab))).json());assert.equal(settings.speed,10);
  const inspect=async(request)=>{const res=await post(a,'progression-options',{context:context(ab),request});assert.equal(res.status,200);return valid('BoundProgressionOptions',await res.json())};
  for(const request of [{type:'Upgrade',body,building:'FusionReactor'},{type:'Research',host:body,research:'ImpulseDrive'},{type:'Manufacture',body,item:{kind:'Missile',id:'AntiBallisticMissile'},quantity:'1'}])assert.equal((await inspect(request)).blockers[0].code,'UnavailableContent');
- const receipt=async(id,auth=a)=>{const res=await fetch(`${base}/api/v3/universes/${u}/commands/${id}?epoch=${ab.epoch}`,{headers:auth.headers});assert.equal(res.status,200);return valid('BoundReceipt3',await res.json())};
+ const receipt=async(id,auth=a)=>{const res=await fetch(`${base}/v1/universes/${u}/commands/${id}?epoch=${ab.epoch}`,{headers:auth.headers});assert.equal(res.status,200);return valid('BoundReceipt3',await res.json())};
  const send=async(command,expected='Committed')=>{const envelope={protocol:3,binding:ab,command_id:commandIdAt(at),command};const res=await post(a,'commands',envelope);assert.equal(res.status,202);const r=await until(async()=>{const x=await receipt(envelope.command_id);return x.status!=='Pending'&&x},command.type);assert.equal(r.status,expected,JSON.stringify(r));return envelope};
  const advance=async(t)=>{assert.ok(t>=at);at=t;await client.query('UPDATE orbit_test_clock SET at_ms=$1',[at]);return fresh()};
  await stop();
@@ -79,7 +78,7 @@ try {
  await advance(batch.final_due_at);const done=await until(async()=>{const v=await view();return v&&v.progression.manufacturing.length===0&&v},'remaining units');
  const count=v=>BigInt(v.bodies[0].inventories.find(z=>z.item.id==='RocketLauncher').count);assert.equal(count(done),count(before)+2n);
  cli(boot);assert.deepEqual((await fresh()).bodies,done.bodies);
- assert.equal((await fetch(`${base}/api/v3/universes/${u}/commands/${e.command_id}?epoch=${ab.epoch}`,{headers:b.headers})).status, at - parseInt(e.command_id.replaceAll('-', '').slice(0, 12), 16) >= 900_000 ? 410 : 404);
+ assert.equal((await fetch(`${base}/v1/universes/${u}/commands/${e.command_id}?epoch=${ab.epoch}`,{headers:b.headers})).status, at - parseInt(e.command_id.replaceAll('-', '').slice(0, 12), 16) >= 900_000 ? 410 : 404);
  // Kill at both sides of the inventory/prefix/receipt transaction, then resume original work.
  await client.query("CREATE TABLE orbit_test_fault(stage text PRIMARY KEY,mode text,enabled boolean,seen integer)");
  for(const stage of ['before_commit','after_commit']) {

@@ -156,7 +156,8 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     let store = match serve_config.as_ref() {
         Some(config) => PgStore::connect_with_limits(&url, config.pools)
             .await
-            .map_err(|e| logging::failure("database_connection", "DatabaseConnectionFailed", e))?,
+            .map_err(|e| logging::failure("database_connection", "DatabaseConnectionFailed", e))?
+            .with_native_session_idle_seconds(config.native_session_idle_seconds),
         None => PgStore::connect(&url).await?,
     };
     orbit_application::orbit_log!(

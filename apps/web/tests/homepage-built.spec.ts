@@ -34,8 +34,8 @@ for (const signup of [true, false]) {
       'href="/updates/index.html"',
     ])
       expect(html).toContain(content)
-    expect(html.includes('href="/api/auth/entry?signup=true"')).toBe(signup)
-    expect(html).toContain('href="/api/auth/entry"')
+    expect(html.includes('href="/v1/auth/entry?signup=true"')).toBe(signup)
+    expect(html).toContain('href="/v1/auth/entry"')
     const styles = [
       ...html.matchAll(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+)"/g),
     ]
@@ -74,13 +74,13 @@ for (const signup of [true, false]) {
         page.on('console', (message) => {
           if (message.type() === 'error') errors.push(message.text())
         })
-        await page.route('**/api/auth/config', (route) =>
+        await page.route('*://*/v1/auth/config', (route) =>
           route.request().method() !== 'GET'
             ? route.fallback()
             : route.fulfill({ json: { mode: 'local', universes: [] } }),
         )
         await page.route(
-          (url) => url.pathname === '/api/auth/entry',
+          (url) => url.pathname === '/v1/auth/entry',
           (route) =>
             route.request().method() !== 'GET'
               ? route.fallback()
@@ -96,7 +96,7 @@ for (const signup of [true, false]) {
                   },
                 }),
         )
-        await page.route('**/api/v1/bootstrap', (route) =>
+        await page.route('*://*/v1/bootstrap', (route) =>
           route.request().method() !== 'GET'
             ? route.fallback()
             : route.fulfill({
@@ -151,7 +151,7 @@ for (const signup of [true, false]) {
             ).toHaveAttribute('href', 'https://discord.gg/AVMHp7jUcw')
           }
           await expect(
-            page.locator('a[href="/api/auth/entry?signup=true"]'),
+            page.locator('a[href="/v1/auth/entry?signup=true"]'),
           ).toHaveCount(signup ? 4 : 0)
           await expect(
             page.getByRole('heading', { name: 'Fair play', exact: true }),

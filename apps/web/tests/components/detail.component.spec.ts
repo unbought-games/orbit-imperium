@@ -1,3 +1,4 @@
+import { observesOrbitApi } from '../fixtures/api-diagnostics'
 import { diagnosticScreenshot } from '../fixtures/diagnostic-screenshot'
 import { expect, test } from './fixture'
 
@@ -26,7 +27,7 @@ for (const [scene, title, action] of examples) {
     const api: string[] = [],
       errors: string[] = []
     page.on('request', (request) => {
-      if (new URL(request.url()).pathname.startsWith('/api/'))
+      if (observesOrbitApi(new URL(request.url())))
         api.push(request.url())
     })
     page.on('pageerror', (error) => errors.push(error.message))
@@ -529,7 +530,7 @@ test('prerequisites and dependent items link to real details inside the isolated
 }) => {
   const api: string[] = []
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname.startsWith('/api/'))
+    if (observesOrbitApi(new URL(request.url())))
       api.push(request.url())
   })
   await page.goto('/detail-playground?scene=facility-locked')

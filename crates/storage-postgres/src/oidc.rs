@@ -45,6 +45,7 @@ impl PgStore {
         csrf: &str,
         previous: Option<String>,
         attribution: Option<serde_json::Value>,
+        native: Option<NativeHandoff<'_>>,
     ) -> Result<AuthenticatedSession, StoreError> {
         let mut tx = self.begin_tx(self.admission_pool()?).await?;
         let identity = &tokens.identity;
@@ -74,7 +75,12 @@ impl PgStore {
                 .await
                 .map_err(db_error)?;
         }
-        let expires_at = (unbought_auth::now() + i64::from(SESSION_IDLE_SECONDS)) * 1000;
+        let lifetime = if native.is_some() {
+            90
+        } else {
+            SESSION_IDLE_SECONDS
+        };
+        let expires_at = (unbought_auth::now() + i64::from(lifetime)) * 1000;
         sqlx::query("INSERT INTO sessions(digest,account,csrf,expires_at,authenticated_at) VALUES($1,$2,$3,$4,floor(extract(epoch FROM clock_timestamp())*1000)::bigint)")
             .bind(digest)
             .bind(account)
@@ -86,6 +92,11 @@ impl PgStore {
         // The transaction supplies the configured client ID, not a token-controlled value.
         let client_id = tokens.client_id.clone();
         sqlx::query("INSERT INTO oidc_session(digest,issuer,client_id,sid,subject,payload) VALUES($1,$2,$3,$4,$5,$6 || jsonb_build_object('refresh_generation',$7::text))").bind(digest).bind(&identity.issuer).bind(client_id).bind(&identity.session_id).bind(&identity.subject).bind(sqlx::types::Json(&tokens)).bind(uuid::Uuid::new_v4().to_string()).execute(&mut *tx).await.map_err(db_error)?;
+        if let Some(handoff) = native {
+            sqlx::query("INSERT INTO native_player_sessions(digest,code_digest,code_challenge) VALUES($1,$2,$3)")
+                .bind(digest).bind(handoff.code_digest).bind(handoff.challenge)
+                .execute(&mut *tx).await.map_err(db_error)?;
+        }
         tx.commit().await.map_err(db_error)?;
         self.lookup_session(digest)
             .await?
@@ -316,6 +327,12 @@ impl PgStore {
     ) -> Result<Identity, StoreError> {
         let config = rp.configuration().clone();
         let renewal = config.clone();
+        // Only our native issuer creates these internal keys. Browser digests are hex.
+        let idle_seconds = if digest.starts_with("native:") {
+            self.native_session_idle_seconds
+        } else {
+            SESSION_IDLE_SECONDS
+        };
         let rp = rp.clone();
         self.oidc_renew_using(
             digest,
@@ -369,7 +386,7 @@ impl PgStore {
                     Some(
                         renewal
                             .session_expires_at
-                            .min(now + i64::from(SESSION_IDLE_SECONDS)),
+                            .min(now + i64::from(idle_seconds)),
                     ),
                 ))
             },

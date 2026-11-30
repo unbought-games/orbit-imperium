@@ -183,13 +183,13 @@ async fn invitation_issuance_and_http_enrollment_keep_the_bound_world_and_epoch(
                 issuer: ISSUER.into(),
                 client_id: "orbit".into(),
                 client_secret: "fixture".into(),
-                redirect_uri: "https://game.example.test/api/auth/callback".into(),
+                redirect_uri: "https://game.example.test/v1/auth/callback".into(),
             })
             .unwrap(),
         ),
     );
     let request = |universe: UniverseId, invitation: &str, csrf: &str| {
-        Request::post("/api/auth/enroll")
+        Request::post("/v1/auth/enroll")
             .header("origin", "https://game.example.test")
             .header("cookie", format!("orbit_session={token}"))
             .header("x-csrf-token", csrf)
@@ -243,7 +243,7 @@ async fn invitation_issuance_and_http_enrollment_keep_the_bound_world_and_epoch(
     let selected = app
         .clone()
         .oneshot(
-            Request::get("/api/v1/bootstrap")
+            Request::get("/v1/bootstrap")
                 .header("cookie", format!("orbit_session={token}"))
                 .header("x-orbit-universe", b.universe.0.to_string())
                 .body(Body::empty())
@@ -262,7 +262,7 @@ async fn invitation_issuance_and_http_enrollment_keep_the_bound_world_and_epoch(
     let unauthorized = app
         .clone()
         .oneshot(
-            Request::get("/api/v1/bootstrap")
+            Request::get("/v1/bootstrap")
                 .header("cookie", format!("orbit_session={token}"))
                 .header("x-orbit-universe", Uuid::new_v4().to_string())
                 .body(Body::empty())

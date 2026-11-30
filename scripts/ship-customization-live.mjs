@@ -144,7 +144,7 @@ try {
   page.setDefaultTimeout(30_000)
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
-  const login = await page.request.post(origin + '/api/v1/session', {
+  const login = await page.request.post(origin + '/v1/session', {
     headers: { Origin: origin },
     data: { name: 'user', password: 'password' },
   })
@@ -152,7 +152,7 @@ try {
   const session = await login.json(),
     membership = session.memberships[0]
   const bound = await page.request.get(
-    `${origin}/api/v4/universes/${membership.universe}/binding?request_id=${randomUUID()}`,
+    `${origin}/v1/universes/${membership.universe}/binding?request_id=${randomUUID()}`,
   )
   assert.equal(bound.status(), 200, await bound.text())
   const { binding } = await bound.json()
@@ -176,7 +176,7 @@ try {
     .toLowerCase()
     .replaceAll(' ', '-')
   const route = `/u/${slugOfUniverse}/b/${body}/shipyard/light-fighter`
-  const endpoint = `${origin}/api/v1/universes/${binding.universe}/ship-appearances`
+  const endpoint = `${origin}/v1/universes/${binding.universe}/ship-appearances`
   const headers = { Origin: origin, 'x-csrf-token': session.csrf }
   async function act(action, id = randomUUID()) {
     const response = await page.request.post(endpoint, {
@@ -200,7 +200,7 @@ try {
   }
   async function emblem(revision, recipe) {
     const response = await page.request.post(
-      `${origin}/api/v1/universes/${binding.universe}/insignias`,
+      `${origin}/v1/universes/${binding.universe}/insignias`,
       {
         headers: { ...headers, 'x-orbit-catalog': '4' },
         data: {

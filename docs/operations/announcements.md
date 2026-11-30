@@ -1,7 +1,7 @@
 # In-game announcements
 
 Operators can publish curated “what's new” bubbles without rebuilding or
-restarting Orbit. The browser reads its own server's `/api/announcements` feed.
+restarting Orbit. The browser reads its own server's `/v1/announcements` feed.
 There is no dependency on an official feed. A server with no published feed shows
 no announcement. This replaces the former build-time React catalog; existing
 acknowledgments retain their IDs and are not reset during migration.
@@ -133,7 +133,7 @@ An operator can bootstrap an empty store with conditional object writes:
    of initialization. Retain any unreferenced immutable object.
 4. Read back the pointer and feed using the runtime identity. After enabling
    the consumer and allowing its 60-second cache to refresh, verify the exact
-   server image's `orbit announcements list` and public `/api/announcements`
+   server image's `orbit announcements list` and public `/v1/announcements`
    return the same revision and zero announcements.
 
 This establishes the normal existing-object path without granting the runtime

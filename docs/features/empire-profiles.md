@@ -114,9 +114,9 @@ allowlist. No player HTTP endpoint can issue corrections.
 
 ## API and verification
 
-OpenAPI documents `/api/v4/empire-profiles/{player}`, `/api/v4/orbit-profiles/{id}`,
-`/api/v4/my-profile`, `/api/v4/history/{event}`, and
-`/api/v4/commemorations/{publication}`. Reads disable caching, do not record
+OpenAPI documents `/v1/empire-profiles/{player}`, `/v1/orbit-profiles/{id}`,
+`/v1/my-profile`, `/v1/history/{event}`, and
+`/v1/commemorations/{publication}`. Reads disable caching, do not record
 presence, and return a generic unavailable response for unauthorized records.
 History pages use stable keyset pagination (50 entries). Edits require account
 authentication, same-origin/CSRF protection, an expected profile revision and a

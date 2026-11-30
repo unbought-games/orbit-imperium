@@ -57,7 +57,7 @@ async fn saved_probe_count_is_private_persistent_and_scoped_to_the_full_membersh
             observer: None,
         },
     );
-    let uri = format!("/api/v1/universes/{universe}/player-preferences");
+    let uri = format!("/v1/universes/{universe}/player-preferences");
     for (binding, count, csrf, origin, authenticated, expected) in [
         (a, None, true, true, true, StatusCode::OK),
         (a, Some("0"), true, true, true, StatusCode::BAD_REQUEST),

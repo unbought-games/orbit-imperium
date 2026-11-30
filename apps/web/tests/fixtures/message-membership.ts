@@ -5,7 +5,7 @@ import { binding, matchesFixtureContext } from './game'
 export function installEmptyMessageMembership(page: Page) {
   return page.route(
     (url) =>
-      url.pathname === `/api/v4/universes/${binding.universe}/alliances/query`,
+      url.pathname === `/v1/universes/${binding.universe}/alliances/query`,
     (r) => {
       if (r.request().method() !== 'POST') return r.fallback()
       const { context, query } = r.request().postDataJSON()

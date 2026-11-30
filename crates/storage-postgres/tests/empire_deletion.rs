@@ -495,7 +495,7 @@ async fn http_requires_recent_signin_and_retries_do_not_require_new_authenticati
     let request = || {
         Request::builder()
             .method("POST")
-            .uri(format!("/api/v4/universes/{}/commands", b.universe))
+            .uri(format!("/v1/universes/{}/commands", b.universe))
             .header("origin", "https://game.test")
             .header("content-type", "application/json")
             .header("cookie", format!("orbit_session={}", f.auth.token))
@@ -614,7 +614,7 @@ async fn local_account_can_enroll_through_http_only_in_its_configured_universe()
     let request = |universe: UniverseId| {
         Request::builder()
             .method("POST")
-            .uri("/api/auth/enroll")
+            .uri("/v1/auth/enroll")
             .header("origin", "https://game.test")
             .header("content-type", "application/json")
             .header("cookie", format!("orbit_session={}", f.auth.token))
@@ -790,7 +790,7 @@ async fn vacation_http_uses_normal_auth_and_returns_private_status() {
     let request = |authenticated| {
         let mut builder = Request::builder()
             .method("POST")
-            .uri(format!("/api/v4/universes/{}/commands", b.universe))
+            .uri(format!("/v1/universes/{}/commands", b.universe))
             .header("origin", "https://game.test")
             .header("content-type", "application/json");
         if authenticated {

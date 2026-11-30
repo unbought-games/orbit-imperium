@@ -117,7 +117,7 @@ test('a new empire chooses its title, look and name, then lands in Briefing at 1
     homeworldId: body.id,
     arrivalPending: () => pending,
   })
-  const api = `/api/v4/universes/${binding.universe}`
+  const api = `/v1/universes/${binding.universe}`
   await page.route(`**${api}/commands`, async (route) => {
     if (route.request().method() !== 'POST') return route.fallback()
     const pair = route.request().postDataJSON()
@@ -210,7 +210,7 @@ test('a new empire chooses its title, look and name, then lands in Briefing at 1
     )
   }
   await page.route(
-    (url) => url.pathname === `/api/v4/empire-profiles/${binding.player}`,
+    (url) => url.pathname === `/v1/empire-profiles/${binding.player}`,
     (route) => {
       if (route.request().method() === 'POST') {
         const edit = route.request().postDataJSON()
@@ -258,7 +258,7 @@ test('a new empire chooses its title, look and name, then lands in Briefing at 1
     },
   )
   await page.route(
-    (url) => url.pathname === `/api/v1/universes/${binding.universe}/arrival`,
+    (url) => url.pathname === `/v1/universes/${binding.universe}/arrival`,
     (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { action, context } = route.request().postDataJSON()

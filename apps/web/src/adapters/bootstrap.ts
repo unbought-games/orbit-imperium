@@ -1,5 +1,5 @@
 import type { Bootstrap } from '../client-model/bootstrap'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 export function readEmbeddedBootstrap(document: Document): Bootstrap | null {
   const nodes = document.querySelectorAll('#orbit-bootstrap')
   const text =
@@ -9,7 +9,7 @@ export function readEmbeddedBootstrap(document: Document): Bootstrap | null {
   nodes.forEach((node) => node.remove())
   try {
     return text?.trim()
-      ? validate<Bootstrap>('Bootstrap', JSON.parse(text))
+      ? decodeResponse<Bootstrap>('Bootstrap', JSON.parse(text))
       : null
   } catch {
     return null

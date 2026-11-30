@@ -1,10 +1,11 @@
+import { universeApi } from './api-path'
 import {
   sameBinding,
   type Binding,
   type GameUpdate,
   type GameUpdatesPort,
 } from '../client-model/commands'
-import { validate } from '../client-model/schema'
+import { decodeResponse } from '../client-model/schema'
 import { HttpError, retryDelay } from './http'
 import { checkClientBuild } from './client-update'
 
@@ -23,7 +24,10 @@ function message(frame: string, binding: Binding): GameUpdate | null {
     else if (field === 'data') data.push(value)
   }
   if (event !== 'game-update' || data.length === 0) return null
-  const update = validate<GameUpdate>('GameUpdate', JSON.parse(data.join('\n')))
+  const update = decodeResponse<GameUpdate>(
+    'GameUpdate',
+    JSON.parse(data.join('\n')),
+  )
   if (
     !sameBinding(update.binding, binding) ||
     (update.cursor !== null ? id !== update.cursor : id !== undefined) ||
@@ -41,7 +45,7 @@ export function createGameUpdatesPort(baseUrl = ''): GameUpdatesPort {
       }
       try {
         const response = await fetch(
-          `${baseUrl}/api/v4/universes/${encodeURIComponent(binding.universe)}/updates?epoch=${encodeURIComponent(binding.epoch)}`,
+          `${baseUrl}${universeApi(binding.universe)}/updates?epoch=${encodeURIComponent(binding.epoch)}`,
           {
             credentials: 'same-origin',
             mode: 'same-origin',

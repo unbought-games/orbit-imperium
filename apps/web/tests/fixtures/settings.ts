@@ -30,7 +30,7 @@ export async function installSettingsFixture(page: Page) {
   await playerProfilesFixture(page, () => [
     { player: binding.player, username: profile.username },
   ])
-  await page.route('**/api/v1/rewards', (route) =>
+  await page.route('*://*/v1/rewards', (route) =>
     route.fulfill({ json: rewards }),
   )
   const centers = [
@@ -59,7 +59,7 @@ export async function installSettingsFixture(page: Page) {
         group,
         supporter: false,
         access: 'available',
-        asset_url: `/api/media/insignias/${symbol}/${createHash('sha256').update(bytes).digest('hex')}.svg`,
+        asset_url: `/v1/media/insignias/${symbol}/${createHash('sha256').update(bytes).digest('hex')}.svg`,
         bytes,
       }
     })

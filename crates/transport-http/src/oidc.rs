@@ -112,14 +112,45 @@ pub(super) async fn login<S: IdentityStore>(
     h: HeaderMap,
     Query(q): Query<LoginQuery>,
 ) -> Result<Response, Problem> {
+    if q.return_to
+        .as_deref()
+        .is_some_and(|p| p.starts_with(native_auth::RETURN_PREFIX))
+    {
+        return Err(ServiceError::Malformed.into());
+    }
+    begin(&s, &h, q).await
+}
+
+pub(super) async fn begin_native<S: IdentityStore>(
+    s: &HttpState<S>,
+    h: &HeaderMap,
+    path: String,
+) -> Result<Response, Problem> {
+    begin(
+        s,
+        h,
+        LoginQuery {
+            return_to: Some(path),
+            signup: false,
+            verify: false,
+        },
+    )
+    .await
+}
+
+async fn begin<S: IdentityStore>(
+    s: &HttpState<S>,
+    h: &HeaderMap,
+    q: LoginQuery,
+) -> Result<Response, Problem> {
     let rp = s.oidc.as_ref().ok_or(ServiceError::Forbidden)?;
-    let secret = browser(&h)
+    let secret = browser(h)
         .map(str::to_owned)
         .unwrap_or_else(unbought_auth::random_secret);
     // Verification email returns may arrive without an Orbit session. Start
     // ordinary authentication then; a supplied session must still revalidate
     // and bind the transaction to its existing subject (never downgrade errors).
-    let expected = if let (true, Some(token)) = (q.verify, token(&h)) {
+    let expected = if let (true, Some(token)) = (q.verify, token(h)) {
         Some(
             s.updates
                 .revalidate_oidc(&token_digest(token), rp)
@@ -145,7 +176,7 @@ pub(super) async fn login<S: IdentityStore>(
         .is_some_and(hosted_auth::invitation_return);
     let url = hosted_auth::authorization_url(
         url,
-        hosted_auth::enabled(&s) || invite_entry,
+        hosted_auth::enabled(s) || invite_entry,
         q.signup && !q.verify,
     );
     let url = if invite_entry {
@@ -187,12 +218,15 @@ pub(super) async fn callback<S: IdentityStore>(
         )
         .await
         .map_err(provider_error)?;
-    // Orbit's cookie parser intentionally retains its existing 64-hex-character format.
-    let secret = unbought_auth::digest(&unbought_auth::random_secret());
-    let csrf = unbought_auth::random_secret();
     if let Some(profiles) = &s.profiles {
         profiles.signed_in(&tokens.identity);
     }
+    if path.starts_with(native_auth::RETURN_PREFIX) {
+        return native_auth::finish(&s, tokens, &path, attribution.map(|Extension(v)| v.0)).await;
+    }
+    // Orbit's cookie parser intentionally retains its existing 64-hex-character format.
+    let secret = unbought_auth::digest(&unbought_auth::random_secret());
+    let csrf = unbought_auth::random_secret();
     let session = s
         .updates
         .complete_oidc_login_attributed(
@@ -241,13 +275,12 @@ pub(super) async fn identity<S: IdentityStore>(
     h: HeaderMap,
 ) -> Result<Response, Problem> {
     let rp = s.oidc.as_ref().ok_or(ServiceError::Forbidden)?;
-    authenticate(&s, &h, false).await?;
+    let digest = native_auth::player_digest(&s, &h)
+        .await?
+        .ok_or(ServiceError::Unauthenticated)?;
     let identity = s
         .updates
-        .revalidate_oidc(
-            &token_digest(token(&h).ok_or(ServiceError::Unauthenticated)?),
-            rp,
-        )
+        .revalidate_oidc(&digest, rp)
         .await
         .map_err(session_error)?;
     let display = display_identity(&identity, &rp.configuration().issuer, unbought_auth::now());

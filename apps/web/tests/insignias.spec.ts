@@ -45,7 +45,7 @@ test('Galaxy emblems remain visible during refresh and reload from the persisten
   )
   await page.route(
     (url) =>
-      url.pathname === `/api/v1/universes/${binding.universe}/player-profiles`,
+      url.pathname === `/v1/universes/${binding.universe}/player-profiles`,
     async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { context, source } = route.request().postDataJSON()
@@ -214,7 +214,7 @@ async function fixture(page: Page) {
       id,
       name: ['Wayfinder', 'Starwing', 'Ascendant', 'Test star'][index],
       supporter: index === 3,
-      asset_url: `/api/media/insignias/${id}/${createHash('sha256').update(bytes).digest('hex')}.svg`,
+      asset_url: `/v1/media/insignias/${id}/${createHash('sha256').update(bytes).digest('hex')}.svg`,
       bytes,
     }
   })
@@ -246,7 +246,7 @@ async function fixture(page: Page) {
     },
   ])
   await page.route(
-    (url) => url.pathname === `/api/v1/universes/${binding.universe}/insignias`,
+    (url) => url.pathname === `/v1/universes/${binding.universe}/insignias`,
     async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { context, action } = route.request().postDataJSON()
@@ -308,7 +308,7 @@ for (const width of [390]) {
       releaseIdentity = resolve
     })
     await page.route(
-      (url) => url.pathname === `/api/v4/empire-profiles/${binding.player}`,
+      (url) => url.pathname === `/v1/empire-profiles/${binding.player}`,
       async (route) => {
         if (route.request().method() !== 'GET') return route.fallback()
         await identityReady

@@ -133,7 +133,7 @@ mod tests {
 
     #[test]
     fn registration_preserves_the_authorization_transaction_and_is_hosted_only() {
-        let url = "https://accounts.unbought.games/api/auth/oauth2/authorize?state=state&nonce=nonce&code_challenge=pkce&redirect_uri=https%3A%2F%2Forbitimperium.com%2Fapi%2Fauth%2Fcallback";
+        let url = "https://accounts.unbought.games/api/auth/oauth2/authorize?state=state&nonce=nonce&code_challenge=pkce&redirect_uri=https%3A%2F%2Forbitimperium.com%2Fv1%2Fauth%2Fcallback";
         for hosted in [false, true] {
             for signup in [false, true] {
                 assert_eq!(

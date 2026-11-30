@@ -60,7 +60,7 @@ export function useArrival() {
   const options = appearanceOptions(position)
   const profile = useArchive<EmpireProfile>(
     'EmpireProfile',
-    `/api/v4/empire-profiles/${view.binding.player}`,
+    `/v1/empire-profiles/${view.binding.player}`,
   )
   const savedTitle = profile.data?.identity?.title_id ?? 'commander'
   const titles = arrivalTitles(profile.data?.title_choices)

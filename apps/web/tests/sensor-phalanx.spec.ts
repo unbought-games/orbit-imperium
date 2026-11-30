@@ -185,7 +185,7 @@ for (const width of [390]) {
           ],
         },
       }
-      await page.route(`**/api/v4/**/reports/${id(90)}`, async (route) => {
+      await page.route(`*://*/v1/**/reports/${id(90)}`, async (route) => {
         const r = route.request().postDataJSON()
         await route.fulfill({
           json: bound(r.request_id, {

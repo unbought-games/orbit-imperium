@@ -782,7 +782,7 @@ async fn transport_requires_auth_csrf_binding_and_valid_content() {
     };
     let (_tx, rx) = tokio::sync::watch::channel(false);
     let app = orbit_transport_http::router_with_profiles(f.store.clone(), config, rx, None, None);
-    let url = format!("/api/v4/universes/{u}/social/commands");
+    let url = format!("/v1/universes/{u}/social/commands");
     let q = serde_json::to_value(f.social_request(
         0,
         SocialAction::Send {
@@ -996,4 +996,125 @@ async fn circular_permission_revocation_and_recipient_bound_paging() {
                 .is_err()
         );
     }
+}
+
+#[tokio::test]
+async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_without_pages() {
+    let f = Fixture::new().await;
+    let leader = f.bindings[0];
+    let old = f.send(1, 0, "older unread").await;
+    f.store.set_test_time(2000).await.unwrap();
+    let recent = f.send(2, 0, "newer read").await;
+    f.social(
+        0,
+        SocialAction::Read {
+            player: f.bindings[2].player,
+            message: recent,
+        },
+    )
+    .await;
+    let first_page = f
+        .query(
+            0,
+            SocialQuery::Conversations {
+                cursor: None,
+                limit: 1,
+            },
+        )
+        .await;
+    assert!(!first_page.conversations[0].unread && first_page.next_cursor.is_some());
+    assert!(first_page.unread_counts.is_none());
+    let a = f.create(0, "Observer Union", "OBS").await;
+    f.update(0, a, AllianceRecruitment::Application).await;
+    f.command(
+        3,
+        AllianceAction::Apply {
+            alliance: a,
+            text: "Ready to join".into(),
+        },
+        None,
+    )
+    .await;
+    // Many historical deliveries, all but one read or archived. The oldest
+    // unread circular is deliberately outside the newest page.
+    sqlx::query("WITH sent AS (
+        INSERT INTO alliance_circulars(id,universe,epoch,alliance,alliance_name,alliance_tag,sender,body,sent_at)
+        SELECT gen_random_uuid(),$1,$2,$3,'Observer Union','OBS',$4,'Notice',n FROM generate_series(1,103) n
+        RETURNING id,sent_at)
+        INSERT INTO alliance_circular_recipients(circular,player,read_at,hidden_at)
+        SELECT id,$4,CASE WHEN sent_at>2 THEN 1000 END,CASE WHEN sent_at=2 THEN 1000 END FROM sent")
+        .bind(leader.universe.0).bind(leader.epoch.0).bind(a).bind(leader.player.0)
+        .execute(&f.pool).await.unwrap();
+    let counts = |n_conversations, n_circulars, n_applications| SocialUnreadCounts {
+        conversations: n_conversations,
+        circulars: n_circulars,
+        applications: n_applications,
+        reports: 0,
+    };
+    let summary = f.query(0, SocialQuery::UnreadSummary {}).await;
+    assert!(
+        summary.conversations.is_empty()
+            && summary.circulars.is_empty()
+            && summary.application_notices.is_empty()
+    );
+    assert_eq!(summary.unread_counts.unwrap(), counts(1, 1, 1));
+    assert_eq!(
+        f.query(4, SocialQuery::UnreadSummary {})
+            .await
+            .unread_counts
+            .unwrap(),
+        counts(0, 0, 0)
+    );
+    f.social(
+        0,
+        SocialAction::Hide {
+            player: f.bindings[1].player,
+            message: old,
+        },
+    )
+    .await;
+    let application = f.detail(0, a).await.applications.unwrap()[0].id;
+    f.social(0, SocialAction::ReadApplication { application })
+        .await;
+    assert_eq!(
+        f.query(0, SocialQuery::UnreadSummary {})
+            .await
+            .unread_counts
+            .unwrap(),
+        counts(0, 1, 0)
+    );
+    f.send(0, 1, "reopen without marking an incoming message read")
+        .await;
+    sqlx::query("UPDATE alliance_circular_recipients SET read_at=NULL WHERE player=$1")
+        .bind(leader.player.0)
+        .execute(&f.pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        f.query(0, SocialQuery::UnreadSummary {})
+            .await
+            .unread_counts
+            .unwrap(),
+        counts(1, 99, 0)
+    );
+    f.social(
+        0,
+        SocialAction::Read {
+            player: f.bindings[1].player,
+            message: old,
+        },
+    )
+    .await;
+    sqlx::query("UPDATE alliance_circular_recipients SET read_at=1500 WHERE player=$1")
+        .bind(leader.player.0)
+        .execute(&f.pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        f.query(0, SocialQuery::UnreadSummary {})
+            .await
+            .unread_counts
+            .unwrap(),
+        counts(0, 0, 0)
+    );
 }

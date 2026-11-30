@@ -24,7 +24,7 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.ORBIT_DEV_PORT || 5173),
     proxy: {
-      '/api': apiProxy,
+      '/v1': apiProxy,
       '/health': process.env.ORBIT_DEV_API_URL || 'http://127.0.0.1:8080',
     },
   },

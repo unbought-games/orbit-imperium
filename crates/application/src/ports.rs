@@ -192,6 +192,34 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<AuthenticatedSession, StoreError>> + Send {
         self.complete_oidc_login(tokens, digest, csrf, previous)
     }
+    fn complete_native_login(
+        &self,
+        _tokens: unbought_auth::Tokens,
+        _handoff: NativeHandoff<'_>,
+        _attribution: Option<serde_json::Value>,
+    ) -> impl std::future::Future<Output = Result<AuthenticatedSession, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn exchange_native_code(
+        &self,
+        _code_digest: &str,
+        _challenge: &str,
+        _bearer_digest: &str,
+    ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
+    fn native_session_digest(
+        &self,
+        _bearer_digest: &str,
+    ) -> impl std::future::Future<Output = Result<String, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
+    fn revoke_native_devices(
+        &self,
+        _account: AccountId,
+    ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
     fn revalidate_oidc(
         &self,
         _digest: &str,

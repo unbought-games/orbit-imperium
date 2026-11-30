@@ -12,7 +12,7 @@ import type { Page } from '@playwright/test'
 
 const code = 'inv_fixture-A_9'
 const art = readFileSync('crates/application/assets/insignias/compass.svg')
-const asset = `/api/media/insignias/compass/${createHash('sha256').update(art).digest('hex')}.svg`
+const asset = `/v1/media/insignias/compass/${createHash('sha256').update(art).digest('hex')}.svg`
 const presentation = personalInvitation(
   code,
   binding.universe,
@@ -35,7 +35,7 @@ async function fixture(
   })
   let enrolled = false
   const enrollments: unknown[] = []
-  await page.route('**/api/v1/bootstrap', (route) => {
+  await page.route('*://*/v1/bootstrap', (route) => {
     if (authenticated && enrolled) return route.fallback()
     const result = bootstrapFixture(4)
     if (!authenticated) result.result = { status: 'anonymous' }
@@ -52,7 +52,7 @@ async function fixture(
       }
     return route.fulfill({ json: result })
   })
-  await page.route('**/api/auth/config', (route) =>
+  await page.route('*://*/v1/auth/config', (route) =>
     route.fulfill({
       json: {
         mode: 'oidc',
@@ -68,13 +68,13 @@ async function fixture(
   )
   const view = structuredClone(presentation)
   if (closed && view.universe) view.universe.signup_enabled = false
-  await page.route(`**/api/v1/invitations/${code}`, (route) =>
+  await page.route(`*://*/v1/invitations/${code}`, (route) =>
     route.fulfill({ json: view }),
   )
   await page.route(`**${asset}`, (route) =>
     route.fulfill({ contentType: 'image/svg+xml', body: art }),
   )
-  await page.route('**/api/v1/rewards/actions', async (route) => {
+  await page.route('*://*/v1/rewards/actions', async (route) => {
     const request = route.request()
     if (request.method() !== 'POST') return route.fallback()
     const { action } = request.postDataJSON()
@@ -93,7 +93,7 @@ async function fixture(
       json: { contract_version: 1, result: { invitation: 'applied' }, owner },
     })
   })
-  await page.route('**/api/auth/enroll', (route) => {
+  await page.route('*://*/v1/auth/enroll', (route) => {
     enrollments.push(route.request().postDataJSON())
     if (closed)
       return route.fulfill({
@@ -111,7 +111,7 @@ async function fixture(
   }
 }
 const delivered = (response: import('@playwright/test').Response) =>
-  new URL(response.url()).pathname === `/api/v1/invitations/${code}`
+  new URL(response.url()).pathname === `/v1/invitations/${code}`
 test('public invitation binds the returned sender and universe to its signup destination', async ({
   page,
 }) => {
@@ -126,7 +126,7 @@ test('public invitation binds the returned sender and universe to its signup des
     exact: true,
   })
   const destination = new URL((await action.getAttribute('href'))!, page.url())
-  expect(destination.pathname).toBe('/api/auth/login')
+  expect(destination.pathname).toBe('/v1/auth/login')
   expect(destination.searchParams.get('signup')).toBe('true')
   expect(destination.searchParams.get('return_to')).toBe(`/invite/${code}`)
 })
@@ -139,7 +139,7 @@ test('a refused bound invitation retries the original universe and opens its emp
   const enrollment = { universe: binding.universe, invitation_code: code }
   await withFixtureResponseStatus(
     page,
-    (r) => new URL(r.url()).pathname === '/api/auth/enroll',
+    (r) => new URL(r.url()).pathname === '/v1/auth/enroll',
     () => page.goto(`/invite/${code}`),
     403,
   )
@@ -153,7 +153,7 @@ test('a refused bound invitation retries the original universe and opens its emp
   await withFixtureResponse(
     page,
     (r) =>
-      new URL(r.url()).pathname === '/api/v1/bootstrap' &&
+      new URL(r.url()).pathname === '/v1/bootstrap' &&
       f.enrollments.length === 2,
     () => retry.click(),
   )

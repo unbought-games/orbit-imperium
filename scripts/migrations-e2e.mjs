@@ -79,14 +79,14 @@ async function rollingUpgrade() {
   await db.query('CREATE TABLE orbit_test_clock(at_ms bigint); INSERT INTO orbit_test_clock VALUES(1000000); CREATE TABLE orbit_test_migration_gate(value integer)');
   let old = launch(oldEnv); await ready(old, oldEnv);
   const base = oldEnv.ORBIT_ORIGIN;
-  const login = await fetch(`${base}/api/v1/session`,{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'alpha',password:readFileSync(passwords,'utf8').split('\n')[0]})});
+  const login = await fetch(`${base}/v1/session`,{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify({name:'alpha',password:readFileSync(passwords,'utf8').split('\n')[0]})});
   assert.equal(login.status,200);
   const session = await login.json();
   const headers = {Origin:base,'Content-Type':'application/json',Cookie:login.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf};
   const api = async (path,body) => {
     let result;
     await until(async () => {
-      const response = await fetch(`${base}/api/v2/universes/${universe}/${path}`,{headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})});
+      const response = await fetch(`${base}/v1/universes/${universe}/${path}`,{headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})});
       // A committed snapshot succeeds even while due work is catching up.
       assert.ok(response.ok,`API ${path} returned ${response.status}`);
       result=await response.json();return true;

@@ -43,11 +43,11 @@ async function hostedFixture(
         : options.hostedUniverse,
     universes: [{ universe: binding.universe, name: 'Andromeda' }],
   }
-  await page.route('**/api/auth/config', (route) => {
+  await page.route('*://*/v1/auth/config', (route) => {
     if (configFailures-- > 0) return route.fulfill({ status: 503 })
     return route.fulfill({ json: config })
   })
-  await page.route('**/api/v1/bootstrap', (route) => {
+  await page.route('*://*/v1/bootstrap', (route) => {
     if (authenticated && enrolled) return route.fallback()
     return route.fulfill({
       json: {
@@ -71,7 +71,7 @@ async function hostedFixture(
   // Playwright intercepts only the first request in a fulfilled redirect chain.
   // Start a fresh navigation here so the Accounts destination stays fixture-only;
   // native HTTP tests cover the server's actual 303 responses.
-  await page.route('**/api/auth/entry*', (route) => {
+  await page.route('*://*/v1/auth/entry*', (route) => {
     const target = `${accounts}/${new URL(route.request().url()).searchParams.get('signup') === 'true' ? 'sign-up' : 'sign-in'}?state=fixture`
     return route.fulfill({
       contentType: 'text/html',
@@ -81,16 +81,16 @@ async function hostedFixture(
   await page.route(`${accounts}/**`, (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<h1>${new URL(route.request().url()).pathname === '/sign-up' ? 'Create your account' : 'Welcome back'}</h1><a href="${new URL('/api/auth/callback?code=fixture&state=fixture', baseURL).href}">Complete authentication</a>`,
+      body: `<h1>${new URL(route.request().url()).pathname === '/sign-up' ? 'Create your account' : 'Welcome back'}</h1><a href="${new URL('/v1/auth/callback?code=fixture&state=fixture', baseURL).href}">Complete authentication</a>`,
     }),
   )
-  await page.route('**/api/auth/callback?*', (route) =>
+  await page.route('*://*/v1/auth/callback?*', (route) =>
     route.fulfill({
       contentType: 'text/html',
       body: `<script>location.replace(${JSON.stringify(completeAuthentication())})</script>`,
     }),
   )
-  await page.route('**/api/auth/enroll', async (route) => {
+  await page.route('*://*/v1/auth/enroll', async (route) => {
     expect(authenticated).toBe(true)
     expect(route.request().method()).toBe('POST')
     expect(route.request().headers()['x-csrf-token']).toBe('fixture')
@@ -165,7 +165,7 @@ test(
     const pending = new Promise<void>((resolve) => {
       release = resolve
     })
-    await page.route('**/api/auth/enroll', async (route) => {
+    await page.route('*://*/v1/auth/enroll', async (route) => {
       await pending
       return route.fallback()
     })
@@ -214,7 +214,7 @@ test('hosted enrollment configuration can be retried without losing the authenti
     page.waitForResponse(
       (response) =>
         response.request().method() === 'GET' &&
-        new URL(response.url()).pathname === '/api/auth/config',
+        new URL(response.url()).pathname === '/v1/auth/config',
     ),
     withBootstrapResponse(page, () => page.goto(joinPath)),
   ])

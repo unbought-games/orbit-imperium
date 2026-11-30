@@ -63,7 +63,7 @@ Read-only inspection of the infrastructure repository's
 `services/production/runtime/deploy.py` shows that it constructs
 `ORBIT_ORIGIN=https://<orbit_hostname>` and routes Caddy to `orbit-api:8080` over
 HTTP. Its release example names `orbitimperium.com`; the Accounts registration
-uses `https://orbitimperium.com/api/auth/callback`. No application environment
+uses `https://orbitimperium.com/v1/auth/callback`. No application environment
 change is needed for that configuration, provided the merged runtime secrets do
 not contain `ORBIT_LOCAL_INSECURE`. If that retired key is present, remove it
 before upgrading the API. Leave the HTTPS origin and OIDC configuration intact;

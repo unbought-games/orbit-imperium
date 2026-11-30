@@ -44,6 +44,7 @@ impl PgStore {
         q: SocialQueryRequest,
     ) -> Result<SocialView, StoreError> {
         let limit = match &q.query {
+            SocialQuery::UnreadSummary {} => 99,
             SocialQuery::ArchivedConversations { limit, .. }
             | SocialQuery::Conversations { limit, .. }
             | SocialQuery::Messages { limit, .. }
@@ -59,6 +60,7 @@ impl PgStore {
         crate::binding::check_read(&mut tx, b).await?;
         crate::bots::observe(&mut tx, b).await?;
         let mut view = SocialView {
+            unread_counts: None,
             binding: b,
             request_id: q.context.request_id,
             conversations: vec![],
@@ -70,6 +72,9 @@ impl PgStore {
             next_cursor: None,
         };
         match q.query {
+            SocialQuery::UnreadSummary {} => {
+                view.unread_counts = Some(unread_summary(&mut tx, b, limit).await?);
+            }
             SocialQuery::Conversations { cursor, .. } => {
                 inbox(&mut tx, b, cursor, limit, false, &mut view).await?
             }
@@ -102,6 +107,44 @@ impl PgStore {
         tx.commit().await.map_err(db_error)?;
         Ok(view)
     }
+}
+/// Count visible threads, not individual messages. Separate indexed probes preserve
+/// hide-through semantics when an outgoing message brings an old thread back to the inbox.
+async fn unread_summary(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    cap: u32,
+) -> Result<SocialUnreadCounts, StoreError> {
+    let (conversations, circulars, applications): (i64, i64, i64) = sqlx::query_as(
+        "SELECT
+         (SELECT count(*) FROM (
+            SELECT 1 FROM conversations c
+            LEFT JOIN conversation_player_state s ON s.conversation=c.id AND s.player=$3
+            WHERE c.universe=$1 AND c.epoch=$2 AND $3 IN (c.player_low,c.player_high)
+              AND EXISTS (SELECT 1 FROM conversation_messages m WHERE m.conversation=c.id
+                  AND m.sender=CASE WHEN c.player_low=$3 THEN c.player_high ELSE c.player_low END
+                  AND m.sequence>COALESCE(s.last_read_sequence,0))
+              AND EXISTS (SELECT 1 FROM conversation_messages m WHERE m.conversation=c.id
+                  AND m.sequence>COALESCE(s.hidden_through_sequence,0))
+            LIMIT $4) unread_threads),
+         (SELECT count(*) FROM (
+            SELECT 1 FROM alliance_circular_recipients r JOIN alliance_circulars c ON c.id=r.circular
+            WHERE r.player=$3 AND r.read_at IS NULL AND r.hidden_at IS NULL AND c.universe=$1 AND c.epoch=$2
+            LIMIT $4) unread_circulars),
+         (SELECT count(*) FROM (
+            SELECT 1 FROM alliance_memberships m JOIN alliance_applications a
+              ON a.universe=m.universe AND a.epoch=m.epoch AND a.alliance=m.alliance
+            WHERE m.universe=$1 AND m.epoch=$2 AND m.player=$3
+              AND $3=ANY(a.notified_reviewers) AND NOT ($3=ANY(a.notice_read_by))
+            LIMIT $4) unread_applications)"
+    ).bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(i64::from(cap))
+        .fetch_one(&mut **tx).await.map_err(db_error)?;
+    Ok(SocialUnreadCounts {
+        conversations: conversations as u32,
+        circulars: circulars as u32,
+        applications: applications as u32,
+        reports: crate::report_pages::unread_report_count(tx, b).await?,
+    })
 }
 async fn history(
     tx: &mut Tx<'_>,

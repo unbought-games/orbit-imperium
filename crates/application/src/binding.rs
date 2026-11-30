@@ -101,12 +101,6 @@ pub struct BoundQuote {
     pub request: QuoteRequestDto,
     pub terms: QuoteDto,
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct QuoteQuery {
-    pub context: QueryContext,
-    pub request: QuoteRequestDto,
-}
 impl<S: GameStore> GameService<S> {
     pub async fn current_binding(
         &self,

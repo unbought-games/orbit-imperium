@@ -42,10 +42,10 @@ try {
  await client.query('CREATE TABLE orbit_test_clock(at_ms bigint NOT NULL); INSERT INTO orbit_test_clock VALUES(1000000)');
  await start();
  console.log(execFileSync('npx',['playwright','test'],{env,stdio:'pipe'}).toString());
- const login=async(a)=>{const res=await fetch(base+'/api/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(a)});assert.equal(res.status,200);const session=await res.json();return{session,headers:{Origin:base,'Content-Type':'application/json',Cookie:res.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf}}};
+ const login=async(a)=>{const res=await fetch(base+'/v1/session',{method:'POST',headers:{Origin:base,'Content-Type':'application/json'},body:JSON.stringify(a)});assert.equal(res.status,200);const session=await res.json();return{session,headers:{Origin:base,'Content-Type':'application/json',Cookie:res.headers.get('set-cookie').split(';')[0],'X-CSRF-Token':session.csrf}}};
  const a=await login(accounts[0]),b=await login(accounts[1]);
- const post=async(auth,path,data)=>fetch(`${base}/api/v2/universes/${u}/${path}`,{method:'POST',headers:auth.headers,body:JSON.stringify(data)});
- const discover=async(auth)=>(await(await fetch(`${base}/api/v2/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth.headers})).json()).binding;
+ const post=async(auth,path,data)=>fetch(`${base}/v1/universes/${u}/${path}`,{method:'POST',headers:auth.headers,body:JSON.stringify(data)});
+ const discover=async(auth)=>(await(await fetch(`${base}/v1/universes/${u}/binding?request_id=${randomUUID()}`,{headers:auth.headers})).json()).binding;
  const ab=await discover(a),bb=await discover(b),ctx=binding=>({binding,request_id:randomUUID()});
  const view=async(auth,binding)=>{const r=await post(auth,'overview',ctx(binding));return r.ok?r.json():null};
  const settingsRes=await post(a,'settings',ctx(ab));assert.equal(settingsRes.headers.get('cache-control'),'no-store');const settings=await settingsRes.json();assert.ok(settingsSchema(settings),JSON.stringify(settingsSchema.errors));
@@ -65,7 +65,7 @@ try {
  const envelope={protocol:2,binding:ab,command_id,command};
  assert.equal((await post(b,'commands',envelope)).status,404);
  assert.equal((await post(a,'commands',envelope)).status,202);
- const receipt=async(auth,id)=>fetch(`${base}/api/v2/universes/${u}/commands/${id}?epoch=${ab.epoch}`,{headers:auth.headers});
+ const receipt=async(auth,id)=>fetch(`${base}/v1/universes/${u}/commands/${id}?epoch=${ab.epoch}`,{headers:auth.headers});
  await until(async()=>{const r=await(await receipt(a,command_id)).json();return r.status==='Committed'&&r},'transport commit');
  assert.equal((await receipt(b,command_id)).status,404);
  const old=await view(a,ab);assert.equal(old.fleets.length,1);

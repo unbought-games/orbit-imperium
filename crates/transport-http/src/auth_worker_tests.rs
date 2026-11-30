@@ -74,18 +74,14 @@ async fn homepage_account_entry_keeps_community_auth_local_and_exposes_only_the_
                     issuer: issuer.into(),
                     client_id: "orbit".into(),
                     client_secret: "test".into(),
-                    redirect_uri: format!("{origin}/api/auth/callback"),
+                    redirect_uri: format!("{origin}/v1/auth/callback"),
                 })
                 .unwrap()
             }),
         );
         let response = app
             .clone()
-            .oneshot(
-                Request::get("/api/auth/config")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+            .oneshot(Request::get("/v1/auth/config").body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
@@ -109,8 +105,8 @@ async fn homepage_account_entry_keeps_community_auth_local_and_exposes_only_the_
         );
         if !hosted {
             for (path, destination) in [
-                ("/api/auth/entry", "/login"),
-                ("/api/auth/entry?signup=true", "/signup"),
+                ("/v1/auth/entry", "/login"),
+                ("/v1/auth/entry?signup=true", "/signup"),
             ] {
                 let response = app
                     .clone()
@@ -375,9 +371,9 @@ async fn cancelled_login_and_signup_keep_the_shared_worker_limit_until_completio
             observer: None,
         },
     );
-    let mut login = tokio::spawn(app.clone().oneshot(request("/api/v1/session")));
+    let mut login = tokio::spawn(app.clone().oneshot(request("/v1/session")));
     assert_eq!(bounded(started.recv()).await, Some("login"));
-    let mut signup = tokio::spawn(app.clone().oneshot(request("/api/v1/registration")));
+    let mut signup = tokio::spawn(app.clone().oneshot(request("/v1/registration")));
     assert_eq!(bounded(started.recv()).await, Some("signup"));
 
     for cancelled in [false, true] {
@@ -388,7 +384,7 @@ async fn cancelled_login_and_signup_keep_the_shared_worker_limit_until_completio
             assert!(bounded(&mut login).await.unwrap_err().is_cancelled());
             assert!(bounded(&mut signup).await.unwrap_err().is_cancelled());
         }
-        for path in ["/api/v1/session", "/api/v1/registration"] {
+        for path in ["/v1/session", "/v1/registration"] {
             let response = bounded(app.clone().oneshot(request(path))).await.unwrap();
             assert_eq!(
                 response.status(),
@@ -455,7 +451,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
         let response = app
             .clone()
             .oneshot(
-                Request::get("/api/v1/registration")
+                Request::get("/v1/registration")
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -472,7 +468,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
         if !enabled {
             assert_eq!(
                 app.clone()
-                    .oneshot(request("/api/v1/registration"))
+                    .oneshot(request("/v1/registration"))
                     .await
                     .unwrap()
                     .status(),
@@ -486,7 +482,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     }));
     assert_eq!(
         app.clone()
-            .oneshot(request("/api/v1/registration"))
+            .oneshot(request("/v1/registration"))
             .await
             .unwrap()
             .status(),
@@ -494,7 +490,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     );
     assert_eq!(
         app.clone()
-            .oneshot(request("/api/v1/registration"))
+            .oneshot(request("/v1/registration"))
             .await
             .unwrap()
             .status(),
@@ -506,7 +502,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     }));
     assert_eq!(
         app.clone()
-            .oneshot(request("/api/v1/registration"))
+            .oneshot(request("/v1/registration"))
             .await
             .unwrap()
             .status(),
@@ -514,7 +510,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     );
     assert_eq!(
         app.clone()
-            .oneshot(request("/api/v1/registration"))
+            .oneshot(request("/v1/registration"))
             .await
             .unwrap()
             .status(),
@@ -524,7 +520,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     assert_eq!(
         app.clone()
             .oneshot(
-                Request::get("/api/v1/registration")
+                Request::get("/v1/registration")
                     .body(Body::empty())
                     .unwrap()
             )
@@ -535,7 +531,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     );
     assert_eq!(
         app.clone()
-            .oneshot(request("/api/v1/registration"))
+            .oneshot(request("/v1/registration"))
             .await
             .unwrap()
             .status(),
@@ -543,7 +539,7 @@ async fn registration_observes_policy_changes_and_fails_closed_without_restart()
     );
     let response = app
         .oneshot(
-            Request::get("/api/v1/bootstrap")
+            Request::get("/v1/bootstrap")
                 .header(header::COOKIE, format!("orbit_session={}", "a".repeat(64)))
                 .body(Body::empty())
                 .unwrap(),
@@ -588,10 +584,10 @@ async fn blocked_policy_reads_are_bounded_for_registration_and_signup() {
         },
     );
     for req in [
-        Request::get("/api/v1/registration")
+        Request::get("/v1/registration")
             .body(Body::empty())
             .unwrap(),
-        request("/api/v1/registration"),
+        request("/v1/registration"),
     ] {
         let response = tokio::time::timeout(Duration::from_secs(4), app.clone().oneshot(req))
             .await
@@ -646,7 +642,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
                 issuer: issuer.clone(),
                 client_id: "orbit".into(),
                 client_secret: "test".into(),
-                redirect_uri: "https://game.test/api/auth/callback".into(),
+                redirect_uri: "https://game.test/v1/auth/callback".into(),
             })
             .unwrap(),
         ),
@@ -655,11 +651,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
         *oidc_status.lock().unwrap() = status;
         let response = app
             .clone()
-            .oneshot(
-                Request::get("/api/auth/config")
-                    .body(Body::empty())
-                    .unwrap(),
-            )
+            .oneshot(Request::get("/v1/auth/config").body(Body::empty()).unwrap())
             .await
             .unwrap();
         assert_eq!(
@@ -675,7 +667,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
             .clone()
             .oneshot(
                 Request::get(format!(
-                    "/api/auth/callback?code=code&state=state&iss={}",
+                    "/v1/auth/callback?code=code&state=state&iss={}",
                     issuer
                 ))
                 .header(header::COOKIE, "orbit_oidc=browser")
@@ -693,7 +685,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
             }
         );
     }
-    for path in ["/api/auth/login", "/api/auth/login?verify=true"] {
+    for path in ["/v1/auth/login", "/v1/auth/login?verify=true"] {
         let response = app
             .clone()
             .oneshot(Request::get(path).body(Body::empty()).unwrap())
@@ -710,7 +702,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
         let response = app
             .clone()
             .oneshot(
-                Request::get("/api/auth/login?verify=true")
+                Request::get("/v1/auth/login?verify=true")
                     .header(header::COOKIE, format!("orbit_session={}", "a".repeat(64)))
                     .body(Body::empty())
                     .unwrap(),
@@ -734,7 +726,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
         let response = app
             .clone()
             .oneshot(
-                Request::get(format!("/api/auth/login?return_to={path}"))
+                Request::get(format!("/v1/auth/login?return_to={path}"))
                     .body(Body::empty())
                     .unwrap(),
             )
@@ -762,14 +754,10 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
         (0, StatusCode::OK, "authenticated"),
     ] {
         *oidc_status.lock().unwrap() = status;
-        let response = app.clone().oneshot(read("/api/v1/session")).await.unwrap();
+        let response = app.clone().oneshot(read("/v1/session")).await.unwrap();
         assert_eq!(response.status(), expected);
         assert!(!response.headers().contains_key(header::SET_COOKIE));
-        let response = app
-            .clone()
-            .oneshot(read("/api/v1/bootstrap"))
-            .await
-            .unwrap();
+        let response = app.clone().oneshot(read("/v1/bootstrap")).await.unwrap();
         let body = axum::body::to_bytes(response.into_body(), 65536)
             .await
             .unwrap();
@@ -781,7 +769,7 @@ async fn oidc_enrollment_obeys_live_policy_and_retries_after_admissions_close() 
     let joined = uuid::Uuid::new_v4();
     let other = uuid::Uuid::new_v4();
     let request = |universe| {
-        Request::post("/api/auth/enroll")
+        Request::post("/v1/auth/enroll")
             .header(header::ORIGIN, "https://game.test")
             .header(header::COOKIE, format!("orbit_session={}", "a".repeat(64)))
             .header("x-csrf-token", "csrf")
@@ -873,7 +861,7 @@ async fn activity_renewal_requires_origin_csrf_and_cookie_and_only_sets_cookie_o
             (configured_origin, "wrong", true, StatusCode::FORBIDDEN),
             (configured_origin, "csrf", false, StatusCode::UNAUTHORIZED),
         ] {
-            let mut request = Request::post("/api/v1/session/renew")
+            let mut request = Request::post("/v1/session/renew")
                 .header(header::ORIGIN, origin)
                 .header("x-csrf-token", csrf);
             if cookie {
@@ -898,7 +886,7 @@ async fn activity_renewal_requires_origin_csrf_and_cookie_and_only_sets_cookie_o
             let response = app
                 .clone()
                 .oneshot(
-                    Request::post("/api/v1/session/renew")
+                    Request::post("/v1/session/renew")
                         .header(header::ORIGIN, configured_origin)
                         .header(
                             "x-forwarded-proto",
@@ -1011,7 +999,7 @@ async fn public_reports_need_no_session_but_sharing_management_requires_auth_ori
             }
         }
     }
-    let public = "/api/v4/shared-reports/00000000-0000-0000-0000-000000000000";
+    let public = "/v1/shared-reports/00000000-0000-0000-0000-000000000000";
     let response = app
         .clone()
         .oneshot(Request::get(public).body(Body::empty()).unwrap())
@@ -1027,14 +1015,14 @@ async fn public_reports_need_no_session_but_sharing_management_requires_auth_ori
     let unavailable = app
         .clone()
         .oneshot(
-            Request::get("/api/v4/shared-reports/00000000-0000-4000-8000-000000000001")
+            Request::get("/v1/shared-reports/00000000-0000-4000-8000-000000000001")
                 .body(Body::empty())
                 .unwrap(),
         )
         .await
         .unwrap();
     assert_eq!(unavailable.status(), StatusCode::NOT_FOUND);
-    let path = "/api/v4/universes/00000000-0000-0000-0000-000000000000/reports/00000000-0000-0000-0000-000000000000/share";
+    let path = "/v1/universes/00000000-0000-0000-0000-000000000000/reports/00000000-0000-0000-0000-000000000000/share";
     for action in ["Status", "Create", "Revoke"] {
         for (cookie, origin, csrf, expected) in [
             (false, "https://game.test", "csrf", StatusCode::UNAUTHORIZED),
@@ -1168,7 +1156,7 @@ async fn command_metrics_classify_before_auth_and_keep_malformed_requests_visibl
         let response = app
             .clone()
             .oneshot(
-                Request::post(format!("/api/v4/universes/{id}/{suffix}?private=secret"))
+                Request::post(format!("/v1/universes/{id}/{suffix}?private=secret"))
                     .header(header::CONTENT_TYPE, "application/json")
                     .body(Body::from(body))
                     .unwrap(),
@@ -1185,8 +1173,8 @@ async fn command_metrics_classify_before_auth_and_keep_malformed_requests_visibl
         assert!(sample.phases[RequestPhase::Authentication as usize].is_some());
         assert!(sample.admission.is_none());
     }
-    assert_eq!(samples[0].route, "/api/v4/universes/{id}/commands");
-    assert_eq!(samples[1].route, "/api/v4/universes/{id}/machine/commands");
+    assert_eq!(samples[0].route, "/v1/universes/{id}/commands");
+    assert_eq!(samples[1].route, "/v1/universes/{id}/machine/commands");
     assert_eq!(samples[2].action, RequestAction::Unknown);
     assert_eq!(samples[2].status, Some(400));
     assert!(!format!("{samples:?}").contains("secret"));

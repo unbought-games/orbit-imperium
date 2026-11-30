@@ -1,6 +1,7 @@
 import { test as base, type BrowserContext } from '@playwright/test'
 import {
   checkFixtureStartupMethod,
+  isOrbitApiUrl,
   unexpectedFixtureApi,
 } from './api-diagnostics'
 import { captureFailureScreenshots } from './diagnostic-screenshot'
@@ -15,25 +16,26 @@ export const test = base.extend<{
   announcements: ['empty', { option: true }],
   boundary: process.env.ORBIT_UI_E2E ? 'application' : 'server',
   fixtureNetwork: [
-    async ({ browser, context, boundary, announcements }, use, testInfo) => {
+    async ({ browser, context, boundary, announcements, baseURL }, use, testInfo) => {
       const extra = new Set<BrowserContext>()
       const install = async (target: BrowserContext) => {
         if (boundary === 'server') return
-        target.on('request', checkFixtureStartupMethod)
-        await target.route('**/api/**', unexpectedFixtureApi)
+        const orbitOrigin = baseURL && new URL(baseURL).origin
+        target.on('request', (request) => checkFixtureStartupMethod(request, orbitOrigin))
+        await target.route(isOrbitApiUrl, unexpectedFixtureApi)
         if (boundary === 'component') {
           target.on('weberror', (error) => {
             throw error.error()
           })
           return
         }
-        await target.route('**/api/analytics', (route) =>
+        await target.route('*://*/v1/analytics', (route) =>
           route.request().method() === 'GET'
             ? route.fulfill({ json: { enabled: false } })
             : route.fallback(),
         )
         if (announcements === 'empty')
-          await target.route('**/api/announcements', (route) =>
+          await target.route('*://*/v1/announcements', (route) =>
             route.request().method() === 'GET'
               ? route.fulfill({ json: { schema: 1, announcements: [] } })
               : route.fallback(),

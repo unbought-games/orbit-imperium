@@ -214,7 +214,7 @@ async function setup(
   const fixture = await installCatalogFixture(page, blocked, unitCost, options)
   await withFixtureResponse(
     page,
-    (response) => new URL(response.url()).pathname === '/api/v1/bootstrap',
+    (response) => new URL(response.url()).pathname === '/v1/bootstrap',
     () =>
       page.goto(
         `/u/${universeSlug(options.universeName ?? 'Andromeda')}/b/${body.id}/overview`,

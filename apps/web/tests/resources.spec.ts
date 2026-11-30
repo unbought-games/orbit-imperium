@@ -333,7 +333,7 @@ test('legacy resource catalogs retain cancellation and refresh the open upgrade 
   let failNextQuote = true
   const inspected: string[] = []
   await page.route(
-    (url) => url.pathname === `/api/v2/universes/${binding.universe}/quotes`,
+    (url) => url.pathname === `/v1/universes/${binding.universe}/quotes`,
     async (route) => {
       if (route.request().method() !== 'POST') return route.fallback()
       const { context, request } = route.request().postDataJSON()
