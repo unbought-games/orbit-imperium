@@ -134,11 +134,11 @@ ORBIT_SHIP_ASSET_ALLOW_PRIVATE=true, ORBIT_SHIP_RENDERER_PORT=<renderer-port>.
 Installed bundled emblems work locally; a separate public fixture catalog tests
 trusted HTTP fetch of an installed restricted original without browser cookies.
 
-1. POST `/api/v1/session`, Origin matching API origin, JSON
+1. POST `/v1/session`, Origin matching API origin, JSON
    `{name:"user",password:"password"}`. Retain Set-Cookie and response `csrf`.
-2. GET `/api/v4/universes/<session.memberships[0].universe>/binding?request_id=<uuid>`
+2. GET `/v1/universes/<session.memberships[0].universe>/binding?request_id=<uuid>`
    with that cookie; retain response `binding`.
-3. POST `/api/v1/universes/<binding.universe>/ship-appearances`, cookie, Origin,
+3. POST `/v1/universes/<binding.universe>/ship-appearances`, cookie, Origin,
    X-CSRF-Token and `{context:{binding,request_id:<uuid>},action:{type:"Load"}}`.
 4. Save with a new UUID design ID and request ID, design revision 0, target
    LightFighter, recipe version 1, skin_id orbit-light-fighter,

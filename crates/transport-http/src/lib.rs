@@ -45,7 +45,6 @@ mod social;
 pub use player_profiles::AccountProfiles;
 mod client_build;
 mod gameplay;
-mod legacy_bot_routes;
 mod rate_limit;
 mod signup_config;
 mod static_assets;
@@ -215,7 +214,6 @@ where
     let client_build = client_build::read(&state.config.assets);
     Router::new()
         .merge(native_auth::router::<S>())
-        .merge(legacy_bot_routes::router())
         .route(
             "/v1/universes/{id}/dispatch-observations",
             post(dispatch_observations::collect::<S>).layer(DefaultBodyLimit::max(4096)),
