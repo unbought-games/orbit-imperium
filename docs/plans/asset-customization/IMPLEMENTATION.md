@@ -53,7 +53,7 @@ never overlap expensive validations. Record exact checks/failures and pending wo
 ## Public client contract
 
 Canonical types: apps/web/src/client-model/ship-appearance-types.ts.
-POST /api/v1/universes/:universe/ship-appearances with existing
+POST /v1/universes/:universe/ship-appearances with existing
 {context:{binding,request_id},action} envelope and CSRF/session controls.
 Every action returns ShipAppearanceState with matching binding and request_id.
 Actions Load, Save, Equip, Reset, Cancel, Retry. Save.equip=true is atomic intent;

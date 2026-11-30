@@ -122,7 +122,7 @@ SVG publication route as an arbitrary upload endpoint.
 
 ### API, state, and isolation
 
-`POST /api/v1/universes/{universe}/insignias` supports Load, Save, Equip, and
+`POST /v1/universes/{universe}/insignias` supports Load, Save, Equip, and
 Delete. It uses normal session/machine authentication, cookie origin/CSRF checks,
 and current membership/epoch binding. Save validates catalog IDs, colors, a
 1–40-character name, and an optimistic revision. Collections are limited to 32

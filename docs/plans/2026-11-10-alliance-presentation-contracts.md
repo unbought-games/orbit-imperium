@@ -377,7 +377,7 @@ to a document created in that same save. Start with an 8 KiB identity payload,
 16 KiB Hall payload, and 32 KiB per template; retain the existing 128 KiB command
 envelope bound. Bound sections/gallery entries independently of byte size.
 
-Proposed upload routes under `/api/v4/universes/{u}/alliances/media`:
+Proposed upload routes under `/v1/universes/{u}/alliances/media`:
 `POST /uploads`, `PUT /uploads/{media}/content`, and
 `POST /uploads/{media}/complete`. Reservation and completion take the existing
 bound request context. The raw transfer route authenticates the same account,
