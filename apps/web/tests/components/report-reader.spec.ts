@@ -159,9 +159,7 @@ test('unbroken observed labels wrap beside their levels without disclosing hidde
         .locator('dd'),
     ).toHaveText('Level ' + level)
   }
-  await expect(section('Defenses')).toContainText(
-    'Unknown — this observation did not reveal this section.',
-  )
+  await expect(section('Defenses')).toHaveCount(0)
   await expect(report.getByText('Plasma Turret', { exact: true })).toHaveCount(
     0,
   )

@@ -28,7 +28,17 @@ export function useReportReturn(
       }),
     [router],
   )
+  function backToList() {
+    if (
+      !list.current ||
+      location.state.__TSR_index !== list.current.location.state.__TSR_index + 1
+    )
+      return false
+    router.history.back()
+    return true
+  }
   return {
+    backToList,
     rememberList: () => {
       list.current = { location, x: window.scrollX, y: window.scrollY }
     },
@@ -38,13 +48,7 @@ export function useReportReturn(
         router.state.location.state.__TSR_key !== location.state.__TSR_key
       )
         return
-      if (
-        list.current &&
-        location.state.__TSR_index ===
-          list.current.location.state.__TSR_index + 1
-      ) {
-        router.history.back()
-      } else {
+      if (!backToList()) {
         void router.navigate({
           ...routeTarget(universe, fromInbox ? 'messages' : 'reports', origin),
           search:

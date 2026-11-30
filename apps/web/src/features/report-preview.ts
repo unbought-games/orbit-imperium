@@ -28,17 +28,13 @@ function unitCount(
   )
 }
 
-function countLabel(count: bigint | null, singular: string, unknown: string) {
-  if (count === null) return unknown
+function countLabel(count: bigint, singular: string) {
   return `${formatWholeNumber(count)} ${singular}${count === 1n ? '' : 's'}`
 }
 
 /** Use the same observed counts in the mixed inbox, report filter and archive. */
 export function reportListPreview(report: S['ReportHeader4']) {
-  return projectReportPreview(
-    report.preview ??
-      (report.kind === 'Espionage' ? { kind: 'Espionage' } : undefined),
-  )
+  return projectReportPreview(report.preview)
 }
 
 export function reportPreview(preview: Preview | undefined) {
@@ -47,7 +43,7 @@ export function reportPreview(preview: Preview | undefined) {
     summary.facts.push(...strength)
     const missiles = unitCount(preview.defenses, 'Missile')
     if (missiles !== null && missiles > 0n)
-      summary.facts.push(countLabel(missiles, 'missile', 'Missiles unknown'))
+      summary.facts.push(countLabel(missiles, 'missile'))
     if (preview.counterespionage?.detected) summary.facts.push('Detected')
   }
   return summary
@@ -112,19 +108,12 @@ function projectReportPreview(preview: Preview | undefined): {
     case 'Espionage': {
       at = preview.target?.coordinates
       identity = bodyIdentityLabel(preview.target?.name, preview.target?.kind)
-      facts.push(
-        preview.resources?.visibility === 'Known'
-          ? { resources: preview.resources.value }
-          : 'Resources unknown',
-      )
-      strength.push(
-        countLabel(unitCount(preview.fleet, 'Ship'), 'ship', 'Ships unknown'),
-        countLabel(
-          unitCount(preview.defenses, 'Defense'),
-          'defense',
-          'Defenses unknown',
-        ),
-      )
+      if (preview.resources?.visibility === 'Known')
+        facts.push({ resources: preview.resources.value })
+      const ships = unitCount(preview.fleet, 'Ship')
+      const defenses = unitCount(preview.defenses, 'Defense')
+      if (ships !== null) strength.push(countLabel(ships, 'ship'))
+      if (defenses !== null) strength.push(countLabel(defenses, 'defense'))
       break
     }
     case 'Returned':

@@ -210,6 +210,12 @@
   display: grid;
   gap: 3px;
 }
+.rowSubject {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+}
 .rowLink {
   justify-self: start;
   max-width: 100%;
@@ -305,89 +311,172 @@
   }
 }
 @media (max-width: 767px) {
-  .header {
-    margin-top: 8px;
+  .mobileHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 56px;
+    gap: 4px;
+    margin-inline: calc(-1 * var(--inbox-gutter, 0px));
+    padding-inline: max(16px, env(safe-area-inset-left)) 6px;
+    border-bottom: 1px solid var(--border-navigation);
   }
-  .people > svg:last-child {
-    display: none;
+  .mobileActions,
+  .folderTrigger {
+    display: flex;
+    align-items: center;
   }
-  .headerSearch {
-    max-width: 19rem;
+  .folderHeading {
+    min-width: 0;
+  }
+  .criteria {
+    display: block;
+    margin: -6px 0 4px;
+    color: var(--ice);
+    font-size: var(--font-size-xs);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .mobileTitle {
+    min-width: 0;
+    margin: 0;
+    color: var(--champagne-light);
+    font: 400 1.8rem / 1.1 var(--font-editorial);
+  }
+  .folderTrigger {
     min-height: 44px;
+    max-width: 100%;
+    gap: 6px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    padding: 0;
+    cursor: pointer;
+    text-align: start;
   }
-  .headerSearch input {
-    min-height: 34px;
+  .folderTrigger svg {
+    flex: none;
+    color: var(--text-muted);
+  }
+  .titleCount,
+  .folderCount,
+  .menuLabel {
+    color: var(--text-muted);
+    font:
+      500 var(--font-size-xs) / 1.3 system-ui,
+      sans-serif;
+  }
+  .folderCount {
+    margin-inline-start: auto;
+  }
+  .menuLabel {
+    display: block;
+    padding: 6px 10px 2px;
+  }
+  .titleCount {
+    font-family: system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--ice-light);
+  }
+  .mobileActions button:last-child {
+    color: var(--champagne-light);
+  }
+  .searchTrigger {
+    position: relative;
+  }
+  .filterDot {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ice);
+    top: 9px;
+    right: 9px;
+  }
+  .searchFields {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .searchFields input,
+  .searchFields select {
+    min-height: 44px;
     font-size: 1rem;
   }
-  .folderBar {
-    gap: 3px;
-    padding: 0 0 4px;
-  }
-  .folder {
-    min-height: 44px;
-    padding: 0 5px;
-    gap: 3px;
-    background: transparent;
-    border-color: transparent;
-    position: relative;
-    isolation: isolate;
-  }
-  .folder::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset: 7px -1px;
-    border: 1px solid var(--border-navigation);
-    border-radius: 1rem;
-  }
-  .folder:hover {
-    background: transparent;
-  }
-  .folder:hover::before {
-    background: var(--surface-navigation-hover);
-  }
-  .folder[aria-pressed='true'] {
-    background: transparent;
-    border-color: transparent;
-  }
-  .folder[aria-pressed='true']::before {
-    background: var(--surface-navigation-selected);
-    border-color: var(--ice-shadow);
-  }
-  .primaryActions button {
-    min-height: 44px;
-  }
-  .row {
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    padding: 11px 5px 11px 12px;
+  .searchFooter {
+    display: flex;
     gap: 8px;
-    min-height: 65px;
+    justify-content: space-between;
+    margin-top: 8px;
+  }
+  .list {
+    margin-inline: calc(-1 * var(--inbox-gutter, 0px));
+  }
+  .row,
+  .row[data-report-row] {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 0 12px max(16px, env(safe-area-inset-left));
+    min-height: 88px;
+  }
+  .row:has(.rowCheck) {
+    grid-template-columns: 20px minmax(0, 1fr) 44px;
+  }
+  .row .mark,
+  .row .typeLabel {
+    display: none;
+  }
+  .row[data-unread='true']::before {
+    left: 5px;
+    top: 21px;
+    width: 5px;
+    height: 5px;
   }
   .rowBody {
     align-self: start;
+    gap: 3px;
   }
-  .mark {
-    width: 28px;
-    height: 28px;
+  .row .rowEnd,
+  .row .reportEnd {
+    display: flex;
+    flex-direction: column;
+    position: static;
+    justify-content: center;
+    align-items: flex-end;
+    align-self: center;
+    gap: 0;
+    padding: 0;
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
   }
-  .typeLabel {
+  .rowEnd time,
+  .reportEnd time {
+    position: absolute;
+    grid-area: auto;
+    inset-block-start: 5px;
+    inset-inline-end: max(10px, env(safe-area-inset-right));
+    line-height: 16px;
+  }
+  .summaryLine:empty {
     display: none;
   }
-  .rowEnd {
-    align-self: start;
-    padding-top: 1px;
-    position: static;
-    display: block;
+  .row .rowSubject {
+    padding-inline-end: 22px;
   }
-  .quickActions {
-    position: absolute;
-    right: 2px;
-    bottom: 0;
+  .row .quickActions {
     opacity: 1;
     pointer-events: auto;
   }
-  .quickActions > .starAction {
+  .row .quickActions > .starAction {
     display: none;
+  }
+  .summaryLine {
+    gap: 1px 8px;
+  }
+  .row .rowLink {
+    font-size: 0.97rem;
   }
 }
 @media (hover: none) and (min-width: 768px) {
@@ -463,25 +552,6 @@
   font-size: var(--font-size-xs);
 }
 
-@media (max-width: 359px) {
-  .primaryActions button {
-    padding-inline: 8px;
-  }
-  .primaryActions button > svg {
-    display: none;
-  }
-  .folderBar {
-    gap: 2px;
-  }
-  .folder {
-    padding-inline: 4px;
-    font-size: 0.75rem;
-  }
-  .mailTitle {
-    white-space: nowrap;
-  }
-}
-
 .selectionBar,
 .reportTools {
   display: flex;
@@ -521,21 +591,6 @@
   outline: var(--focus-ring);
   outline-offset: -3px;
 }
-@media (max-width: 767px) {
-  .editLabel {
-    display: none;
-  }
-  .utilityActions button {
-    min-height: 44px;
-    min-width: 44px;
-  }
-  .selectionBar {
-    gap: 4px 6px;
-  }
-  .selectionBar button {
-    min-height: 44px;
-  }
-}
 .reportTools {
   min-height: 54px;
 }
@@ -546,54 +601,6 @@
 .shortScope {
   display: none;
 }
-@media (max-width: 767px) {
-  .header {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 3px;
-  }
-  .headerGroup {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-  }
-  .mailTitle {
-    white-space: nowrap;
-  }
-  .utilityActions {
-    flex: none;
-    gap: 0;
-  }
-  .utilityActions button {
-    padding-inline: 4px;
-  }
-  .headerSearch {
-    max-width: none;
-    min-width: 0;
-  }
-  .shortScope {
-    display: inline;
-  }
-  .fullScope {
-    display: none;
-  }
-  .selectionBar {
-    display: grid;
-    grid-template-columns: auto auto;
-    justify-content: start;
-    gap: 2px 8px;
-  }
-  .selectionBar > span {
-    justify-self: start;
-  }
-  .selectionBar > :first-child {
-    justify-self: start;
-  }
-}
-
 .reportEnd {
   display: flex;
   justify-content: flex-end;
@@ -610,18 +617,6 @@
 .row[data-report-row] {
   padding-inline-end: 8px;
 }
-@media (max-width: 767px) {
-  .row[data-report-row] {
-    padding-inline-end: 0;
-  }
-  .reportEnd {
-    align-self: start;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0;
-  }
-}
-
 .sortBar {
   display: flex;
   justify-content: space-between;
@@ -645,38 +640,38 @@
   box-shadow: inset 0 -2px var(--ice);
   border-radius: 0;
 }
-@media (max-width: 767px) {
-  .sortChoices {
-    gap: 0;
-  }
-  .sortChoices button {
-    min-width: 44px;
-    min-height: 32px;
-    padding-inline: 6px;
-  }
-  .sortBar {
-    padding-block: 0;
-  }
-}
-
 .sortChoices > svg {
   flex: none;
   color: var(--text-muted);
   margin-inline: 2px;
 }
 
-@media (max-width: 389px) {
-  .sortChoices > svg {
-    display: none;
-  }
-  .sortChoices button {
-    padding-inline: 2px;
-  }
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-
-@media (max-width: 359px) {
-  .folderBar {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 767px) {
+  .mobileHeader .selectionBar {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 3px;
+    min-height: 55px;
+    padding: 0;
+    border: 0;
+  }
+  .mobileHeader .selectionBar button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .mobileHeader .selectionBar > span {
+    font-size: var(--font-size-sm);
+    color: var(--text);
+  }
+  .row[data-report-row] {
+    padding-inline-end: 0;
   }
 }

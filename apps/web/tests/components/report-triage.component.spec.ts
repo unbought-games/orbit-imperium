@@ -1,3 +1,8 @@
+import {
+  mobileInboxAction,
+  chooseMobileFolder,
+  folderPicker,
+} from '../fixtures/mobile-mail'
 import { id } from '../../src/test-support/bootstrap'
 import { test, expect, type Page } from './fixture'
 import { installMixedInbox } from './mixed-inbox-fixture'
@@ -9,7 +14,9 @@ const archiveAll = (page: Page) =>
   page.getByRole('button', { name: 'Archive all', exact: true })
 const edit = (page: Page) => page.getByRole('button', { name: 'Edit inbox' })
 async function openCleanup(page: Page) {
-  await archiveAll(page).click()
+  if (page.viewportSize()!.width < 768)
+    await mobileInboxAction(page, 'Archive all…')
+  else await archiveAll(page).click()
   const dialog = page.getByRole('dialog', {
     name: 'Archive inbox items',
     exact: true,
@@ -19,10 +26,10 @@ async function openCleanup(page: Page) {
 }
 
 async function setStatus(page: Page, value: string) {
-  await page
-    .getByRole('button', { name: 'Filter reports', exact: true })
-    .click()
-  const dialog = page.getByRole('dialog', { name: 'Filter reports' })
+  const title =
+    page.viewportSize()!.width < 768 ? 'Search and filter' : 'Filter reports'
+  await page.getByRole('button', { name: title, exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: title })
   await dialog.getByRole('combobox', { name: 'Status' }).selectOption(value)
   await dialog.getByRole('button', { name: /Dismiss (sheet|popover)/ }).click()
   await expect(dialog).toBeHidden()
@@ -38,25 +45,31 @@ for (const width of [390, 1280]) {
     await mount('report-triage')
     const rows = articles(page)
     await expect(rows).toHaveCount(5)
-    const tools = page.getByRole('group', { name: 'Report tools' })
-    const original = await tools.elementHandle()
-    await expect(tools.getByRole('button')).toHaveCount(1)
+    const mobile = width === 390
+    const title = mobile ? 'Search and filter' : 'Filter reports'
+    const trigger = page.getByRole('button', { name: title, exact: true })
+    const original = await trigger.elementHandle()
     await expect(rows.getByRole('checkbox')).toHaveCount(0)
-    await expect(page.getByText('Known sort values only')).toHaveCount(0)
-    const oldest = page
-      .getByRole('group', { name: 'Sort inbox' })
-      .getByRole('button', { name: 'Oldest first' })
-    await oldest.click()
-    await expect(oldest).toHaveAttribute('aria-pressed', 'true')
+    const filter = page.getByRole('dialog', { name: title })
+    if (mobile) {
+      await trigger.click()
+      await filter
+        .getByRole('combobox', { name: 'Sort by' })
+        .selectOption('oldest')
+    } else {
+      const oldest = page.getByRole('button', {
+        name: 'Oldest first',
+        exact: true,
+      })
+      await oldest.click()
+      await expect(oldest).toHaveAttribute('aria-pressed', 'true')
+      await trigger.click()
+    }
     await expect(rows.first()).toContainText('Fleet Returned')
     await expect(rows.first()).toContainText('10 days ago')
-    const trigger = tools.getByRole('button', { name: 'Filter reports' })
-    await trigger.click()
-    const filter = page.getByRole('dialog', { name: 'Filter reports' })
-    const panel =
-      width === 390
-        ? filter.getByRole('region', { name: 'Filter reports sheet' })
-        : filter
+    const panel = mobile
+      ? filter.getByRole('region', { name: title + ' sheet' })
+      : filter
     if (width === 1280)
       await expect(
         filter.getByRole('button', { name: 'Dismiss popover' }),
@@ -88,20 +101,32 @@ for (const width of [390, 1280]) {
     await expect(trigger).toBeFocused()
     await expect(rows).toHaveCount(1)
     await expect(rows.first()).toContainText('Espionage')
-    const chips = page.getByRole('region', { name: 'Combined inbox' })
-    await expect(
-      chips.getByRole('button', { name: /^Remove .* filter$/ }),
-    ).toHaveCount(2)
-    await chips.getByRole('button', { name: 'Remove unread filter' }).click()
-    await expect(rows).toHaveCount(2)
-    await chips.getByRole('button', { name: 'Remove Espionage filter' }).click()
-    await expect(rows).toHaveCount(5)
-    await edit(page).click()
+    if (mobile) {
+      await trigger.click()
+      await filter.getByRole('combobox', { name: 'Status' }).selectOption('all')
+      await expect(rows).toHaveCount(2)
+      await filter.getByRole('button', { name: 'Reset' }).click()
+      await filter.getByRole('button', { name: 'Show results' }).click()
+      await expect(rows).toHaveCount(5)
+      await mobileInboxAction(page, 'Select messages')
+    } else {
+      const chips = page.getByRole('region', { name: 'Combined inbox' })
+      await expect(
+        chips.getByRole('button', { name: /^Remove .* filter$/ }),
+      ).toHaveCount(2)
+      await chips.getByRole('button', { name: 'Remove unread filter' }).click()
+      await expect(rows).toHaveCount(2)
+      await chips
+        .getByRole('button', { name: 'Remove Espionage filter' })
+        .click()
+      await expect(rows).toHaveCount(5)
+      await edit(page).click()
+    }
     const bar = page.getByRole('group', { name: 'Inbox selection' })
     await expect(rows.getByRole('checkbox')).toHaveCount(5)
-    await expect(
-      bar.getByRole('button', { name: 'Archive', exact: true }),
-    ).toBeDisabled()
+    const archive = bar.getByRole('button', { name: 'Archive', exact: true })
+    if (mobile) await expect(archive).toHaveCount(0)
+    else await expect(archive).toBeDisabled()
     await bar.getByRole('button', { name: 'Select all' }).click()
     await expect(bar).toContainText('5 selected')
     await expect(
@@ -109,7 +134,9 @@ for (const width of [390, 1280]) {
     ).toBeEnabled()
     await page.getByRole('button', { name: 'Done editing' }).click()
     await expect(bar).toBeHidden()
-    expect(await original!.evaluate((el) => el.isConnected)).toBe(true)
+    if (!mobile)
+      expect(await original!.evaluate((el) => el.isConnected)).toBe(true)
+    else await expect(trigger).toBeVisible()
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width)
@@ -323,13 +350,10 @@ test('folder switch holds focus while archived history loads and bulk restoratio
   await mount('report-triage')
   const rows = articles(page)
   await expect(rows).toHaveCount(5)
-  const folders = page.getByRole('group', { name: 'Message type' })
-  const archived = folders.getByRole('button', {
-    name: 'Archived',
-    exact: true,
-  })
+  const folders = folderPicker(page)
   const originalFolder = await folders.elementHandle()
-  const originalEdit = await edit(page).elementHandle()
+  const actions = page.getByRole('button', { name: 'Inbox actions' })
+  const originalEdit = await actions.elementHandle()
   await page.evaluate(() => {
     const { port } = window.reportTriage
     const reports = port.reports!
@@ -341,6 +365,11 @@ test('folder switch holds focus while archived history loads and bulk restoratio
       return reports(...args)
     }
   })
+  await folders.click()
+  const archived = page.getByRole('menuitemradio', {
+    name: 'Archived',
+    exact: true,
+  })
   await archived.focus()
   try {
     await archived.press('Space')
@@ -349,20 +378,17 @@ test('folder switch holds focus while archived history loads and bulk restoratio
     await expect(
       page.getByRole('region', { name: 'Your archive is empty', exact: true }),
     ).toHaveCount(0)
-    await expect(archived).toBeFocused()
+    await expect(folders).toBeFocused()
   } finally {
     await page.evaluate(() => window.releaseReportPort?.())
   }
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toContainText('Archived')
-  await expect(archived).toHaveAttribute('aria-pressed', 'true')
-  await expect(
-    folders.getByRole('button', { name: 'All types', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'false')
-  await expect(archived).toBeFocused()
+  await expect(folders).toHaveAccessibleName('Choose folder, Archived')
+  await expect(folders).toBeFocused()
   expect(await originalFolder!.evaluate((el) => el.isConnected)).toBe(true)
   expect(await originalEdit!.evaluate((el) => el.isConnected)).toBe(true)
-  await edit(page).click()
+  await mobileInboxAction(page, 'Select messages')
   await rows.getByRole('checkbox').check()
   await page.getByRole('button', { name: 'Move to inbox', exact: true }).click()
   const empty = page.getByRole('region', {
@@ -373,11 +399,12 @@ test('folder switch holds focus while archived history loads and bulk restoratio
     'Items you archive appear here. Select items to move them back to your inbox.',
   )
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await folders.getByRole('button', { name: 'All types', exact: true }).click()
+  await page.getByRole('button', { name: 'Done editing' }).click()
+  await chooseMobileFolder(page, 'All types')
   await expect(rows).toHaveCount(6)
-  await archived.click()
+  await chooseMobileFolder(page, 'Archived')
   await expect(rows).toHaveCount(0)
-  await expect(archived).toHaveAttribute('aria-pressed', 'true')
+  await expect(folders).toHaveAccessibleName('Choose folder, Archived')
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

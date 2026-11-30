@@ -1,3 +1,5 @@
+import { MobileInboxSearch, MobileMailboxFolders } from './mobile-mail-tools'
+import { useMobileLayout } from '../../ui/use-mobile-layout'
 import { useLayoutEffect, useRef } from 'react'
 import { Search, ListFilter } from 'lucide-react'
 import { MailTypeFilter, ContactNavigation } from './category-navigation'
@@ -10,6 +12,8 @@ import { ComposeMessage } from './compose-message'
 import styles from './mailbox.module.css'
 
 export function MailHeader({
+  selecting,
+  disabled,
   folder,
   change,
   compose,
@@ -18,6 +22,8 @@ export function MailHeader({
   reports,
   actions,
 }: {
+  disabled: boolean
+  selecting: boolean
   reports: boolean
   actions: ReactNode
   folder: MailFolder
@@ -33,6 +39,7 @@ export function MailHeader({
     inboxFilter,
     setInboxFilter,
   } = useMailSession()
+  const mobile = useMobileLayout()
   const field = useRef<HTMLInputElement>(null)
   useLayoutEffect(() => {
     if (!inList || searchCaret.current === null || !field.current) return
@@ -45,6 +52,40 @@ export function MailHeader({
     if (inList) return
     searchCaret.current = field.current?.selectionStart ?? inboxSearch.length
     showResults()
+  }
+  if (mobile) {
+    if (!inList && isMailScope(folder)) return null
+    return (
+      <header className={styles.mobileHeader}>
+        {selecting ? (
+          actions
+        ) : (
+          <>
+            <MobileMailboxFolders
+              folder={folder}
+              reports={reports}
+              change={change}
+            />
+            <div className={styles.mobileActions}>
+              {inList && (
+                <MobileInboxSearch
+                  folder={folder}
+                  reports={reports}
+                  change={change}
+                  disabled={disabled}
+                />
+              )}
+              {actions}
+              <ComposeMessage
+                iconOnly
+                select={compose}
+                onCircular={() => change('Alliance')}
+              />
+            </div>
+          </>
+        )}
+      </header>
+    )
   }
   return (
     <header className={styles.header}>

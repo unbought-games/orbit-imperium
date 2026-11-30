@@ -59,6 +59,9 @@ function SpyContactEndpoint({
   )
 }
 
+const isCount = (value: unknown): value is string =>
+  typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(value)
+
 function Resources({
   value,
   debris = false,
@@ -73,19 +76,19 @@ function Resources({
       role="group"
       aria-label="Resource amounts"
     >
-      {(debris ? debrisResourceKinds(r.deuterium) : resourceKinds).map(
-        (resource) => (
-          <ResourceQuantity
-            key={resource}
-            resource={resource}
-            value={
-              typeof r[resource] === 'string' &&
-              /^(0|[1-9][0-9]*)$/.test(r[resource])
-                ? r[resource]
-                : null
-            }
-          />
-        ),
+      {(debris ? debrisResourceKinds(r.deuterium) : resourceKinds).flatMap(
+        (resource) => {
+          const amount = r[resource]
+          return isCount(amount)
+            ? [
+                <ResourceQuantity
+                  key={resource}
+                  resource={resource}
+                  value={amount}
+                />,
+              ]
+            : []
+        },
       )}
     </div>
   )
@@ -95,18 +98,14 @@ function Units({ value, emptyLabel }: { value: unknown; emptyLabel: string }) {
   return units.length ? (
     <dl className={styles.grid}>
       {units.map((unit, i) => {
-        const row = record(unit),
-          item = record(row.item)
+        const row = record(unit)
+        const name = record(row.item).id ?? row.ship_type
+        if (!isCount(row.count) || typeof name !== 'string') return null
         return (
           <div key={i}>
-            <dt>{label(text(item.id ?? row.ship_type))}</dt>
+            <dt>{label(name)}</dt>
             <dd>
-              {typeof row.count === 'string' &&
-              /^(0|[1-9][0-9]*)$/.test(row.count) ? (
-                <NumberValue value={row.count} />
-              ) : (
-                'Unknown'
-              )}
+              <NumberValue value={row.count} />
             </dd>
           </div>
         )
@@ -171,6 +170,18 @@ function TitledLevels({
     <Text>{emptyLabel}</Text>
   )
 }
+function knownLevels(value: unknown) {
+  const observation = record(value)
+  const entries = Object.entries(record(observation.value))
+  const levels = entries.filter(
+    ([, level]) => reportLevel(level).state !== 'unknown',
+  )
+  if (entries.length && !levels.length) return undefined
+  return {
+    ...observation,
+    value: observation.value == null ? undefined : Object.fromEntries(levels),
+  }
+}
 function KnownSection({
   title,
   value,
@@ -181,36 +192,32 @@ function KnownSection({
   children: (known: unknown) => ReactNode
 }) {
   const observation = record(value)
+  if (observation.visibility !== 'Known' || observation.value == null)
+    return null
   return (
     <Section>
       <Heading level={3}>{title}</Heading>
-      {observation.visibility === 'Known' ? (
-        children(observation.value)
-      ) : (
-        <Text>Unknown — this observation did not reveal this section.</Text>
-      )}
+      {children(observation.value)}
     </Section>
   )
 }
 function Risk({ value }: { value: unknown }) {
   const r = record(value)
+  const ppm = r.probability_ppm
+  if (typeof ppm !== 'number' && typeof r.detected !== 'boolean') return null
   return (
     <Text>
-      Counterespionage:{' '}
-      {typeof r.probability_ppm === 'number' ? (
+      {typeof ppm === 'number' && (
         <>
-          <DetectionPercent value={r.probability_ppm} /> ({r.probability_ppm}{' '}
-          parts per million)
+          Counterespionage: <DetectionPercent value={ppm} /> ({ppm} parts per
+          million).{' '}
         </>
-      ) : (
-        'Unknown probability'
       )}
-      .{' '}
       {r.detected === true
         ? 'Detected — combat resolved.'
         : r.detected === false
           ? 'Undetected.'
-          : 'Detection outcome unknown.'}
+          : null}
     </Text>
   )
 }
@@ -430,41 +437,45 @@ function ReportObservationContent({
         aria-label="Report observation"
         className={styles.observation}
       >
-        <div className={styles.targetSection} aria-label="Espionage target">
-          <Heading level={3} className={styles.targetHeading}>
-            Target
-          </Heading>
-          <div className={styles.target}>
-            <div className={styles.targetIdentity}>
-              {coordinates && typeof target.body === 'string' && (
-                <BodyIllustration
-                  body={{
-                    id: target.body,
-                    kind: target.kind === 'Moon' ? 'Moon' : 'Planet',
-                    coordinates,
-                  }}
-                  className={styles.planet}
-                  sizes="36px"
-                />
-              )}
-              <div className={styles.targetInfo}>
-                <span className={styles.targetName}>
-                  <PlayerName player={text(target.owner)} names={playerNames} />
-                </span>
-                <span className={styles.targetDetails}>
-                  <BodyIdentity
-                    coordinatesHidden={shared && !target.coordinates}
-                    name={target.name}
-                    kind={target.kind === 'Moon' ? 'Moon' : 'Planet'}
-                    at={target.coordinates}
-                    label="target"
+        {Object.keys(target).length > 0 && (
+          <div className={styles.targetSection} aria-label="Espionage target">
+            <Heading level={3} className={styles.targetHeading}>
+              Target
+            </Heading>
+            <div className={styles.target}>
+              <div className={styles.targetIdentity}>
+                {coordinates && typeof target.body === 'string' && (
+                  <BodyIllustration
+                    body={{
+                      id: target.body,
+                      kind: target.kind === 'Moon' ? 'Moon' : 'Planet',
+                      coordinates,
+                    }}
+                    className={styles.planet}
+                    sizes="36px"
                   />
-                </span>
+                )}
+                <div className={styles.targetInfo}>
+                  {typeof target.owner === 'string' && (
+                    <span className={styles.targetName}>
+                      <PlayerName player={target.owner} names={playerNames} />
+                    </span>
+                  )}
+                  <span className={styles.targetDetails}>
+                    <BodyIdentity
+                      coordinatesHidden={shared && !target.coordinates}
+                      name={target.name}
+                      kind={target.kind === 'Moon' ? 'Moon' : 'Planet'}
+                      at={target.coordinates}
+                      label="target"
+                    />
+                  </span>
+                </div>
               </div>
+              {targetActions}
             </div>
-            {targetActions}
           </div>
-        </div>
+        )}
         <KnownSection title="Resources" value={payload.resources}>
           {(v) => <Resources value={v} />}
         </KnownSection>
@@ -474,7 +485,7 @@ function ReportObservationContent({
         <KnownSection title="Defenses" value={payload.defenses}>
           {(v) => <Units value={v} emptyLabel="No defenses" />}
         </KnownSection>
-        <KnownSection title="Buildings" value={payload.buildings}>
+        <KnownSection title="Buildings" value={knownLevels(payload.buildings)}>
           {(v) => (
             <TitledLevels
               rows={groupReportBuildings(
@@ -485,7 +496,7 @@ function ReportObservationContent({
             />
           )}
         </KnownSection>
-        <KnownSection title="Research" value={payload.research}>
+        <KnownSection title="Research" value={knownLevels(payload.research)}>
           {(v) => (
             <TitledLevels
               rows={groupReportResearch(record(v))}
@@ -494,13 +505,18 @@ function ReportObservationContent({
           )}
         </KnownSection>
         <footer className={styles.footnotes}>
-          <Text>
-            Activity before contact:{' '}
-            {activity.type === 'Minutes'
-              ? `${text(activity.minutes)} minutes`
-              : text(activity.type)}
-            .
-          </Text>
+          {typeof activity.type === 'string' &&
+            activity.type !== 'Unknown' &&
+            (activity.type !== 'Minutes' ||
+              typeof activity.minutes === 'number') && (
+              <Text>
+                Activity before contact:{' '}
+                {activity.type === 'Minutes'
+                  ? `${text(activity.minutes)} minutes`
+                  : text(activity.type)}
+                .
+              </Text>
+            )}
           <Risk value={payload.counterespionage} />
         </footer>
       </Panel>

@@ -58,7 +58,7 @@ test('authenticated espionage toolbar and target actions fit the shell', async (
 
     // The pinned header's ResizeObserver repositions the work area at the
     // navigation breakpoint. Sample each related rectangle in one layout.
-    const [back, title, remove, timestamp, observation] = await page.evaluate(
+    const [back, title, remove, timestamp, observation, shortcuts] = await page.evaluate(
       (els) =>
         els.map((el) => {
           const { x, y, width, height } = el.getBoundingClientRect()
@@ -74,6 +74,7 @@ test('authenticated espionage toolbar and target actions fit the shell', async (
           }),
           page.getByRole('button', { name: 'Report time details' }),
           report,
+          ...(width < 768 ? [page.getByRole('group',{name:'Report shortcuts'})] : []),
         ].map((l) => l.elementHandle()),
       ),
     )
@@ -93,6 +94,7 @@ test('authenticated espionage toolbar and target actions fit the shell', async (
     const toolbarBottom = Math.max(
       timestamp.y + timestamp.height,
       remove.y + remove.height,
+      shortcuts ? shortcuts.y + shortcuts.height : 0,
     )
     expect(observation.y).toBeGreaterThanOrEqual(toolbarBottom)
     expect(observation.y - toolbarBottom).toBeLessThanOrEqual(24)

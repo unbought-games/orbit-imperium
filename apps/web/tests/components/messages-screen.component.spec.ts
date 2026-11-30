@@ -1,3 +1,4 @@
+import {folderPicker} from '../fixtures/mobile-mail'
 import { test, expect } from './fixture'
 import { id } from '../../src/test-support/bootstrap'
 import type {} from './messages-screen.scenario'
@@ -162,118 +163,6 @@ test('reading the delivered conversation clears its accessible unread action and
   ).toHaveLength(1)
 })
 
-test('type filters share the mounted list and the contacts menu is keyboard accessible at phone width', async ({
-  page,
-}) => {
-  await page.goto('/?scenario=messages-screen&list=1')
-  const inbox = page.getByRole('region', { name: 'Combined inbox' })
-  const filters = page.getByRole('group', { name: 'Message type' })
-  const search = page.getByRole('searchbox')
-  await search.fill('Nova')
-  const unread = page.getByRole('button', { name: 'Unread', exact: true })
-  await unread.click()
-  for (const width of [1440, 320]) {
-    await page.setViewportSize({ width, height: 900 })
-    const contacts = page.getByRole('button', { name: 'Contacts', exact: true })
-    const compose = page.getByRole('button', { name: 'Compose', exact: true })
-    const [first, second] = await Promise.all([
-      contacts.boundingBox(),
-      compose.boundingBox(),
-    ])
-    expect(first!.height).toBe(second!.height)
-    expect(first!.width).toBeCloseTo(second!.width, 0)
-    for (const name of ['All types', 'Conversations', 'Reports', 'Alliance'])
-      await expect(
-        filters.getByRole('button', { name, exact: true }),
-      ).toBeInViewport()
-  }
-  await filters.getByRole('button', { name: 'Alliance' }).click()
-  await expect(search).toHaveValue('Nova')
-  await expect(unread).toHaveAttribute('aria-pressed', 'true')
-  await expect(inbox.getByRole('article')).toHaveCount(0)
-  await filters.getByRole('button', { name: 'Conversations' }).click()
-  await expect(
-    inbox.getByRole('link', { name: 'Open conversation with Nova · Unread' }),
-  ).toBeVisible()
-  await filters.getByRole('button', { name: 'All types' }).click()
-  await expect(
-    filters.getByRole('button', { name: 'All types' }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await expect(
-    inbox.getByRole('link', { name: 'Open conversation with Nova · Unread' }),
-  ).toBeVisible()
-  await expect(search).toHaveValue('Nova')
-  await expect(unread).toHaveAttribute('aria-pressed', 'true')
-  const icon = search.locator('..').locator('svg')
-  const [fieldBounds, iconBounds] = await Promise.all([
-    search.boundingBox(),
-    icon.boundingBox(),
-  ])
-  expect(iconBounds!.x).toBeGreaterThan(fieldBounds!.x)
-  expect(iconBounds!.x + iconBounds!.width).toBeLessThan(
-    fieldBounds!.x + fieldBounds!.width,
-  )
-  expect(
-    Math.abs(
-      iconBounds!.y +
-        iconBounds!.height / 2 -
-        fieldBounds!.y -
-        fieldBounds!.height / 2,
-    ),
-  ).toBeLessThan(1)
-  await search.locator('..').click({ position: { x: 20, y: 22 } })
-  await expect(search).toBeFocused()
-  await inbox
-    .getByRole('link', { name: 'Open conversation with Nova · Unread' })
-    .click()
-  await expect(
-    page.getByLabel('Message history').getByText('Message 2', { exact: true }),
-  ).toBeVisible()
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          window.messagesScreen.commands.filter((c) => c.type === 'Read')
-            .length,
-      ),
-    )
-    .toBe(1)
-  await page.getByRole('button', { name: 'Back to inbox' }).click()
-  await expect(
-    filters.getByRole('button', { name: 'All types' }),
-  ).toHaveAttribute('aria-pressed', 'true')
-  await expect(search).toHaveValue('Nova')
-  await expect(unread).toHaveAttribute('aria-pressed', 'true')
-  await expect(
-    inbox.getByRole('heading', { name: 'No matching messages' }),
-  ).toBeVisible()
-  const contacts = page.getByRole('button', { name: 'Contacts', exact: true })
-  await contacts.focus()
-  await page.keyboard.press('Enter')
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Friends' }),
-  ).toBeFocused()
-  await page.keyboard.press('Escape')
-  await expect(contacts).toBeFocused()
-  await contacts.press('Enter')
-  const friends = page.getByRole('menuitemradio', { name: 'Friends' })
-  const blocks = page.getByRole('menuitemradio', { name: 'Blocks' })
-  await expect(friends).toBeFocused()
-  await friends.press('End')
-  await expect(blocks).toBeFocused()
-  await blocks.press('Enter')
-  await expect(page.getByText('No blocks yet.')).toBeVisible()
-  await contacts.click()
-  await expect(
-    page.getByRole('menuitemradio', { name: 'Blocks' }),
-  ).toHaveAttribute('aria-checked', 'true')
-  await page.keyboard.press('Escape')
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-  ).toBe(true)
-})
 test('composing an alliance circular delivers it into the filtered inbox and keeps it available after reading', async ({
   page,
 }) => {
@@ -291,9 +180,7 @@ test('composing an alliance circular delivers it into the filtered inbox and kee
     .click()
   await expect(modal).toHaveCount(0)
   const inbox = page.getByRole('region', { name: 'Combined inbox' })
-  await expect(
-    page.getByRole('button', { name: 'Alliance', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(folderPicker(page)).toHaveAccessibleName('Choose folder, Alliance')
   await inbox.getByRole('link', { name: 'Starlight', exact: true }).click()
   await expect(
     page

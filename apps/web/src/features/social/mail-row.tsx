@@ -1,6 +1,7 @@
 import { useGameScreen } from '../../shell/screen-context'
 import { routeTarget } from '../../shell/route-target'
 import { Link } from '../../ui/link'
+import { ReportFleetBadge } from '../report-fleet-badge'
 import { ReportPreviewFacts } from '../report-preview-facts'
 import { ReportStarButton } from '../report-star-button'
 import { ReportVisibilityButton } from '../report-visibility-button'
@@ -15,8 +16,10 @@ export function MailRow({
   scope,
   now,
   selection,
+  fleetStatusId,
   onOpenReport,
 }: {
+  fleetStatusId: string | undefined
   item: MailItem
   scope: MailScope
   onOpenReport: () => void
@@ -52,6 +55,7 @@ export function MailRow({
         <label className={styles.rowCheck}>
           <input
             type="checkbox"
+            aria-describedby={fleetStatusId}
             aria-label={'Select ' + item.title + ' · ' + exactTime}
             checked={selection.checked}
             disabled={selection.disabled}
@@ -72,38 +76,42 @@ export function MailRow({
         </span>
       )}
       <div className={styles.rowBody}>
-        {selection ? (
-          <span className={styles.rowLink}>{item.title}</span>
-        ) : (
-          <Link
-            className={styles.rowLink}
-            title={exactTime}
-            {...(item.kind === 'application'
-              ? routeTarget(
-                  universeName,
-                  'alliance',
-                  body?.id,
-                  `applications/${item.id}`,
-                )
-              : {
-                  ...routeTarget(universeName, 'messages', body?.id),
-                  search: { ...target, ...origin },
-                })}
-            onClick={item.kind === 'report' ? onOpenReport : undefined}
-            aria-label={name + (item.unread ? ' · Unread' : '')}
-          >
-            {item.kind === 'conversation' ? (
-              <PlayerName
-                player={item.id}
-                fallback={item.title}
-                interactive={false}
-                linkAlliance={false}
-              />
-            ) : (
-              item.title
-            )}
-          </Link>
-        )}
+        <div className={styles.rowSubject}>
+          {selection ? (
+            <span className={styles.rowLink}>{item.title}</span>
+          ) : (
+            <Link
+              className={styles.rowLink}
+              title={exactTime}
+              aria-describedby={fleetStatusId}
+              {...(item.kind === 'application'
+                ? routeTarget(
+                    universeName,
+                    'alliance',
+                    body?.id,
+                    `applications/${item.id}`,
+                  )
+                : {
+                    ...routeTarget(universeName, 'messages', body?.id),
+                    search: { ...target, ...origin },
+                  })}
+              onClick={item.kind === 'report' ? onOpenReport : undefined}
+              aria-label={name + (item.unread ? ' · Unread' : '')}
+            >
+              {item.kind === 'conversation' ? (
+                <PlayerName
+                  player={item.id}
+                  fallback={item.title}
+                  interactive={false}
+                  linkAlliance={false}
+                />
+              ) : (
+                item.title
+              )}
+            </Link>
+          )}
+          {fleetStatusId && <ReportFleetBadge id={fleetStatusId} />}
+        </div>
         <div className={styles.summaryLine}>
           {item.preview && (
             <span className={styles.rowSummary}>{item.preview}</span>

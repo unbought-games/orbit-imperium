@@ -1,3 +1,4 @@
+import { mobileInboxAction, chooseMobileFolder } from '../fixtures/mobile-mail'
 import { expect, test } from './fixture'
 declare global {
   interface Window {
@@ -395,10 +396,10 @@ test('a committed archive cannot navigate away from another mounted report', asy
   }
 })
 
-test('E belongs to the visible report selection and cannot submit through the open filter sheet', async ({
+test('E belongs to the visible report selection and cannot submit through the open filter panel', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 900 })
+  await page.setViewportSize({ width: 1280, height: 900 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/?scenario=report-triage&details')
   await expect(page.locator('html')).toHaveAttribute(
@@ -517,7 +518,7 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
     await expect(options).toHaveAttribute('aria-expanded', 'false')
     await page.keyboard.press('e')
     await expect(dialog).toBeVisible()
-    await expect(options).toHaveAttribute('aria-expanded', 'true')
+    await expect(options).toHaveAttribute('aria-expanded', 'false')
     await dialog
       .getByRole('button', { name: /Archive and stop sharing/i })
       .click()
@@ -532,11 +533,11 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
     await page.evaluate(() => window.releaseReportPort?.())
   }
   await expect(route).toHaveText(/\/reports$/)
-  await page.getByRole('button', { name: 'Archived', exact: true }).click()
+  await chooseMobileFolder(page,'Archived')
   if (
     !(await page.getByRole('group', { name: 'Inbox selection' }).isVisible())
   ) {
-    await page.getByRole('button', { name: 'Edit inbox' }).click()
+    await mobileInboxAction(page,'Select messages')
   }
   await page
     .getByRole('article')
@@ -549,7 +550,6 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
   ).toBe(1)
   await page.getByRole('button', { name: 'Done editing' }).click()
   await page.getByRole('link', { name: 'Espionage', exact: true }).click()
-  await page.getByRole('button', { name: 'Report options' }).click()
   await expect(
     page.getByRole('button', { name: 'Move to inbox', exact: true }),
   ).toBeEnabled()

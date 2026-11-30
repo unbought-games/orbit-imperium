@@ -48,9 +48,7 @@ it('shows both stored missile quantities inside revealed defenses only', () => {
     },
   })
   expect(hidden).not.toContain('Missile')
-  expect(hidden).toContain(
-    'Unknown — this observation did not reveal this section.',
-  )
+  expect(hidden).not.toContain('Unknown')
 })
 
 it('distinguishes observed zero resources, an empty fleet and unrevealed defenses', () => {
@@ -65,9 +63,7 @@ it('distinguishes observed zero resources, an empty fleet and unrevealed defense
   })
   expect(text).toContain('Resources01200Stationed ships')
   expect(text).toContain('No stationed ships')
-  expect(text).toContain(
-    'DefensesUnknown — this observation did not reveal this section.',
-  )
+  expect(text).not.toContain('Defenses')
   expect(text).not.toContain('No defenses')
 })
 
@@ -137,7 +133,7 @@ it('renders only observed building levels under their subsection headings', () =
     },
   })
   expect(text).toContain(
-    'BuildingsMinesMetal MineLevel UnknownInfrastructureResearch LabLevel 2Other buildingsLegacy BuildingLevel 0',
+    'BuildingsInfrastructureResearch LabLevel 2Other buildingsLegacy BuildingLevel 0',
   )
   expect(text).not.toContain('Crystal Mine')
   expect(text).not.toContain('Observed level')
@@ -148,9 +144,7 @@ it('keeps hidden buildings distinct from an observed empty section', () => {
     kind: 'Espionage',
     buildings: { visibility: 'Unknown', value: { MetalMine: 30 } },
   })
-  expect(hidden).toContain(
-    'BuildingsUnknown — this observation did not reveal this section.',
-  )
+  expect(hidden).not.toContain('Buildings')
   expect(hidden).not.toContain('Mines')
   expect(hidden).not.toContain('Metal Mine')
   expect(
@@ -161,6 +155,14 @@ it('keeps hidden buildings distinct from an observed empty section', () => {
   ).toContain('BuildingsNo buildings')
 })
 
+it('omits a section when every returned level is missing', () => {
+  const text = render({
+    kind: 'Espionage',
+    buildings: { visibility: 'Known', value: { ResearchLab: null } },
+  })
+  expect(text).not.toContain('Buildings')
+  expect(text).not.toContain('Research Lab')
+})
 it('renders observed research in report groups without inventing missing levels', () => {
   const text = render({
     kind: 'Espionage',
@@ -177,7 +179,7 @@ it('renders observed research in report groups without inventing missing levels'
     },
   })
   expect(text).toContain(
-    'ResearchCombat and espionageWeapons TechnologyLevel 4Espionage TechnologyLevel 0Drive researchCombustion DriveLevel 3Basic researchEnergy TechnologyLevel UnknownAdvanced researchComputer TechnologyLevel 2Other researchFuture ResearchLevel 1',
+    'ResearchCombat and espionageWeapons TechnologyLevel 4Espionage TechnologyLevel 0Drive researchCombustion DriveLevel 3Advanced researchComputer TechnologyLevel 2Other researchFuture ResearchLevel 1',
   )
   expect(text).not.toContain('Shielding Technology')
   expect(text).not.toContain('Observed level')
@@ -191,9 +193,7 @@ it.each([
   'never renders research groups for unrevealed intelligence (%j)',
   (research) => {
     const text = render({ kind: 'Espionage', research })
-    expect(text).toContain(
-      'ResearchUnknown — this observation did not reveal this section.',
-    )
+    expect(text).not.toContain('Research')
     expect(text).not.toContain('Combat and espionage')
     expect(text).not.toContain('Weapons Technology')
     expect(text).not.toContain('No research')
@@ -345,9 +345,7 @@ it.each([
       [section as string]: { visibility: 'Unknown' },
     })
     expect(hidden).not.toContain(message)
-    expect(hidden).toContain(
-      'Unknown — this observation did not reveal this section.',
-    )
+    expect(hidden).not.toContain('Unknown')
   },
 )
 

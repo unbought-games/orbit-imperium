@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { MouseEvent, ReactNode } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { Button, ButtonLink } from '../../ui/button'
 import { routeTarget } from '../../shell/route-target'
@@ -13,7 +13,7 @@ export function ReaderBack({
   target,
 }: {
   label: string
-  onClick?: () => void
+  onClick?: (event: MouseEvent<HTMLElement>) => void
   target?: ReturnType<typeof routeTarget> & { search?: MessagesSearch }
 }) {
   const props = {

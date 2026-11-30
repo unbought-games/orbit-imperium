@@ -85,13 +85,6 @@
   filter: saturate(0.35);
   opacity: 0.65;
 }
-.observation .levels [data-level-state='unknown'] dd {
-  color: var(--ice);
-}
-.levels [data-level-state='unknown'] dd strong {
-  font-size: var(--font-size-xs);
-  font-weight: 500;
-}
 .observation .levelRowHeading {
   margin: 0 0 var(--space-2);
   color: var(--ice);
