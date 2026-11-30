@@ -61,7 +61,7 @@ export function ReportVisibilityButton({
           }
         >
           <Archive size={16} aria-hidden="true" />
-          <ReportActionLabel>Archive report</ReportActionLabel>
+          <ReportActionLabel>Archive</ReportActionLabel>
         </ConfirmationButton>
       </div>
     )

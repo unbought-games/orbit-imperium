@@ -255,7 +255,7 @@ it('shows only ship and defense counts in inbox and archived scan summaries rega
   }
   const strength = ['48 ships', '9 defenses']
   const [scan] = reportMailItems([header], 'self')
-  expect(scan.facts).toEqual(['Resources unknown'])
+  expect(scan.facts).toEqual([])
   expect(scan.strength).toEqual(strength)
   for (const sort of ['newest', 'fleet', 'defenses'] as const) {
     expect(
@@ -274,5 +274,5 @@ it('shows only ship and defense counts in inbox and archived scan summaries rega
   }
   expect(
     reportMailItems([{ ...header, preview: undefined }], 'self')[0].strength,
-  ).toEqual(['Ships unknown', 'Defenses unknown'])
+  ).toEqual([])
 })

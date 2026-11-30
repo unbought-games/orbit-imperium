@@ -35,10 +35,12 @@ export function Reports({
   item,
   onDraft,
   onArchiveCommitted,
+  backToList,
   fromInbox = false,
   returnFolder = 'Inbox',
 }: {
   returnFolder?: 'Reports' | 'Archived' | 'Inbox'
+  backToList: () => boolean
   onArchiveCommitted: (hidden: boolean) => void
   fromInbox?: boolean
   model: Coordinator
@@ -59,7 +61,17 @@ export function Reports({
     <ReaderBack
       label={backLabel}
       target={backTarget}
-      onClick={() => void model.recordPresence('AccountVisit', null)}
+      onClick={(event) => {
+        void model.recordPresence('AccountVisit', null)
+        if (
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.shiftKey &&
+          !event.altKey &&
+          backToList()
+        )
+          event.preventDefault()
+      }}
     />
   )
   const now = useStore(model.store, currentServerTime)
@@ -124,35 +136,41 @@ export function Reports({
               </Popover>
             }
             actions={
-              <ReportReaderActions key={detail.header.id}>
+              <ReportReaderActions
+                key={detail.header.id}
+                simulation={
+                  detail.payload.kind === 'Espionage' && (
+                    <ReportSimulation
+                      key={detail.header.id}
+                      model={model}
+                      report={detail.payload}
+                      reportId={detail.header.id}
+                    />
+                  )
+                }
+                archive={
+                  <ReportVisibilityButton
+                    model={model}
+                    report={detail.header.id}
+                    hidden={detail.header.hidden}
+                    compact
+                    disabled={false}
+                    onCommitted={onArchiveCommitted}
+                    key={detail.header.id}
+                    detail={{ shared: !!detail.header.shared }}
+                  />
+                }
+              >
                 <ReportStarButton
                   reader
                   model={model}
                   report={detail.header.id}
                 />
-                {detail.payload.kind === 'Espionage' && (
-                  <ReportSimulation
-                    key={detail.header.id}
-                    model={model}
-                    report={detail.payload}
-                    reportId={detail.header.id}
-                  />
-                )}
                 {['Combat', 'ContactLost', 'Espionage'].includes(
                   detail.payload.kind,
                 ) && (
                   <ReportShareControl model={model} report={detail.header.id} />
                 )}
-                <ReportVisibilityButton
-                  model={model}
-                  report={detail.header.id}
-                  hidden={detail.header.hidden}
-                  compact
-                  disabled={false}
-                  onCommitted={onArchiveCommitted}
-                  key={detail.header.id}
-                  detail={{ shared: !!detail.header.shared }}
-                />
               </ReportReaderActions>
             }
           />

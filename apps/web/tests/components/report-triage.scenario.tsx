@@ -358,10 +358,10 @@ function Surface() {
         <PlayerProfilesContext.Provider value={profiles}>
           <ErrorBannerProvider model={scene.model}>
             <div className={layout['game-shell']} data-has-command-hud>
-              <div className={layout['shell-columns']}>
+              <div className={layout['shell-columns']} style={{ paddingTop: 0 }}>
                 <div className={layout.center}>
                   <ContentColumn as="main" className={layout['work-area']}>
-                    <h1 tabIndex={-1}>Reports</h1>
+                    <div className={layout.routeHeading}><h1 tabIndex={-1}>Reports</h1></div>
                     <ErrorBannerSlot model={scene.model} />
                     <ScreenContext.Provider value={{model:scene.model,view:scene.view,commands,universeName:'Andromeda',logout:async()=>{},body:scene.view.bodies[0],prepareDispatch:()=>{throw Error('Unexpected dispatch')},route:{page:path.endsWith('/messages')?'messages':'reports',body:body.id,item:path.match(/\/reports\/([^/]+)$/)?.[1] ?? null,available:true,reason:''}}}>
                       <SocialSession model={scene.model}>

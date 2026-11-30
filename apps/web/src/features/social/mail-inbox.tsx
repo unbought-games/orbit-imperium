@@ -1,10 +1,12 @@
+import { MobileInboxMenu } from './mobile-inbox-menu'
+import { useMobileLayout } from '../../ui/use-mobile-layout'
 import { useMailbox } from './use-mailbox'
 import { useMailSession } from './social-session'
 import { MailRow } from './mail-row'
 import type { MailScope } from './mail-folders'
-import { type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
-import { Inbox } from 'lucide-react'
+import { Archive, Inbox } from 'lucide-react'
 import { useShallow } from 'zustand/react/shallow'
 import {
   outboundFleetTargets,
@@ -36,7 +38,11 @@ export function Mailbox({
   reportsAvailable: boolean
   active: boolean
   onOpenReport: () => void
-  renderHeader: (actions: ReactNode) => ReactNode
+  renderHeader: (
+    actions: ReactNode,
+    selecting: boolean,
+    disabled: boolean,
+  ) => ReactNode
   children: ReactNode
 }) {
   const { model, body, route, universeName } = useGameScreen()
@@ -76,6 +82,19 @@ export function Mailbox({
     selectAllMatching,
     retryMail,
   } = useMailbox(scope, reportsAvailable, active)
+  const mobile = useMobileLayout()
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const archiveAnchor = useRef<HTMLButtonElement>(null)
+  const selectAllRef = useRef<HTMLButtonElement>(null)
+  const wasSelecting = useRef(false)
+  useLayoutEffect(() => {
+    const selecting = mobile && active && management.editing
+    if (selecting !== wasSelecting.current && mobile && active) {
+      const target = selecting ? selectAllRef : archiveAnchor
+      target.current?.focus({ preventScroll: true })
+    }
+    wasSelecting.current = selecting
+  }, [mobile, active, management.editing])
   const category =
     scope === 'Alliance' ? 'alliance messages' : scope.toLowerCase()
   const emptyTitle = archived
@@ -103,46 +122,94 @@ export function Mailbox({
     if (specific)
       setReportOptions({ ...defaultReportOptions, sort: reportOptions.sort })
   }
+  const selection = (
+    <InboxSelection
+      selectAllRef={selectAllRef}
+      done={mobile ? management.toggleEdit : undefined}
+      items={rows}
+      complete={complete}
+      chosen={chosen}
+      archived={archived}
+      busy={management.blocked || selectingAll}
+      selectAll={selectAllMatching}
+      run={management.run}
+    />
+  )
+  const canMarkRead = shown.some((row) => row.unread)
+  const markRead = () => management.run(shown, 'read')
   return (
     <>
       {renderHeader(
-        active && (
-          <>
-            {!management.editing && (
-              <Button
-                variant="ghost"
-                size="compact"
-                aria-label="Mark shown as read"
-                title="Mark shown as read"
-                disabled={management.busy || !shown.some((row) => row.unread)}
-                onClick={() => management.run(shown, 'read')}
-              >
-                <MailCheck size={16} />
-                <span className={styles.editLabel}>Mark shown as read</span>
-              </Button>
-            )}
-            {!archived && (
-              <ArchiveAll
-                mailbox={inbox}
-                now={now}
-                reportsAvailable={reportsAvailable}
-                busy={management.blocked}
-                run={management.run}
+        active &&
+          (mobile ? (
+            management.editing ? (
+              selection
+            ) : (
+              <MobileInboxMenu
+                anchor={archiveAnchor}
+                edit={management.toggleEdit}
+                markRead={markRead}
+                canMarkRead={canMarkRead}
+                archive={archived ? undefined : () => setArchiveOpen(true)}
+                busy={management.blocked || selectingAll}
               />
-            )}
-            <InboxEdit
-              editing={management.editing}
-              toggle={management.toggleEdit}
-              disabled={management.busy}
-            />
-          </>
-        ),
+            )
+          ) : (
+            <>
+              {!management.editing && (
+                <Button
+                  variant="ghost"
+                  size="compact"
+                  aria-label="Mark shown as read"
+                  title="Mark shown as read"
+                  disabled={management.busy || !canMarkRead}
+                  onClick={markRead}
+                >
+                  <MailCheck size={16} />
+                  <span className={styles.editLabel}>Mark shown as read</span>
+                </Button>
+              )}
+              {!archived && (
+                <Button
+                  ref={archiveAnchor}
+                  variant="ghost"
+                  size="compact"
+                  title="Archive all"
+                  aria-label="Archive all"
+                  disabled={management.blocked}
+                  onClick={() => setArchiveOpen(true)}
+                >
+                  <Archive size={16} />
+                  Archive all
+                </Button>
+              )}
+              <InboxEdit
+                editing={management.editing}
+                toggle={management.toggleEdit}
+                disabled={management.busy}
+              />
+            </>
+          )),
+        mobile && management.editing && active,
+        management.busy || selectingAll,
+      )}
+      {active && (
+        <ArchiveAll
+          mailbox={inbox}
+          now={now}
+          reportsAvailable={reportsAvailable}
+          busy={management.blocked}
+          run={management.run}
+          open={archiveOpen}
+          setOpen={setArchiveOpen}
+          anchor={archiveAnchor}
+        />
       )}
       {!active ? (
         children
       ) : (
         <section className={styles.inbox} aria-label="Combined inbox">
-          {showReports && (
+          {!mobile && showReports && (
             <div className={styles.sortBar}>
               <div
                 role="group"
@@ -177,47 +244,41 @@ export function Mailbox({
               )}
             </div>
           )}
-          {specific && (options.kind !== 'all' || options.status !== 'all') && (
-            <div className={styles.reportTools}>
-              {options.kind !== 'all' && (
-                <Button
-                  size="compact"
-                  variant="ghost"
-                  aria-label={
-                    'Remove ' + reportKindLabel(options.kind) + ' filter'
-                  }
-                  onClick={() => setReportOptions({ ...options, kind: 'all' })}
-                >
-                  {reportKindLabel(options.kind)}
-                  <X size={16} />
-                </Button>
-              )}
-              {options.status !== 'all' && (
-                <Button
-                  size="compact"
-                  variant="ghost"
-                  aria-label={'Remove ' + options.status + ' filter'}
-                  onClick={() =>
-                    setReportOptions({ ...options, status: 'all' })
-                  }
-                >
-                  {options.status}
-                  <X size={16} />
-                </Button>
-              )}
-            </div>
-          )}
-          {management.editing && (
-            <InboxSelection
-              items={rows}
-              complete={complete}
-              chosen={chosen}
-              archived={archived}
-              busy={management.blocked || selectingAll}
-              selectAll={selectAllMatching}
-              run={management.run}
-            />
-          )}
+          {!mobile &&
+            specific &&
+            (options.kind !== 'all' || options.status !== 'all') && (
+              <div className={styles.reportTools}>
+                {options.kind !== 'all' && (
+                  <Button
+                    size="compact"
+                    variant="ghost"
+                    aria-label={
+                      'Remove ' + reportKindLabel(options.kind) + ' filter'
+                    }
+                    onClick={() =>
+                      setReportOptions({ ...options, kind: 'all' })
+                    }
+                  >
+                    {reportKindLabel(options.kind)}
+                    <X size={16} />
+                  </Button>
+                )}
+                {options.status !== 'all' && (
+                  <Button
+                    size="compact"
+                    variant="ghost"
+                    aria-label={'Remove ' + options.status + ' filter'}
+                    onClick={() =>
+                      setReportOptions({ ...options, status: 'all' })
+                    }
+                  >
+                    {options.status}
+                    <X size={16} />
+                  </Button>
+                )}
+              </div>
+            )}
+          {!mobile && management.editing && selection}
           {selectingAll && (
             <p role="status" className={styles.footer}>
               Selecting all matching items…
@@ -274,11 +335,16 @@ export function Mailbox({
           >
             {!!rows.length && (
               <div className={styles.list}>
-                {shown.map((item) =>
-                  item.kind === 'report' &&
-                  (scope === 'Reports' || scope === 'Archived') &&
-                  body &&
-                  !management.editing ? (
+                {shown.map((item) => {
+                  const fleetStatusId =
+                    item.kind === 'report' &&
+                    reportHasOutboundFleet(item.header.preview, outboundTargets)
+                      ? `report-fleet-${item.id}`
+                      : undefined
+                  return item.kind === 'report' &&
+                    (scope === 'Reports' || scope === 'Archived') &&
+                    body &&
+                    !management.editing ? (
                     <ReportListRow
                       key={mailKey(item)}
                       report={item.header}
@@ -289,10 +355,7 @@ export function Mailbox({
                       origin={body.id}
                       disabled={management.busy}
                       onOpen={onOpenReport}
-                      fleetEnRoute={reportHasOutboundFleet(
-                        item.header.preview,
-                        outboundTargets,
-                      )}
+                      fleetStatusId={fleetStatusId}
                       inboxTarget={
                         route.page === 'reports'
                           ? undefined
@@ -302,6 +365,7 @@ export function Mailbox({
                     />
                   ) : (
                     <MailRow
+                      fleetStatusId={fleetStatusId}
                       key={mailKey(item)}
                       onOpenReport={onOpenReport}
                       selection={
@@ -318,24 +382,29 @@ export function Mailbox({
                       scope={scope}
                       now={now}
                     />
-                  ),
-                )}
+                  )
+                })}
               </div>
             )}
             {ready && !rows.length && !failed && (
               <EmptyState
                 icon={Inbox}
                 title={
-                  search.trim()
-                    ? 'No matching messages'
-                    : filter === 'unread'
-                      ? 'No unread ' +
-                        (scope === 'Inbox' ? 'messages' : category)
-                      : emptyTitle
+                  specific &&
+                  (options.kind !== 'all' || options.status !== 'all')
+                    ? 'No matching reports'
+                    : search.trim()
+                      ? 'No matching messages'
+                      : filter === 'unread'
+                        ? 'No unread ' +
+                          (scope === 'Inbox' ? 'messages' : category)
+                        : emptyTitle
                 }
                 description={
                   filtered
-                    ? search.trim()
+                    ? search.trim() ||
+                      options.kind !== 'all' ||
+                      options.status !== 'all'
                       ? 'Try another search or clear your filters.'
                       : 'You’ve read every item in this view.'
                     : emptyDescription

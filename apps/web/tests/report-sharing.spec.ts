@@ -81,8 +81,8 @@ test('public report is readable without game initialization', async ({
   await expect(page).toHaveTitle('Shared espionage report · Orbit Imperium')
   await expect(page.getByText('Player 1', { exact: true })).toBeVisible()
   await expect(
-    page.getByText('Unknown — this observation did not reveal this section.'),
-  ).toHaveCount(4)
+    page.getByRole('heading', {name: /^(Stationed ships|Defenses|Buildings|Research)$/}),
+  ).toHaveCount(0)
   await expect(page.getByText('100', { exact: true })).toBeVisible()
   await expect(page.locator('a[href^="/alliances/"]')).toHaveCount(0)
   expect(requests).toHaveLength(1)

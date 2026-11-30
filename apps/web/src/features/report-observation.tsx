@@ -35,7 +35,6 @@ const record = (v: unknown): RecordValue =>
     : {}
 const text = (v: unknown) =>
   typeof v === 'string' || typeof v === 'number' ? String(v) : 'Unknown'
-const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
 // Spy Contact historically encodes planet as an omitted kind and moon explicitly.
 function SpyContactEndpoint({
   at,
@@ -59,62 +58,48 @@ function SpyContactEndpoint({
   )
 }
 
-function Resources({
-  value,
-  debris = false,
-}: {
-  value: unknown
-  debris?: boolean
-}) {
-  const r = record(value)
-  return (
+const isCount = (value: unknown): value is string =>
+  typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(value)
+
+function renderResources(value: unknown, debris = false) {
+  const resources = record(value)
+  const kinds = debris
+    ? debrisResourceKinds(resources.deuterium)
+    : resourceKinds
+  const amounts = kinds.flatMap((resource) => {
+    const amount = resources[resource]
+    return isCount(amount)
+      ? [<ResourceQuantity key={resource} resource={resource} value={amount} />]
+      : []
+  })
+  return amounts.length ? (
     <div
       className={styles.resources}
       role="group"
       aria-label="Resource amounts"
     >
-      {(debris ? debrisResourceKinds(r.deuterium) : resourceKinds).map(
-        (resource) => (
-          <ResourceQuantity
-            key={resource}
-            resource={resource}
-            value={
-              typeof r[resource] === 'string' &&
-              /^(0|[1-9][0-9]*)$/.test(r[resource])
-                ? r[resource]
-                : null
-            }
-          />
-        ),
-      )}
+      {amounts}
     </div>
-  )
+  ) : null
 }
-function Units({ value, emptyLabel }: { value: unknown; emptyLabel: string }) {
-  const units = list(value)
-  return units.length ? (
-    <dl className={styles.grid}>
-      {units.map((unit, i) => {
-        const row = record(unit),
-          item = record(row.item)
-        return (
-          <div key={i}>
-            <dt>{label(text(item.id ?? row.ship_type))}</dt>
-            <dd>
-              {typeof row.count === 'string' &&
-              /^(0|[1-9][0-9]*)$/.test(row.count) ? (
-                <NumberValue value={row.count} />
-              ) : (
-                'Unknown'
-              )}
-            </dd>
-          </div>
-        )
-      })}
-    </dl>
-  ) : (
-    <Text>{emptyLabel}</Text>
-  )
+function renderUnits(value: unknown, emptyLabel: string) {
+  if (!Array.isArray(value)) return null
+  if (!value.length) return <Text>{emptyLabel}</Text>
+  const rows = value.flatMap((unit, i) => {
+    const row = record(unit)
+    const name = record(row.item).id ?? row.ship_type
+    if (!isCount(row.count) || typeof name !== 'string' || !name.trim())
+      return []
+    return [
+      <div key={i}>
+        <dt>{label(name)}</dt>
+        <dd>
+          <NumberValue value={row.count} />
+        </dd>
+      </div>,
+    ]
+  })
+  return rows.length ? <dl className={styles.grid}>{rows}</dl> : null
 }
 function Levels({
   rows,
@@ -171,6 +156,18 @@ function TitledLevels({
     <Text>{emptyLabel}</Text>
   )
 }
+function knownLevels(value: unknown) {
+  const observation = record(value)
+  const entries = Object.entries(record(observation.value))
+  const levels = entries.filter(
+    ([, level]) => reportLevel(level).state !== 'unknown',
+  )
+  if (entries.length && !levels.length) return undefined
+  return {
+    ...observation,
+    value: observation.value == null ? undefined : Object.fromEntries(levels),
+  }
+}
 function KnownSection({
   title,
   value,
@@ -181,36 +178,34 @@ function KnownSection({
   children: (known: unknown) => ReactNode
 }) {
   const observation = record(value)
+  if (observation.visibility !== 'Known' || observation.value == null)
+    return null
+  const content = children(observation.value)
+  if (content == null) return null
   return (
     <Section>
       <Heading level={3}>{title}</Heading>
-      {observation.visibility === 'Known' ? (
-        children(observation.value)
-      ) : (
-        <Text>Unknown — this observation did not reveal this section.</Text>
-      )}
+      {content}
     </Section>
   )
 }
 function Risk({ value }: { value: unknown }) {
   const r = record(value)
+  const ppm = r.probability_ppm
+  if (typeof ppm !== 'number' && typeof r.detected !== 'boolean') return null
   return (
     <Text>
-      Counterespionage:{' '}
-      {typeof r.probability_ppm === 'number' ? (
+      {typeof ppm === 'number' && (
         <>
-          <DetectionPercent value={r.probability_ppm} /> ({r.probability_ppm}{' '}
-          parts per million)
+          Counterespionage: <DetectionPercent value={ppm} /> ({ppm} parts per
+          million).{' '}
         </>
-      ) : (
-        'Unknown probability'
       )}
-      .{' '}
       {r.detected === true
         ? 'Detected — combat resolved.'
         : r.detected === false
           ? 'Undetected.'
-          : 'Detection outcome unknown.'}
+          : null}
     </Text>
   )
 }
@@ -361,12 +356,13 @@ function ReportObservationContent({
               ))}
             </dl>
             <Heading level={3}>Permanently destroyed defenses</Heading>
-            <Units
-              value={Object.entries(record(payload.destroyed)).map(
-                ([id, count]) => ({ item: { id }, count }),
-              )}
-              emptyLabel="No defenses destroyed"
-            />
+            {renderUnits(
+              Object.entries(record(payload.destroyed)).map(([id, count]) => ({
+                item: { id },
+                count,
+              })),
+              'No defenses destroyed',
+            )}
             <Text>Missile damage has no defense recovery or debris.</Text>
           </>
         )}
@@ -403,7 +399,7 @@ function ReportObservationContent({
               °C.
             </Text>
             <Heading level={3}>Resources at founding</Heading>
-            <Resources value={payload.resources} />
+            {renderResources(payload.resources)}
           </>
         ) : (
           <Text>
@@ -430,51 +426,55 @@ function ReportObservationContent({
         aria-label="Report observation"
         className={styles.observation}
       >
-        <div className={styles.targetSection} aria-label="Espionage target">
-          <Heading level={3} className={styles.targetHeading}>
-            Target
-          </Heading>
-          <div className={styles.target}>
-            <div className={styles.targetIdentity}>
-              {coordinates && typeof target.body === 'string' && (
-                <BodyIllustration
-                  body={{
-                    id: target.body,
-                    kind: target.kind === 'Moon' ? 'Moon' : 'Planet',
-                    coordinates,
-                  }}
-                  className={styles.planet}
-                  sizes="36px"
-                />
-              )}
-              <div className={styles.targetInfo}>
-                <span className={styles.targetName}>
-                  <PlayerName player={text(target.owner)} names={playerNames} />
-                </span>
-                <span className={styles.targetDetails}>
-                  <BodyIdentity
-                    coordinatesHidden={shared && !target.coordinates}
-                    name={target.name}
-                    kind={target.kind === 'Moon' ? 'Moon' : 'Planet'}
-                    at={target.coordinates}
-                    label="target"
+        {Object.keys(target).length > 0 && (
+          <div className={styles.targetSection} aria-label="Espionage target">
+            <Heading level={3} className={styles.targetHeading}>
+              Target
+            </Heading>
+            <div className={styles.target}>
+              <div className={styles.targetIdentity}>
+                {coordinates && typeof target.body === 'string' && (
+                  <BodyIllustration
+                    body={{
+                      id: target.body,
+                      kind: target.kind === 'Moon' ? 'Moon' : 'Planet',
+                      coordinates,
+                    }}
+                    className={styles.planet}
+                    sizes="36px"
                   />
-                </span>
+                )}
+                <div className={styles.targetInfo}>
+                  {typeof target.owner === 'string' && (
+                    <span className={styles.targetName}>
+                      <PlayerName player={target.owner} names={playerNames} />
+                    </span>
+                  )}
+                  <span className={styles.targetDetails}>
+                    <BodyIdentity
+                      coordinatesHidden={shared && !target.coordinates}
+                      name={target.name}
+                      kind={target.kind === 'Moon' ? 'Moon' : 'Planet'}
+                      at={target.coordinates}
+                      label="target"
+                    />
+                  </span>
+                </div>
               </div>
+              {targetActions}
             </div>
-            {targetActions}
           </div>
-        </div>
+        )}
         <KnownSection title="Resources" value={payload.resources}>
-          {(v) => <Resources value={v} />}
+          {renderResources}
         </KnownSection>
         <KnownSection title="Stationed ships" value={payload.fleet}>
-          {(v) => <Units value={v} emptyLabel="No stationed ships" />}
+          {(v) => renderUnits(v, 'No stationed ships')}
         </KnownSection>
         <KnownSection title="Defenses" value={payload.defenses}>
-          {(v) => <Units value={v} emptyLabel="No defenses" />}
+          {(v) => renderUnits(v, 'No defenses')}
         </KnownSection>
-        <KnownSection title="Buildings" value={payload.buildings}>
+        <KnownSection title="Buildings" value={knownLevels(payload.buildings)}>
           {(v) => (
             <TitledLevels
               rows={groupReportBuildings(
@@ -485,7 +485,7 @@ function ReportObservationContent({
             />
           )}
         </KnownSection>
-        <KnownSection title="Research" value={payload.research}>
+        <KnownSection title="Research" value={knownLevels(payload.research)}>
           {(v) => (
             <TitledLevels
               rows={groupReportResearch(record(v))}
@@ -494,13 +494,18 @@ function ReportObservationContent({
           )}
         </KnownSection>
         <footer className={styles.footnotes}>
-          <Text>
-            Activity before contact:{' '}
-            {activity.type === 'Minutes'
-              ? `${text(activity.minutes)} minutes`
-              : text(activity.type)}
-            .
-          </Text>
+          {typeof activity.type === 'string' &&
+            activity.type !== 'Unknown' &&
+            (activity.type !== 'Minutes' ||
+              typeof activity.minutes === 'number') && (
+              <Text>
+                Activity before contact:{' '}
+                {activity.type === 'Minutes'
+                  ? `${text(activity.minutes)} minutes`
+                  : text(activity.type)}
+                .
+              </Text>
+            )}
           <Risk value={payload.counterespionage} />
         </footer>
       </Panel>
@@ -559,11 +564,11 @@ function ReportObservationContent({
           </p>
         </header>
         <Heading level={3}>Your ships lost</Heading>
-        <Units value={payload.own_lost_ships} emptyLabel="No ships lost" />
+        {renderUnits(payload.own_lost_ships, 'No ships lost')}
         <div className={combatStyles.resources}>
           <div className={combatStyles.resourceGroup}>
             <h3>Your cargo lost</h3>
-            <Resources value={payload.own_cargo_loss} />
+            {renderResources(payload.own_cargo_loss)}
           </div>
         </div>
       </section>
@@ -658,7 +663,7 @@ function ReportObservationContent({
           <>
             <Heading level={3}>Harvested resources</Heading>
             {payload.harvested ? (
-              <Resources value={payload.harvested} debris />
+              renderResources(payload.harvested, true)
             ) : (
               <Text>
                 Harvested amount unavailable. This older report recorded only
@@ -677,7 +682,7 @@ function ReportObservationContent({
                 ? 'Delivered resources'
                 : 'Carried resources'}
             </Heading>
-            <Resources value={payload.cargo} />
+            {renderResources(payload.cargo)}
           </>
         )}
         {kind === 'Returned' && record(payload.destination).type === 'Site' && (
@@ -689,7 +694,7 @@ function ReportObservationContent({
         {'ships' in payload && (
           <>
             <Heading level={3}>Your ships</Heading>
-            <Units value={payload.ships} emptyLabel="No ships" />
+            {renderUnits(payload.ships, 'No ships')}
           </>
         )}
       </Panel>

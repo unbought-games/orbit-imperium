@@ -110,13 +110,15 @@ function Workspace() {
         reportsAvailable={canReport}
         active={inList}
         onOpenReport={reportReturn.rememberList}
-        renderHeader={(actions) => (
+        renderHeader={(actions, selecting, disabled) => (
           <MailHeader
             folder={folder}
             change={change}
             inList={inList}
             reports={canReport}
             actions={actions}
+            selecting={selecting}
+            disabled={disabled}
             showResults={showResults}
             compose={(player) => {
               if (player === search.player) setComposeRequest((n) => n + 1)
@@ -133,6 +135,7 @@ function Workspace() {
                 universe={universeName}
                 origin={body.id}
                 item={reportId}
+                backToList={reportReturn.backToList}
                 onArchiveCommitted={reportReturn.onCommitted}
                 onDraft={prepareDispatch}
                 fromInbox={!reportRoute}
