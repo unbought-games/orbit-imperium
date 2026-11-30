@@ -1,4 +1,5 @@
 import {
+  Newspaper,
   ClipboardList,
   Factory,
   FlaskConical,
@@ -18,6 +19,7 @@ import {
 import type { Page } from './routes'
 
 export const pageIcons: Partial<Record<Page, LucideIcon>> = {
+  newspaper: Newspaper,
   briefing: ClipboardList,
   resources: Pickaxe,
   facilities: Factory,

@@ -341,6 +341,10 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send;
 }
 pub trait GameStore: Send + Sync {
+    fn newspaper_enabled(&self) -> bool {
+        false
+    }
+
     fn public_observation(
         &self,
         _universe: UniverseId,
@@ -398,6 +402,25 @@ pub trait GameStore: Send + Sync {
         self.report_share(q.context.binding, report, q.action)
     }
 
+    fn press_public(
+        &self,
+        _u: UniverseId,
+        _query: PublicPressQuery,
+    ) -> impl Future<Output = Result<PublicPressView, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
+    fn press_query(
+        &self,
+        _q: PressQueryRequest,
+    ) -> impl Future<Output = Result<PressView, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
+    fn press_command(
+        &self,
+        _q: PressCommandRequest,
+    ) -> impl Future<Output = Result<PressReceipt, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
     fn social_query(
         &self,
         _q: SocialQueryRequest,

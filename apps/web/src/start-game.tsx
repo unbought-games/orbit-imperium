@@ -45,6 +45,14 @@ export async function startGame() {
     root.render(<DetailPlayground />)
     return
   }
+  const clipping = matchPublicRoute('clipping', location.pathname)
+  if (clipping) {
+    const { PublicClipping } = await import(
+      './features/newspaper/public-clipping'
+    )
+    root.render(<PublicClipping universe={clipping[1]} id={clipping[2]} />)
+    return
+  }
   const empireProfile = matchPublicRoute('empire', location.pathname)
   if (empireProfile) {
     const { EmpireProfilePage } = await import(

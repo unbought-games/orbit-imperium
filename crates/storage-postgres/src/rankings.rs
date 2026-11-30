@@ -71,6 +71,12 @@ impl PgStore {
         let roster = score_roster(&mut read, universe, epoch)
             .await?
             .ok_or(StoreError::Unavailable)?;
+        let oldest_presence = if self.newspaper_enabled {
+            sqlx::query_scalar("SELECT min((p.data->>'last_presence_at')::bigint) FROM player_policies p WHERE p.universe=$1 AND EXISTS (SELECT 1 FROM bodies b WHERE b.owner=p.id AND b.universe=p.universe AND b.kind='Planet')")
+                .bind(universe.0).fetch_one(&mut *read).await.map_err(db_error)?
+        } else {
+            None
+        };
         read.commit().await.map_err(db_error)?;
         let standings = roster.standings().map_err(|_| StoreError::CorruptData)?;
 
@@ -88,6 +94,18 @@ impl PgStore {
             .bind(universe.0).bind(epoch.0).bind(day).bind(sampled_at).bind(Json(&standings))
             .execute(&mut *write).await.map_err(db_error)?.rows_affected() == 1;
         if inserted {
+            if self.newspaper_enabled {
+                crate::press_evidence::capture_rankings(
+                    &mut write,
+                    universe,
+                    epoch,
+                    day,
+                    sampled_at,
+                    &roster,
+                    oldest_presence,
+                )
+                .await?;
+            }
             // Retain the latest two captures even when a whole UTC day was missed.
             sqlx::query("DELETE FROM ranking_daily_snapshots WHERE universe=$1 AND (epoch<>$2 OR day < (SELECT day FROM ranking_daily_snapshots WHERE universe=$1 AND epoch=$2 ORDER BY day DESC OFFSET 1 LIMIT 1))")
                 .bind(universe.0).bind(epoch.0).execute(&mut *write).await.map_err(db_error)?;

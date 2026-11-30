@@ -20,7 +20,10 @@ it('keeps primary destinations and their details under the same mobile tabs', ()
 
 it('keeps secondary destinations discoverable without repeating primary navigation', () => {
   expect(navigationGroups).toEqual([
-    { title: 'Community', pages: ['messages', 'alliance', 'high-scores'] },
+    {
+      title: 'Community',
+      pages: ['messages', 'newspaper', 'alliance', 'high-scores'],
+    },
     { title: 'Tools', pages: ['combat-simulator'] },
     { title: 'Guidance', pages: ['briefing'] },
   ])

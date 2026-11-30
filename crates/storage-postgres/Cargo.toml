@@ -144,6 +144,10 @@ name = "bots"
 required-features = ["test-support"]
 
 [[test]]
+name = "newspaper"
+required-features = ["test-support"]
+
+[[test]]
 name = "social"
 required-features = ["test-support"]
 
@@ -205,4 +209,8 @@ required-features = ["test-support"]
 
 [[test]]
 name = "ship_appearance_upgrade"
+required-features = ["test-support"]
+
+[[test]]
+name = "press_evidence"
 required-features = ["test-support"]

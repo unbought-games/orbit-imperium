@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { PressMailLink } from '../newspaper/entry'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { bindingKey } from '../../client-model/commands'
 import type { SocialController, SocialView } from '../../client-model/social'
@@ -105,6 +106,7 @@ function Workspace() {
         : 'Conversations'
   return (
     <div className={styles.workspace}>
+      {inList && <PressMailLink />}
       <Mailbox
         scope={isMailScope(folder) ? folder : 'Inbox'}
         reportsAvailable={canReport}

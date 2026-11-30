@@ -54,7 +54,9 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
     };
     let metrics = Arc::new(crate::metrics::RuntimeMetrics::new());
     let observer = Arc::new(orbit_transport_http::RequestTimingObserver(metrics.clone()));
-    let store = store.with_observer(observer.clone());
+    let store = store
+        .with_observer(observer.clone())
+        .with_newspaper_enabled(serve.newspaper.is_some());
     let started = Instant::now();
     let bind = if serve.role.serves_api() {
         let addresses: Vec<_> = tokio::time::timeout(
@@ -152,6 +154,17 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
         })??;
     let store = prepared.store;
     let (drain_tx, drain_rx) = watch::channel(false);
+    let _newsroom = if serve.role.runs_worker() {
+        serve.newspaper.take().map(|config| {
+            BackgroundTask(tokio::spawn(crate::newsroom::run(
+                store.clone(),
+                config,
+                drain_rx.clone(),
+            )))
+        })
+    } else {
+        None
+    };
     let analytics =
         crate::analytics::Integration::from_env(store.clone(), oidc.clone(), serve.origin.clone())
             .map_err(|e| failure("analytics_configuration", "AnalyticsConfigurationFailed", e))?;

@@ -93,6 +93,10 @@ pub(crate) async fn public_destinations(
     Ok(destinations)
 }
 impl GameStore for PgStore {
+    fn newspaper_enabled(&self) -> bool {
+        self.newspaper_enabled
+    }
+
     async fn public_observation(
         &self,
         universe: UniverseId,
@@ -136,6 +140,19 @@ impl GameStore for PgStore {
         self.manage_report_share_request(report, q).await
     }
 
+    async fn press_public(
+        &self,
+        u: UniverseId,
+        q: PublicPressQuery,
+    ) -> Result<PublicPressView, StoreError> {
+        self.read_public_press(u, q).await
+    }
+    async fn press_query(&self, q: PressQueryRequest) -> Result<PressView, StoreError> {
+        self.read_press(q).await
+    }
+    async fn press_command(&self, q: PressCommandRequest) -> Result<PressReceipt, StoreError> {
+        self.commit_press(q).await
+    }
     async fn social_query(&self, q: SocialQueryRequest) -> Result<SocialView, StoreError> {
         self.read_social(q).await
     }

@@ -1,0 +1,162 @@
+import type { Page } from '@playwright/test'
+import type {
+  Clipping,
+  Desk,
+  Edition,
+  EditionSummary,
+} from '../../src/features/newspaper/model'
+import { binding, id, matchesFixtureContext } from './game'
+
+export const pressApi =
+  '/v1/public/universes/' + binding.universe + '/newspaper'
+export const pressEdition: EditionSummary = {
+  id: id(750),
+  number: 18,
+  published_at: Date.UTC(2026, 10, 29, 12),
+  masthead: 'The Andromeda Record',
+  headline: 'Eight seconds of debris. Three pilots claim the salvage.',
+}
+export const pressStory: Clipping = {
+  id: id(751),
+  edition: pressEdition.id,
+  byline: 'Vera Wake',
+  section: 'Salvage desk',
+  headline: pressEdition.headline,
+  dek: 'A debris field vanished before most captains could plot a course. The recyclers were already there.',
+  body: 'At 03:14 the field appeared. Eight seconds later it was gone. Whoever sent the recyclers may contact this desk if they object to the word professional.\nThree readers have claimed the salvage. The Record congratulates at most one of them.',
+  image: {
+    src: '/art/atlas/objects/recycler-640.webp',
+    alt: 'A recycler with its forward salvage arms extended',
+    caption:
+      'A recycler’s forward arms collect debris on approach. Ship registry illustration.',
+  },
+  corrects: null,
+}
+export const pressIssue: Edition = {
+  ...pressEdition,
+  articles: [
+    pressStory,
+    {
+      ...pressStory,
+      id: id(752),
+      byline: 'Pip Bell',
+      section: 'Community',
+      headline: 'A seventh moonshot, on the house',
+      dek: 'The partners have pencilled in another attempt for Sunday.',
+      image: null,
+    },
+  ],
+  figures: [
+    { label: 'New colonies', value: '14' },
+    { label: 'New moons', value: '3' },
+  ],
+  ads: [
+    {
+      id: id(753),
+      author: id(800),
+      author_name: 'Nova',
+      kind: 'Classified',
+      headline: 'Deuterium for the return trip',
+      body: 'Selling fuel in galaxy two. Flexible collection times.',
+      artwork: null,
+      clipping: null,
+    },
+  ],
+}
+export const printedCorrection: Clipping = {
+  ...pressStory,
+  id: id(754),
+  edition: id(755),
+  section: 'Corrections',
+  headline: 'Two pilots claimed the salvage',
+  dek: '',
+  image: null,
+  byline: 'M. Vell',
+  body: 'We counted one transmission twice. Two pilots contacted the salvage desk.',
+  corrects: pressStory.id,
+}
+const correctionEdition: Edition = {
+  ...pressIssue,
+  id: printedCorrection.edition,
+  number: 19,
+  published_at: pressEdition.published_at + 86_400_000,
+  headline: printedCorrection.headline,
+  articles: [printedCorrection],
+  ads: [],
+  figures: [],
+}
+export const pressDesk: Desk = {
+  closes_at: Date.UTC(2026, 10, 30, 12),
+  placement: null,
+  unread: 0,
+  notices: [],
+  next_before: null,
+  attachment: null,
+}
+
+export async function installPrintedCopy(page: Page) {
+  const copies = new Map<string, unknown>([
+    ['/editions/' + pressEdition.id, pressIssue],
+    ['/editions/' + correctionEdition.id, correctionEdition],
+    ['/clippings/' + pressStory.id, pressStory],
+    ['/clippings/' + printedCorrection.id, printedCorrection],
+    [
+      '/clippings/' + pressStory.id + '/corrections',
+      [{ id: printedCorrection.id, headline: printedCorrection.headline }],
+    ],
+    ['/clippings/' + printedCorrection.id + '/corrections', []],
+  ])
+  await page.route(
+    (url) =>
+      url.pathname.startsWith(pressApi + '/') &&
+      copies.has(url.pathname.slice(pressApi.length)),
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: copies.get(
+              new URL(route.request().url()).pathname.slice(pressApi.length),
+            ),
+          })
+        : route.fallback(),
+  )
+}
+export async function installPressFixture(page: Page) {
+  await installPrintedCopy(page)
+  await page.route(
+    (url) => url.pathname === '/v1/auth/config',
+    (r) =>
+      r.request().method() === 'GET'
+        ? r.fulfill({
+            json: {
+              mode: 'local',
+              universes: [{ universe: binding.universe, name: 'Andromeda' }],
+              newspaper: true,
+            },
+          })
+        : r.fallback(),
+  )
+  await page.route(
+    (url) =>
+      url.pathname === pressApi + '/editions' &&
+      url.searchParams.get('limit') === '1',
+    (r) =>
+      r.request().method() === 'GET'
+        ? r.fulfill({ json: { editions: [pressEdition], next_before: null } })
+        : r.fallback(),
+  )
+  await page.route(
+    (url) =>
+      url.pathname === '/v1/universes/' + binding.universe + '/newspaper/query',
+    (r) => {
+      if (
+        r.request().method() !== 'POST' ||
+        r.request().headers()['x-csrf-token'] !== 'fixture'
+      )
+        return r.fallback()
+      const { context, query } = r.request().postDataJSON()
+      return matchesFixtureContext(context) && query.type === 'Desk'
+        ? r.fulfill({ json: pressDesk })
+        : r.fallback()
+    },
+  )
+}

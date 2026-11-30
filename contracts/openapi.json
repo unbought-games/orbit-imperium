@@ -6523,6 +6523,506 @@
           }
         }
       }
+    },
+    "/v1/universes/{universe}/newspaper/query": {
+      "post": {
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bound response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PressView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access or bot participation denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BotDenial"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PressQueryRequest"
+              }
+            }
+          }
+        },
+        "x-bot-category": "free-observation",
+        "security": [
+          {
+            "MachineBearer": []
+          },
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ],
+        "description": "Available when the server enables its newsroom. Uses the authenticated universe binding.",
+        "operationId": "newspaperQuery",
+        "summary": "Read the press desk"
+      }
+    },
+    "/v1/universes/{universe}/newspaper/commands": {
+      "post": {
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bound response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PressReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access or bot participation denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BotDenial"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PressCommandRequest"
+              }
+            }
+          }
+        },
+        "x-bot-category": "social-or-status",
+        "security": [
+          {
+            "MachineBearer": []
+          },
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ],
+        "description": "Available when the server enables its newsroom. Uses the authenticated universe binding.",
+        "operationId": "newspaperCommands",
+        "summary": "Submit newspaper correspondence"
+      }
+    },
+    "/v1/public/universes/{universe}/newspaper/editions": {
+      "get": {
+        "operationId": "listNewspaperEditions",
+        "summary": "Archive of published editions",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Printed material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditionPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          }
+        },
+        "x-bot-category": "public"
+      }
+    },
+    "/v1/public/universes/{universe}/newspaper/editions/{edition}": {
+      "get": {
+        "operationId": "getNewspaperEdition",
+        "summary": "A published newspaper edition",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "edition",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Printed material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrintedEdition"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          }
+        },
+        "x-bot-category": "public"
+      }
+    },
+    "/v1/public/universes/{universe}/newspaper/clippings/{clipping}": {
+      "get": {
+        "operationId": "getNewspaperClipping",
+        "summary": "A published article",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "clipping",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Printed material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Clipping"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          }
+        },
+        "x-bot-category": "public"
+      }
+    },
+    "/v1/public/universes/{universe}/newspaper/clippings/{clipping}/corrections": {
+      "get": {
+        "operationId": "listNewspaperClippingCorrections",
+        "summary": "Published corrections to this clipping, newest first",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "clipping",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An empty list until a correction has been published",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClippingCorrection"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          }
+        },
+        "x-bot-category": "public"
+      }
     }
   },
   "components": {
@@ -28579,6 +29079,818 @@
           "circulars",
           "applications",
           "reports"
+        ],
+        "additionalProperties": false
+      },
+      "PressAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "SubmitTip"
+              },
+              "body": {
+                "type": "string"
+              },
+              "anonymous": {
+                "type": "boolean"
+              },
+              "context": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "report": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "body",
+              "anonymous"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Dispute"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              },
+              "anonymous": {
+                "type": "boolean"
+              },
+              "report": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "clipping",
+              "body",
+              "anonymous"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "PlaceAd"
+              },
+              "closes_at": {
+                "type": "integer"
+              },
+              "kind": {
+                "enum": [
+                  "Classified",
+                  "Display"
+                ]
+              },
+              "headline": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "artwork": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "clipping": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "closes_at",
+              "kind",
+              "headline",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "WithdrawAd"
+              },
+              "closes_at": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "type",
+              "closes_at"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Reply"
+              },
+              "interview": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "interview",
+              "body"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "ReadNotice"
+              },
+              "notice": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "notice"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PressQuery": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Desk"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Inbox"
+              },
+              "before": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "PreviewReport"
+              },
+              "report": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "anonymous": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "report",
+              "anonymous"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PressQueryRequest": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/QueryContext"
+          },
+          "query": {
+            "$ref": "#/components/schemas/PressQuery"
+          }
+        },
+        "required": [
+          "context",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "PressCommandRequest": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/QueryContext"
+          },
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "action": {
+            "$ref": "#/components/schemas/PressAction"
+          }
+        },
+        "required": [
+          "context",
+          "command_id",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "PressReceipt": {
+        "type": "object",
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "command_id",
+          "id"
+        ],
+        "additionalProperties": false
+      },
+      "PressNotice": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Interview"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "read": {
+                "type": "boolean"
+              },
+              "interview": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "byline": {
+                "type": "string"
+              },
+              "question": {
+                "type": "string"
+              },
+              "deadline": {
+                "type": "integer"
+              },
+              "replies": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PressReply"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "sequence",
+              "created_at",
+              "read",
+              "interview",
+              "byline",
+              "question",
+              "deadline",
+              "replies"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Edition"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "read": {
+                "type": "boolean"
+              },
+              "edition": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "headline": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "sequence",
+              "created_at",
+              "read",
+              "edition",
+              "headline"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Clipping"
+              },
+              "id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "created_at": {
+                "type": "integer"
+              },
+              "read": {
+                "type": "boolean"
+              },
+              "edition": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "headline": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "id",
+              "sequence",
+              "created_at",
+              "read",
+              "edition",
+              "clipping",
+              "headline"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "PressImage": {
+        "type": "object",
+        "properties": {
+          "src": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "caption": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "src",
+          "alt",
+          "caption"
+        ],
+        "additionalProperties": false
+      },
+      "PrintedAd": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "author_name": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "Classified",
+              "Display"
+            ]
+          },
+          "headline": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "artwork": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "clipping": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "author_name",
+          "kind",
+          "headline",
+          "body",
+          "artwork",
+          "clipping"
+        ],
+        "additionalProperties": false
+      },
+      "Clipping": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "edition": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "byline": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "dek": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PressImage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "corrects": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "edition",
+          "byline",
+          "section",
+          "headline",
+          "dek",
+          "body",
+          "image",
+          "corrects"
+        ],
+        "additionalProperties": false
+      },
+      "EditionSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "published_at": {
+            "type": "integer"
+          },
+          "masthead": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "published_at",
+          "masthead",
+          "headline"
+        ],
+        "additionalProperties": false
+      },
+      "EditionPage": {
+        "type": "object",
+        "properties": {
+          "editions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EditionSummary"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "editions",
+          "next_before"
+        ],
+        "additionalProperties": false
+      },
+      "PrintedEdition": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer"
+          },
+          "published_at": {
+            "type": "integer"
+          },
+          "masthead": {
+            "type": "string"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "articles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Clipping"
+            }
+          },
+          "ads": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrintedAd"
+            }
+          },
+          "figures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressFigure"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "published_at",
+          "masthead",
+          "headline",
+          "articles",
+          "ads",
+          "figures"
+        ],
+        "additionalProperties": false
+      },
+      "PressView": {
+        "type": "object",
+        "properties": {
+          "closes_at": {
+            "type": "integer"
+          },
+          "placement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PrintedAd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressNotice"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unread": {
+            "type": "integer"
+          },
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PressAttachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "closes_at",
+          "placement",
+          "notices",
+          "next_before",
+          "unread",
+          "attachment"
+        ],
+        "additionalProperties": false
+      },
+      "PressReply": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sent_at": {
+            "type": "integer"
+          },
+          "body": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sent_at",
+          "body"
+        ],
+        "additionalProperties": false
+      },
+      "PressFigure": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "PressAttachment": {
+        "type": "object",
+        "properties": {
+          "observed_at": {
+            "type": "integer"
+          },
+          "payload": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "observed_at",
+          "payload"
+        ],
+        "additionalProperties": false
+      },
+      "ClippingCorrection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "headline": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "headline"
         ],
         "additionalProperties": false
       }

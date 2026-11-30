@@ -169,6 +169,11 @@ impl PgStore {
             // In-flight computations were based on old facts. Fence them; their inputs remain pending.
             sqlx::query("UPDATE universe_runtime SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL,frontier=greatest(frontier,$2),ordering_floor=greatest(ordering_floor,$2) WHERE universe=$1").bind(u.0).bind(at).execute(&mut *tx).await?;
             sqlx::query("UPDATE execution_scopes SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL WHERE universe=$1").bind(u.0).execute(&mut *tx).await?;
+            let press_debris = if self.newspaper_enabled {
+                crate::press_evidence::ScenarioDebris::before(&mut tx, u, document).await?
+            } else {
+                None
+            };
             let mut results = Vec::new();
             for (index, edit) in document.edits.iter().enumerate() {
                 let input = OrderedInput {
@@ -196,6 +201,9 @@ impl PgStore {
             // world, not the empty intermediate state before scenario edits.
             if phalanx_enabled(&rules) {
                 crate::phalanx::readiness(&mut tx, u).await?;
+            }
+            if let Some(debris) = press_debris {
+                debris.capture(&mut tx, u, epoch, operation, at).await?;
             }
             let result = json!({"universe":u,"operation_id":operation,"edits":results});
             sqlx::query("INSERT INTO world_edit_receipts(universe,operation_id,request_hash,result,applied_at) VALUES($1,$2,$3,$4,$5)").bind(u.0).bind(operation).bind(request_hash).bind(&result).bind(at).execute(&mut *tx).await?;

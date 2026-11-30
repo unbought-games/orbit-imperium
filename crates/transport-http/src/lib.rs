@@ -1,3 +1,4 @@
+mod newspaper;
 mod ship_renderer;
 pub use ship_renderer::HttpShipRenderer;
 mod ship_appearances;
@@ -213,6 +214,7 @@ where
     });
     let client_build = client_build::read(&state.config.assets);
     Router::new()
+        .merge(newspaper::routes::<S>())
         .merge(native_auth::router::<S>())
         .route(
             "/v1/universes/{id}/dispatch-observations",

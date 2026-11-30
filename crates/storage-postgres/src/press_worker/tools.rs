@@ -1,0 +1,222 @@
+use super::*;
+use orbit_application::newspaper::ArticleDraft;
+use sha2::{Digest, Sha256};
+
+pub fn permitted(purpose: &str, name: &str) -> bool {
+    match name {
+        "set_brief" => purpose == "brief",
+        "file_story" | "await_comment" => matches!(purpose, "report" | "followup"),
+        "select_for_edition" => purpose == "edit",
+        "dismiss_staff" => matches!(purpose, "brief" | "edit"),
+        "look_up_universe"
+        | "search_observations"
+        | "search_newsroom"
+        | "read_record"
+        | "list_staff"
+        | "list_copy"
+        | "open_story"
+        | "revise_story"
+        | "create_note"
+        | "update_note"
+        | "delete_note"
+        | "request_comment" => matches!(purpose, "brief" | "report" | "followup" | "edit"),
+        _ => false,
+    }
+}
+pub(super) fn string<'a>(args: &'a Value, field: &str, max: usize) -> Result<&'a str, StoreError> {
+    args.get(field)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty() && s.chars().count() <= max)
+        .ok_or(StoreError::Conflict)
+}
+pub(super) fn uuid(args: &Value, field: &str) -> Result<Uuid, StoreError> {
+    Uuid::parse_str(string(args, field, 36)?).map_err(|_| StoreError::Conflict)
+}
+fn command_id(turn: Uuid, call: &str) -> Uuid {
+    let mut hash = Sha256::new();
+    hash.update(turn.as_bytes());
+    hash.update(call.as_bytes());
+    let digest = hash.finalize();
+    Uuid::from_slice(&digest[..16]).expect("16 byte digest prefix")
+}
+impl PgStore {
+    pub async fn press_worker_tool(
+        &self,
+        turn: &Turn,
+        call: &str,
+        name: &str,
+        args: &Value,
+        now: i64,
+    ) -> Result<Value, StoreError> {
+        if !permitted(&turn.purpose, name) || call.is_empty() || call.len() > 256 {
+            return Err(StoreError::Conflict);
+        }
+        // Fence the RPC, newsroom mutation and replay receipt in a single transaction.
+        let mut tx = self.worker_pool()?.begin().await.map_err(db_error)?;
+        let active:Option<Uuid>=sqlx::query_scalar("SELECT t.id FROM press_turns t JOIN press_staff s ON t.staff=s.id
+          JOIN press_production p ON p.id=t.production JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
+          WHERE t.lease_token=$1 AND t.id=$2 AND t.lease_until>clock_timestamp() AND NOT t.finished
+          AND NOT p.published AND s.dismissed_at IS NULL FOR UPDATE OF t FOR SHARE OF s")
+            .bind(turn.token).bind(turn.id).fetch_optional(&mut *tx).await.map_err(db_error)?;
+        if active.is_none() {
+            return Err(StoreError::StaleClaim);
+        }
+        if let Some((old_name, old_args, result)) = sqlx::query_as::<_, (String, Value, Value)>(
+            "SELECT tool,arguments,result FROM press_tool_receipts WHERE turn_id=$1 AND call_id=$2",
+        )
+        .bind(turn.id)
+        .bind(call)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(db_error)?
+        {
+            return if name == old_name && *args == old_args {
+                Ok(result)
+            } else {
+                Err(StoreError::Conflict)
+            };
+        }
+        let result = match name {
+            "list_staff" => staff_list(&mut tx, turn).await,
+            "list_copy" => copy_list(&mut tx, turn).await,
+            "dismiss_staff" => dismiss(&mut tx, turn, args, now).await,
+            "set_brief" => brief(&mut tx, turn, args, now).await,
+            "select_for_edition" => publishing::select(&mut tx, turn, args).await,
+            "file_story" => file_copy(&mut tx, turn, args).await,
+            "await_comment" => newsroom::await_comment(&mut tx, turn, args).await,
+            "look_up_universe" | "search_observations" => {
+                self.worker_evidence(turn, name, args, now).await
+            }
+            _ => {
+                self.worker_desk(&mut tx, turn, command_id(turn.id, call), name, args, now)
+                    .await
+            }
+        }?;
+        sqlx::query("INSERT INTO press_tool_receipts(turn_id,call_id,tool,arguments,result) VALUES ($1,$2,$3,$4,$5)")
+            .bind(turn.id).bind(call).bind(name).bind(args).bind(&result).execute(&mut *tx).await.map_err(db_error)?;
+        tx.commit().await.map_err(db_error)?;
+        Ok(result)
+    }
+}
+
+async fn staff_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
+    let rows:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'desk',desk,'byline',byline,'persona',persona,'hired_at',hired_at,'dismissed_at',dismissed_at,'reason',dismissal_reason)
+         FROM press_staff WHERE universe=$1 AND epoch=$2 ORDER BY hired_at DESC,desk LIMIT 40")
+         .bind(turn.universe).bind(turn.epoch).fetch_all(&mut **tx).await.map_err(db_error)?;
+    Ok(json!(rows))
+}
+async fn copy_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
+    let rows:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',c.id,'article',c.copy) FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id
+        WHERE t.production=$1 ORDER BY t.available_at,t.cause")
+        .bind(turn.production).fetch_all(&mut **tx).await.map_err(db_error)?;
+    Ok(json!(rows))
+}
+async fn dismiss(
+    tx: &mut Tx<'_>,
+    turn: &Turn,
+    args: &Value,
+    now: i64,
+) -> Result<Value, StoreError> {
+    let staff = uuid(args, "staff")?;
+    let reason = string(args, "reason", 800)?;
+    let byline = string(args, "replacement_byline", 70)?;
+    let persona = string(args, "replacement_persona", 600)?;
+    if !orbit_application::valid_social_body(byline) || byline.contains(['"', '“', '”', '\n', '\r'])
+    {
+        return Err(StoreError::Conflict);
+    }
+    let desk:String=sqlx::query_scalar("UPDATE press_staff SET dismissed_at=$4,dismissal_reason=$5 WHERE id=$1 AND universe=$2 AND epoch=$3 AND desk<>'editor' AND dismissed_at IS NULL RETURNING desk")
+       .bind(staff).bind(turn.universe).bind(turn.epoch).bind(now).bind(reason).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
+    let replacement:Uuid=sqlx::query_scalar("INSERT INTO press_staff(universe,epoch,desk,byline,persona,hired_at) VALUES($1,$2,$3,$4,$5,$6) RETURNING id")
+       .bind(turn.universe).bind(turn.epoch).bind(&desk).bind(byline).bind(persona).bind(now).fetch_one(&mut **tx).await.map_err(db_error)?;
+    // The fired writer's transcript and filed copy retain their original bylines.
+    sqlx::query("INSERT INTO press_turns(production,staff,purpose,cause,assignment,available_at)
+       SELECT production,$2,purpose,cause || ':' || $2::uuid::text,assignment,available_at FROM press_turns
+       WHERE staff=$1 AND NOT finished AND production=$3 ON CONFLICT DO NOTHING")
+       .bind(staff).bind(replacement).bind(turn.production).execute(&mut **tx).await.map_err(db_error)?;
+    Ok(json!({"dismissed":staff,"successor":replacement,"desk":desk,"byline":byline}))
+}
+async fn brief(tx: &mut Tx<'_>, turn: &Turn, args: &Value, now: i64) -> Result<Value, StoreError> {
+    let brief = string(args, "brief", 2400)?;
+    let assignments = args.get("assignments").ok_or(StoreError::Conflict)?;
+    for desk in ["salvage", "community", "diplomacy"] {
+        let assignment = string(assignments, desk, 1200)?;
+        let staff:Uuid=sqlx::query_scalar("SELECT id FROM press_staff WHERE universe=$1 AND epoch=$2 AND desk=$3 AND dismissed_at IS NULL")
+           .bind(turn.universe).bind(turn.epoch).bind(desk).fetch_one(&mut **tx).await.map_err(db_error)?;
+        enqueue(
+            tx,
+            turn.production,
+            staff,
+            "report",
+            &format!("desk:{desk}"),
+            assignment,
+            now,
+        )
+        .await?;
+    }
+    sqlx::query("UPDATE press_production SET brief=$2 WHERE id=$1")
+        .bind(turn.production)
+        .bind(brief)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
+    Ok(json!({"completed":true,"assigned":3}))
+}
+async fn file_copy(tx: &mut Tx<'_>, turn: &Turn, args: &Value) -> Result<Value, StoreError> {
+    let mut article = args.clone();
+    article["byline"] = json!(turn.byline);
+    let mut draft: ArticleDraft =
+        serde_json::from_value(article.clone()).map_err(|_| StoreError::Conflict)?;
+    super::copy::prepare(&mut draft)?;
+    publishing::validate_copy(tx, turn, &mut draft).await?;
+    let id:Uuid=sqlx::query_scalar("INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2) ON CONFLICT(turn_id) DO UPDATE SET copy=excluded.copy RETURNING id")
+      .bind(turn.id).bind(json!(draft)).fetch_one(&mut **tx).await.map_err(db_error)?;
+    Ok(json!({"completed":true,"filed":id}))
+}
+
+impl PgStore {
+    /// After two rejected mandatory filings, release the other desks. The
+    /// transcript retains the real attempts. No model byline is manufactured.
+    pub async fn press_finish_unfiled(
+        &self,
+        t: &Turn,
+        history: &Value,
+        now: i64,
+    ) -> Result<(), StoreError> {
+        let mut tx = self.worker_pool()?.begin().await.map_err(db_error)?;
+        let authorized:Option<Uuid>=sqlx::query_scalar("SELECT t.id FROM press_turns t JOIN press_production p ON p.id=t.production
+            JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch JOIN press_staff s ON s.id=t.staff
+            WHERE t.id=$1 AND t.lease_token=$2 AND t.lease_until>clock_timestamp() AND NOT t.finished AND NOT p.published AND s.dismissed_at IS NULL
+            FOR UPDATE OF t,p FOR SHARE OF s")
+            .bind(t.id).bind(t.token).fetch_optional(&mut *tx).await.map_err(db_error)?;
+        if authorized.is_none() {
+            return Err(StoreError::StaleClaim);
+        }
+        let disposition = match t.purpose.as_str() {
+            "brief" => {
+                brief(&mut tx,t,&json!({"brief":"Work the standing desks. Follow up on existing story files, the latest evidence, and reader tips.",
+                    "assignments":{"salvage":"Check the public debris observations and follow the salvage leads.",
+                    "community":"Check the tip desk, interviews and classifieds for a player story.",
+                    "diplomacy":"Review disputes, alliance developments and previously published claims."}}),now).await?;
+                "Standing desk assignments issued"
+            }
+            "edit" => {
+                sqlx::query("UPDATE press_production SET selection=ARRAY(SELECT c.id FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id
+                    WHERE t.production=$1 ORDER BY (c.copy->>'corrects' IS NOT NULL) DESC,t.available_at,t.cause LIMIT 12) WHERE id=$1")
+                    .bind(t.production).execute(&mut *tx).await.map_err(db_error)?;
+                "Vetted filed copy sent to the publisher"
+            }
+            "report" | "followup" => "Closed without filed copy",
+            _ => return Err(StoreError::Conflict),
+        };
+        let mut transcript = history.clone();
+        transcript
+            .as_array_mut()
+            .ok_or(StoreError::CorruptData)?
+            .push(json!({"scheduler":disposition}));
+        sqlx::query("UPDATE press_turns SET history=$2,pending=NULL,finished=true,lease_token=NULL,lease_until=NULL,last_failure='press_filing_fallback' WHERE id=$1")
+            .bind(t.id).bind(transcript).execute(&mut *tx).await.map_err(db_error)?;
+        tx.commit().await.map_err(db_error)
+    }
+}

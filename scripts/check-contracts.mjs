@@ -16,6 +16,13 @@ try{execFileSync('npx',['openapi-typescript','contracts/openapi.json','-o',outpu
 console.log('OpenAPI schemas compile and generated TypeScript has no drift.');
 
 const id='00000000-0000-4000-8000-000000000001';
+const correctionsPath = '/v1/public/universes/{universe}/newspaper/clippings/{clipping}/corrections';
+const correctionsResponse = schema.paths[correctionsPath].get.responses['200'].content['application/json'].schema;
+const corrections = ajv.compile({ components: schema.components, ...correctionsResponse });
+assert.ok(corrections([]));
+assert.ok(corrections([{ id, headline: 'The cargo was crystal' }]));
+assert.equal(corrections([{ id, headline: 'The cargo was crystal', sources: [id] }]), false);
+assert.equal(corrections({ corrections: [] }), false);
 const context={binding:{account:id,player:id,universe:id,epoch:id},request_id:id};
 for(const endpoint of ['quotes','progression-options']) {
  const definition=schema.paths[`/v1/universes/{universe}/${endpoint}`].post.requestBody.content['application/json'].schema;

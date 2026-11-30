@@ -4594,6 +4594,114 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/universes/{universe}/newspaper/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read the press desk
+         * @description Available when the server enables its newsroom. Uses the authenticated universe binding.
+         */
+        post: operations["newspaperQuery"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/universes/{universe}/newspaper/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit newspaper correspondence
+         * @description Available when the server enables its newsroom. Uses the authenticated universe binding.
+         */
+        post: operations["newspaperCommands"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/universes/{universe}/newspaper/editions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Archive of published editions */
+        get: operations["listNewspaperEditions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/universes/{universe}/newspaper/editions/{edition}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published newspaper edition */
+        get: operations["getNewspaperEdition"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/universes/{universe}/newspaper/clippings/{clipping}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A published article */
+        get: operations["getNewspaperClipping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/universes/{universe}/newspaper/clippings/{clipping}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published corrections to this clipping, newest first */
+        get: operations["listNewspaperClippingCorrections"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -9642,6 +9750,199 @@ export interface components {
             applications: number;
             reports: number;
         };
+        PressAction: {
+            /** @constant */
+            type: "SubmitTip";
+            body: string;
+            anonymous: boolean;
+            context?: string | null;
+            report?: string | null;
+        } | {
+            /** @constant */
+            type: "Dispute";
+            /** Format: uuid */
+            clipping: string;
+            body: string;
+            anonymous: boolean;
+            report?: string | null;
+        } | {
+            /** @constant */
+            type: "PlaceAd";
+            closes_at: number;
+            /** @enum {unknown} */
+            kind: "Classified" | "Display";
+            headline: string;
+            body: string;
+            artwork?: string | null;
+            clipping?: string | null;
+        } | {
+            /** @constant */
+            type: "WithdrawAd";
+            closes_at: number;
+        } | {
+            /** @constant */
+            type: "Reply";
+            /** Format: uuid */
+            interview: string;
+            body: string;
+        } | {
+            /** @constant */
+            type: "ReadNotice";
+            /** Format: uuid */
+            notice: string;
+        };
+        PressQuery: {
+            /** @constant */
+            type: "Desk";
+        } | {
+            /** @constant */
+            type: "Inbox";
+            before?: number | null;
+        } | {
+            /** @constant */
+            type: "PreviewReport";
+            /** Format: uuid */
+            report: string;
+            anonymous: boolean;
+        };
+        PressQueryRequest: {
+            context: components["schemas"]["QueryContext"];
+            query: components["schemas"]["PressQuery"];
+        };
+        PressCommandRequest: {
+            context: components["schemas"]["QueryContext"];
+            /** Format: uuid */
+            command_id: string;
+            action: components["schemas"]["PressAction"];
+        };
+        PressReceipt: {
+            /** Format: uuid */
+            command_id: string;
+            /** Format: uuid */
+            id: string;
+        };
+        PressNotice: {
+            /** @constant */
+            type: "Interview";
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            created_at: number;
+            read: boolean;
+            /** Format: uuid */
+            interview: string;
+            byline: string;
+            question: string;
+            deadline: number;
+            replies: components["schemas"]["PressReply"][];
+        } | {
+            /** @constant */
+            type: "Edition";
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            created_at: number;
+            read: boolean;
+            /** Format: uuid */
+            edition: string;
+            headline: string;
+        } | {
+            /** @constant */
+            type: "Clipping";
+            /** Format: uuid */
+            id: string;
+            sequence: number;
+            created_at: number;
+            read: boolean;
+            /** Format: uuid */
+            edition: string;
+            /** Format: uuid */
+            clipping: string;
+            headline: string;
+        };
+        PressImage: {
+            src: string;
+            alt: string;
+            caption: string;
+        };
+        PrintedAd: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            author: string;
+            author_name: string;
+            /** @enum {unknown} */
+            kind: "Classified" | "Display";
+            headline: string;
+            body: string;
+            artwork: string | null;
+            clipping: string | null;
+        };
+        Clipping: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            edition: string;
+            byline: string;
+            section: string;
+            headline: string;
+            dek: string;
+            body: string;
+            image: components["schemas"]["PressImage"] | null;
+            corrects: string | null;
+        };
+        EditionSummary: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            published_at: number;
+            masthead: string;
+            headline: string;
+        };
+        EditionPage: {
+            editions: components["schemas"]["EditionSummary"][];
+            next_before: number | null;
+        };
+        PrintedEdition: {
+            /** Format: uuid */
+            id: string;
+            number: number;
+            published_at: number;
+            masthead: string;
+            headline: string;
+            articles: components["schemas"]["Clipping"][];
+            ads: components["schemas"]["PrintedAd"][];
+            figures: components["schemas"]["PressFigure"][];
+        };
+        PressView: {
+            closes_at: number;
+            placement: components["schemas"]["PrintedAd"] | null;
+            notices: components["schemas"]["PressNotice"][];
+            next_before: number | null;
+            unread: number;
+            attachment: components["schemas"]["PressAttachment"] | null;
+        };
+        PressReply: {
+            /** Format: uuid */
+            id: string;
+            sent_at: number;
+            body: string;
+        };
+        PressFigure: {
+            label: string;
+            value: string;
+        };
+        PressAttachment: {
+            observed_at: number;
+            payload: {
+                [key: string]: unknown;
+            };
+        };
+        ClippingCorrection: {
+            /** Format: uuid */
+            id: string;
+            headline: string;
+        };
     };
     responses: never;
     parameters: {
@@ -10759,6 +11060,360 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["Problem4"];
                 };
+            };
+        };
+    };
+    newspaperQuery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PressQueryRequest"];
+            };
+        };
+        responses: {
+            /** @description Bound response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PressView"];
+                };
+            };
+            /** @description Typed service problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Access or bot participation denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Typed service problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+        };
+    };
+    newspaperCommands: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PressCommandRequest"];
+            };
+        };
+        responses: {
+            /** @description Bound response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PressReceipt"];
+                };
+            };
+            /** @description Typed service problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Access or bot participation denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Typed service problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+        };
+    };
+    listNewspaperEditions: {
+        parameters: {
+            query?: {
+                before?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printed material */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditionPage"];
+                };
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNewspaperEdition: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+                edition: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printed material */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintedEdition"];
+                };
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getNewspaperClipping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+                clipping: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printed material */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Clipping"];
+                };
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listNewspaperClippingCorrections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+                clipping: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description An empty list until a correction has been published */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClippingCorrection"][];
+                };
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

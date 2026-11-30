@@ -1,4 +1,5 @@
 import { MailProblem, mailCondition } from './social/mail-problem'
+import { TipLink } from './newspaper/entry'
 import { ReportReaderActions } from './report-reader-actions'
 import { orbReportGlance } from './command-hud/report-glance'
 import { PlayerBotLabels } from './player-name'
@@ -161,6 +162,16 @@ export function Reports({
                   />
                 }
               >
+                <TipLink
+                  context={detail.payload.kind + ' report'}
+                  report={
+                    ['Combat', 'ContactLost', 'Espionage'].includes(
+                      detail.payload.kind,
+                    )
+                      ? detail.header.id
+                      : undefined
+                  }
+                />
                 <ReportStarButton
                   reader
                   model={model}

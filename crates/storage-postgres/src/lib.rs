@@ -1,3 +1,5 @@
+pub mod press_worker;
+
 mod arrival;
 mod community_rewards;
 mod empire_identity;
@@ -18,6 +20,7 @@ mod holding;
 mod insignias;
 mod moon_removal;
 mod moons;
+pub mod press_evidence;
 mod public_universe;
 pub use public_universe::PublicationClaim;
 mod ranking_scores;
@@ -46,6 +49,7 @@ mod oidc_wait;
 mod seed;
 #[derive(Clone)]
 pub struct PgStore {
+    pub(crate) newspaper_enabled: bool,
     pool: PgPool,
     workloads: pools::WorkloadPools,
     native_session_idle_seconds: u32,
@@ -58,6 +62,11 @@ pub struct PgStore {
     refresh_waiters: std::sync::Arc<oidc_wait::Waiters>,
 }
 impl PgStore {
+    pub fn with_newspaper_enabled(mut self, enabled: bool) -> Self {
+        self.newspaper_enabled = enabled;
+        self
+    }
+
     pub async fn connect(url: &str) -> Result<Self, StoreError> {
         let pool = PgPoolOptions::new()
             .max_connections(10)
@@ -66,6 +75,7 @@ impl PgStore {
             .await
             .map_err(db_error)?;
         Ok(Self {
+            newspaper_enabled: false,
             workloads: pools::WorkloadPools::shared(
                 &pool,
                 PgPoolOptions::new()
@@ -149,6 +159,7 @@ fn connection_diagnostic(error: &sqlx::Error) -> &'static str {
     }
 }
 mod admission;
+mod newspaper;
 mod progression_state;
 mod runtime_barriers;
 mod runtime_control;

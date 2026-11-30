@@ -9,6 +9,8 @@ mod engine_executor;
 mod lab_support;
 mod logging;
 mod metrics;
+mod newspaper_cli;
+mod newsroom;
 mod public_universe;
 mod ranking_snapshots;
 mod rankings_cli;
@@ -72,6 +74,10 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 async fn run_main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
+    if args.len() == 3 && args[1] == "newspaper" && args[2] == "--help" {
+        println!("{}", newspaper_cli::HELP);
+        return Ok(());
+    }
     if args.get(1).map(String::as_str) == Some("alliance-media") {
         if args.get(2).map(String::as_str) == Some("--help") {
             println!(
@@ -102,7 +108,11 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
             println!("{}", world_cli::HELP);
             return Ok(());
         }
-        let store = PgStore::connect(&env::var("DATABASE_URL")?).await?;
+        let store = PgStore::connect(&env::var("DATABASE_URL")?)
+            .await?
+            .with_newspaper_enabled(
+                newspaper_cli::configured(|name| env::var(name).ok()).is_some(),
+            );
         store.migrate().await?;
         world_cli::run(&store, command).await?;
         return Ok(());
@@ -158,7 +168,9 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
             .await
             .map_err(|e| logging::failure("database_connection", "DatabaseConnectionFailed", e))?
             .with_native_session_idle_seconds(config.native_session_idle_seconds),
-        None => PgStore::connect(&url).await?,
+        None => PgStore::connect(&url).await?.with_newspaper_enabled(
+            newspaper_cli::configured(|name| env::var(name).ok()).is_some(),
+        ),
     };
     orbit_application::orbit_log!(
         INFO,
@@ -167,6 +179,7 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
         duration_ms = connection_started.elapsed().as_millis() as u64
     );
     match selected {
+        "newspaper" => newspaper_cli::run(store, &args[2..]).await?,
         "rankings" => rankings_cli::run(&store, rankings_cli::parse(&args[2..])?).await?,
         "bots" => bots_cli::run(&store, bots_cli::parse(&args)?).await?,
         "setup" => setup_cli::run(&store, setup.ok_or("missing setup options")?).await?,
@@ -254,6 +267,7 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
 fn command(args: &[String]) -> Result<&str, Box<dyn Error>> {
     let name = args.get(1).map(String::as_str).unwrap_or("serve");
     match name {
+        "newspaper" => { newspaper_cli::parse(&args[2..])?; Ok(name) },
         "bots" => { bots_cli::parse(args)?; Ok(name) },
         "universe" | "setup" => Ok(name),
         "runtime" => { runtime_cli::parse(args)?; Ok(name) },

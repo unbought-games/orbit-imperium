@@ -5,6 +5,7 @@ import { createServer, createConnection } from 'node:net'
 import { mkdirSync, unlinkSync, existsSync, realpathSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { pressServerEnv, pressBrowserDevEnv } from './local-press.mjs'
 
 export function resolveLocalWorld(root, env = process.env) {
   const identity = createHash('sha256')
@@ -107,7 +108,7 @@ export async function runLocalWorld(action, config) {
         'playground',
         ...(count ? ['--replace'] : []),
       ],
-      { cwd: config.root, env, stdio: ['ignore', 'pipe', 'inherit'] },
+      { cwd: config.root, env: pressServerEnv(env), stdio: ['ignore', 'pipe', 'inherit'] },
     )
     console.log('Playground created. Login: user/password')
   }
@@ -185,7 +186,7 @@ export async function runLocalWorld(action, config) {
         new Promise((ok, no) => {
           const child = spawn(file, args, {
             cwd: config.root,
-            env,
+            env: file === binary ? pressServerEnv(env) : pressBrowserDevEnv(env),
             stdio: 'inherit',
           })
           children.push(child)

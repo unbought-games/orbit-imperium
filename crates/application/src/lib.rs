@@ -9,6 +9,8 @@ pub use community_rewards::*;
 pub use game_invitation::*;
 mod player_preferences;
 pub use player_preferences::*;
+pub mod newspaper;
+pub use newspaper::*;
 pub mod announcements;
 mod arrival;
 pub use arrival::*;

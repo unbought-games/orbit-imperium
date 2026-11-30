@@ -619,6 +619,14 @@
     "risk": "Selecting a moon at shared coordinates must preserve lunar funding across Overview, facility inspection and Dispatch, without enabling planet-only construction."
   },
   {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a reader shares the lead clipping with someone outside the game"
+    ],
+    "risk": "The overview lead must open its issue and produce a permanent clipping URL that opens the same credited story in an anonymous browser. Published corrections must preserve the body context in-game and remain navigable from the anonymous share link."
+  },
+  {
     "file": "planet-abandonment.spec.ts",
     "project": "",
     "titlePath": [

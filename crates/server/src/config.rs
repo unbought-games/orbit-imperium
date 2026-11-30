@@ -211,6 +211,7 @@ impl RuntimeRole {
     }
 }
 pub struct ServeConfig {
+    pub newspaper: Option<crate::newsroom::PressConfig>,
     pub media_limits: orbit_application::AllianceMediaLimits,
     pub asset_store: Option<orbit_storage_assets::AssetConfig>,
     pub cosmetic_catalog: Option<String>,
@@ -452,6 +453,7 @@ impl ServeConfig {
             None
         };
         Ok(Self {
+            newspaper: crate::newspaper_cli::configured(get),
             media_limits,
             asset_store,
             cosmetic_catalog,
