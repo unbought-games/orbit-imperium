@@ -77,22 +77,20 @@ export async function prepareRuntime(
   deps: RuntimeDependencies,
 ): Promise<AppRuntime> {
   payload = decodeResponse<Bootstrap>('Bootstrap', payload)
+  // Wire compatibility is known before checking the session binding or loading
+  // local orders. A superseded coordinator must not publish a later verdict.
+  clientUpdate.compatible()
   const { result } = payload,
     signupEnabled = payload.signup_enabled
-  if (result.status !== 'authenticated') {
-    clientUpdate.compatible()
+  if (result.status !== 'authenticated')
     return { status: result.status, signupEnabled }
-  }
   const base = {
     status: 'authenticated' as const,
     session: result.session,
     signupEnabled,
     source,
   }
-  if (result.game.status !== 'ready') {
-    clientUpdate.compatible()
-    return { ...base, game: result.game }
-  }
+  if (result.game.status !== 'ready') return { ...base, game: result.game }
   let snapshot
   try {
     snapshot = validateInitialGame(result.session, result.game.snapshot)
@@ -111,7 +109,6 @@ export async function prepareRuntime(
       deps.createUpdates?.(),
     )
     await model.initialize(result.session, snapshot)
-    clientUpdate.compatible()
     return { ...base, game: { status: 'ready', model } }
   } catch {
     model?.invalidate()
