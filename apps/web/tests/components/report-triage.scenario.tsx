@@ -12,7 +12,10 @@ import type { Envelope, GamePort } from '../../src/client-model/commands'
 import { PlayerProfilesController } from '../../src/client-model/player-profiles'
 import { useCommands } from '../../src/client-model/use-commands'
 import type { components } from '../../src/contracts'
-import { Reports } from '../../src/features/reports'
+import { MessagesScreen } from '../../src/features/social/screen'
+import { ScreenContext } from '../../src/shell/screen-context'
+import { SocialSession } from '../../src/features/social/social-session'
+import { validateMessagesSearch } from '../../src/shell/page-search'
 import { PlayerProfilesContext } from '../../src/shell/player-profiles-context'
 import { AuthContext } from '../../src/shell/auth-context'
 import { SessionContext } from '../../src/shell/session-context'
@@ -42,6 +45,7 @@ async function prepare() {
   view.progression.production = view.bodies.map(owned => productionFixture(owned))
   view.capabilities = [
     { capability: 'Reports', enabled: true, reason: 'Available' },
+    { capability:'Transport', enabled:true, reason:'Available' },
   ]
   const headers: Header[] = [
     {
@@ -76,7 +80,7 @@ async function prepare() {
       id: id(74),
       kind: 'Returned',
       observed_at: time - 10 * 86400_000,
-      read: true,
+      read: !window.reportUnreadStarred,
       hidden: false,
       starred: true,
     },
@@ -86,6 +90,7 @@ async function prepare() {
       observed_at: time - 30 * 86400_000,
       read: false,
       hidden: true,
+      starred:window.reportUnreadStarred,
     },
   ]
   if (colony) headers.unshift(structuredClone(colony.header))
@@ -186,6 +191,10 @@ async function prepare() {
         },
       })
     },
+    socialQuery: async (context,query) => {
+      if (!['Conversations','Circulars','ArchivedConversations','ArchivedCirculars'].includes(query.type)) return unexpected(query.type)
+      return {...context,conversations:[],circulars:[],contacts:[],messages:[],contact:null,next_cursor:null}
+    },
     markReportsRead: async (context, reports) => {
       readBatches.push([...reports])
       const items = headers.filter((row) => reports.includes(row.id))
@@ -266,6 +275,7 @@ async function prepare() {
 
 declare global {
   interface Window {
+    reportUnreadStarred?:boolean
     reportPageSize?: number
     reportTriageColony?: ColonyObservation
     reportTriage: Awaited<ReturnType<typeof prepare>>
@@ -353,23 +363,11 @@ function Surface() {
                   <ContentColumn as="main" className={layout['work-area']}>
                     <h1 tabIndex={-1}>Reports</h1>
                     <ErrorBannerSlot model={scene.model} />
-                    {path.endsWith('/reports') || (details && /\/reports\/[^/]+$/.test(path)) ? (
-                      <Reports
-                        model={scene.model}
-                        universe="andromeda"
-                        origin={body.id}
-                        item={
-                          path.endsWith('/reports')
-                            ? null
-                            : path.split('/').at(-1)!
-                        }
-                        onDraft={() => {
-                          throw Error('Unexpected dispatch')
-                        }}
-                      />
-                    ) : (
-                      <output aria-label="Opened route">{path}</output>
-                    )}
+                    <ScreenContext.Provider value={{model:scene.model,view:scene.view,commands,universeName:'Andromeda',logout:async()=>{},body:scene.view.bodies[0],prepareDispatch:()=>{throw Error('Unexpected dispatch')},route:{page:path.endsWith('/messages')?'messages':'reports',body:body.id,item:path.match(/\/reports\/([^/]+)$/)?.[1] ?? null,available:true,reason:''}}}>
+                      <SocialSession model={scene.model}>
+                        {path.endsWith('/reports') || path.endsWith('/messages') || (details && /\/reports\/[^/]+$/.test(path)) ? <MessagesScreen/> : <output aria-label="Opened route">{path}</output>}
+                      </SocialSession>
+                    </ScreenContext.Provider>
                     {details && (
                       <output aria-label="Mounted report route">{path}</output>
                     )}
@@ -389,7 +387,7 @@ export function ReportTriageScenario() {
     const root = createRootRoute({ component: Surface })
     const router = createRouter({
       routeTree: root.addChildren([
-        createRoute({ getParentRoute: () => root, path: '$' }),
+        createRoute({ getParentRoute: () => root, path: '$', validateSearch:validateMessagesSearch }),
       ]),
       history: createMemoryHistory(),
     })

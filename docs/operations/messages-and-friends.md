@@ -39,9 +39,9 @@ The API follows the existing authenticated bound-query/command protocol:
 
 Both require the normal session, same-origin/CSRF checks and current binding.
 Responses are private/no-store. Query pages require a limit from 1 to 100. The UI
-uses 30 entries per conversation, circular, or contact folder page and 50 messages per history page. The combined inbox joins the social mailbox with paged report headers, newest first. Inbox search covers conversations, circulars, and loaded reports.
+uses 30 entries per conversation, circular, or contact folder page and 50 messages per history page. The combined inbox joins the social mailbox with paged report headers, newest first. The Alliance filter groups circulars with pending application notices for eligible reviewers. Opening an application marks the notice read for that reviewer. Inbox search covers conversations, circulars, applicants and loaded reports.
 
-`Conversations`, `Circulars` and `Contacts` accept an optional opaque UUID cursor.
+`Conversations`, `Circulars`, `ArchivedConversations`, `ArchivedCirculars` and `Contacts` accept an optional opaque UUID cursor.
 `Messages` takes a peer player ID and either `before` or `after`, never both.
 The default is the newest page, returned in chronological order. `before` walks
 backward; `after` walks forward without skipping messages when several new pages
@@ -56,7 +56,7 @@ The normalized tables are `conversations`, `conversation_messages`,
 `alliance_circular_recipients`, `friend_relationships`, `player_blocks` and
 `social_command_receipts`. No previews, unread counts, effective permissions or
 rendered HTML are stored. Accepted friendships derive from their acceptance fact.
-Read/hide positions advance monotonically. Message sequence allocation is
+Read positions advance monotonically. Archive records the selected message position. Restore clears it only when the selected position still matches. Circular archive and restore update the individual recipient’s visibility. Message sequence allocation is
 serialized with sends; messages have permanent UUIDs and decimal-string sequences.
 
 Writes share the existing alliance transaction lock so a send, block, membership

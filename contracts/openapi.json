@@ -21560,6 +21560,29 @@
             "additionalProperties": false,
             "required": [
               "type",
+              "player",
+              "message"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Restore"
+              },
+              "player": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "message": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
               "alliance",
               "body"
             ],
@@ -21576,6 +21599,24 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 4000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "application"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadApplication"
+              },
+              "application": {
+                "type": "string",
+                "format": "uuid"
               }
             }
           },
@@ -21608,6 +21649,24 @@
               "type": {
                 "type": "string",
                 "const": "HideCircular"
+              },
+              "circular": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "circular"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "RestoreCircular"
               },
               "circular": {
                 "type": "string",
@@ -21755,6 +21814,37 @@
             "additionalProperties": false,
             "required": [
               "type",
+              "cursor",
+              "limit"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ArchivedConversations"
+              },
+              "cursor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
               "player",
               "before",
               "after",
@@ -21810,6 +21900,40 @@
               "type": {
                 "type": "string",
                 "const": "Circulars"
+              },
+              "cursor": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "limit": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "include_application_notices": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "cursor",
+              "limit"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ArchivedCirculars"
               },
               "cursor": {
                 "anyOf": [
@@ -22146,6 +22270,12 @@
                 "type": "null"
               }
             ]
+          },
+          "application_notices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApplicationNotice"
+            }
           }
         }
       },
@@ -30762,6 +30892,32 @@
             "maximum": 86400000
           },
           "foreground": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ApplicationNotice": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "username",
+          "created_at",
+          "read"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "read": {
             "type": "boolean"
           }
         }

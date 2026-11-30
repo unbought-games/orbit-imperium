@@ -1,31 +1,6 @@
-.detail,
-.screen {
+.detail {
+  min-width: 0;
   overflow-wrap: anywhere;
-}
-.emptyReports {
-  border-block: 0;
-  background: none;
-}
-/* Keep the glow behind the message, independent of the empty panel's size. */
-.emptyReports > :last-child {
-  position: relative;
-  isolation: isolate;
-}
-.emptyReports > :last-child::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  pointer-events: none;
-  left: 50%;
-  top: 40px;
-  width: min(440px, calc(100vw - 48px));
-  height: 180px;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(
-    ellipse closest-side,
-    var(--planet-glow),
-    transparent 100%
-  );
 }
 .controls {
   display: flex;
@@ -34,78 +9,9 @@
   gap: var(--space-3);
   margin-block: 8px;
 }
-.reportRow {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 8px;
-  padding: 4px 0;
-  min-height: 44px;
-  font-size: 0.875rem;
-  padding-inline-start: 16px;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid #cbb68d40;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.reportLink {
-  display: grid;
-  align-content: center;
-  text-align: left;
-  justify-content: flex-start;
-  gap: 3px 8px;
-  min-width: 0;
-  max-width: 100%;
-  min-height: 0;
-  color: var(--text-primary);
-  text-decoration: none;
-}
-/* Stretch the native link over the row without nesting its other controls. */
-.reportLink::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-.reportLink:focus-visible {
-  outline: none;
-}
-.reportLink:focus-visible::after {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-/* Keep controls and native tooltips above the link's empty hit area. */
-.selection,
-.reportMain .location,
-.rowActions,
-.reportLink > *,
-.resourceValue,
-.rowTime {
+.resourceValue {
   position: relative;
   z-index: 2;
-}
-.reportType {
-  color: var(--text-primary);
-}
-.reportType[data-kind='Combat'],
-.reportType[data-kind='ContactLost'] {
-  color: var(--report-loss);
-}
-.reportType[data-kind='Delivered'] {
-  color: var(--report-win);
-}
-.reportType[data-kind='Espionage'],
-.reportType[data-kind='SpyContact'] {
-  color: var(--report-espionage);
-}
-@media (hover: hover) {
-  .reportRow:hover {
-    background-color: var(--surface-navigation-hover);
-  }
 }
 .preview {
   display: flex;
@@ -115,44 +21,18 @@
   font-size: 0.75rem;
   line-height: 1.5;
 }
-.location,
-.rowTime {
+.location {
+  min-height: 24px;
   color: var(--text-muted);
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
-.rowTime {
-  white-space: nowrap;
-  margin: 0;
-}
-.reportLink > .unread {
-  position: absolute;
-  inset-inline-start: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ice);
-}
 .compactVisibility {
   display: contents;
-}
-.reportRow .compactVisibility > button {
-  grid-column: 3;
-  grid-row: 1;
 }
 .compactVisibility > p {
   grid-column: 1 / -1;
   margin: 4px 0;
-}
-.reportRow p {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-.screen {
-  padding-top: 12px;
 }
 .timestamp {
   display: block;
@@ -166,35 +46,21 @@
   line-height: 1.25;
   text-align: left;
 }
-
-.rowHeading {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 2px 8px;
-  font-size: 0.875rem;
-  line-height: 1.4;
-}
-
-.rowHeading[data-selection] {
-  grid-template-columns: 24px minmax(0, 1fr) auto;
-}
-.rowHeading > .selection {
-  grid-row: 1 / span 2;
+.reportSubject {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 6px;
 }
 .reportIdentity {
-  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  font-size: 0.8125rem;
+  line-height: 1.4;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.rowHeading[data-selection] > .reportIdentity {
-  grid-column: 2 / -1;
-}
-.reportRow .location,
-.reportRow .rowTime,
-.reportRow .preview {
-  font-size: inherit;
 }
 
 .fact {
@@ -213,42 +79,6 @@
 .resourceValue svg {
   flex-shrink: 0;
 }
-
-.win {
-  color: var(--report-win);
-}
-.loss {
-  color: var(--report-loss);
-}
-.neutral {
-  color: var(--report-neutral);
-}
-
-.reportRow > .location {
-  grid-column: 1;
-  grid-row: 2;
-  justify-self: start;
-}
-.rowHeading > .rowTime {
-  grid-column: -2;
-  grid-row: 1;
-  justify-self: end;
-}
-
-.reportMain {
-  min-width: 0;
-}
-.reportMain .location a {
-  min-height: 20px;
-  min-width: 0;
-}
-
-.reportActivity {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 8px;
-}
 .fleetEnRoute {
   display: inline-flex;
   align-items: baseline;
@@ -264,87 +94,9 @@
 .fleetEnRoute svg {
   align-self: center;
 }
-.identity {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  color: var(--text-muted);
-}
-
-.rowActions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: center;
-  max-width: 160px;
-}
-.rowActions .compactVisibility > button {
-  grid-column: 1;
-  justify-self: end;
-}
-
-.selection {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  font-size: 0.75rem;
-}
 .deliveryRoute {
   min-width: 0;
   white-space: normal;
   overflow-wrap: anywhere;
   color: var(--text-muted);
-}
-
-.headerHeading {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.reportRow[data-selection] {
-  grid-template-columns: 8px 24px minmax(0, 1fr) auto;
-  padding-inline: 8px;
-}
-.reportRow[data-selected] {
-  background: var(--surface-selected);
-}
-.reportRow[data-selection] > .selection {
-  justify-content: center;
-  min-height: 44px;
-  cursor: pointer;
-}
-.unreadSlot {
-  display: flex;
-  align-items: center;
-}
-.unreadSlot > .unread {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--ice);
-}
-@media (min-width: 768px) {
-  .headerHeading {
-    flex-wrap: wrap;
-    gap: 8px 16px;
-  }
-}
-
-.detail {
-  min-width: 0;
-}
-.managementTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-@media (max-width: 767px) {
-  .headerHeading {
-    display: contents;
-  }
-  .managementTitle {
-    flex-basis: 100%;
-  }
 }

@@ -38,12 +38,8 @@ test('paginated inbox remains usable after leaving a pending report detail', asy
     } else if (query.cursor === cursor) second = data.items[0].id
     await route.fulfill({ response })
   })
-  await withReportListResponse(page, () => navigate(page, 'Messages'))
+  await withReportListResponse(page, () => navigate(page, 'Inbox'))
   expect(cursor).toBeTruthy()
-  await page
-    .getByRole('group', { name: 'Message type' })
-    .getByRole('button', { name: 'Reports', exact: true })
-    .click()
   const more = page.getByRole('button', {
     name: 'Load more reports',
     exact: true,
@@ -60,12 +56,10 @@ test('paginated inbox remains usable after leaving a pending report detail', asy
   await expect(
     page.locator(`main article a[href*="report=${second}"]`),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Inbox actions' }).click()
-  await page.getByRole('menuitem', { name: 'Manage reports' }).click()
   expect(second).toBeTruthy()
   expect(second).not.toBe(first)
   const link = (id: string) =>
-    page.locator(`main article a[href$="/reports/${id}"]`)
+    page.locator(`main article a[href*="report=${id}"]`)
   await expect(link(second)).toBeVisible()
   let release!: () => void
   const held = new Promise<void>((resolve) => {

@@ -123,8 +123,9 @@ test('a throttled selection keeps a single quiet countdown and requires a fresh 
       throw { status: 429, code: 'RateLimited', retryAfterMs: 60_000 }
     }
   })
-  await page.getByRole('button', { name: 'Select loaded reports (5)' }).click()
-  const archive = page.getByRole('button', { name: 'Archive selected (4)' })
+  await page.getByRole('button',{name:'Edit inbox'}).click()
+  await page.getByRole('button',{name:'Select all'}).click()
+  const archive = page.getByRole('button', { name: 'Archive',exact:true })
   await archive.click()
   await expect(archive).toBeDisabled()
   await expect(rows).toHaveCount(5)
@@ -153,7 +154,7 @@ test('a throttled selection keeps a single quiet countdown and requires a fresh 
   ).toBeVisible()
   await page.evaluate(() => window.reportTriage.model.refresh())
   await expect(banner.getByRole('alert')).toHaveText(
-    'Cooldown over. Retry the remaining selected reports when you’re ready.',
+    'Cooldown over. Retry the remaining selected items when you’re ready.',
   )
   await expect(archive).toBeEnabled()
   expect(
@@ -161,6 +162,7 @@ test('a throttled selection keeps a single quiet countdown and requires a fresh 
   ).toBe(1)
   await archive.click()
   await expect(rows).toHaveCount(1)
+  await page.getByRole('button',{name:'Done editing'}).click()
   await expect(
     rows.getByRole('button', { name: 'Archive report' }),
   ).toBeDisabled()

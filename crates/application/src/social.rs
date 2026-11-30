@@ -8,9 +8,12 @@ pub enum SocialAction {
     Send { player: PlayerId, body: String },
     Read { player: PlayerId, message: Uuid },
     Hide { player: PlayerId, message: Uuid },
+    Restore { player: PlayerId, message: Uuid },
     Circular { alliance: Uuid, body: String },
+    ReadApplication { application: Uuid },
     ReadCircular { circular: Uuid },
     HideCircular { circular: Uuid },
+    RestoreCircular { circular: Uuid },
     RequestFriend { player: PlayerId },
     AcceptFriend { player: PlayerId, request: Uuid },
     RemoveFriend { player: PlayerId, request: Uuid },
@@ -24,6 +27,10 @@ pub enum SocialQuery {
         cursor: Option<Uuid>,
         limit: u32,
     },
+    ArchivedConversations {
+        cursor: Option<Uuid>,
+        limit: u32,
+    },
     Messages {
         player: PlayerId,
         before: Option<Uuid>,
@@ -31,6 +38,12 @@ pub enum SocialQuery {
         limit: u32,
     },
     Circulars {
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        include_application_notices: bool,
+        cursor: Option<Uuid>,
+        limit: u32,
+    },
+    ArchivedCirculars {
         cursor: Option<Uuid>,
         limit: u32,
     },
@@ -106,12 +119,22 @@ pub struct SocialCircular {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct ApplicationNotice {
+    pub created_at: i64,
+    pub read: bool,
+    pub id: Uuid,
+    pub username: String,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SocialView {
     pub binding: Binding,
     pub request_id: Uuid,
     pub conversations: Vec<SocialConversation>,
     pub messages: Vec<SocialMessage>,
     pub circulars: Vec<SocialCircular>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub application_notices: Vec<ApplicationNotice>,
     pub contacts: Vec<SocialContact>,
     pub contact: Option<SocialContact>,
     pub next_cursor: Option<Uuid>,

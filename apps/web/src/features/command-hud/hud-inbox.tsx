@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { RefObject } from 'react'
 import { ExternalLink, MailCheck } from 'lucide-react'
 import type { Coordinator } from '../../client-model/coordinator'
@@ -53,7 +54,7 @@ export function HudInbox({
         close={close}
       />
       <div className={inboxStyles.header}>
-        <h3 className={inboxStyles.heading}>Messages</h3>
+        <h3 className={inboxStyles.heading}>Inbox</h3>
         <div
           className={inboxStyles.actions}
           role="group"
@@ -122,22 +123,46 @@ export function HudInbox({
             )
           }
           const entry = noticeContent(hud.state, target)
-          return (
-            entry && (
-              <button
-                type="button"
-                className={styles.inboxEntry}
+          if (!entry) return null
+          const label = (
+            <>
+              <HudIconMark kind={entry.icon} />
+              <span>
+                <strong>{entry.title}</strong>
+                <small>{entry.detail}</small>
+              </span>
+            </>
+          )
+          if (target.kind === 'application')
+            return (
+              <Link
+                {...routeTarget(
+                  universe,
+                  'alliance',
+                  body,
+                  `applications/${target.id}`,
+                )}
                 key={noticeKey(target)}
+                className={styles.inboxEntry}
                 data-tone={entry.tone}
-                onClick={() => onSelect(target)}
+                onClick={() => {
+                  hud.dismiss(target)
+                  close()
+                }}
               >
-                <HudIconMark kind={entry.icon} />
-                <span>
-                  <strong>{entry.title}</strong>
-                  <small>{entry.detail}</small>
-                </span>
-              </button>
+                {label}
+              </Link>
             )
+          return (
+            <button
+              type="button"
+              className={styles.inboxEntry}
+              key={noticeKey(target)}
+              data-tone={entry.tone}
+              onClick={() => onSelect(target)}
+            >
+              {label}
+            </button>
           )
         })}
       </div>

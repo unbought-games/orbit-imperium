@@ -17,7 +17,7 @@ import { matchesCargoInstruction, type CargoDraft } from './dispatch-cargo'
 import { TutorialEngine } from './tutorial-engine'
 import {
   readStableMailbox,
-  acceptMailboxAction,
+  updateMailboxFolders,
   reconcileMailboxReads,
 } from './social-mailbox'
 import {
@@ -96,7 +96,7 @@ type DispatchContext = {
 export class Coordinator {
   private mailboxReads = new Map<string, import('./social').SocialAction>()
   private mailboxVersion = 0
-  private mailboxRequest: Promise<void> | null = null
+  private mailboxRequests = new Map<boolean, Promise<void>>()
   readonly store = createGameStore()
   readonly tutorial = new TutorialEngine(this.store, () => this.readTutorial())
   readonly reports = new ReportEngine(this.store, {
@@ -391,7 +391,7 @@ export class Coordinator {
     this.deferredUntil.clear()
     this.mailboxReads.clear()
     this.mailboxVersion++
-    this.mailboxRequest = null
+    this.mailboxRequests.clear()
     this.delivery?.stop()
     this.delivery = null
     this.generation++
@@ -413,6 +413,7 @@ export class Coordinator {
       reportInboxLoad: null,
       reportDetails: new Map(),
       reportDetailLoads: new Map(),
+      archivedMailbox: null,
       mailbox: null,
       reportHeaders: new Map(),
       attempts: new Map(),
@@ -878,8 +879,9 @@ export class Coordinator {
       throw error
     }
   }
-  refreshMailbox() {
-    if (this.mailboxRequest) return this.mailboxRequest
+  refreshMailbox(archived = false) {
+    const current = this.mailboxRequests.get(archived)
+    if (current) return current
     const binding = this.binding
     const generation = this.generation
     if (!binding || this.protocol !== 4 || !this.ready) return Promise.resolve()
@@ -890,12 +892,17 @@ export class Coordinator {
       active,
       (mailbox) =>
         this.store.setState({
-          mailbox: reconcileMailboxReads(mailbox, this.mailboxReads.values()),
+          [archived ? 'archivedMailbox' : 'mailbox']: reconcileMailboxReads(
+            mailbox,
+            this.mailboxReads.values(),
+          ),
         }),
+      archived,
     ).finally(() => {
-      if (this.mailboxRequest === work) this.mailboxRequest = null
+      if (this.mailboxRequests.get(archived) === work)
+        this.mailboxRequests.delete(archived)
     })
-    this.mailboxRequest = work
+    this.mailboxRequests.set(archived, work)
     return work
   }
   async socialCommand(
@@ -920,15 +927,12 @@ export class Coordinator {
       const action = request.action
       if (action.type === 'Read')
         this.mailboxReads.set(`message:${action.message}`, action)
+      if (action.type === 'ReadApplication')
+        this.mailboxReads.set(`application:${action.application}`, action)
       if (action.type === 'ReadCircular')
         this.mailboxReads.set(`circular:${action.circular}`, action)
       this.mailboxVersion++
-      this.store.setState({
-        mailbox: acceptMailboxAction(
-          this.store.getState().mailbox,
-          request.action,
-        ),
-      })
+      this.store.setState((state) => updateMailboxFolders(state, action))
       return result
     } catch (error) {
       const f = failure(error)
@@ -944,7 +948,27 @@ export class Coordinator {
     if (!pending || !this.port.allianceQuery || this.protocol !== 4) return null
     try {
       const result = await this.port.allianceQuery(pending.context, query)
-      return this.responseMatches(pending, result) ? result : null
+      if (!this.responseMatches(pending, result)) return null
+      if (query.type === 'Mine') {
+        const notices = this.store.getState().mailbox?.applicationNotices
+        const detail = result.alliance
+        if (notices?.length) {
+          const pendingIds = new Set(
+            detail?.permissions.includes('ProcessApplications')
+              ? detail.applications?.map((a) => a.id)
+              : [],
+          )
+          if (notices.some((notice) => !pendingIds.has(notice.id))) {
+            // A review or a stale link revealed a newer snapshot. Refresh delivery
+            // from its source and invalidate any mailbox request already in flight.
+            this.mailboxVersion++
+            void this.refreshMailbox().catch(() => {
+              /* The HUD retries on its next refresh. */
+            })
+          }
+        }
+      }
+      return result
     } catch (error) {
       const f = failure(error)
       if (f.code === 'EpochChanged' || f.status === 401)

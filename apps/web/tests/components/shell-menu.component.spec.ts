@@ -52,7 +52,7 @@ for (const width of [320, 390, 768]) {
         name: 'Menu destinations',
       })
       const reports = destinations.getByRole('link', {
-        name: 'Messages — unread items',
+        name: 'Inbox — unread items',
       })
       await expect(reports).toBeVisible()
       await expect(reports.locator('svg')).toHaveCount(2)
@@ -64,7 +64,7 @@ for (const width of [320, 390, 768]) {
         const { badgeBox, label, chevron } = await reports.evaluate((row) => {
           const badge = row.querySelector('[role="status"]')!
           const label = [...row.querySelectorAll('span')].find(
-            (el) => el.textContent === 'Messages',
+            (el) => el.textContent === 'Inbox',
           )!
           const icons = row.querySelectorAll('svg')
           return {
@@ -89,10 +89,10 @@ for (const width of [320, 390, 768]) {
       await page.evaluate(() => window.setShellReportCount!(0))
       await expect(alert).toHaveCount(0)
       await expect(
-        page.getByRole('link', { name: 'Messages', exact: true }),
+        page.getByRole('link', { name: 'Inbox', exact: true }),
       ).toBeVisible()
       await expect(
-        page.getByRole('link', { name: 'Messages — unread items' }),
+        page.getByRole('link', { name: 'Inbox — unread items' }),
       ).toHaveCount(0)
       await assertLayout()
     })

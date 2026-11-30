@@ -247,7 +247,7 @@ export function SocialStory() {
   }
   return (
     <main style={{ padding: 16 }}>
-      <ContactNavigation value={tab} onChange={next=>{if(next==='Friends'||next==='Blocks'||next==='Requests')changeTab(next)}}/>
+      <ContactNavigation value={tab === 'Circulars' ? 'Alliance' : tab} onChange={next=>{if(next==='Friends'||next==='Blocks'||next==='Requests')changeTab(next)}}/>
       {tab==='Conversations' && !player?<Button onClick={()=>select(peer)}>Open conversation with Nova</Button>:<MessagesView drafts={drafts}
         controller={scenario.controller}
         state={state}

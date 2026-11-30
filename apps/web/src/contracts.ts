@@ -9389,10 +9389,22 @@ export interface components {
             message: string;
         } | {
             /** @constant */
+            type: "Restore";
+            /** Format: uuid */
+            player: string;
+            /** Format: uuid */
+            message: string;
+        } | {
+            /** @constant */
             type: "Circular";
             /** Format: uuid */
             alliance: string;
             body: string;
+        } | {
+            /** @constant */
+            type: "ReadApplication";
+            /** Format: uuid */
+            application: string;
         } | {
             /** @constant */
             type: "ReadCircular";
@@ -9401,6 +9413,11 @@ export interface components {
         } | {
             /** @constant */
             type: "HideCircular";
+            /** Format: uuid */
+            circular: string;
+        } | {
+            /** @constant */
+            type: "RestoreCircular";
             /** Format: uuid */
             circular: string;
         } | {
@@ -9440,6 +9457,11 @@ export interface components {
             limit: number;
         } | {
             /** @constant */
+            type: "ArchivedConversations";
+            cursor: string | null;
+            limit: number;
+        } | {
+            /** @constant */
             type: "Messages";
             /** Format: uuid */
             player: string;
@@ -9449,6 +9471,12 @@ export interface components {
         } | {
             /** @constant */
             type: "Circulars";
+            cursor: string | null;
+            limit: number;
+            include_application_notices?: boolean;
+        } | {
+            /** @constant */
+            type: "ArchivedCirculars";
             cursor: string | null;
             limit: number;
         } | {
@@ -9522,6 +9550,7 @@ export interface components {
             contacts: components["schemas"]["SocialContact"][];
             contact: components["schemas"]["SocialContact"] | null;
             next_cursor: string | null;
+            application_notices?: components["schemas"]["ApplicationNotice"][];
         };
         SiloCapacity4: {
             occupied: components["schemas"]["Decimal"];
@@ -11397,6 +11426,14 @@ export interface components {
             phase: "review_started_warm" | "review_started_cold" | "review_ready_reused" | "review_ready_fetched" | "send_started" | "accepted" | "outcome_received" | "confirmed_visible" | "rejected" | "uncertain" | "not_admitted";
             elapsed_ms: number;
             foreground: boolean;
+        };
+        ApplicationNotice: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            /** Format: int64 */
+            created_at: number;
+            read: boolean;
         };
     };
     responses: never;

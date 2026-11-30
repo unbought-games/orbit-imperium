@@ -240,7 +240,7 @@ for (const width of [1100, 390]) {
     const disclosure = navigation.locator('summary').filter({ hasText: 'More' })
     await expect(disclosure).toBeVisible()
     const messages = navigation.getByRole('link', {
-      name: 'Messages',
+      name: 'Inbox',
       exact: true,
     })
     await expect(messages).not.toBeVisible()
@@ -252,7 +252,7 @@ for (const width of [1100, 390]) {
     const alliance = more.getByRole('link', { name: 'Alliance', exact: true })
     await expect(alliance).toHaveAttribute('href', base + '/alliance')
     await expect(
-      more.getByRole('link', { name: 'Messages', exact: true }),
+      more.getByRole('link', { name: 'Inbox', exact: true }),
     ).toHaveAttribute('href', base + '/messages')
     await expect(
       more.getByRole('link', { name: 'Reports', exact: true }),
@@ -266,10 +266,10 @@ for (const width of [1100, 390]) {
     directive.inspection = null
     await deliver(page, data)
     await expect(
-      navigation.getByRole('link', { name: 'Messages', exact: true }),
+      navigation.getByRole('link', { name: 'Inbox', exact: true }),
     ).toBeVisible()
     await expect(
-      more.getByRole('link', { name: 'Messages', exact: true }),
+      more.getByRole('link', { name: 'Inbox', exact: true }),
     ).toHaveCount(0)
   })
 }

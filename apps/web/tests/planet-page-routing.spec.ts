@@ -13,7 +13,7 @@ import { withFixtureResponse } from './fixtures/responses'
 import { menuDestination } from './fixtures/navigation'
 
 const pages = [
-  ['messages', 'Messages', `player=${id(800)}`],
+  ['messages', 'Inbox', `player=${id(800)}`],
   [
     'alliance',
     'Alliance',
@@ -107,7 +107,7 @@ test.describe('planet page routing at 1440px', () => {
       )
       const selector = page.getByRole('combobox', { name: 'Selected body' })
       await expect(page).toHaveURL(canonical(body.id))
-      await expect(page.locator('main h1')).toHaveText('Messages')
+      await expect(page.locator('main h1')).toHaveText('Inbox')
       await expect(selector).toHaveAttribute('data-value', body.id)
       await selector.click()
       await page.getByRole('option', { name: /Beta/ }).click()
@@ -121,9 +121,9 @@ test.describe('planet page routing at 1440px', () => {
       await expect(selector).toHaveAttribute('data-value', id(6))
       await boot(page, () => page.reload())
       await expect(page).toHaveURL(canonical(id(6)))
-      await expect(page.locator('main h1')).toHaveText('Messages')
+      await expect(page.locator('main h1')).toHaveText('Inbox')
       await expect(selector).toHaveAttribute('data-value', id(6))
-      const link = await menuDestination(page, 'Messages')
+      const link = await menuDestination(page, 'Inbox')
       await expect(link).toHaveAttribute(
         'href',
         `/u/andromeda/b/${id(6)}/messages`,

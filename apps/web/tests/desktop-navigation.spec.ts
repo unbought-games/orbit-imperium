@@ -93,7 +93,7 @@ test(
     revision++
     await refreshGame(page)
     const reports = sidebar.getByRole('link', {
-      name: 'Messages — unread items',
+      name: 'Inbox — unread items',
       exact: true,
     })
     await reports.scrollIntoViewIfNeeded()
@@ -101,11 +101,11 @@ test(
       reports.getByLabel('Unread inbox items', { exact: true }),
     ).toBeVisible()
     await reports.click()
-    await expect(page.locator('main h1')).toHaveText('Messages')
+    await expect(page.locator('main h1')).toHaveText('Inbox')
     unread = false
     revision++
     await refreshGame(page)
-    const clean=sidebar.getByRole('link',{name:'Messages',exact:true})
+    const clean=sidebar.getByRole('link',{name:'Inbox',exact:true})
     await expect(clean).toBeVisible()
     await expect(clean.getByLabel('Unread inbox items')).toHaveCount(0)
     expect(purchases()).toBe(0)
@@ -214,7 +214,7 @@ for (const width of [390]) {
         page.getByRole('dialog', { name: 'Navigation' }),
       ).toHaveCount(0)
       await expect(menu.getByRole('link')).toHaveText([
-        'Messages',
+        'Inbox',
         'Alliance',
         'High Scores',
         'Combat Simulator',

@@ -254,15 +254,10 @@ export function Navigation({
             </nav>
             {destination('galaxy', 'Galaxy', Telescope, true)}
             {destination('fleets', 'Fleets', Radar, true)}
-            {view.protocol !== 4 && sidebarDestination('reports')}
-            {sidebarDestination('combat-simulator')}
-            {(!visiblePages ||
-              ['alliance', 'messages', 'high-scores'].some((p) =>
-                visiblePages.has(p as Page),
-              )) && <h2 className={styles.sidebarLabel}>Community</h2>}
+            {sidebarDestination(inboxPage)}
             {sidebarDestination('alliance')}
-            {view.protocol === 4 && sidebarDestination('messages')}
             {sidebarDestination('high-scores')}
+            {sidebarDestination('combat-simulator')}
             {morePages.length > 0 && (
               <Disclosure
                 className={styles.more}

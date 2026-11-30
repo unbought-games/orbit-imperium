@@ -721,15 +721,7 @@
     "titlePath": [
       "mark shown read from reports leaves unloaded and archived reports unread at 1280px"
     ],
-    "risk": "The real Reports overflow action must submit just its displayed unread subset and reconcile the global badge while unloaded and archived reports remain unread."
-  },
-  {
-    "file": "report-deletion.spec.ts",
-    "project": "",
-    "titlePath": [
-      "mark shown read from orb leaves unloaded and archived reports unread at 390px"
-    ],
-    "risk": "The phone HUD action must mark only its displayed intelligence buffer as read, retaining its touch controls, focus and unread count while other reports remain unread."
+    "risk": "The report inbox action must submit just its displayed unread subset and reconcile the global badge while unloaded and archived reports remain unread."
   },
   {
     "file": "report-deletion.spec.ts",
@@ -957,7 +949,7 @@
     "titlePath": [
       "a report opened from a searched inbox returns to the same filtered list on the selected planet"
     ],
-    "risk": "A report opened inside Messages must return to the searched scope on the selected body. Typing from report management must carry the search, caret and focus back to the inbox."
+    "risk": "A report opened inside Messages must return to the searched scope on the selected body. Typing in the legacy report reader must carry the search, caret and focus back to the inbox. Alliance notices must open the matching application on the selected body and clear only the reviewer's unread count."
   },
   {
     "file": "empire-identity.spec.ts",

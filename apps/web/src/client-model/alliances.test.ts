@@ -531,3 +531,91 @@ it('a refused command cannot strand a refresh that began during ID allocation', 
     view,
   })
 })
+
+it('reloads current review access after another reviewer changes the alliance revision', async () => {
+  const read = vi.fn().mockResolvedValue(view)
+  const controller = new AlliancesController({
+    read,
+    command: vi.fn().mockRejectedValue({ status: 409 }),
+    newId: () => 'review',
+  })
+  await controller.refresh()
+  expect(
+    await controller.run(
+      { type: 'Accept', alliance: 'alliance', application: 'submitted' },
+      3,
+    ),
+  ).toBe(false)
+  expect(read).toHaveBeenCalledTimes(2)
+  expect(controller.store.getState()).toMatchObject({
+    view,
+    pending: null,
+    failure: { operation: 'Accept', status: 409 },
+  })
+})
+
+it('navigation during a decision and its recovery read preserves the rejection on the original application', async () => {
+  const decision = deferred<null>()
+  const recovery = deferred<typeof view>()
+  const startedRecovery = deferred<boolean>()
+  const read = vi
+    .fn()
+    .mockResolvedValueOnce(view)
+    .mockImplementationOnce(() => {
+      startedRecovery.resolve(true)
+      return recovery.promise
+    })
+    .mockResolvedValue(view)
+  const c = new AlliancesController({
+    read,
+    command: async () => {
+      await decision.promise
+      throw { status: 409 }
+    },
+    newId: () => 'review',
+  })
+  await c.refresh()
+  const first = c.run(
+    { type: 'Reject', alliance: 'alliance', application: 'first' },
+    1,
+  )
+  c.enterWorkspace()
+  decision.resolve(null)
+  await startedRecovery.promise
+  c.enterWorkspace()
+  expect(read).toHaveBeenCalledTimes(2)
+  recovery.resolve(view)
+  expect(await first).toBe(false)
+  expect(c.store.getState().error).toBeTruthy()
+  await c.refresh({ type: 'Mine' })
+  expect(c.store.getState().lastReviewFailure).toMatchObject({
+    operation: 'Reject',
+    application: 'first',
+    status: 409,
+  })
+})
+
+it('retains a retry and its clock guidance on the specific application when the server rejects a future command ID', async () => {
+  const action = {
+    type: 'Accept',
+    alliance: 'alliance',
+    application: 'first',
+  } as const
+  const c = new AlliancesController({
+    read: vi.fn().mockResolvedValue(view),
+    newId: () => 'original',
+    command: vi
+      .fn()
+      .mockRejectedValue({ status: 409, code: 'COMMAND_IN_FUTURE' }),
+  })
+  await c.run(action, 1)
+  expect(c.store.getState()).toMatchObject({
+    pending: { action, command_id: 'original' },
+    failure: {
+      application: 'first',
+      operation: 'Accept',
+      condition: 'COMMAND_IN_FUTURE',
+      recoveryMessage: expect.stringContaining('server clock'),
+    },
+  })
+})

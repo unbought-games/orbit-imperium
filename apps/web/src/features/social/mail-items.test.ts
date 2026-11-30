@@ -1,6 +1,6 @@
-import { inboxReadTargets } from './mark-inbox-read'
+import { inboxReadTargets } from './inbox-management'
 import { expect, it } from 'vitest'
-import { mailItems, matchingMail } from './mail-items'
+import { mailItems, matchingMail, reportMailItems } from './mail-items'
 import { validateMessagesSearch } from '../../shell/page-search'
 const contact = {
   player: 'p',
@@ -78,7 +78,7 @@ it('keeps a thread at its latest message, interleaves circulars and visible repo
     matchingMail(items, '', false, 'Reports').map((item) => item.id),
   ).toEqual(['r'])
   expect(
-    matchingMail(items, 'Nova', true, 'Circulars').map((item) => item.id),
+    matchingMail(items, 'Nova', true, 'Alliance').map((item) => item.id),
   ).toEqual(['c'])
   expect(matchingMail(items, 'MERIDIAN', false).map((i) => i.id)).toEqual(['p'])
 })
@@ -87,7 +87,192 @@ it('restores stable links to folders and concrete inbox items', () => {
   expect(validateMessagesSearch({ folder: 'Friends' })).toEqual({
     folder: 'Friends',
   })
+  expect(validateMessagesSearch({ folder: 'Circulars', report })).toEqual({
+    folder: 'Alliance',
+    report,
+  })
   expect(validateMessagesSearch({ report })).toEqual({ report })
   expect(validateMessagesSearch({ folder: 'unknown' })).toEqual({})
   expect(() => validateMessagesSearch({ report: 'invalid' })).toThrow()
+})
+
+it('groups pending applications with circulars and marks only the unread application for this reviewer', () => {
+  const mailbox = {
+    conversations: [],
+    circulars: [
+      {
+        id: 'c',
+        alliance: 's',
+        alliance_name: 'Scouts',
+        alliance_tag: 'S',
+        sender: 'p',
+        sender_name: 'Vega',
+        body: 'Convoy ready',
+        sent_at: 12,
+        read: true,
+      },
+    ],
+    applicationNotices: [
+      { id: 'a', username: 'Nova', created_at: 13, read: false },
+      { id: 'seen', username: 'Luna', created_at: 11, read: true },
+    ],
+  }
+  const items = mailItems(mailbox, [], 'me')
+  expect(matchingMail(items, '', false, 'Alliance').map((r) => r.id)).toEqual([
+    'a',
+    'c',
+    'seen',
+  ])
+  expect(matchingMail(items, 'nova', true).map((r) => r.id)).toEqual(['a'])
+  expect(matchingMail(items, '', true, 'Conversations')).toEqual([])
+  expect(inboxReadTargets(items).messages).toEqual([
+    { type: 'ReadApplication', application: 'a' },
+  ])
+})
+
+it('sorts all inbox types by date or recorded report values, placing missing observations below zero', () => {
+  const social = {
+    conversations: [
+      {
+        contact,
+        latest: {
+          id: 'msg',
+          sender: 'p',
+          sequence: '1',
+          sent_at: 100,
+          body: 'Hello',
+        },
+        unread: true,
+      },
+    ],
+    circulars: [],
+  }
+  const reports = [
+    {
+      id: 'fleet',
+      kind: 'Espionage',
+      observed_at: 10,
+      read: true,
+      hidden: false,
+      fleet_investment: '9007199254740993',
+      defense_investment: '0',
+      preview: {
+        kind: 'Espionage' as const,
+        resources: {
+          visibility: 'Known' as const,
+          value: { metal: '1', crystal: '1', deuterium: '1' },
+        },
+      },
+    },
+    {
+      id: 'defense',
+      kind: 'Espionage',
+      observed_at: 20,
+      read: true,
+      hidden: false,
+      fleet_investment: '9007199254740992',
+      defense_investment: '100',
+      preview: {
+        kind: 'Espionage' as const,
+        resources: {
+          visibility: 'Known' as const,
+          value: { metal: '0', crystal: '12', deuterium: '10' },
+        },
+      },
+    },
+  ]
+  const order = (sort: 'newest' | 'oldest' | 'total' | 'fleet' | 'defenses') =>
+    mailItems(social, reports, 'self', undefined, false, sort).map((r) => r.id)
+  expect(order('newest')).toEqual(['p', 'defense', 'fleet'])
+  expect(order('oldest')).toEqual(['fleet', 'defense', 'p'])
+  expect(order('fleet')).toEqual(['fleet', 'defense', 'p'])
+  expect(order('defenses')).toEqual(['defense', 'fleet', 'p'])
+  expect(order('total')).toEqual(['defense', 'fleet', 'p'])
+})
+
+it('keeps equal-value, same-tick reports in cursor order when another page arrives', () => {
+  const row = {
+    id: 'b',
+    kind: 'Espionage',
+    observed_at: 20,
+    fleet_investment: '0',
+    hidden: false,
+    read: true,
+  }
+  expect(
+    mailItems(
+      null,
+      [row, { ...row, id: 'a' }],
+      'self',
+      undefined,
+      false,
+      'fleet',
+    ).map((item) => item.id),
+  ).toEqual(['b', 'a'])
+})
+
+it('shows only ship and defense counts in inbox and archived scan summaries regardless of sort', () => {
+  const header = {
+    id: 'scan',
+    kind: 'Espionage',
+    read: true,
+    hidden: false,
+    observed_at: 10,
+    fleet_investment: '192999999999',
+    defense_investment: '18000000000',
+    preview: {
+      kind: 'Espionage' as const,
+      fleet: {
+        visibility: 'Known' as const,
+        value: [
+          {
+            item: { kind: 'Ship' as const, id: 'SmallCargo' as const },
+            count: '47',
+          },
+          {
+            item: { kind: 'Ship' as const, id: 'Cruiser' as const },
+            count: '1',
+          },
+        ],
+      },
+      defenses: {
+        visibility: 'Known' as const,
+        value: [
+          {
+            item: { kind: 'Defense' as const, id: 'RocketLauncher' as const },
+            count: '9',
+          },
+          {
+            item: {
+              kind: 'Missile' as const,
+              id: 'AntiBallisticMissile' as const,
+            },
+            count: '1',
+          },
+        ],
+      },
+    },
+  }
+  const strength = ['48 ships', '9 defenses']
+  const [scan] = reportMailItems([header], 'self')
+  expect(scan.facts).toEqual(['Resources unknown'])
+  expect(scan.strength).toEqual(strength)
+  for (const sort of ['newest', 'fleet', 'defenses'] as const) {
+    expect(
+      mailItems(null, [header], 'self', undefined, false, sort)[0],
+    ).toMatchObject({ strength })
+    expect(
+      mailItems(
+        null,
+        [{ ...header, hidden: true }],
+        'self',
+        undefined,
+        true,
+        sort,
+      )[0],
+    ).toMatchObject({ strength })
+  }
+  expect(
+    reportMailItems([{ ...header, preview: undefined }], 'self')[0].strength,
+  ).toEqual(['Ships unknown', 'Defenses unknown'])
 })

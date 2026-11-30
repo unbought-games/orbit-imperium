@@ -660,7 +660,7 @@ export async function installGameFixture(
       })
     if (
       post('social/query', 4) &&
-      ['Conversations', 'Messages', 'Circulars', 'Contacts'].includes(
+      ['Conversations', 'Messages', 'Circulars', 'Contacts','ArchivedConversations','ArchivedCirculars'].includes(
         context?.query?.type,
       )
     )

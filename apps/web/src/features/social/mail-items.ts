@@ -1,9 +1,11 @@
+import { compareReportValues, reportMetric } from '../report-triage'
+import type { ReportListOptions } from '../report-list-options'
 import type { MailScope } from './mail-folders'
 import type { SocialMailbox } from '../../client-model/social-mailbox'
 import type { components } from '../../contracts'
 import { orbReportGlance } from '../command-hud/report-glance'
-import { reportKindLabel, reportPreview } from '../report-preview'
-import { MessagesSquare, Megaphone } from 'lucide-react'
+import { reportKindLabel, reportListPreview } from '../report-preview'
+import { MessagesSquare, Megaphone, UserRoundPlus } from 'lucide-react'
 
 type Header = components['schemas']['ReportHeader4']
 export function mailItems(
@@ -11,6 +13,8 @@ export function mailItems(
   reports: Header[],
   viewer: string,
   names?: Record<string, string>,
+  archived = false,
+  sort: ReportListOptions['sort'] = 'newest',
 ) {
   const direct = (mailbox?.conversations ?? []).map(
     ({ contact, latest, unread }) => ({
@@ -36,34 +40,75 @@ export function mailItems(
     at: c.sent_at,
     unread: !c.read,
     icon: Megaphone,
-    tone: 'circular',
+    tone: 'alliance',
     facts: [],
   }))
-  const observations = reports
-    .filter((r) => !r.hidden)
-    .map((r) => {
-      const glance = orbReportGlance(r, viewer)
-      return {
-        kind: 'report' as const,
-        id: r.id,
-        title: glance.title,
-        label: reportKindLabel(r.kind),
-        preview: [glance.player && names?.[glance.player], glance.location]
-          .filter(Boolean)
-          .join(' · '),
-        at: r.observed_at,
-        unread: !r.read,
-        icon: glance.icon,
-        tone: glance.tone,
-        facts: reportPreview(r.preview)
-          .facts.filter((f) => typeof f !== 'string')
-          .slice(0, 1),
-      }
-    })
-  return [...direct, ...circulars, ...observations].sort(
-    (a, b) =>
-      b.at - a.at || a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id),
+  const applications = (mailbox?.applicationNotices ?? []).map((notice) => ({
+    kind: 'application' as const,
+    id: notice.id,
+    title: notice.username,
+    label: 'Alliance application',
+    preview: 'Applied to join your alliance',
+    at: notice.created_at,
+    unread: !notice.read,
+    icon: UserRoundPlus,
+    tone: 'alliance',
+    facts: [],
+  }))
+  const observations = reportMailItems(
+    reports.filter((r) => r.hidden === archived),
+    viewer,
+    names,
   )
+  return [...direct, ...circulars, ...applications, ...observations].sort(
+    (a, b) => {
+      const recent = b.at - a.at
+      // Match the server cursor for reports observed in the same tick.
+      const tie =
+        a.kind === 'report' && b.kind === 'report'
+          ? b.id.localeCompare(a.id)
+          : a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)
+      if (sort === 'newest') return recent || tie
+      if (sort === 'oldest') return -recent || tie
+      return (
+        compareReportValues(
+          a.kind === 'report' ? reportMetric(a.header, sort) : null,
+          b.kind === 'report' ? reportMetric(b.header, sort) : null,
+        ) ||
+        recent ||
+        tie
+      )
+    },
+  )
+}
+export function reportMailItems(
+  reports: Header[],
+  viewer: string,
+  names?: Record<string, string>,
+) {
+  return reports.map((r) => {
+    const glance = orbReportGlance(r, viewer)
+    const { facts, strength } = reportListPreview(r)
+    return {
+      kind: 'report' as const,
+      header: r,
+      id: r.id,
+      title: glance.title,
+      label: reportKindLabel(r.kind),
+      preview: [glance.player && names?.[glance.player], glance.location]
+        .filter(Boolean)
+        .join(' · '),
+      at: r.observed_at,
+      unread: !r.read,
+      icon: glance.icon,
+      tone: glance.tone,
+      strength,
+      facts:
+        r.kind === 'Espionage'
+          ? facts
+          : facts.filter((f) => typeof f !== 'string').slice(0, 1),
+    }
+  })
 }
 export type MailItem = ReturnType<typeof mailItems>[number]
 export function matchingMail(
@@ -75,7 +120,9 @@ export function matchingMail(
   const term = search.trim().toLocaleLowerCase()
   return items.filter(
     (item) =>
-      (scope === 'Inbox' || scope === scopeByKind[item.kind]) &&
+      (scope === 'Inbox' ||
+        scope === 'Archived' ||
+        scope === scopeByKind[item.kind]) &&
       (!unread || item.unread) &&
       [item.title, item.label, item.preview].some((s) =>
         s.toLocaleLowerCase().includes(term),
@@ -86,5 +133,6 @@ export function matchingMail(
 const scopeByKind = {
   conversation: 'Conversations',
   report: 'Reports',
-  circular: 'Circulars',
+  circular: 'Alliance',
+  application: 'Alliance',
 } satisfies Record<MailItem['kind'], MailScope>

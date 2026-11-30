@@ -14,9 +14,17 @@ export function MailRow({
   item,
   scope,
   now,
+  selection,
+  onOpenReport,
 }: {
   item: MailItem
   scope: MailScope
+  onOpenReport: () => void
+  selection?: {
+    checked: boolean
+    disabled: boolean
+    toggle: (shift: boolean) => void
+  }
   now: number
 }) {
   const { model, universeName, body } = useGameScreen()
@@ -35,39 +43,74 @@ export function MailRow({
   const origin =
     scope !== 'Inbox' || item.kind === 'conversation' ? { folder: scope } : {}
   return (
-    <article className={styles.row} data-unread={item.unread}>
-      <span aria-hidden="true" className={styles.mark} data-tone={item.tone}>
-        {item.kind === 'conversation' ? (
-          Array.from(item.title.trim())[0]?.toLocaleUpperCase()
-        ) : (
-          <Icon size={16} />
-        )}
-      </span>
-      <div className={styles.rowBody}>
-        <Link
-          className={styles.rowLink}
-          title={exactTime}
-          {...routeTarget(universeName, 'messages', body?.id)}
-          search={{ ...target, ...origin }}
-          aria-label={name + (item.unread ? ' · Unread' : '')}
-        >
+    <article
+      className={styles.row}
+      data-unread={item.unread}
+      data-selected={selection?.checked}
+    >
+      {selection ? (
+        <label className={styles.rowCheck}>
+          <input
+            type="checkbox"
+            aria-label={'Select ' + item.title + ' · ' + exactTime}
+            checked={selection.checked}
+            disabled={selection.disabled}
+            onChange={(e) =>
+              selection.toggle(
+                'shiftKey' in e.nativeEvent && !!e.nativeEvent.shiftKey,
+              )
+            }
+          />
+        </label>
+      ) : (
+        <span aria-hidden="true" className={styles.mark} data-tone={item.tone}>
           {item.kind === 'conversation' ? (
-            <PlayerName
-              player={item.id}
-              fallback={item.title}
-              interactive={false}
-              linkAlliance={false}
-            />
+            Array.from(item.title.trim())[0]?.toLocaleUpperCase()
           ) : (
-            item.title
+            <Icon size={16} />
           )}
-        </Link>
+        </span>
+      )}
+      <div className={styles.rowBody}>
+        {selection ? (
+          <span className={styles.rowLink}>{item.title}</span>
+        ) : (
+          <Link
+            className={styles.rowLink}
+            title={exactTime}
+            {...(item.kind === 'application'
+              ? routeTarget(
+                  universeName,
+                  'alliance',
+                  body?.id,
+                  `applications/${item.id}`,
+                )
+              : {
+                  ...routeTarget(universeName, 'messages', body?.id),
+                  search: { ...target, ...origin },
+                })}
+            onClick={item.kind === 'report' ? onOpenReport : undefined}
+            aria-label={name + (item.unread ? ' · Unread' : '')}
+          >
+            {item.kind === 'conversation' ? (
+              <PlayerName
+                player={item.id}
+                fallback={item.title}
+                interactive={false}
+                linkAlliance={false}
+              />
+            ) : (
+              item.title
+            )}
+          </Link>
+        )}
         <div className={styles.summaryLine}>
           {item.preview && (
             <span className={styles.rowSummary}>{item.preview}</span>
           )}
           <ReportPreviewFacts facts={item.facts} />
         </div>
+        {item.kind === 'report' && <ReportPreviewFacts facts={item.strength} />}
       </div>
       <span className={styles.typeLabel}>{item.label}</span>
       <div className={styles.rowEnd}>
@@ -78,7 +121,7 @@ export function MailRow({
         >
           {inboxTimestamp(item.at, now)}
         </time>
-        {item.kind === 'report' && (
+        {!selection && item.kind === 'report' && (
           <div className={styles.quickActions}>
             <span className={styles.starAction}>
               <ReportStarButton model={model} report={item.id} />
@@ -86,7 +129,7 @@ export function MailRow({
             <ReportVisibilityButton
               model={model}
               report={item.id}
-              hidden={false}
+              hidden={item.header.hidden}
               disabled={false}
               compact
             />

@@ -89,7 +89,10 @@ async fn invalidate_social(
             recipients.extend(players.into_iter().map(PlayerId));
         }
         SocialAction::Read { .. }
+        | SocialAction::Restore { .. }
+        | SocialAction::RestoreCircular { .. }
         | SocialAction::Hide { .. }
+        | SocialAction::ReadApplication { .. }
         | SocialAction::ReadCircular { .. }
         | SocialAction::HideCircular { .. } => {}
     }

@@ -10,7 +10,8 @@ test('archive shortcut ignores typing and owned keys, then archives once from ch
   )
   await page.keyboard.press('e')
   await expect(page.getByLabel('Submitted commands')).toHaveText('0')
-  await page.getByRole('button', { name: 'Select loaded reports (2)' }).click()
+  await page.getByRole('button',{name:'Edit inbox'}).click()
+  await page.getByRole('button',{name:'Select all'}).click()
   await page
     .getByRole('button', { name: 'Read report help', exact: true })
     .focus()
@@ -91,20 +92,19 @@ for (const mode of ['rejected', 'uncertain'] as const) {
       .getByRole('list', { name: 'Visible reports' })
       .getByRole('listitem')
     await expect(rows).toHaveText(['one', 'two', 'protected'])
-    await page
-      .getByRole('button', { name: 'Select loaded reports (2)' })
-      .click()
+    await page.getByRole('button',{name:'Edit inbox'}).click()
+    await page.getByRole('button',{name:'Select all'}).click()
     await expect(
-      page.getByRole('group', { name: 'Report selection' }),
-    ).toContainText('2 selected')
-    await page.getByRole('button', { name: 'Archive selected (2)' }).click()
+      page.getByRole('group', { name: 'Inbox selection' }),
+    ).toContainText('3 selected')
+    await page.getByRole('button', { name: 'Archive',exact:true }).click()
     await expect(page.getByLabel('Submitted commands')).toHaveText('1')
     await expect(rows).toHaveText(['protected'])
     await expect(page.getByLabel('Stored archive flags')).toHaveText(
       'false,false,false',
     )
     await expect(
-      page.getByRole('button', { name: 'Cancel selection' }),
+      page.getByRole('button', { name: 'Done editing' }),
     ).toBeDisabled()
     await page
       .getByRole('button', {
@@ -113,13 +113,13 @@ for (const mode of ['rejected', 'uncertain'] as const) {
       .click()
     await expect(rows).toHaveText(['one', 'two', 'protected'])
     await expect(page.getByRole('alert')).toHaveText(
-      'Cleanup stopped. Check the remaining reports before trying again.',
+      mode==='rejected'?'Archive change was rejected':'Archive change is uncertain',
     )
     await expect(
-      page.getByRole('group', { name: 'Report selection' }),
-    ).toContainText('2 selected')
+      page.getByRole('group', { name: 'Inbox selection' }),
+    ).toContainText('3 selected')
     await expect(
-      page.getByRole('button', { name: 'Cancel selection' }),
+      page.getByRole('button', { name: 'Done editing' }),
     ).toBeEnabled()
     await expect(page.getByLabel('Submitted commands')).toHaveText('1')
     await expect(page.getByLabel('Stored archive flags')).toHaveText(

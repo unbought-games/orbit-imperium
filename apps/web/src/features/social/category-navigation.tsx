@@ -1,3 +1,7 @@
+import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
+import { mailScopeUnreadCounts } from '../../client-model/inbox-unread'
+import { useGameScreen } from '../../shell/screen-context'
 import { Menu } from '@base-ui/react/menu'
 import {
   Ban,
@@ -22,6 +26,11 @@ export function MailTypeFilter({
   onChange,
   reports,
 }: NavigationProps & { reports: boolean }) {
+  const { model } = useGameScreen()
+  const counts = useStore(
+    model.store,
+    useShallow((state) => mailScopeUnreadCounts(state, reports)),
+  )
   return (
     <div
       className={styles.folderBar}
@@ -31,17 +40,50 @@ export function MailTypeFilter({
     >
       {mailScopes
         .filter((name) => name !== 'Reports' || reports)
-        .map((name) => (
-          <button
-            type="button"
-            key={name}
-            className={styles.folder}
-            aria-pressed={name === value}
-            onClick={() => onChange(name)}
-          >
-            {name === 'Inbox' ? 'All types' : name}
-          </button>
-        ))}
+        .map((name) => {
+          const count = name === 'Archived' ? undefined : counts[name]
+          const description =
+            count === undefined
+              ? undefined
+              : count === null
+                ? 'Unread count unavailable'
+                : `${count === 99 ? '99 or more' : count} unread`
+          return (
+            <button
+              type="button"
+              key={name}
+              className={styles.folder}
+              aria-label={name === 'Inbox' ? 'All types' : name}
+              aria-description={description}
+              title={description}
+              aria-pressed={name === value}
+              onClick={() => onChange(name)}
+            >
+              {name === 'Inbox' ? (
+                <>
+                  <span className={styles.fullScope}>All types</span>
+                  <span className={styles.shortScope}>All</span>
+                </>
+              ) : name === 'Conversations' ? (
+                <>
+                  <span className={styles.fullScope}>Conversations</span>
+                  <span className={styles.shortScope}>Direct</span>
+                </>
+              ) : (
+                name
+              )}
+              {count !== undefined && (
+                <span
+                  className={styles.unreadCount}
+                  aria-hidden="true"
+                  data-unread={!!count}
+                >
+                  {count === 99 ? '99+' : (count ?? '–')}
+                </span>
+              )}
+            </button>
+          )
+        })}
     </div>
   )
 }

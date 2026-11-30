@@ -165,6 +165,43 @@ it('a defeated defender’s list row keeps the report and historical Galaxy posi
   expect(html.replace(/<[^>]+>/g, '')).toContain('Loot:37,82721,8812,465')
 })
 
+it('names a scouted planet once and keeps its Galaxy link independent of opening the report', () => {
+  function ScanRow() {
+    const { model, universeName } = useGameSession()
+    return createElement(ReportListRow, {
+      model,
+      universe: universeName,
+      origin: id(5),
+      now,
+      disabled: false,
+      subject: 'Scouted Kepler',
+      report: {
+        id: id(70),
+        kind: 'Espionage',
+        read: true,
+        hidden: false,
+        observed_at: now,
+        preview: {
+          kind: 'Espionage',
+          target: {
+            body: id(99),
+            owner: id(90),
+            kind: 'Planet',
+            name: 'Kepler',
+            coordinates: destination,
+          },
+        },
+      },
+    })
+  }
+  const html = renderToStaticMarkup(
+    createElement(PreparedLinkContext, { children: createElement(ScanRow) }),
+  )
+  expect(html.replace(/<[^>]+>/g, '').match(/Kepler/g)).toEqual(['Kepler'])
+  expect(html).toContain('aria-label="Scouted Kepler"')
+  expect(html).toContain('aria-label="View [1:5:12] in galaxy"')
+})
+
 it('a returning flight points home but its destination link still opens the recorded target', () => {
   const { view, body, fleet } = fleetPresentationFixture()
   fleet.leg = 'Returning'

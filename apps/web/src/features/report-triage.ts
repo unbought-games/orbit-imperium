@@ -29,6 +29,17 @@ export function reportMetric(report: Header, sort: ReportSort): bigint | null {
     ? Object.values(resources).reduce((sum, value) => sum + BigInt(value), 0n)
     : BigInt(resources[sort])
 }
+/** Unknown observations always follow known values, including a known zero. */
+export function compareReportValues(
+  a: bigint | null,
+  b: bigint | null,
+  lowFirst = false,
+) {
+  if (a === b) return 0
+  if (a === null) return 1
+  if (b === null) return -1
+  return (a < b ? 1 : -1) * (lowFirst ? -1 : 1)
+}
 export function triageReports(
   reports: Header[],
   sort: ReportSort,
@@ -51,14 +62,12 @@ export function triageReports(
     .sort((a, b) => {
       const av = reportMetric(a, sort),
         bv = reportMetric(b, sort)
-      // Unknown observations stay last in either direction; never treat them as zero.
-      if (av === null && bv !== null) return 1
-      if (bv === null && av !== null) return -1
-      if (av !== null && bv !== null && av !== bv) {
-        const lowFirst = sort === 'oldest' || (sort !== 'newest' && ascending)
-        return (av < bv ? -1 : 1) * (lowFirst ? 1 : -1)
-      }
-      return b.observed_at - a.observed_at || b.id.localeCompare(a.id)
+      const order = compareReportValues(
+        av,
+        bv,
+        sort === 'oldest' || (sort !== 'newest' && ascending),
+      )
+      return order || b.observed_at - a.observed_at || b.id.localeCompare(a.id)
     })
 }
 export function ageCutoff(hours: string, now: number): number | null {
