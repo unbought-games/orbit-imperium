@@ -79,15 +79,20 @@ export async function prepareRuntime(
   payload = decodeResponse<Bootstrap>('Bootstrap', payload)
   const { result } = payload,
     signupEnabled = payload.signup_enabled
-  if (result.status !== 'authenticated')
+  if (result.status !== 'authenticated') {
+    clientUpdate.compatible()
     return { status: result.status, signupEnabled }
+  }
   const base = {
     status: 'authenticated' as const,
     session: result.session,
     signupEnabled,
     source,
   }
-  if (result.game.status !== 'ready') return { ...base, game: result.game }
+  if (result.game.status !== 'ready') {
+    clientUpdate.compatible()
+    return { ...base, game: result.game }
+  }
   let snapshot
   try {
     snapshot = validateInitialGame(result.session, result.game.snapshot)
