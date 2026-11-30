@@ -220,6 +220,7 @@ export class RuntimeController {
   loseAccess() {
     this.pendingLogin = null
     ++this.generation
+    clientUpdate.compatible()
     this.replace({
       status: 'anonymous',
       signupEnabled: this.store.getState().runtime.signupEnabled,
@@ -241,6 +242,7 @@ export class RuntimeController {
       await model?.logout()
       if (g !== this.generation) return false
       this.pendingLogin = null
+      clientUpdate.compatible()
       this.replace({
         status: 'anonymous',
         signupEnabled: runtime.signupEnabled,
