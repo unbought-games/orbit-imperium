@@ -73,14 +73,15 @@ export function clippingPath(universe: string, clipping: string) {
     encodeURIComponent(clipping)
   )
 }
+const pressDateFormat = new Intl.DateTimeFormat('en', {
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+})
 export function pressDate(ms: number) {
-  return new Intl.DateTimeFormat('en', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(ms)
+  return pressDateFormat.format(ms)
 }
 export function pressArt(src: string | null | undefined) {
   return src &&

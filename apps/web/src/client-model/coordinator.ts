@@ -894,6 +894,7 @@ export class Coordinator {
           pressNotices: [],
         },
       }))
+      return
     }
     // The shell may have started its first inbox read before discovery completed.
     void this.refreshMailbox().catch(() => {})
@@ -926,6 +927,7 @@ export class Coordinator {
       archived,
       () => this.newspaperEnabled,
     ).finally(() => {
+      // Failed or aborted reads never commit. Release only their own slot.
       if (this.mailboxRequests.get(archived) === work)
         this.mailboxRequests.delete(archived)
     })

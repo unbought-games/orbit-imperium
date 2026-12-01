@@ -672,5 +672,12 @@ it.each(['in flight', 'at delivery'] as const)(
     await delivered.promise
     expect(model.store.getState().mailbox?.pressNotices).toEqual([notice])
     stop()
+
+    observed.length = 0
+    model.setNewspaperEnabled(false)
+    expect(model.store.getState().mailbox?.pressNotices).toEqual([])
+    expect(observed).toEqual([])
+    await model.refreshMailbox()
+    expect(observed).toEqual(['Conversations', 'Circulars'])
   },
 )

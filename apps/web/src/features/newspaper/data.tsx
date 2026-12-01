@@ -78,6 +78,7 @@ function usePressSession(enabled: boolean) {
   const { view, model } = useGameSession()
   useEffect(() => {
     model.setNewspaperEnabled(enabled)
+    return () => model.setNewspaperEnabled(false)
   }, [model, enabled])
   const { runtime } = useAuthSession()
   const { account, universe, epoch, player } = view.binding
