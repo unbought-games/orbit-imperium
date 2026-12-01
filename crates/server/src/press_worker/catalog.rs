@@ -15,7 +15,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     let boolean = json!({"type":"boolean"});
     let kind = json!({"type":"string","enum":["Tip","Dispute","Story","Note","Interview","Reply","Clipping","Ad"]});
     let source = array(object(
-        json!({"kind":{"type":"string","description":"Desk record kind, Observation for history, or Lookup for current universe evidence read this turn"},"id":uuid}),
+        json!({"kind":{"type":"string","description":"Desk record kind, Observation for history, Lookup for current universe evidence read this turn, or ReaderLetter for a letter explicitly marked may_print."},"id":uuid}),
         &["kind", "id"],
     ));
     let evidence = object(
@@ -35,6 +35,29 @@ pub fn tools(purpose: &str) -> Vec<Value> {
             tools.push(json!({"name":name,"description":description,"inputSchema":schema}));
         }
     };
+    add(
+        "read_reader_response",
+        "Read one letter and its editorial decision by letter ID, or browse letters newest first and get vote counts for a clipping. Omit clipping to browse printable letters across editions. A returned positive may_print permits citation as ReaderLetter; keep anonymous letters unsigned. Use the returned before cursor for older letters.",
+        object(json!({"letter":uuid,"clipping":uuid,"before":uuid}), &[]),
+    );
+    add(
+        "read_guidance_history",
+        "Read current and retired versions of a standing editorial memo in one scope. Use the returned before cursor for earlier versions.",
+        object(json!({"scope":text,"before":uuid}), &["scope"]),
+    );
+    add(
+        "retire_guidance",
+        "Retire an obsolete standing instruction with a reason; history and its reader feedback stay on file.",
+        object(json!({"lesson":uuid,"reason":text}), &["lesson", "reason"]),
+    );
+    add(
+        "review_reader_letters",
+        "Decide every pending letter in the handoff batch. Each reason is private. paper and desk adopt cumulative instructions and need the previous lesson ID when replacing an active memo. reinforce links a standing lesson by its ID or its source letter ID (including an earlier decision in this batch). investigate opens a factual dispute. file retains a letter without adopting it. Finishes this meeting.",
+        object(
+            json!({"decisions":array(object(json!({"letter":uuid,"disposition":{"type":"string","enum":["file","paper","desk","investigate","reinforce"]},"reason":text,"instruction":text,"lesson":uuid}),&["letter","disposition","reason"]))}),
+            &["decisions"],
+        ),
+    );
     add(
         "read_field_guide",
         "Read Orbit mechanics and this universe's active public catalog. Use a topic such as Cruiser, salvage, scores or moonshots, or index for all topics and enabled items. Ships include both directions of rapid fire. Mechanics are background, never evidence that any player acted.",
@@ -149,7 +172,10 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     add(
         "select_for_edition",
         "Lay out three distinct stories, lead first. List the accepted filed-copy IDs in reading order. A short first selection commissions the uncovered slots once; after the final layout the publisher can use public-register briefs to fill remaining space.",
-        object(json!({"articles":array(uuid.clone())}), &["articles"]),
+        object(
+            json!({"articles":array(uuid.clone()),"checks":array(object(json!({"copy":uuid,"revision":int,"lessons":array(uuid.clone()),"assessment":text}),&["copy","revision","lessons","assessment"]))}),
+            &["articles"],
+        ),
     );
     add(
         "dismiss_staff",

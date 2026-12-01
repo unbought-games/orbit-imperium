@@ -9,6 +9,7 @@ use uuid::Uuid;
 mod briefs;
 mod copy;
 mod evidence;
+mod feedback;
 mod field_guide;
 mod newsroom;
 mod publishing;
@@ -117,6 +118,17 @@ impl PgStore {
             .bind(universe.0).bind(epoch).bind(deadline).fetch_one(&mut *tx).await.map_err(db_error)?;
         let editor:Uuid=sqlx::query_scalar("SELECT id FROM press_staff WHERE universe=$1 AND epoch=$2 AND desk='editor' AND dismissed_at IS NULL")
             .bind(universe.0).bind(epoch).fetch_one(&mut *tx).await.map_err(db_error)?;
+        // Freeze one FIFO intake at the meeting and another before the first
+        // proof. Letters arriving after the proof wait for a subsequent issue.
+        if brief.is_none() {
+            feedback::schedule(&mut tx, production, editor, now, "feedback:meeting").await?;
+        } else if !selected && now >= deadline - PREPRESS_MS {
+            let proof_started: bool = sqlx::query_scalar("SELECT EXISTS(SELECT FROM press_turns WHERE production=$1 AND purpose='edit' AND attempts>0)")
+                .bind(production).fetch_one(&mut *tx).await.map_err(db_error)?;
+            if !proof_started {
+                feedback::schedule(&mut tx, production, editor, now, "feedback:proof").await?;
+            }
+        }
         if brief.is_none() {
             enqueue(&mut tx, production, editor, "brief", "brief", "", now).await?;
         } else if selected {
@@ -167,6 +179,7 @@ impl PgStore {
             AND s.dismissed_at IS NULL AND t.available_at <= $3
             AND (t.lease_until IS NULL OR t.lease_until <= clock_timestamp())
             AND (t.retry_after IS NULL OR t.retry_after <= clock_timestamp() OR t.last_failure='press_turn_step_limit')
+            AND (t.purpose='feedback' OR NOT EXISTS(SELECT FROM press_turns f WHERE f.production=p.id AND f.purpose='feedback' AND NOT f.finished))
             AND (t.purpose <> 'edit' OR NOT EXISTS (SELECT 1 FROM press_turns w JOIN press_staff ws ON ws.id=w.staff
               WHERE w.production=p.id AND w.purpose IN ('report','followup') AND NOT w.finished AND ws.dismissed_at IS NULL))
           ORDER BY p.deadline,t.available_at,t.cause FOR UPDATE OF t SKIP LOCKED LIMIT 1)

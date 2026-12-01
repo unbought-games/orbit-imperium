@@ -223,7 +223,11 @@ impl Runtime {
                 if !error
                     && matches!(
                         name,
-                        "set_brief" | "file_story" | "await_comment" | "select_for_edition"
+                        "set_brief"
+                            | "file_story"
+                            | "await_comment"
+                            | "select_for_edition"
+                            | "review_reader_letters"
                     )
                 {
                     completed = true;
@@ -370,6 +374,7 @@ fn filing_phase(purpose: &str, history: &Value, can_wait: bool) -> Result<Filing
         }
     }
     let (research_limit, action_limit, terminal): (usize, usize, &str) = match purpose {
+        "feedback" => (3, 6, "review_reader_letters"),
         "brief" => (4, 6, "set_brief"),
         // Leave room to read the proof and repair each of up to twelve selectable filings.
         "edit" => (18, 18, "select_for_edition"),

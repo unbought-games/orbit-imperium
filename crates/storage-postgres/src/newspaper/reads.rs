@@ -14,6 +14,9 @@ impl PgStore {
             ..Default::default()
         };
         match q.query {
+            PressQuery::ArticleFeedback { clipping } => {
+                view.vote = feedback::vote(&mut tx, b, clipping).await?;
+            }
             PressQuery::Desk {} => {
                 view.placement = player::placement(&mut tx, b, closes_at).await?;
             }

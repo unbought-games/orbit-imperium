@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 mod authors;
 mod desk;
+mod feedback;
 pub(crate) use desk::mutate as press_desk_mutate;
 mod player;
 mod publication;

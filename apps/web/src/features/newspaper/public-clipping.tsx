@@ -66,7 +66,24 @@ export function PublicClipping({
                   Read the original clipping
                 </a>
               )}
-              <ArticleActions universe={universe} id={id} />
+              <ArticleActions universe={universe} id={id}>
+                <a
+                  href={
+                    '/u/' +
+                    encodeURIComponent(universe) +
+                    '/newspaper?' +
+                    new URLSearchParams({
+                      section: 'article',
+                      clipping: id,
+                      edition: story.value.edition,
+                    }) +
+                    '#reader-feedback'
+                  }
+                  className={styles.articleAction}
+                >
+                  Give feedback in game
+                </a>
+              </ArticleActions>
             </ClippingBody>
           </div>
         )}

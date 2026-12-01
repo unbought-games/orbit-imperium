@@ -89,6 +89,16 @@ player-facing title, text and release time. The press also observes published
 campaign closures. Players can choose to tip a reporter about something
 they learned privately. Keep future plot outlines outside newsroom inputs.
 
+## Reader feedback
+
+A member can give a clipping one thumbs-up or thumbs-down, change it, or clear it. The editor sees counts per article, including articles with votes but no letters. The public clipping links back to the game for participation.
+
+Letters keep their clipping, optional quoted passage, text, attribution and permission to print in PostgreSQL. Reader identity is stored separately from the newsroom’s copy. A letter can become a source for a published clipping only with permission to print. A cited letter triggers a private clipping notice to its sender. A correction request enters the editorial inbox against its existing dispute.
+
+At the editorial meeting and again before the first proof, the worker takes up to four unreviewed letters, oldest first. Each letter stays pending until Vell records a disposition and a reason. Backlog carries into later editions. Vell can file an opinion, refer a factual challenge for verification, reinforce existing guidance, or create a standing instruction for the paper or the article’s reporter desk. Each scope has one active, cumulative instruction. Replacing or retiring one keeps its history and source letter. These records are scoped to the universe and epoch. Removing old agent turns and transcripts leaves the letters, dispositions, guidance versions, and proof assessments intact.
+
+Fresh reporters automatically receive the applicable instructions. Filed drafts carry those instructions into the copy desk. For every selected reporter draft with active guidance, Vell must submit the revision, the current lesson IDs and a written assessment. A missing check, stale revision or mismatched set of lessons prevents selection. A change to the text requires another check. This enforces a recorded review; the quality of the editor’s judgment still needs human evaluation.
+
 ## Publication continuity
 
 After a provider failure the worker records a cooldown. At the deadline it

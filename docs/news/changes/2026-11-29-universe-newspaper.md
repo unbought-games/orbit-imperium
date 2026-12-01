@@ -17,3 +17,8 @@ Signed reports include the equipped appearances of the ships you contributed.
 Open a section name to follow its stories across editions. Each headline lists
 its original issue, and the arrow beside the section name takes you back to that
 issue. The command orb stays on the page while you read.
+
+Give an article a thumbs-up or thumbs-down, or write to the editor about a
+particular passage. Vell can turn a letter into a standing instruction that
+writers receive on future assignments. Before publication, Vell checks their
+copy against the instruction.

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import type {
+  Action,
   Clipping,
   Desk,
   Edition,
@@ -186,6 +187,36 @@ export async function installPrintedCopy(page: Page) {
 }
 export async function installPressFixture(page: Page) {
   await installPrintedCopy(page)
+  const votes = new Map<string, 'Up' | 'Down'>()
+  const letters: Extract<Action, { type: 'WriteToEditor' }>[] = []
+  await page.route(
+    (url) =>
+      url.pathname ===
+      '/v1/universes/' + binding.universe + '/newspaper/commands',
+    (route) => {
+      if (
+        route.request().method() !== 'POST' ||
+        route.request().headers()['x-csrf-token'] !== 'fixture'
+      )
+        return route.fallback()
+      const { context, action, command_id } = route.request().postDataJSON()
+      if (!matchesFixtureContext(context) || action?.clipping !== pressStory.id)
+        return route.fallback()
+      if (action.type === 'SetArticleVote') {
+        if (action.vote === null) votes.delete(action.clipping)
+        else if (action.vote === 'Up' || action.vote === 'Down')
+          votes.set(action.clipping, action.vote)
+        else return route.fallback()
+      } else if (action.type === 'WriteToEditor') letters.push(action)
+      else return route.fallback()
+      return route.fulfill({
+        json: {
+          command_id,
+          id: action.type === 'SetArticleVote' ? action.clipping : id(769),
+        },
+      })
+    },
+  )
   await page.route(
     (url) =>
       url.pathname === '/v1/universes/' + binding.universe + '/social/query',
@@ -245,9 +276,18 @@ export async function installPressFixture(page: Page) {
       )
         return r.fallback()
       const { context, query } = r.request().postDataJSON()
+      if (
+        matchesFixtureContext(context) &&
+        query.type === 'ArticleFeedback' &&
+        typeof query.clipping === 'string'
+      )
+        return r.fulfill({
+          json: { ...pressDesk, vote: votes.get(query.clipping) },
+        })
       return matchesFixtureContext(context) && query.type === 'Desk'
         ? r.fulfill({ json: pressDesk })
         : r.fallback()
     },
   )
+  return { letters }
 }

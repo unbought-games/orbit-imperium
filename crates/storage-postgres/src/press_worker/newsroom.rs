@@ -80,8 +80,11 @@ impl PgStore {
                 'figures',edition->'figures','headlines',jsonb_path_query_array(edition,'$.articles[*].headline'))
             FROM press_editions WHERE universe=$1 AND epoch=$2 AND closes_at<$3 AND closes_at<=$4 ORDER BY closes_at DESC LIMIT 1")
             .bind(t.universe).bind(t.epoch).bind(t.deadline).bind(known_at).fetch_optional(&self.pool).await.map_err(db_error)?;
+        let mut tx = self.pool.begin().await.map_err(db_error)?;
+        let reader_response = feedback::handoff(&mut tx, t, known_at).await?;
+        tx.commit().await.map_err(db_error)?;
         Ok(
-            json!({"universe":name,"deadline_utc_ms":t.deadline,"deadline_utc":super::evidence::utc_time(t.deadline),"assignment":t.assignment,
+            json!({"reader_response":reader_response,"universe":name,"deadline_utc_ms":t.deadline,"deadline_utc":super::evidence::utc_time(t.deadline),"assignment":t.assignment,
                   "brief":t.brief,"previous_front_page":prior,"recent_newsroom_records":records,"cleared_illustrations":NEWSPAPER_ART}),
         )
     }

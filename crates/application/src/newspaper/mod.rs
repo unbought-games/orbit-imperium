@@ -24,6 +24,7 @@ pub struct PressQueryRequest {
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum PressQuery {
     Desk {},
+    ArticleFeedback { clipping: Uuid },
     Inbox { before: Option<i64> },
     PreviewReport { report: Uuid, anonymous: bool },
 }
@@ -37,6 +38,19 @@ pub struct PressCommandRequest {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum PressAction {
+    SetArticleVote {
+        clipping: Uuid,
+        #[serde(deserialize_with = "Deserialize::deserialize")]
+        vote: Option<ArticleVote>,
+    },
+    WriteToEditor {
+        clipping: Uuid,
+        body: String,
+        anonymous: bool,
+        passage: Option<String>,
+        #[serde(default)]
+        may_print: bool,
+    },
     SubmitTip {
         body: String,
         anonymous: bool,
@@ -72,6 +86,11 @@ pub enum PressAction {
         notice: Uuid,
     },
 }
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub enum ArticleVote {
+    Up,
+    Down,
+}
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub enum AdKind {
     Classified,
@@ -84,6 +103,8 @@ pub struct PressReceipt {
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PressView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vote: Option<ArticleVote>,
     pub closes_at: i64,
     pub placement: Option<PrintedAd>,
     pub notices: Vec<PressNotice>,

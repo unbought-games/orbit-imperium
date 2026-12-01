@@ -4,11 +4,15 @@ pub(super) async fn references(
     tx: &mut Tx<'_>,
     u: UniverseId,
     e: Epoch,
+    at: i64,
     sources: &[SourceRef],
-) -> Result<(), StoreError> {
+) -> Result<Vec<(String, Uuid)>, StoreError> {
     if sources.len() > 64 {
         return Err(StoreError::Conflict);
     }
+    // Only the publisher uses the private sender to deliver a notice. Notes and
+    // worker-tool receipts never receive these identities.
+    let mut publishable_letters = Vec::new();
     for source in sources {
         if source.kind == "Observation" {
             let found:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=$3)")
@@ -16,13 +20,28 @@ pub(super) async fn references(
             if !found {
                 return Err(StoreError::NotFound);
             }
+        } else if source.kind == "ReaderLetter" {
+            let letter = sqlx::query_as(
+                "SELECT l.body,s.player FROM press_reader_letters l
+                 JOIN press_reader_letter_senders s ON s.letter=l.id
+                 WHERE l.universe=$1 AND l.epoch=$2 AND l.id=$3 AND l.may_print AND l.at_ms<=$4",
+            )
+            .bind(u.0)
+            .bind(e.0)
+            .bind(source.id)
+            .bind(at)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(db_error)?
+            .ok_or(StoreError::NotFound)?;
+            publishable_letters.push(letter);
         } else {
             let kind: DeskKind =
                 serde_json::from_value(json!(source.kind)).map_err(|_| StoreError::Conflict)?;
             record(tx, u, e, kind, source.id).await?;
         }
     }
-    Ok(())
+    Ok(publishable_letters)
 }
 async fn owned_note(
     tx: &mut Tx<'_>,
@@ -73,7 +92,7 @@ pub(crate) async fn mutate(
         } => {
             text(&title, 200)?;
             text(&handoff, 4000)?;
-            references(tx, u, e, &sources).await?;
+            references(tx, u, e, at, &sources).await?;
             let r = record(tx, u, e, DeskKind::Story, story).await?;
             revise(tx,&r,revision,at,json!({"staff":staff,"byline":byline,"title":title,"handoff":handoff,"closed":closed,"sources":sources})).await?;
             story
@@ -87,7 +106,7 @@ pub(crate) async fn mutate(
             if let Some(id) = story {
                 record(tx, u, e, DeskKind::Story, id).await?;
             }
-            references(tx, u, e, &sources).await?;
+            references(tx, u, e, at, &sources).await?;
             insert(
                 tx,
                 u,
@@ -105,7 +124,7 @@ pub(crate) async fn mutate(
             sources,
         } => {
             text(&body, 4000)?;
-            references(tx, u, e, &sources).await?;
+            references(tx, u, e, at, &sources).await?;
             let r = owned_note(tx, u, e, staff, note, revision).await?;
             revise(tx,&r,revision,at,json!({"staff":staff,"byline":byline,"story":r.data["story"],"body":body,"sources":sources})).await?;
             note

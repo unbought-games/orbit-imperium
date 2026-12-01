@@ -9890,6 +9890,21 @@ export interface components {
             type: "ReadNotice";
             /** Format: uuid */
             notice: string;
+        } | {
+            /** @constant */
+            type: "SetArticleVote";
+            /** Format: uuid */
+            clipping: string;
+            vote: ("Up" | "Down") | null;
+        } | {
+            /** @constant */
+            type: "WriteToEditor";
+            /** Format: uuid */
+            clipping: string;
+            body: string;
+            anonymous: boolean;
+            passage?: string | null;
+            may_print?: boolean;
         };
         PressQuery: {
             /** @constant */
@@ -9904,6 +9919,11 @@ export interface components {
             /** Format: uuid */
             report: string;
             anonymous: boolean;
+        } | {
+            /** @constant */
+            type: "ArticleFeedback";
+            /** Format: uuid */
+            clipping: string;
         };
         PressQueryRequest: {
             context: components["schemas"]["QueryContext"];
@@ -10027,6 +10047,7 @@ export interface components {
             next_before: number | null;
             unread: number;
             attachment: components["schemas"]["PressAttachment"] | null;
+            vote?: ("Up" | "Down") | null;
         };
         PressReply: {
             /** Format: uuid */

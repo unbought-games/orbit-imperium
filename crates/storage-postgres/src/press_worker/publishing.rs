@@ -55,6 +55,7 @@ pub(super) async fn select(
     if accepted.len() != ids.len() {
         return Err(StoreError::NotFound);
     }
+    feedback::check_selection(tx, t, args, &ids, now.min(t.deadline)).await?;
     if accepted.len() < TARGET_STORIES && commission_missing(tx, t, &accepted, now).await? {
         return Ok(json!({"completed":true,"retained":ids,"recommissioned":true}));
     }
@@ -180,6 +181,11 @@ pub(super) async fn validate_copy(
         tx,
         UniverseId(t.universe),
         Epoch(t.epoch),
+        t.history
+            .pointer("/0/press_at")
+            .and_then(Value::as_i64)
+            .unwrap_or(t.deadline)
+            .min(t.deadline),
         draft,
         filing_problem,
     )
@@ -421,10 +427,14 @@ impl PgStore {
             return Ok(false);
         };
         let selection = match selection {
-            Some(ids) => Some(ids),
-            None => retained_layout(&mut tx, production).await?,
+            Some(ids) => ids,
+            None => {
+                let retained = retained_layout(&mut tx, production).await?;
+                feedback::cleared_fallback(&mut tx, production, retained.as_deref(), deadline)
+                    .await?
+            }
         };
-        let articles = load_filed(&mut tx, production, selection.as_deref()).await?;
+        let articles = load_filed(&mut tx, production, Some(&selection)).await?;
         assemble_and_print(&mut tx, u, Epoch(epoch), deadline, articles).await?;
         sqlx::query("UPDATE press_production SET published=true WHERE id=$1")
             .bind(production)

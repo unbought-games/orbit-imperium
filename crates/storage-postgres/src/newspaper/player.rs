@@ -114,6 +114,30 @@ async fn apply(
     let u = b.universe;
     let e = b.epoch;
     match action {
+        PressAction::SetArticleVote { clipping, vote } => {
+            feedback::set_vote(tx, b, at, clipping, vote).await
+        }
+        PressAction::WriteToEditor {
+            clipping,
+            body,
+            anonymous,
+            passage,
+            may_print,
+        } => {
+            feedback::submit_letter(
+                tx,
+                b,
+                at,
+                feedback::Letter {
+                    clipping,
+                    body,
+                    anonymous,
+                    passage,
+                    may_print,
+                },
+            )
+            .await
+        }
         PressAction::SubmitTip {
             body,
             anonymous,

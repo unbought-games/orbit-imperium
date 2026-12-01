@@ -29615,6 +29615,80 @@
               "notice"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "SetArticleVote"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "vote": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "Up",
+                      "Down"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "clipping",
+              "vote"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "WriteToEditor"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "anonymous": {
+                "type": "boolean"
+              },
+              "passage": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 1000
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "may_print": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "clipping",
+              "body",
+              "anonymous"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -29672,6 +29746,23 @@
               "type",
               "report",
               "anonymous"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "ArticleFeedback"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "clipping"
             ],
             "additionalProperties": false
           }
@@ -30167,6 +30258,20 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/PressAttachment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "vote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "Up",
+                  "Down"
+                ]
               },
               {
                 "type": "null"

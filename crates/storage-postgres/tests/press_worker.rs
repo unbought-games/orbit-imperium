@@ -635,3 +635,6 @@ async fn an_interrupted_layout_does_not_resurrect_copy_the_editor_cut() {
         prior_filing = Some(filings[0]);
     }
 }
+
+#[path = "press_worker/reader_feedback.rs"]
+mod reader_feedback;

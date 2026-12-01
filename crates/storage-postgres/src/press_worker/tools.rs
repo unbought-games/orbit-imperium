@@ -4,6 +4,12 @@ use sha2::{Digest, Sha256};
 
 pub fn permitted(purpose: &str, name: &str) -> bool {
     match name {
+        "review_reader_letters" => purpose == "feedback",
+        "retire_guidance" => matches!(purpose, "feedback" | "brief"),
+        "read_record" | "read_reader_response" | "read_guidance_history" => matches!(
+            purpose,
+            "brief" | "feedback" | "report" | "followup" | "edit"
+        ),
         "set_brief" => purpose == "brief",
         "file_story" | "await_comment" => matches!(purpose, "report" | "followup"),
         "select_for_edition" | "edit_copy" => purpose == "edit",
@@ -12,7 +18,6 @@ pub fn permitted(purpose: &str, name: &str) -> bool {
         | "look_up_universe"
         | "search_observations"
         | "search_newsroom"
-        | "read_record"
         | "list_staff"
         | "list_copy"
         | "open_story"
@@ -79,9 +84,21 @@ impl PgStore {
             };
         }
         let result = match name {
+            "review_reader_letters" => {
+                feedback::review(&mut tx, turn, args, now.min(turn.deadline)).await
+            }
+            "retire_guidance" => {
+                feedback::retire_tool(&mut tx, turn, args, now.min(turn.deadline)).await
+            }
+            "read_reader_response" => {
+                feedback::read_response(&mut tx, turn, args, now.min(turn.deadline)).await
+            }
+            "read_guidance_history" => {
+                feedback::history(&mut tx, turn, args, now.min(turn.deadline)).await
+            }
             "read_field_guide" => field_guide::read(&mut tx, turn, args).await,
             "list_staff" => staff_list(&mut tx, turn).await,
-            "list_copy" => copy_list(&mut tx, turn).await,
+            "list_copy" => copy_list(&mut tx, turn, now.min(turn.deadline)).await,
             "dismiss_staff" => dismiss(&mut tx, turn, args, now).await,
             "set_brief" => brief(&mut tx, turn, args, now).await,
             "select_for_edition" => publishing::select(&mut tx, turn, args, now).await,
@@ -109,11 +126,14 @@ async fn staff_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
          .bind(turn.universe).bind(turn.epoch).fetch_all(&mut **tx).await.map_err(db_error)?;
     Ok(json!(rows))
 }
-async fn copy_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
+async fn copy_list(tx: &mut Tx<'_>, turn: &Turn, at: i64) -> Result<Value, StoreError> {
     // Put the cited wire observations beside the copy. This lets the editor
     // spot a buried interval or a misstated milestone without a new interview.
     let rows: Vec<Value> = sqlx::query_scalar(
         "SELECT jsonb_build_object('id',c.id,'revision',c.revision,'article',c.copy,
+                'standing_guidance',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',g.id,'scope',g.desk,'instruction',g.instruction) ORDER BY g.desk)
+                    FROM press_editorial_guidance g WHERE g.universe=$2 AND g.epoch=$3
+                    AND g.desk IN ('paper',s.desk) AND g.created_at<=$4 AND (g.retired_at IS NULL OR g.retired_at>$4)),'[]'::jsonb),
                 'observations', COALESCE((
                     SELECT jsonb_agg(jsonb_build_object(
                         'id',o.id, 'kind',o.kind, 'source',o.source,
@@ -126,12 +146,13 @@ async fn copy_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
                     JOIN press_observations o ON o.id=(ref.item->>'id')::uuid AND o.universe=$2 AND o.epoch=$3
                     WHERE ref.item->>'kind'='Observation'
                 ), '[]'::jsonb))
-         FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id
+         FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id JOIN press_staff s ON s.id=t.staff
          WHERE t.production=$1 ORDER BY t.available_at,t.cause",
     )
     .bind(turn.production)
     .bind(turn.universe)
     .bind(turn.epoch)
+    .bind(at)
     .fetch_all(&mut **tx)
     .await
     .map_err(db_error)?;
@@ -317,6 +338,7 @@ impl PgStore {
             return Err(StoreError::StaleClaim);
         }
         let disposition = match t.purpose.as_str() {
+            "feedback" => "Reader mail left pending for the next intake",
             "brief" => {
                 brief(&mut tx,t,&json!({"brief":"Work the standing desks. Follow up on existing story files, the latest evidence, and reader tips.",
                     "assignments":{"salvage":"Check the public debris observations and follow the salvage leads.",
@@ -328,6 +350,13 @@ impl PgStore {
                 let retained = publishing::retained_layout(&mut tx, t.production)
                     .await?
                     .unwrap_or_default();
+                let retained = feedback::cleared_fallback(
+                    &mut tx,
+                    t.production,
+                    Some(&retained),
+                    now.min(t.deadline),
+                )
+                .await?;
                 sqlx::query("UPDATE press_production SET selection=$2 WHERE id=$1")
                     .bind(t.production)
                     .bind(retained)

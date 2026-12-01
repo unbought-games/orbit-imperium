@@ -122,7 +122,7 @@ async fn print_article(
     {
         a.image = None;
     }
-    let recipients = check_article(tx, u, e, &a, |error, _| error).await?;
+    let recipients = check_article(tx, u, e, at, &a, |error, _| error).await?;
     let credit = authors::resolve_credit(tx, u, e, at, &a).await?;
     let article = Clipping {
         author_id: credit.staff.or(credit.house),
@@ -176,6 +176,7 @@ pub(crate) async fn check_article(
     tx: &mut Tx<'_>,
     u: UniverseId,
     e: Epoch,
+    at: i64,
     a: &ArticleDraft,
     diagnose: impl Fn(StoreError, &str) -> StoreError,
 ) -> Result<BTreeSet<PlayerId>, StoreError> {
@@ -237,8 +238,11 @@ pub(crate) async fn check_article(
     if a.quotes.len() > 24 {
         return Err(diagnose(StoreError::Conflict, "Use at most 24 quotations."));
     }
-    desk::references(tx, u, e, &a.sources).await.map_err(|e|diagnose(e,"A source kind and ID do not match an existing newsroom record or Observation. Use the exact kind and ID from your lookup, or omit the unsupported claim."))?;
-    let mut recipients = BTreeSet::new();
+    let letters = desk::references(tx, u, e, at, &a.sources).await.map_err(|e|diagnose(e,"A source must match its newsroom record, observation or reader letter cleared for print by this deadline. Use the exact kind and ID returned by your lookup."))?;
+    let (mut cited_statements, mut recipients): (Vec<String>, BTreeSet<PlayerId>) = letters
+        .into_iter()
+        .map(|(body, player)| (body, PlayerId(player)))
+        .unzip();
     for q in &a.quotes {
         let r = record(tx, u, e, DeskKind::Reply, q.reply).await.map_err(|e|diagnose(e,"quotes[].reply must refer to the player’s Reply, not the interview question or tip."))?;
         if q.text.trim().is_empty()
@@ -256,7 +260,6 @@ pub(crate) async fn check_article(
         }
         recipients.insert(decode::<PlayerId>(r.data["player"].clone())?);
     }
-    let mut cited_statements = Vec::new();
     for s in &a.sources {
         match s.kind.as_str() {
             "Reply" | "Interview" => {
@@ -301,7 +304,7 @@ pub(crate) async fn check_article(
         if !verified_quotes(field, &a.quotes, &cited_statements) {
             return Err(diagnose(
                 StoreError::Conflict,
-                "A quoted passage in the headline, dek or body has no exact match in a cited tip, dispute or reply. Remove quotation marks around nicknames, ad headlines or paraphrases; quote interviews using their Reply ID and exact text.",
+                "A quoted passage in the headline, dek or body has no exact match in a cited tip, dispute, publishable reader letter or reply. Remove quotation marks around nicknames, ad headlines or paraphrases; quote interviews using their Reply ID and exact text.",
             ));
         }
     }

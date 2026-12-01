@@ -13,6 +13,7 @@ import { useMailSession } from '../social/social-session'
 import { PressLink, PressProblem } from './controls'
 import { ReaderLink, type ReaderContext } from './author-link'
 import { PrintPosition } from './print-position'
+import { ReaderFeedback } from './reader-feedback'
 import { StorySection } from './story-section'
 import { Byline } from './byline'
 import { GamePaper } from './paper-frame'
@@ -290,6 +291,7 @@ export function ArticleReader({ id }: { id: string }) {
                 Read the original clipping
               </PressLink>
             )}
+            <ReaderFeedback key={id} story={clip} />
             <ArticleActions universe={u} id={id}>
               <PressLink
                 className={styles.articleAction}

@@ -14,7 +14,7 @@ import {
 } from './fixtures/press-notices'
 import { installEmptyMessageMembership } from './fixtures/message-membership'
 import { expect, test } from './fixtures/test'
-import { binding, id, installGameFixture } from './fixtures/game'
+import { binding, body, id, installGameFixture } from './fixtures/game'
 import {
   withBootstrapResponse,
   withFixtureResponse,
@@ -241,6 +241,108 @@ test('a reader shares the lead clipping with someone outside the game', async ({
   } finally {
     await guest.close()
   }
+})
+
+test('a shared clipping opens in the game for voting and a letter to the editor', async ({
+  page,
+}) => {
+  await installGameFixture(page, { protocol: 4 })
+  const { letters } = await installPressFixture(page)
+  const path = '/clippings/' + pressStory.id
+  const feedbackResponse = (r: import('@playwright/test').Response) => {
+    if (
+      r.request().method() !== 'POST' ||
+      new URL(r.url()).pathname !==
+        '/v1/universes/' + binding.universe + '/newspaper/query'
+    )
+      return false
+    const { query } = r.request().postDataJSON()
+    return query?.type === 'ArticleFeedback' && query.clipping === pressStory.id
+  }
+  const command =
+    (type: string) => (r: import('@playwright/test').Response) => {
+      if (
+        r.request().method() !== 'POST' ||
+        new URL(r.url()).pathname !==
+          '/v1/universes/' + binding.universe + '/newspaper/commands'
+      )
+        return false
+      const { action } = r.request().postDataJSON()
+      return action?.type === type && action.clipping === pressStory.id
+    }
+  await withFixtureResponse(
+    page,
+    (r) =>
+      new URL(r.url()).pathname === pressApi + path &&
+      r.request().method() === 'GET',
+    () => page.goto('/newspaper/' + binding.universe + path),
+  )
+  await withFixtureResponse(page, feedbackResponse, () =>
+    withBootstrapResponse(page, () =>
+      page.getByRole('link', { name: 'Give feedback in game' }).click(),
+    ),
+  )
+  const url = new URL(page.url())
+  expect(url.pathname).toBe('/u/andromeda/b/' + body.id + '/newspaper')
+  expect(url.searchParams.get('clipping')).toBe(pressStory.id)
+  expect(url.hash).toBe('#reader-feedback')
+  await expect(
+    page.getByRole('region', { name: 'Reader feedback' }),
+  ).toBeFocused()
+  const up = page.getByRole('button', { name: 'Thumbs up', exact: true })
+  const down = page.getByRole('button', { name: 'Thumbs down', exact: true })
+  const cast = (button: typeof up) =>
+    withFixtureResponse(page, feedbackResponse, () =>
+      withFixtureResponse(page, command('SetArticleVote'), () =>
+        button.click(),
+      ),
+    )
+  await cast(up)
+  await expect(up).toHaveAttribute('aria-pressed', 'true')
+  await withFixtureResponse(page, feedbackResponse, () =>
+    withBootstrapResponse(page, () => page.reload()),
+  )
+  await expect(up).toHaveAttribute('aria-pressed', 'true')
+  await cast(down)
+  await expect(down).toHaveAttribute('aria-pressed', 'true')
+  await expect(up).toHaveAttribute('aria-pressed', 'false')
+  await cast(down)
+  await expect(down).toHaveAttribute('aria-pressed', 'false')
+  await expect(up).toHaveAttribute('aria-pressed', 'false')
+  // The letter action is the next tab stop after the two voting controls.
+  await down.focus()
+  await page.keyboard.press('Tab')
+  const toggle = page.getByRole('button', { name: 'Write to the editor' })
+  await expect(toggle).toBeFocused()
+  await page.keyboard.press('Enter')
+  const letter = page.getByRole('textbox', { name: 'Your letter' })
+  await expect(letter).toBeFocused()
+  await letter.fill('The eight seconds tell the story.')
+  await page.keyboard.press('Tab')
+  const attribution = page.getByRole('combobox', { name: /Attribution/ })
+  await expect(attribution).toBeFocused()
+  await attribution.selectOption('anonymous')
+  await page.keyboard.press('Tab')
+  await expect(
+    page.getByRole('checkbox', { name: 'The paper may print this letter' }),
+  ).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: 'Send letter' })).toBeFocused()
+  await withFixtureResponse(page, command('WriteToEditor'), () =>
+    page.keyboard.press('Enter'),
+  )
+  await expect(page.getByText('Letter sent.', { exact: true })).toBeVisible()
+  await expect(toggle).toBeFocused()
+  expect(letters).toEqual([
+    {
+      type: 'WriteToEditor',
+      clipping: pressStory.id,
+      body: 'The eight seconds tell the story.',
+      anonymous: true,
+      may_print: false,
+      passage: null,
+    },
+  ])
 })
 
 test('the staff archive keeps a dismissed namesake’s older reporting on the selected moon', async ({

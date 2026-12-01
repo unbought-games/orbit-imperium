@@ -622,6 +622,14 @@
     "file": "newspaper.spec.ts",
     "project": "",
     "titlePath": [
+      "a shared clipping opens in the game for voting and a letter to the editor"
+    ],
+    "risk": "The feedback link on a shared clipping must enter the exact article on a canonical owned-body route. A vote must be restored on reload, and opening and submitting an anonymous letter must preserve the clipping, attribution and keyboard focus."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
       "returning to an open edition adds the new photograph and story without losing the reader’s place"
     ],
     "risk": "A reader returning after the art desk or a supplementary story finishes must see the next print data without losing the focused headline during revalidation."

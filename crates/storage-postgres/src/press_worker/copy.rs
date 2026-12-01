@@ -166,6 +166,7 @@ fn citation(text: &str) -> Option<(usize, Vec<SourceRef>)> {
             "Ad",
             "Observation",
             "Lookup",
+            "ReaderLetter",
         ]
         .into_iter()
         .find(|kind| kind.eq_ignore_ascii_case(&pair[..separator]))?;
