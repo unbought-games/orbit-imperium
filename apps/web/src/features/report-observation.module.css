@@ -131,7 +131,7 @@
 }
 .observation {
   border: 0;
-  border-top: 1px solid #cbb68d60;
+  border-top: 1px solid light-dark(var(--border), #cbb68d60);
   border-radius: 0;
   padding: 12px 0;
   background: transparent;
@@ -139,13 +139,13 @@
 }
 .observation section {
   padding-block: 1.2rem;
-  border-bottom: 1px solid #cbb68d30;
+  border-bottom: 1px solid light-dark(var(--border), #cbb68d30);
 }
 .observation h3 {
   font:
     400 1.4rem Georgia,
     serif;
-  color: #efdfc4;
+  color: light-dark(var(--text), #efdfc4);
 }
 .observation dd {
   font-size: 1.15rem;
@@ -197,7 +197,7 @@
 }
 .targetSection {
   padding-bottom: 4px;
-  border-bottom: 1px solid #cbb68d30;
+  border-bottom: 1px solid light-dark(var(--border), #cbb68d30);
 }
 .observation .targetHeading {
   margin: 0 0 3px;

@@ -12,7 +12,7 @@ can share, including the ones you think the newsroom got wrong.
 Reporter mail arrives in your Inbox. Open a byline to read the writer’s bio,
 earlier stories, and published personnel notices. The lead photo draws on
 the game evidence available to the paper, and its reporter writes the caption.
-When sending a signed report, you can share the look of the ships you contributed.
+Signed reports include the equipped appearances of the ships you contributed.
 
 Open a section name to follow its stories across editions. Each headline lists
 its original issue, and the arrow beside the section name takes you back to that

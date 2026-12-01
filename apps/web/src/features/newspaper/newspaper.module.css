@@ -400,14 +400,16 @@
   white-space: pre-line;
 }
 .attachment {
-  padding: 0.75rem;
-  border: 1px solid var(--border);
+  --champagne: #725829;
+  --ice: var(--press-link);
+  --border-navigation: var(--press-rule);
+  background: #f7f3e8;
+  border-block: 1px solid var(--press-rule);
+  padding: clamp(0.85rem, 2.5vw, 1.5rem);
+  min-width: 0;
 }
-.attachment details {
-  margin: 0.75rem 0;
-}
-.attachment summary {
-  cursor: pointer;
+.attachment > button {
+  margin-top: 0.75rem;
 }
 .artSample {
   width: 8rem;
@@ -760,18 +762,6 @@
 }
 .archiveRow strong {
   font-size: 1.15rem;
-}
-.appearanceOption {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-height: 44px;
-  line-height: 1.4;
-}
-.appearanceOption input {
-  width: 1rem;
-  height: 1rem;
-  flex-shrink: 0;
 }
 .storySection {
   display: flex;

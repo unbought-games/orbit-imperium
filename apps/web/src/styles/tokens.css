@@ -41,9 +41,9 @@
   --report-loss: #e39885;
   --report-neutral: #cbb68d;
   --report-espionage: #94bfe5;
-  --resource-metal: var(--champagne);
-  --resource-crystal: var(--ice);
-  --resource-deuterium: #83c4b0;
+  --resource-metal: light-dark(#795c28, var(--champagne));
+  --resource-crystal: light-dark(#27657b, var(--ice));
+  --resource-deuterium: light-dark(#29634f, #83c4b0);
   --planet-shadow: #081220;
   --planet-glow: #a4dbef2b;
   --space-1: 4px;
