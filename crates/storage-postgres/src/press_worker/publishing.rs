@@ -4,6 +4,28 @@ use std::collections::HashSet;
 
 const TARGET_STORIES: usize = 3;
 
+/// None means there was no editorial review. An empty list means the edit
+/// began but no copy was accepted. A short layout keeps its original order.
+pub(super) async fn retained_layout(
+    tx: &mut Tx<'_>,
+    production: Uuid,
+) -> Result<Option<Vec<Uuid>>, StoreError> {
+    let retained: Option<sqlx::types::Json<Vec<Uuid>>> = sqlx::query_scalar(
+        "SELECT COALESCE((
+            SELECT r.result->'retained' FROM press_tool_receipts r
+            WHERE r.turn_id=t.id AND r.tool='select_for_edition' AND r.result ? 'retained'
+         ), '[]'::jsonb)
+         FROM press_turns t WHERE t.production=$1 AND t.cause='edit'
+         AND (jsonb_array_length(t.history)>1 OR t.pending IS NOT NULL OR
+              EXISTS(SELECT 1 FROM press_tool_receipts r WHERE r.turn_id=t.id))",
+    )
+    .bind(production)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    Ok(retained.map(|ids| ids.0))
+}
+
 pub(super) async fn select(
     tx: &mut Tx<'_>,
     t: &Turn,
@@ -15,6 +37,11 @@ pub(super) async fn select(
     if ids.len() > 12 || ids.iter().collect::<HashSet<_>>().len() != ids.len() {
         return Err(StoreError::Conflict);
     }
+    // Serialize the selection and its retained-layout receipt with the
+    // emergency printer, even on a short layout that only commissions desks.
+    sqlx::query("SELECT id FROM press_production WHERE id=$1 AND NOT published AND selection IS NULL FOR UPDATE")
+        .bind(t.production).fetch_optional(&mut **tx).await.map_err(db_error)?
+        .ok_or(StoreError::StaleClaim)?;
     let accepted: Vec<(String, String)> = sqlx::query_as(
         "SELECT s.desk,c.copy->>'headline' FROM press_filed_copy c
          JOIN press_turns t ON t.id=c.turn_id JOIN press_staff s ON s.id=t.staff
@@ -148,6 +175,7 @@ pub(super) async fn validate_copy(
             source.kind = "Observation".into();
         }
     }
+    super::copy::check_observed_times(tx, t, draft).await?;
     crate::newspaper::check_article(
         tx,
         UniverseId(t.universe),
@@ -391,6 +419,10 @@ impl PgStore {
             .bind(u.0).bind(deadline).fetch_optional(&mut *tx).await.map_err(db_error)?;
         let Some((production, epoch, selection)) = row else {
             return Ok(false);
+        };
+        let selection = match selection {
+            Some(ids) => Some(ids),
+            None => retained_layout(&mut tx, production).await?,
         };
         let articles = load_filed(&mut tx, production, selection.as_deref()).await?;
         assemble_and_print(&mut tx, u, Epoch(epoch), deadline, articles).await?;

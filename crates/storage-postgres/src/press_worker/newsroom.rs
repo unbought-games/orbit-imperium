@@ -76,11 +76,12 @@ impl PgStore {
             .fetch_one(&self.pool)
             .await
             .map_err(db_error)?;
-        let prior:Option<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'number',number,'headline',edition->>'headline','published_at',closes_at)
+        let prior:Option<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'number',number,'headline',edition->>'headline','published_at',closes_at,
+                'figures',edition->'figures','headlines',jsonb_path_query_array(edition,'$.articles[*].headline'))
             FROM press_editions WHERE universe=$1 AND epoch=$2 AND closes_at<$3 AND closes_at<=$4 ORDER BY closes_at DESC LIMIT 1")
             .bind(t.universe).bind(t.epoch).bind(t.deadline).bind(known_at).fetch_optional(&self.pool).await.map_err(db_error)?;
         Ok(
-            json!({"universe":name,"deadline_utc_ms":t.deadline,"assignment":t.assignment,
+            json!({"universe":name,"deadline_utc_ms":t.deadline,"deadline_utc":super::evidence::utc_time(t.deadline),"assignment":t.assignment,
                   "brief":t.brief,"previous_front_page":prior,"recent_newsroom_records":records,"cleared_illustrations":NEWSPAPER_ART}),
         )
     }

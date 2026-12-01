@@ -36,6 +36,11 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         }
     };
     add(
+        "read_field_guide",
+        "Read Orbit mechanics and this universe's active public catalog. Use a topic such as Cruiser, salvage, scores or moonshots, or index for all topics and enabled items. Ships include both directions of rapid fire. Mechanics are background, never evidence that any player acted.",
+        object(json!({"topic":text}), &["topic"]),
+    );
+    add(
         "look_up_universe",
         "Look up currently public universe, player, alliance, planet, moon or debris evidence. Read by id; cite the returned id as Lookup.",
         evidence.clone(),
@@ -65,7 +70,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "list_copy",
-        "Read articles already filed for this edition. Returns the IDs used to select the front page.",
+        "Read the filed articles alongside their cited public observations and readable times. Each draft has a stable id and a revision for edit_copy.",
         object(json!({}), &[]),
     );
     add(
@@ -134,6 +139,14 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         ),
     );
     add(
+        "edit_copy",
+        "Line-edit a reporter's unpublished filing. Read list_copy for id and revision. Supply the complete replacement for each field you change; an empty dek cuts the subheadline. Preserve facts and verbatim interview quotations. Byline, sources and other metadata stay with the filing. Use the returned revision for another edit to this piece. This does not select the article or end the turn.",
+        object(
+            json!({"id":uuid,"revision":int,"headline":text,"dek":text,"body":text}),
+            &["id", "revision"],
+        ),
+    );
+    add(
         "select_for_edition",
         "Lay out three distinct stories, lead first. List the accepted filed-copy IDs in reading order. A short first selection commissions the uncovered slots once; after the final layout the publisher can use public-register briefs to fill remaining space.",
         object(json!({"articles":array(uuid.clone())}), &["articles"]),
@@ -168,8 +181,9 @@ mod tests {
         assert!(names.iter().any(|n| n == "file_story"));
         assert!(!names.iter().any(|n| matches!(
             n.as_str(),
-            "select_for_edition" | "dismiss_staff" | "set_brief"
+            "edit_copy" | "select_for_edition" | "dismiss_staff" | "set_brief"
         )));
+        assert!(tools("edit").iter().any(|t| t["name"] == "edit_copy"));
         assert!(tools("publish").is_empty());
     }
 }

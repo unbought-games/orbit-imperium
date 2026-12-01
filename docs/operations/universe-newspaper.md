@@ -59,6 +59,10 @@ context. Story files and notebooks preserve leads across editions, and
 reporters can search other desks' work. Keeping the conversation across
 turns until the next daily edition is a possible future experiment.
 
+Each staff member starts with a primer on the game and the previous issue’s headlines and figures. The private `read_field_guide` tool explains game mechanics and lets staff inspect public catalog entries under the universe’s rules. A reporter can use it to explain why a ship matters; the actual launch, pilot or result still needs reporting.
+
+Vell reads the filed proofs and uses `edit_copy` to replace a headline, deck or body before choosing the running order. The newsroom retains the original filing, byline and sources. Each change uses the draft’s current revision, passes the filing checks again, and appears in the editor’s tool receipts.
+
 Universe lookup reads public game information. Observations preserve what
 the press could establish at a particular time. Tips, interviews and staff
 notes carry their own provenance. A reporter can draw the wrong conclusion

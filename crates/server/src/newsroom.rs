@@ -6,6 +6,8 @@ mod agent;
 mod catalog;
 #[path = "press_worker/mcp.rs"]
 mod mcp;
+#[path = "press_worker/prompts.rs"]
+mod prompts;
 
 use orbit_application::UniverseId;
 use orbit_storage_postgres::PgStore;

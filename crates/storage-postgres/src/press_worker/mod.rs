@@ -9,6 +9,7 @@ use uuid::Uuid;
 mod briefs;
 mod copy;
 mod evidence;
+mod field_guide;
 mod newsroom;
 mod publishing;
 mod tools;

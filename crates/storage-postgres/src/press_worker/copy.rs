@@ -1,8 +1,13 @@
 //! Keep citations in the private source list. A UUID in an authenticated quote
 //! is the source's wording and stays byte-for-byte intact.
 use orbit_application::{ArticleDraft, QuotedReply, SourceRef, StoreError};
+use serde_json::Value;
+use std::collections::BTreeSet;
 use std::ops::Range;
 use uuid::Uuid;
+
+use super::{Turn, Tx, evidence};
+use crate::db_error;
 
 pub(super) fn prepare(draft: &mut ArticleDraft) -> Result<(), StoreError> {
     for field in [&mut draft.headline, &mut draft.dek, &mut draft.body] {
@@ -14,6 +19,117 @@ pub(super) fn prepare(draft: &mut ArticleDraft) -> Result<(), StoreError> {
     if let Some(image) = &mut draft.image {
         for field in [&mut image.alt, &mut image.caption] {
             *field = clean(field, &mut draft.sources, &[], false)?;
+        }
+    }
+    Ok(())
+}
+
+// A 13-digit number may also be a perfectly good cargo manifest. Only reject
+// numbers identified as times by the source or explicitly labeled as timestamps.
+pub(super) async fn check_observed_times(
+    tx: &mut Tx<'_>,
+    turn: &Turn,
+    draft: &ArticleDraft,
+) -> Result<(), StoreError> {
+    let mut numbers = BTreeSet::new();
+    for field in [&draft.headline, &draft.dek, &draft.body] {
+        collect_millis(field, &draft.quotes, true, &mut numbers)?;
+    }
+    collect_millis(&draft.section, &[], false, &mut numbers)?;
+    if let Some(image) = &draft.image {
+        for field in [&image.alt, &image.caption] {
+            collect_millis(field, &[], false, &mut numbers)?;
+        }
+    }
+    if numbers.is_empty() {
+        return Ok(());
+    }
+    reject_time(&numbers, turn.deadline)?;
+    let observations: Vec<_> = draft
+        .sources
+        .iter()
+        .filter(|s| s.kind == "Observation")
+        .map(|s| s.id)
+        .collect();
+    let rows: Vec<(i64, Value)> = sqlx::query_as(
+        "SELECT observed_at, facts FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=ANY($3)",
+    )
+    .bind(turn.universe).bind(turn.epoch).bind(observations)
+    .fetch_all(&mut **tx).await.map_err(db_error)?;
+    for (observed_at, facts) in rows {
+        reject_time(&numbers, observed_at)?;
+        for key in evidence::FACT_TIMES {
+            if let Some(at) = facts[*key].as_i64() {
+                reject_time(&numbers, at)?;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn reject_time(numbers: &BTreeSet<i64>, at: i64) -> Result<(), StoreError> {
+    if numbers.contains(&at)
+        && let Some(utc) = evidence::utc_time(at)
+    {
+        return Err(StoreError::PressFiling(format!(
+            "{at} is a Unix millisecond timestamp ({utc}). Use a readable UTC time, an elapsed interval or omit it if the clock isn't the story."
+        )));
+    }
+    Ok(())
+}
+
+fn collect_millis(
+    text: &str,
+    quotes: &[QuotedReply],
+    allow_quotes: bool,
+    numbers: &mut BTreeSet<i64>,
+) -> Result<(), StoreError> {
+    let protected = if allow_quotes {
+        quoted_ranges(text, quotes)
+    } else {
+        Vec::new()
+    };
+    let mut offset = 0;
+    for run in text
+        .as_bytes()
+        .chunk_by(|a, b| a.is_ascii_digit() == b.is_ascii_digit())
+    {
+        let start = offset;
+        offset += run.len();
+        if run.len() != 13
+            || !run[0].is_ascii_digit()
+            || protected
+                .iter()
+                .any(|span| span.start <= start && offset <= span.end)
+        {
+            continue;
+        }
+        let after = &text[offset..];
+        let next_word = after
+            .trim_start()
+            .split(|c: char| !c.is_alphabetic())
+            .next()
+            .unwrap_or("");
+        if ["metal", "crystal", "deuterium", "points"]
+            .iter()
+            .any(|unit| next_word.eq_ignore_ascii_case(unit))
+        {
+            continue;
+        }
+        let value: i64 = text[start..offset]
+            .parse()
+            .expect("13 ASCII digits fit i64");
+        numbers.insert(value);
+        let label = text[..start]
+            .trim_end_matches([' ', '=', ':'])
+            .split_whitespace()
+            .next_back()
+            .unwrap_or("");
+        if ["game_at", "observed_at", "sampled_at", "timestamp"]
+            .iter()
+            .any(|key| label.eq_ignore_ascii_case(key))
+        {
+            reject_time(numbers, value)?;
         }
     }
     Ok(())
@@ -83,8 +199,8 @@ fn quoted_ranges(text: &str, quotes: &[QuotedReply]) -> Vec<Range<usize>> {
         }
     }
     // The desk also accepts a verbatim excerpt without outer quotation marks.
-    // Only an entire UUID inside one such excerpt can be protected by it.
-    for q in quotes.iter().filter(|q| q.text.len() >= 32) {
+    // Protect whole UUIDs and millisecond timestamps inside these excerpts.
+    for q in quotes.iter().filter(|q| q.text.len() >= 13) {
         ranges.extend(text.match_indices(&q.text).map(|(at, s)| at..at + s.len()));
     }
     ranges
@@ -164,6 +280,59 @@ mod tests {
     use serde_json::json;
     const SOURCE: &str = "e0440584-e74a-4198-aed6-b9401dcec12c";
     const REPLY: &str = "92af85fc-43ac-4a36-96a1-518a89cb267c";
+
+    #[test]
+    fn raw_game_time_gets_readable_refiling_feedback_without_rejecting_large_amounts() {
+        let at = 1_796_009_788_258;
+        let mut numbers = BTreeSet::new();
+        collect_millis(
+            "At 1:50:9, a Cruiser arrived at 1796009788258.",
+            &[],
+            true,
+            &mut numbers,
+        )
+        .unwrap();
+        let StoreError::PressFiling(feedback) = reject_time(&numbers, at).unwrap_err() else {
+            panic!("expected actionable filing feedback");
+        };
+        assert!(feedback.contains("2026-11-30 03:36:28 UTC"));
+        numbers.clear();
+        collect_millis(
+            "At 03:36 UTC, 1796009788258 metal and 1234567890123 units changed hands.",
+            &[],
+            true,
+            &mut numbers,
+        )
+        .unwrap();
+        assert_eq!(numbers, BTreeSet::from([1_234_567_890_123]));
+        reject_time(&numbers, at).unwrap();
+        assert!(collect_millis("game_at: 1796009788258", &[], true, &mut numbers).is_err());
+    }
+
+    #[test]
+    fn exact_reply_excerpts_and_attributed_quotes_keep_the_sources_digits() {
+        let quote = QuotedReply {
+            reply: Uuid::parse_str(REPLY).unwrap(),
+            text: "timestamp: 1796009788258".into(),
+        };
+        for text in [
+            "The pilot supplied timestamp: 1796009788258.",
+            "The pilot wrote “at 1796009788258.”",
+        ] {
+            let mut numbers = BTreeSet::new();
+            collect_millis(text, std::slice::from_ref(&quote), true, &mut numbers).unwrap();
+            assert!(numbers.is_empty());
+        }
+        let mut numbers = BTreeSet::new();
+        collect_millis(
+            "“at 1796009788258” at 1796009788258",
+            &[],
+            true,
+            &mut numbers,
+        )
+        .unwrap();
+        assert_eq!(numbers, BTreeSet::from([1_796_009_788_258]));
+    }
     #[test]
     fn citations_become_private_sources_while_direct_quotes_keep_their_exact_text() {
         let quote = format!("We called it (Observation {SOURCE}).");

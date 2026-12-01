@@ -6,9 +6,10 @@ pub fn permitted(purpose: &str, name: &str) -> bool {
     match name {
         "set_brief" => purpose == "brief",
         "file_story" | "await_comment" => matches!(purpose, "report" | "followup"),
-        "select_for_edition" => purpose == "edit",
+        "select_for_edition" | "edit_copy" => purpose == "edit",
         "dismiss_staff" => matches!(purpose, "brief" | "edit"),
-        "look_up_universe"
+        "read_field_guide"
+        | "look_up_universe"
         | "search_observations"
         | "search_newsroom"
         | "read_record"
@@ -78,12 +79,14 @@ impl PgStore {
             };
         }
         let result = match name {
+            "read_field_guide" => field_guide::read(&mut tx, turn, args).await,
             "list_staff" => staff_list(&mut tx, turn).await,
             "list_copy" => copy_list(&mut tx, turn).await,
             "dismiss_staff" => dismiss(&mut tx, turn, args, now).await,
             "set_brief" => brief(&mut tx, turn, args, now).await,
             "select_for_edition" => publishing::select(&mut tx, turn, args, now).await,
             "file_story" => file_copy(&mut tx, turn, args).await,
+            "edit_copy" => edit_copy(&mut tx, turn, args).await,
             "await_comment" => newsroom::await_comment(&mut tx, turn, args).await,
             "look_up_universe" | "search_observations" => {
                 self.worker_evidence(turn, name, args, now).await
@@ -107,9 +110,31 @@ async fn staff_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
     Ok(json!(rows))
 }
 async fn copy_list(tx: &mut Tx<'_>, turn: &Turn) -> Result<Value, StoreError> {
-    let rows:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',c.id,'article',c.copy) FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id
-        WHERE t.production=$1 ORDER BY t.available_at,t.cause")
-        .bind(turn.production).fetch_all(&mut **tx).await.map_err(db_error)?;
+    // Put the cited wire observations beside the copy. This lets the editor
+    // spot a buried interval or a misstated milestone without a new interview.
+    let rows: Vec<Value> = sqlx::query_scalar(
+        "SELECT jsonb_build_object('id',c.id,'revision',c.revision,'article',c.copy,
+                'observations', COALESCE((
+                    SELECT jsonb_agg(jsonb_build_object(
+                        'id',o.id, 'kind',o.kind, 'source',o.source,
+                        'observed_at_utc',to_char(to_timestamp(o.observed_at/1000.0) AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS'),
+                        'game_at_utc',CASE WHEN jsonb_typeof(o.facts->'game_at')='number'
+                            THEN to_char(to_timestamp((o.facts->>'game_at')::double precision/1000) AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS') END,
+                        'facts',CASE WHEN octet_length(o.facts::text)<=2048 THEN o.facts END
+                    ) ORDER BY ref.ord)
+                    FROM jsonb_array_elements(c.copy->'sources') WITH ORDINALITY ref(item, ord)
+                    JOIN press_observations o ON o.id=(ref.item->>'id')::uuid AND o.universe=$2 AND o.epoch=$3
+                    WHERE ref.item->>'kind'='Observation'
+                ), '[]'::jsonb))
+         FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id
+         WHERE t.production=$1 ORDER BY t.available_at,t.cause",
+    )
+    .bind(turn.production)
+    .bind(turn.universe)
+    .bind(turn.epoch)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(db_error)?;
     Ok(json!(rows))
 }
 async fn dismiss(
@@ -186,11 +211,91 @@ async fn file_copy(tx: &mut Tx<'_>, turn: &Turn, args: &Value) -> Result<Value, 
     let mut draft: ArticleDraft = serde_json::from_value(article).map_err(|error| {
         StoreError::PressFiling(format!("Correct the file_story arguments: {error}"))
     })?;
-    super::copy::prepare(&mut draft).map_err(|error| publishing::filing_problem(error, "A reader-facing field contains a raw record ID. Put the citation in sources and remove the ID from the headline, section, body, dek and caption."))?;
+    prepare_copy(&mut draft)?;
     publishing::validate_copy(tx, turn, &mut draft).await?;
     let id:Uuid=sqlx::query_scalar("INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2) ON CONFLICT(turn_id) DO UPDATE SET copy=excluded.copy RETURNING id")
       .bind(turn.id).bind(json!(draft)).fetch_one(&mut **tx).await.map_err(db_error)?;
     Ok(json!({"completed":true,"filed":id}))
+}
+
+fn prepare_copy(draft: &mut ArticleDraft) -> Result<(), StoreError> {
+    super::copy::prepare(draft).map_err(|error| publishing::filing_problem(error, "A reader-facing field contains a raw record ID. Put the citation in sources and remove the ID from the headline, section, body, dek and caption."))
+}
+
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CopyEdit {
+    id: Uuid,
+    revision: i32,
+    headline: Option<String>,
+    dek: Option<String>,
+    body: Option<String>,
+}
+
+async fn edit_copy(tx: &mut Tx<'_>, turn: &Turn, args: &Value) -> Result<Value, StoreError> {
+    let edit: CopyEdit = serde_json::from_value(args.clone())
+        .map_err(|e| StoreError::PressFiling(format!("Correct the edit_copy arguments: {e}")))?;
+    if edit.headline.is_none() && edit.dek.is_none() && edit.body.is_none() {
+        return Err(StoreError::PressFiling(
+            "Supply a replacement headline, dek or body.".into(),
+        ));
+    }
+    // The production lock also fences emergency publication. Both the read
+    // and the write must belong to this editor's still-open edition.
+    let (current, revision): (Value, i32) = sqlx::query_as(
+        "SELECT c.copy,c.revision FROM press_filed_copy c
+         JOIN press_turns writer ON writer.id=c.turn_id
+         JOIN press_production p ON p.id=writer.production
+         JOIN press_turns editor ON editor.production=p.id
+         JOIN press_staff s ON s.id=editor.staff
+         WHERE editor.id=$1 AND editor.purpose='edit' AND s.desk='editor'
+         AND c.id=$2 AND p.selection IS NULL AND NOT p.published FOR UPDATE OF p,c",
+    )
+    .bind(turn.id)
+    .bind(edit.id)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db_error)?
+    .ok_or(StoreError::NotFound)?;
+    if revision != edit.revision {
+        return Err(StoreError::PressFiling(
+            "This copy has changed. Read list_copy and edit its current revision.".into(),
+        ));
+    }
+    let mut draft: ArticleDraft =
+        serde_json::from_value(current).map_err(|_| StoreError::CorruptData)?;
+    if let Some(headline) = edit.headline {
+        draft.headline = headline;
+    }
+    if let Some(dek) = edit.dek {
+        draft.dek = dek;
+    }
+    if let Some(body) = edit.body {
+        draft.body = body;
+    }
+    draft.quotes.retain(|quote| {
+        [&draft.headline, &draft.dek, &draft.body]
+            .iter()
+            .any(|field| field.contains(&quote.text))
+    });
+    let source_count = draft.sources.len();
+    prepare_copy(&mut draft)?;
+    if draft.sources.len() != source_count {
+        return Err(StoreError::PressFiling(
+            "An edit must use the filing's existing sources.".into(),
+        ));
+    }
+    publishing::validate_copy(tx, turn, &mut draft).await?;
+    let revision: i32 = sqlx::query_scalar(
+        "UPDATE press_filed_copy SET original_copy=COALESCE(original_copy,copy),
+         copy=$2,revision=revision+1 WHERE id=$1 RETURNING revision",
+    )
+    .bind(edit.id)
+    .bind(json!(draft))
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    Ok(json!({"id": edit.id, "revision": revision}))
 }
 
 impl PgStore {
@@ -220,10 +325,16 @@ impl PgStore {
                 "Standing desk assignments issued"
             }
             "edit" => {
-                sqlx::query("UPDATE press_production SET selection=ARRAY(SELECT c.id FROM press_filed_copy c JOIN press_turns t ON t.id=c.turn_id
-                    WHERE t.production=$1 ORDER BY (c.copy->>'corrects' IS NOT NULL) DESC,t.available_at,t.cause LIMIT 12) WHERE id=$1")
-                    .bind(t.production).execute(&mut *tx).await.map_err(db_error)?;
-                "Vetted filed copy sent to the publisher"
+                let retained = publishing::retained_layout(&mut tx, t.production)
+                    .await?
+                    .unwrap_or_default();
+                sqlx::query("UPDATE press_production SET selection=$2 WHERE id=$1")
+                    .bind(t.production)
+                    .bind(retained)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(db_error)?;
+                "Closed layout using only previously accepted copy"
             }
             "report" | "followup" => "Closed without filed copy",
             _ => return Err(StoreError::Conflict),

@@ -210,10 +210,28 @@ async fn lease_takeover_replays_the_saved_call_and_fences_its_predecessor() {
             .unwrap()
             .unwrap();
         assert_eq!(reporter.purpose, "report");
-        store
-            .press_finish_unfiled(&reporter, &json!([]), tomorrow - 1_000)
-            .await
-            .unwrap();
+        if reporter.desk == "community" {
+            let unapproved = json!({"section":"Community","headline":"Unreviewed filing","body":"A draft awaiting an editor."});
+            store
+                .press_worker_tool(
+                    &reporter,
+                    "file",
+                    "file_story",
+                    &unapproved,
+                    tomorrow - 1_000,
+                )
+                .await
+                .unwrap();
+            store
+                .press_checkpoint(reporter.token, &json!([]), None, true)
+                .await
+                .unwrap();
+        } else {
+            store
+                .press_finish_unfiled(&reporter, &json!([]), tomorrow - 1_000)
+                .await
+                .unwrap();
+        }
     }
     store.press_schedule(u, tomorrow).await.unwrap();
     // Late replies from an earlier edition also get a chance to file.
@@ -239,6 +257,16 @@ async fn lease_takeover_replays_the_saved_call_and_fences_its_predecessor() {
         .unwrap()
         .unwrap();
     assert_eq!(publisher.purpose, "publish");
+    let selection: Vec<Uuid> =
+        sqlx::query_scalar("SELECT selection FROM press_production WHERE id=$1")
+            .bind(publisher.production)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert!(
+        selection.is_empty(),
+        "failed review must not approve unreviewed filings"
+    );
     store.press_print(&publisher, tomorrow).await.unwrap();
     assert!(store.press_printed_today(u, tomorrow).await.unwrap());
     let figure_count:i32=sqlx::query_scalar("SELECT jsonb_array_length(edition->'figures') FROM press_editions WHERE universe=$1 AND closes_at=$2")
@@ -273,10 +301,26 @@ async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
         .await
         .unwrap();
     let mut accepted = Vec::new();
+    let reply_id = Uuid::new_v4();
+    let sighting: Uuid = sqlx::query_scalar(
+        "INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts)
+         VALUES ($1,$2,'sighting','first_ship','Shipyard',$3,$3,$4) RETURNING id",
+    ).bind(u.0).bind(meeting.epoch).bind(noon).bind(json!({"ship":"Cruiser","game_at":noon-90000})).fetch_one(&db).await.unwrap();
+    let named_source: Uuid =
+        sqlx::query_scalar("SELECT player FROM universe_memberships WHERE universe=$1 LIMIT 1")
+            .bind(u.0)
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES($1,$2,$3,'Reply',$4,$5)")
+        .bind(reply_id).bind(u.0).bind(meeting.epoch).bind(noon)
+        .bind(json!({"player":named_source,"body":"Bring your own ships."})).execute(&db).await.unwrap();
     for _ in 0..3 {
         let writer = store.press_claim(u, noon).await.unwrap().unwrap();
         if writer.desk == "community" {
-            let mut copy = json!({"section":"Community","headline":"A moonshot on credit","body":"A new offer is in the classifieds.","sources":[],"quotes":[]});
+            let mut copy = json!({"section":"Community","headline":"A moonshot on credit",
+                "body":"The advertiser says “Bring your own ships.”","sources":[{"kind":"Reply","id":reply_id},{"kind":"Observation","id":sighting}],
+                "quotes":[{"reply":reply_id,"text":"Bring your own ships."}]});
             copy["image"] = json!({"src":"https://example.invalid/secret.png","alt":"ship","caption":"Docked."});
             assert!(
                 matches!(store.press_worker_tool(&writer,"bad-photo","file_story",&copy,noon).await,
@@ -288,6 +332,18 @@ async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
                 .await
                 .unwrap();
             accepted.push(receipt["filed"].clone());
+            assert!(matches!(
+                store
+                    .press_worker_tool(
+                        &writer,
+                        "writer-edit",
+                        "edit_copy",
+                        &json!({"id":receipt["filed"],"revision":1,"body":"New body."}),
+                        noon
+                    )
+                    .await,
+                Err(StoreError::Conflict)
+            ));
             store
                 .press_checkpoint(writer.token, &json!([]), None, true)
                 .await
@@ -302,6 +358,73 @@ async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
     store.press_schedule(u, noon).await.unwrap();
     let first_edit = store.press_claim(u, noon).await.unwrap().unwrap();
     assert_eq!(first_edit.purpose, "edit");
+    let list = store
+        .press_worker_tool(&first_edit, "read-copy", "list_copy", &json!({}), noon)
+        .await
+        .unwrap();
+    assert_eq!(list[0]["revision"], 1);
+    assert_eq!(list[0]["observations"].as_array().unwrap().len(), 1);
+    assert_eq!(list[0]["observations"][0]["id"], json!(sighting));
+    assert_eq!(
+        list[0]["observations"][0]["game_at_utc"],
+        "1970-01-02 11:58:30"
+    );
+    assert_eq!(list[0]["observations"][0]["facts"]["ship"], "Cruiser");
+    let filed = &accepted[0];
+    let original = &list[0]["article"];
+    let invalid = json!({"id":filed,"revision":1,"body":"They said “Free ships for everyone.”"});
+    assert!(
+        matches!(store.press_worker_tool(&first_edit,"bad-quote","edit_copy",&invalid,noon).await,
+        Err(StoreError::PressFiling(msg)) if msg.contains("quoted passage"))
+    );
+    let invalid = json!({"id":filed,"revision":1,"body":"Launch timestamp: 1796009788258."});
+    assert!(matches!(
+        store
+            .press_worker_tool(&first_edit, "raw-clock", "edit_copy", &invalid, noon)
+            .await,
+        Err(StoreError::PressFiling(_))
+    ));
+    let patch = json!({"id":filed,"revision":1,"headline":"A free shot costs a fleet","dek":"The customer supplies the ships."});
+    let edited = store
+        .press_worker_tool(&first_edit, "first-polish", "edit_copy", &patch, noon)
+        .await
+        .unwrap();
+    assert_eq!(edited, json!({"id":filed,"revision":2}));
+    assert_eq!(
+        store
+            .press_worker_tool(&first_edit, "first-polish", "edit_copy", &patch, noon)
+            .await
+            .unwrap(),
+        edited
+    );
+    assert!(
+        matches!(store.press_worker_tool(&first_edit,"stale-polish","edit_copy",&patch,noon).await,
+        Err(StoreError::PressFiling(msg)) if msg.contains("current revision"))
+    );
+    let proof = store
+        .press_worker_tool(&first_edit, "read-proof", "list_copy", &json!({}), noon)
+        .await
+        .unwrap();
+    assert_eq!(proof[0]["article"]["quotes"], original["quotes"]);
+    assert_eq!(proof[0]["article"]["body"], original["body"]);
+    let patch = json!({"id":filed,"revision":2,"body":"One free moonshot. Bring a fleet."});
+    assert_eq!(
+        store
+            .press_worker_tool(&first_edit, "cut-last-paragraph", "edit_copy", &patch, noon)
+            .await
+            .unwrap()["revision"],
+        3
+    );
+    let (baseline, changed, revision): (serde_json::Value, serde_json::Value, i32) =
+        sqlx::query_as("SELECT original_copy,copy,revision FROM press_filed_copy WHERE id=$1")
+            .bind(Uuid::parse_str(filed.as_str().unwrap()).unwrap())
+            .fetch_one(&db)
+            .await
+            .unwrap();
+    assert_eq!(baseline, *original);
+    assert_eq!(revision, 3);
+    assert_eq!(changed["sources"], original["sources"]);
+    assert_eq!(changed["quotes"], json!([]));
     let selection = json!({"articles":accepted});
     let receipt = store
         .press_worker_tool(
@@ -335,7 +458,7 @@ async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
     for _ in 0..2 {
         let writer = store.press_claim(u, noon).await.unwrap().unwrap();
         assert_eq!(writer.purpose, "followup");
-        assert!(writer.assignment.contains("A moonshot on credit"));
+        assert!(writer.assignment.contains("A free shot costs a fleet"));
         desks.push(writer.desk.clone());
         store
             .press_finish_unfiled(&writer, &json!([]), noon)
@@ -376,12 +499,139 @@ async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
             .unwrap();
     let articles = issue["articles"].as_array().unwrap();
     assert_eq!(articles.len(), 3);
-    assert_eq!(articles[0]["headline"], "A moonshot on credit");
+    assert_eq!(articles[0]["headline"], "A free shot costs a fleet");
+    assert_eq!(articles[0]["byline"], original["byline"]);
+    assert_eq!(articles[0]["dek"], "The customer supplies the ships.");
+    assert_eq!(articles[0]["body"], "One free moonshot. Bring a fleet.");
+    assert!(matches!(
+        store
+            .press_worker_tool(&final_edit, "printed", "edit_copy", &patch, noon)
+            .await,
+        Err(StoreError::StaleClaim)
+    ));
     assert_eq!(articles[1]["section"], "Gazetteer");
     assert_eq!(articles[2]["section"], "Scoreboard");
     for article in &articles[1..] {
         assert_eq!(article["byline"], "The Census Desk");
         let cited:i64=sqlx::query_scalar("SELECT count(*) FROM press_records r JOIN press_observations o ON o.id=(r.data#>>'{sources,0,id}')::uuid WHERE r.id=$1 AND o.universe=$2 AND r.data#>>'{sources,0,kind}'='Observation'").bind(Uuid::parse_str(article["id"].as_str().unwrap()).unwrap()).bind(u.0).fetch_one(&db).await.unwrap();
         assert_eq!(cited, 1);
+    }
+}
+
+#[tokio::test]
+async fn an_interrupted_layout_does_not_resurrect_copy_the_editor_cut() {
+    let url = std::env::var("TEST_DATABASE_URL").unwrap();
+    let store = PgStore::connect(&url)
+        .await
+        .unwrap()
+        .with_newspaper_enabled(true);
+    store.migrate().await.unwrap();
+    let db = sqlx::PgPool::connect(&url).await.unwrap();
+    let u = UniverseId(Uuid::new_v4());
+    let accounts = std::array::from_fn(|i| orbit_storage_postgres::MvpAccount {
+        name: format!("layout-{u}-{i}"),
+        password: Uuid::new_v4().to_string(),
+    });
+    store
+        .bootstrap_mvp_fleets(u, 0, &accounts, &[71; 32])
+        .await
+        .unwrap();
+    let start = DAY_MS + NOON_MS;
+    store.press_schedule(u, start).await.unwrap();
+
+    let mut prior_filing = None;
+    for (day, review) in [
+        "outage before review",
+        "outage after short layout",
+        "failed final layout",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let noon = start + day as i64 * DAY_MS;
+        let production: Uuid = sqlx::query_scalar(
+            "INSERT INTO press_production(universe,epoch,deadline)
+            SELECT id,epoch,$2 FROM universes WHERE id=$1 ON CONFLICT(universe,epoch,deadline)
+            DO UPDATE SET deadline=excluded.deadline RETURNING id",
+        )
+        .bind(u.0)
+        .bind(noon)
+        .fetch_one(&db)
+        .await
+        .unwrap();
+        // Start at copy deadline with two already filed reports, before any selection.
+        let mut filings = Vec::new();
+        for (desk, headline) in [
+            ("community", "Under the hammer"),
+            ("salvage", "Destined for the cutting room"),
+        ] {
+            let (turn, byline): (Uuid, String) = sqlx::query_as("WITH reporter AS
+                (SELECT id,byline FROM press_staff WHERE universe=$1 AND desk=$2 AND dismissed_at IS NULL),
+                turn AS (INSERT INTO press_turns(production,staff,purpose,cause,available_at,finished)
+                 SELECT $3,id,'report',$2,$4,true FROM reporter RETURNING id)
+                SELECT turn.id,reporter.byline FROM turn,reporter")
+                .bind(u.0).bind(desk).bind(production).bind(noon).fetch_one(&db).await.unwrap();
+            let id: Uuid = sqlx::query_scalar("INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2) RETURNING id")
+                .bind(turn).bind(json!({"byline":byline,"headline":headline,"section":desk,"body":"Copy from the reporter."}))
+                .fetch_one(&db).await.unwrap();
+            filings.push(id);
+        }
+        if review != "outage before review" {
+            let token:Uuid = sqlx::query_scalar("INSERT INTO press_turns(production,staff,purpose,cause,available_at,lease_token,lease_until)
+                SELECT $1,id,'edit','edit',$2,gen_random_uuid(),clock_timestamp()+interval '1 minute'
+                FROM press_staff WHERE universe=$3 AND desk='editor' RETURNING lease_token")
+                .bind(production).bind(noon).bind(u.0).fetch_one(&db).await.unwrap();
+            let editor = store.press_turn(token).await.unwrap();
+            assert!(matches!(
+                store
+                    .press_worker_tool(
+                        &editor,
+                        "other-edition",
+                        "edit_copy",
+                        &json!({"id":prior_filing,"revision":1,"headline":"Wrong desk proof"}),
+                        noon
+                    )
+                    .await,
+                Err(StoreError::NotFound)
+            ));
+            let accepted = store
+                .press_worker_tool(
+                    &editor,
+                    "accept-one",
+                    "select_for_edition",
+                    &json!({"articles":[filings[0]]}),
+                    noon,
+                )
+                .await
+                .unwrap();
+            assert_eq!(accepted["retained"], json!([filings[0]]));
+            store
+                .press_checkpoint(token, &json!([]), None, true)
+                .await
+                .unwrap();
+            if review == "failed final layout" {
+                let final_token: Uuid = sqlx::query_scalar("UPDATE press_turns SET lease_token=gen_random_uuid(),
+                    lease_until=clock_timestamp()+interval '1 minute' WHERE production=$1 AND cause='layout:final' RETURNING lease_token")
+                    .bind(production).fetch_one(&db).await.unwrap();
+                let failed = store.press_turn(final_token).await.unwrap();
+                store
+                    .press_finish_unfiled(&failed, &json!([]), noon)
+                    .await
+                    .unwrap();
+            }
+        }
+        assert!(store.press_emergency_print(u, noon).await.unwrap());
+        let headlines:Vec<String>=sqlx::query_scalar("SELECT article->>'headline' FROM press_editions e
+            CROSS JOIN LATERAL jsonb_array_elements(e.edition->'articles') article WHERE e.universe=$1 AND e.closes_at=$2 ORDER BY 1")
+            .bind(u.0).bind(noon).fetch_all(&db).await.unwrap();
+        if review == "outage before review" {
+            assert_eq!(
+                headlines,
+                ["Destined for the cutting room", "Under the hammer"]
+            );
+        } else {
+            assert_eq!(headlines, ["Under the hammer"]);
+        }
+        prior_filing = Some(filings[0]);
     }
 }

@@ -86,9 +86,9 @@ fn dispatch(kind: &str, facts: &Value, sampled: &str) -> Option<(&'static str, S
             let players = facts["players"].as_u64()?;
             (
                 "Alliance register",
-                "The field on the alliance table".into(),
+                "The alliance standings in numbers".into(),
                 format!(
-                    "The standings office recorded {alliances} alliances and {players} individual players in its {sampled} UTC count. An alliance climbs on its members’ combined points. The average column tells a very different story about how much each member brings to the table."
+                    "At {sampled} UTC the scoreboard counted {players} individual players. Alliances on the table: {alliances}. Recruiting a veteran can lift an alliance up the rankings before its shipyards finish another hull."
                 ),
             )
         }
