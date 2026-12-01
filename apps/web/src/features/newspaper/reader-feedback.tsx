@@ -1,7 +1,15 @@
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
 import { Button } from '../../ui/button'
 import { Field, Form, Select, Textarea } from '../../ui/form'
+import { ArticleActions } from './editorial'
 import { PressProblem } from './controls'
 import { usePress, usePressAction, useRead } from './data'
 import type { Action, Clipping } from './model'
@@ -97,7 +105,15 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
     : null
 }
 
-export function ReaderFeedback({ story }: { story: Clipping }) {
+export function ReaderFeedback({
+  story,
+  universe,
+  children,
+}: {
+  story: Clipping
+  universe: string
+  children: ReactNode
+}) {
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState(false)
   const [body, setBody] = useState('')
@@ -135,42 +151,50 @@ export function ReaderFeedback({ story }: { story: Clipping }) {
       tabIndex={-1}
       aria-label="Reader feedback"
     >
-      <div className={styles.feedbackControls}>
-        <ArticleVotes clipping={story.id} />
-        <Button
-          ref={toggle}
-          type="button"
-          variant="ghost"
-          className={styles.articleAction}
-          aria-expanded={open}
-          aria-controls={open ? panelId : undefined}
-          disabled={action.busy}
-          onPointerDown={(e) => {
-            pendingSelection.current = selectedPassage(
-              e.currentTarget.closest('article'),
-              story,
-            )
-          }}
-          onClick={(e) => {
-            if (!open) {
-              const selection =
-                (e.detail > 0 && pendingSelection.current) ||
-                selectedPassage(e.currentTarget.closest('article'), story)
-              if (selection) setPassage(selection)
-              setSent(false)
-            }
-            pendingSelection.current = null
-            setOpen(!open)
-          }}
-        >
-          Write to the editor
-        </Button>
-        {sent && (
-          <span className={styles.letterStatus} role="status">
-            Letter sent.
-          </span>
-        )}
-      </div>
+      <ArticleActions
+        universe={universe}
+        id={story.id}
+        leadingActions={
+          <>
+            <ArticleVotes clipping={story.id} />
+            <Button
+              ref={toggle}
+              type="button"
+              variant="ghost"
+              className={styles.articleAction}
+              aria-expanded={open}
+              aria-controls={open ? panelId : undefined}
+              disabled={action.busy}
+              onPointerDown={(e) => {
+                pendingSelection.current = selectedPassage(
+                  e.currentTarget.closest('article'),
+                  story,
+                )
+              }}
+              onClick={(e) => {
+                if (!open) {
+                  const selection =
+                    (e.detail > 0 && pendingSelection.current) ||
+                    selectedPassage(e.currentTarget.closest('article'), story)
+                  if (selection) setPassage(selection)
+                  setSent(false)
+                }
+                pendingSelection.current = null
+                setOpen(!open)
+              }}
+            >
+              Write to the editor
+            </Button>
+          </>
+        }
+      >
+        {children}
+      </ArticleActions>
+      {sent && (
+        <span className={styles.letterStatus} role="status">
+          Letter sent.
+        </span>
+      )}
       {open && (
         <Form
           id={panelId}

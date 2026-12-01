@@ -300,30 +300,18 @@
   background: transparent;
 }
 .readerFeedback {
-  border-top: 1px solid var(--press-rule);
-  margin-block-start: 1.15rem;
-  padding-block-start: 0.35rem;
   scroll-margin-block: 1rem;
 }
 .readerFeedback:focus-visible {
   outline: 2px solid var(--press-link);
   outline-offset: 3px;
 }
-.readerFeedback + .articleActions {
-  border-top: 0;
-  padding-block-start: 0;
-  margin-block-start: 0;
+.readerFeedback .articleActions {
+  margin-block-end: 0;
 }
-.feedbackControls,
 .votePair {
   display: flex;
   align-items: center;
-}
-.feedbackControls {
-  gap: 0 1rem;
-  flex-wrap: wrap;
-}
-.votePair {
   gap: 0.3rem;
 }
 .votePair .vote {
@@ -365,7 +353,8 @@
   color: var(--muted-ink);
   font-size: 0.86rem;
 }
-.feedbackControls .problem {
+.articleActions .problem {
+  order: 1;
   width: 100%;
 }
 .articleActions .copyLink {

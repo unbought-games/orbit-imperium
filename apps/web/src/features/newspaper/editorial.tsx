@@ -139,10 +139,12 @@ export function ClippingBody({
 export function ArticleActions({
   universe,
   id,
+  leadingActions,
   children,
 }: {
   universe: string
   id: string
+  leadingActions?: ReactNode
   children?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -151,6 +153,7 @@ export function ArticleActions({
   const url = new URL(clippingPath(universe, id), window.location.origin).href
   return (
     <div className={styles.articleActions}>
+      {leadingActions}
       <Button
         variant="ghost"
         className={styles.articleAction}

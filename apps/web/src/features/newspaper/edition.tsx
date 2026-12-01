@@ -17,7 +17,7 @@ import { ReaderFeedback } from './reader-feedback'
 import { StorySection } from './story-section'
 import { Byline } from './byline'
 import { GamePaper } from './paper-frame'
-import { ClippingBody, Photograph, ArticleActions } from './editorial'
+import { ClippingBody, Photograph } from './editorial'
 import { useRead, usePress } from './data'
 import {
   pressArt,
@@ -291,8 +291,7 @@ export function ArticleReader({ id }: { id: string }) {
                 Read the original clipping
               </PressLink>
             )}
-            <ReaderFeedback key={id} story={clip} />
-            <ArticleActions universe={u} id={id}>
+            <ReaderFeedback key={id} story={clip} universe={u}>
               <PressLink
                 className={styles.articleAction}
                 search={{ section: 'tip', clipping: id }}
@@ -305,7 +304,7 @@ export function ArticleReader({ id }: { id: string }) {
               >
                 Place a response ad
               </PressLink>
-            </ArticleActions>
+            </ReaderFeedback>
           </ClippingBody>
         )}
       </LoadingRegion>
