@@ -1,3 +1,4 @@
+import { usePress } from './newspaper/data'
 import { useRewardsVisible } from '../shell/community-rewards-context'
 import { useTutorial } from './tutorial/use-tutorial'
 import {
@@ -21,6 +22,7 @@ import styles from './menu.module.css'
 export function MenuScreen() {
   const { universeName, view, body, model, logout, accountUrl } =
     useGameScreen()
+  const newspaper = !!usePress()
   const rewardsVisible = useRewardsVisible()
   const { data: tutorial } = useTutorial()
   const visible = tutorialPages(tutorial, view.protocol === 4 ? view : null)
@@ -33,6 +35,7 @@ export function MenuScreen() {
         : group.pages
       ).filter(
         (p) =>
+          (p !== 'newspaper' || newspaper) &&
           (!visible || visible.has(p)) &&
           (p !== 'briefing' || briefingEntryAvailable(tutorial, view.protocol)),
       ),

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { InboxNotice } from '../newspaper/inbox'
+import { usePress } from '../newspaper/data'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { bindingKey } from '../../client-model/commands'
 import type { SocialController, SocialView } from '../../client-model/social'
@@ -53,6 +55,7 @@ export function MessagesScreen() {
 function Workspace() {
   const { model, view, route, body, universeName, prepareDispatch } =
     useGameScreen()
+  const press = usePress()
   const search = useSearch({ strict: false }) as MessagesSearch
   const [composeRequest, setComposeRequest] = useState(0)
   const navigate = useNavigate()
@@ -79,6 +82,7 @@ function Workspace() {
   const inList =
     !(reportRoute && route.item) &&
     !search.player &&
+    !(press && search.notice) &&
     !search.circular &&
     !search.report &&
     isMailScope(folder)
@@ -149,6 +153,16 @@ function Workspace() {
               <p>Reports are unavailable in this universe.</p>
             )}
           </>
+        ) : press && search.notice ? (
+          <InboxNotice
+            key={search.notice}
+            id={search.notice}
+            archived={folder === 'Archived'}
+            back={() => change(folder)}
+            backLabel={
+              folder === 'Archived' ? 'Back to archive' : 'Back to inbox'
+            }
+          />
         ) : (
           <SocialWorkspace
             tab={socialTab}

@@ -7,6 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+chrono = { version = "=0.4.45", default-features = false, features = ["std"] }
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
+resvg = { version = "=0.47.0", default-features = false }
+
 tracing.workspace = true
 reqwest.workspace = true
 unbought-auth.workspace = true
@@ -144,6 +148,10 @@ name = "bots"
 required-features = ["test-support"]
 
 [[test]]
+name = "newspaper"
+required-features = ["test-support"]
+
+[[test]]
 name = "social"
 required-features = ["test-support"]
 
@@ -205,4 +213,12 @@ required-features = ["test-support"]
 
 [[test]]
 name = "ship_appearance_upgrade"
+required-features = ["test-support"]
+
+[[test]]
+name = "press_evidence"
+required-features = ["test-support"]
+
+[[test]]
+name = "press_authors_upgrade"
 required-features = ["test-support"]

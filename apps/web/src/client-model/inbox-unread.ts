@@ -1,6 +1,12 @@
 import type { GameState } from './game-store'
 import { hasUnreadReports, unreadReportCount } from './report-state'
 
+export function unreadNewspaperCount(state: GameState) {
+  return (
+    state.mailbox?.pressNotices?.filter((notice) => !notice.read).length ?? 0
+  )
+}
+
 function socialUnread(state: GameState) {
   const mailbox = state.mailbox
   const conversations =
@@ -8,12 +14,16 @@ function socialUnread(state: GameState) {
   const alliance =
     (mailbox?.applicationNotices?.filter((a) => !a.read).length ?? 0) +
     (mailbox?.circulars.filter((c) => !c.read).length ?? 0)
-  return { conversations, alliance }
+  const newspaper = unreadNewspaperCount(state)
+  return { conversations, alliance, newspaper }
 }
 
 export function unreadInboxCount(state: GameState) {
-  const { conversations, alliance } = socialUnread(state)
-  return Math.min(99, unreadReportCount(state) + conversations + alliance)
+  const { conversations, alliance, newspaper } = socialUnread(state)
+  return Math.min(
+    99,
+    unreadReportCount(state) + conversations + alliance + newspaper,
+  )
 }
 
 /** Folder counts cover the full inbox, independently of its visible search and pages. */
@@ -21,7 +31,7 @@ export function mailScopeUnreadCounts(
   state: GameState,
   reportsAvailable: boolean,
 ) {
-  const { conversations, alliance } = socialUnread(state)
+  const { conversations, alliance, newspaper } = socialUnread(state)
   const inbox = state.reportInbox
   const reportCount = reportsAvailable ? unreadReportCount(state) : 0
   // Older servers can return a partial page without a total. Only the cap is
@@ -32,7 +42,7 @@ export function mailScopeUnreadCounts(
     (inbox && (inbox.unread_count !== undefined || !inbox.has_more))
       ? reportCount
       : null
-  const knownTotal = reportCount + conversations + alliance
+  const knownTotal = reportCount + conversations + alliance + newspaper
   return {
     Inbox:
       knownTotal >= 99
@@ -46,6 +56,6 @@ export function mailScopeUnreadCounts(
   }
 }
 export function hasUnreadMail(state: GameState) {
-  const { conversations, alliance } = socialUnread(state)
-  return hasUnreadReports(state) || conversations + alliance > 0
+  const { conversations, alliance, newspaper } = socialUnread(state)
+  return hasUnreadReports(state) || conversations + alliance + newspaper > 0
 }

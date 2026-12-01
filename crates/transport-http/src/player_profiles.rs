@@ -182,6 +182,21 @@ pub struct AccountProfiles {
     client: Arc<PublicProfileClient>,
     cache: Arc<ProfileCache>,
 }
+impl PublicCosmeticEvidenceSource for AccountProfiles {
+    fn resolve<'a>(
+        &'a self,
+        identity: PlayerIdentity,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = PublicCosmeticEvidence> + Send + 'a>>
+    {
+        Box::pin(async move {
+            match self.display(vec![identity]).await.pop() {
+                Some(display) => (display.evidence(), display.account_cosmetics),
+                None => Default::default(),
+            }
+        })
+    }
+}
+
 impl AccountProfiles {
     pub fn with_rewards(mut self, rewards: Arc<AccountRewardsClient>) -> Self {
         self.rewards = Some(rewards);

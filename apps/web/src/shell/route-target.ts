@@ -21,6 +21,14 @@ export function routeTarget(
         params: planetParams(),
         search: {},
       })
+    case 'newspaper':
+      return body
+        ? linkOptions({
+            to: '/u/$universe/b/$body/newspaper',
+            params: { universe, body },
+            search: {},
+          })
+        : linkOptions({ to: '/u/$universe/newspaper', params, search: {} })
     case 'overview':
       return body
         ? linkOptions({

@@ -619,6 +619,46 @@
     "risk": "Selecting a moon at shared coordinates must preserve lunar funding across Overview, facility inspection and Dispatch, without enabling planet-only construction."
   },
   {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a shared clipping opens in the game for voting and a letter to the editor"
+    ],
+    "risk": "The feedback link on a shared clipping must enter the exact article on a canonical owned-body route. A vote must be restored on reload, and opening and submitting an anonymous letter must preserve the clipping, attribution and keyboard focus."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "returning to an open edition adds the new photograph and story without losing the reader’s place"
+    ],
+    "risk": "A reader returning after the art desk or a supplementary story finishes must see the next print data without losing the focused headline during revalidation."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "an interview arrives alongside direct mail and accepts an on-record reply in the Inbox"
+    ],
+    "risk": "A press interview in the normal Inbox must open its own message on the selected moon, clear unread on opening, and send a reply to the interview."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "the staff archive keeps a dismissed namesake’s older reporting on the selected moon"
+    ],
+    "risk": "Selecting a former reporter and paging to older work must keep their stable identity and the selected moon through to the article."
+  },
+  {
+    "file": "newspaper.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a reader shares the lead clipping with someone outside the game"
+    ],
+    "risk": "The overview lead must open a paper bounded by the sidebar and centered game canvas. A section label opens a separate cross-edition index and each headline links back to its own edition. The reader can open the threat orb, return to the selected moon with its controls restored, and share a permanent clipping that opens the same credited story in an anonymous browser. Published corrections must preserve the body context in-game and remain navigable from the anonymous share link."
+  },
+  {
     "file": "planet-abandonment.spec.ts",
     "project": "",
     "titlePath": [

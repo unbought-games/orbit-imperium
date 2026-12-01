@@ -183,6 +183,10 @@
   transform-origin: center;
   animation: orbIn 1.4s ease-in-out both !important;
 }
+/* The reading surface is light. Give the live signal its usual dark ground. */
+.surface[data-reading] .orb {
+  background: var(--surface-page);
+}
 .ambient {
   display: inline-flex;
 }

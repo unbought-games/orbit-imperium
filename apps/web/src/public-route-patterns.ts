@@ -1,5 +1,10 @@
 /** Shared by public page dispatch and the generated analytics route manifest. */
 export const publicRoutes = {
+  pressSection: '/newspaper/:universe/sections',
+  pressDirectory: '/newspaper/:universe/authors',
+  pressEdition: '/newspaper/:universe/editions/:edition',
+  pressAuthor: '/newspaper/:universe/authors/:author',
+  clipping: '/newspaper/:universe/clippings/:clipping',
   empire: '/profiles/empire/:player',
   profile: '/profiles/:profile',
   commemoration: '/commemorations/:publication',

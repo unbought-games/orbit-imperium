@@ -17,19 +17,23 @@ export function ProtectedGame() {
       <InvalidRoute />
     )
   }
-  // Public recruitment URLs carry stable universe IDs. Resolve only this
-  // explicit entry point to the current name after authentication.
+  // Public invitations and shared clippings carry stable universe IDs until sign-in.
   const allianceEntry = /^\/u\/([0-9a-f-]{36})\/alliance(?:[?#]|$)/i.exec(href)
-  if (allianceEntry && runtime.status === 'authenticated') {
+  const newspaperEntry =
+    location.search.section === 'article' && location.search.clipping
+      ? /^\/u\/([0-9a-f-]{36})\/newspaper(?:[?#]|$)/i.exec(href)
+      : null
+  const publicEntry = allianceEntry ?? newspaperEntry
+  if (publicEntry && runtime.status === 'authenticated') {
     const membership = runtime.session.memberships.find(
-      (m) => m.universe === allianceEntry[1],
+      (m) => m.universe === publicEntry[1],
     )
     if (membership)
       return (
         <Navigate
           {...routeTarget(
             membership.universe_name,
-            'alliance',
+            newspaperEntry ? 'newspaper' : 'alliance',
             location.search.body,
           )}
           search={withoutBodySearch(location.search)}

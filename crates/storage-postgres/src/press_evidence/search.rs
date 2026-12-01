@@ -1,0 +1,73 @@
+use super::*;
+use sqlx::Row;
+
+impl PgStore {
+    /// Search immutable public observations, or pass an observation ID to reopen it.
+    pub async fn search_observations(
+        &self,
+        u: UniverseId,
+        e: Epoch,
+        q: &PressEvidenceQuery,
+    ) -> Result<PressEvidencePage, StoreError> {
+        self.search_observations_as_of(u, e, q, None).await
+    }
+
+    pub(crate) async fn search_observations_as_of(
+        &self,
+        u: UniverseId,
+        e: Epoch,
+        q: &PressEvidenceQuery,
+        as_of: Option<i64>,
+    ) -> Result<PressEvidencePage, StoreError> {
+        let limit = q.page_size()?;
+        let (mut tx, now) = self.evidence_read(u, e).await?;
+        let now = as_of.map_or(now, |bound| now.min(bound));
+        let rows = sqlx::query(include_str!("search.sql"))
+            .bind(u.0)
+            .bind(e.0)
+            .bind(now)
+            .bind(&q.kind)
+            .bind(q.id)
+            .bind(q.player)
+            .bind(q.alliance)
+            .bind(q.coordinates.map(|coords| serde_json::json!(coords)))
+            .bind(&q.query)
+            .bind(q.from_ms)
+            .bind(q.until_ms)
+            .bind(q.after.as_ref().map(|v| v.at))
+            .bind(q.after.as_ref().map(|v| v.id))
+            .bind((limit + 1) as i64)
+            .fetch_all(&mut *tx)
+            .await
+            .map_err(db_error)?;
+        tx.commit().await.map_err(db_error)?;
+        let mut results = rows
+            .into_iter()
+            .map(|r| {
+                Ok(PressEvidence {
+                    id: r.try_get("id").map_err(db_error)?,
+                    kind: r.try_get("kind").map_err(db_error)?,
+                    source: r.try_get("source").map_err(db_error)?,
+                    observed_at: r.try_get("observed_at").map_err(db_error)?,
+                    facts: r.try_get("facts").map_err(db_error)?,
+                })
+            })
+            .collect::<Result<Vec<_>, StoreError>>()?;
+        let next = if results.len() > limit {
+            results.truncate(limit);
+            results.last().map(|v| PressEvidenceCursor {
+                at: v.observed_at,
+                id: v.id,
+            })
+        } else {
+            None
+        };
+        Ok(PressEvidencePage {
+            universe: u,
+            epoch: e,
+            sampled_at: now,
+            results,
+            next,
+        })
+    }
+}

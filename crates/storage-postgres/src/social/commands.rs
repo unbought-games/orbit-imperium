@@ -29,6 +29,17 @@ pub(crate) async fn apply(
             sqlx::query("INSERT INTO conversation_player_state(conversation,player,last_read_sequence,hidden_through_sequence) VALUES($1,$2,$3,$4) ON CONFLICT(conversation,player) DO UPDATE SET last_read_sequence=GREATEST(conversation_player_state.last_read_sequence,EXCLUDED.last_read_sequence),hidden_through_sequence=GREATEST(conversation_player_state.hidden_through_sequence,EXCLUDED.hidden_through_sequence)")
                 .bind(c).bind(b.player.0).bind(if read{seq}else{0}).bind(if read{0}else{seq}).execute(&mut **tx).await.map_err(db_error)?;
         }
+        SocialAction::ReadPressNotice { notice } => {
+            crate::newspaper::mark_notice_read(tx, b, *notice, at).await?
+        }
+        SocialAction::HidePressNotice { notice } | SocialAction::RestorePressNotice { notice } => {
+            let archived = matches!(a, SocialAction::HidePressNotice { .. });
+            let updated=sqlx::query("UPDATE press_notices SET archived_at=CASE WHEN $5 THEN COALESCE(archived_at,GREATEST(at_ms,$6)) ELSE NULL END
+                WHERE universe=$1 AND epoch=$2 AND player=$3 AND id=$4").bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(notice).bind(archived).bind(at).execute(&mut **tx).await.map_err(db_error)?;
+            if updated.rows_affected() != 1 {
+                return Err(StoreError::NotFound);
+            }
+        }
         SocialAction::ReadApplication { application } => {
             // A notice handled since the inbox was opened is already clear.
             sqlx::query(

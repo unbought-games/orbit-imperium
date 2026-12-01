@@ -175,6 +175,10 @@ impl PgStore {
         if changed != 1 || at >= claim.feed.next_boundary(claim.boundary) {
             return Err(StoreError::StaleClaim);
         }
+        if self.newspaper_enabled {
+            crate::press_evidence::capture_publication(&mut tx, observation, claim.feed, at)
+                .await?;
+        }
         sqlx::query("INSERT INTO public_feed_observations(universe,feed,epoch,boundary,sampled_at,source,compact_players) VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(universe,feed) DO UPDATE SET epoch=EXCLUDED.epoch,boundary=EXCLUDED.boundary,sampled_at=EXCLUDED.sampled_at,source=EXCLUDED.source,compact_players=EXCLUDED.compact_players")
             .bind(claim.universe.0).bind(claim.feed.name()).bind(claim.epoch.0).bind(claim.boundary).bind(observation.sampled_at)
             .bind(sqlx::types::Json(&observation.source)).bind(claim.feed == PublicFeed::Players)

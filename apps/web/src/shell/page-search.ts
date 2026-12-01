@@ -4,6 +4,7 @@ export type MessagesSearch = {
   compose?: boolean
   player?: string
   report?: string
+  notice?: string
   circular?: string
   folder?: MailFolder
 }
@@ -13,7 +14,7 @@ export function validateMessagesSearch(
   const result: MessagesSearch = {}
   const folder = mailFolder(search.folder)
   if (folder) result.folder = folder
-  for (const key of ['player', 'report', 'circular'] as const) {
+  for (const key of ['player', 'report', 'circular', 'notice'] as const) {
     const id = search[key]
     if (id === undefined) continue
     if (

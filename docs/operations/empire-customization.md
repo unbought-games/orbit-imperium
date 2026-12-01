@@ -41,7 +41,9 @@ filesystem failover. This is an operator responsibility.
 
 ## Unbought production / S3-compatible storage
 
-Configure the API/combined process; worker-only processes ignore these settings:
+Configure the API or combined process. If the universe newspaper is enabled
+on a separate worker, give its art desk the same storage, catalog, and
+cosmetic policy so its pictures reflect the visible game assets.
 
 ```sh
 ORBIT_ASSET_STORE=s3

@@ -1,6 +1,10 @@
 import { expect, it } from 'vitest'
-import { acceptMailboxAction, readMailbox } from './social-mailbox'
-import { emptySocialView } from './social'
+import {
+  acceptMailboxAction,
+  readMailbox,
+  updateMailboxFolders,
+} from './social-mailbox'
+import { emptySocialView, type SocialQuery } from './social'
 const contact = {
   player: 'peer',
   username: 'Nova',
@@ -90,5 +94,92 @@ it('acknowledges only the opened application when several are pending for the re
   expect(updated?.applicationNotices?.map((n) => [n.id, n.read])).toEqual([
     ['first', false],
     ['second', true],
+  ])
+})
+
+it('reads all enabled press notice pages in the requested folder and deduplicates a repeated notice', async () => {
+  const base = {
+    ...emptySocialView(),
+    binding: { account: 'a', player: 'p', universe: 'u', epoch: 'e' },
+    request_id: 'r',
+  }
+  const notice = {
+    type: 'Edition' as const,
+    id: 'new',
+    read: false,
+    sequence: 5,
+    created_at: 10,
+    edition: 'issue',
+    headline: 'Evening edition',
+  }
+  const reads: SocialQuery[] = []
+  const read = async (query: SocialQuery) => {
+    reads.push(query)
+    if (query.type !== 'PressNotices') return base
+    return {
+      ...base,
+      next_cursor: query.cursor ? null : 'next',
+      press_notices: query.cursor
+        ? [notice, { ...notice, id: 'old', sequence: 1 }]
+        : [notice],
+    }
+  }
+  const disabled = await readMailbox(read)
+  expect(disabled.pressNotices).toEqual([])
+  expect(reads.some((q) => q.type === 'PressNotices')).toBe(false)
+  const inbox = await readMailbox(read, true, true)
+  expect(inbox.pressNotices?.map((n) => n.id)).toEqual(['new', 'old'])
+  expect(reads.filter((q) => q.type === 'PressNotices')).toEqual([
+    {
+      type: 'PressNotices',
+      cursor: null,
+      limit: 50,
+      archived: true,
+      unread_only: false,
+    },
+    {
+      type: 'PressNotices',
+      cursor: 'next',
+      limit: 50,
+      archived: true,
+      unread_only: false,
+    },
+  ])
+})
+
+it('moves each delivered letter between folders and reconciles only its own read receipt', () => {
+  const notice = {
+    id: 'first',
+    type: 'Clipping' as const,
+    sequence: 1,
+    created_at: 1,
+    read: false,
+    edition: 'e',
+    clipping: 'c',
+    headline: 'In print',
+  }
+  const inbox = {
+    ...mailbox,
+    pressNotices: [notice, { ...notice, id: 'second' }],
+  }
+  const empty = { conversations: [], circulars: [] }
+  const after = updateMailboxFolders(
+    { mailbox: inbox, archivedMailbox: empty },
+    { type: 'HidePressNotice', notice: 'first' },
+  )
+  expect(after.mailbox?.pressNotices?.map((n) => n.id)).toEqual(['second'])
+  expect(after.archivedMailbox?.pressNotices).toEqual([notice])
+  const opened = updateMailboxFolders(after, {
+    type: 'ReadPressNotice',
+    notice: 'first',
+  })
+  const restored = updateMailboxFolders(opened, {
+    type: 'RestorePressNotice',
+    notice: 'first',
+  })
+  expect(restored.archivedMailbox?.pressNotices).toEqual([])
+  expect(restored.mailbox?.pressNotices?.map((n) => [n.id, n.read])).toEqual([
+    ['second', false],
+    ['first', true],
   ])
 })

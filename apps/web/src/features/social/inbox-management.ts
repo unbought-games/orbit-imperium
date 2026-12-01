@@ -27,13 +27,15 @@ export function inboxReadTargets(rows: MailItem[]) {
   const reports: string[] = []
   const messages: Extract<
     SocialAction,
-    { type: 'Read' | 'ReadCircular' | 'ReadApplication' }
+    { type: 'Read' | 'ReadCircular' | 'ReadApplication' | 'ReadPressNotice' }
   >[] = []
   for (const item of rows) {
     if (!item.unread) continue
     if (item.kind === 'report') reports.push(item.id)
     else if (item.kind === 'conversation')
       messages.push({ type: 'Read', player: item.id, message: item.message })
+    else if (item.kind === 'notice')
+      messages.push({ type: 'ReadPressNotice', notice: item.id })
     else if (item.kind === 'application')
       messages.push({ type: 'ReadApplication', application: item.id })
     else messages.push({ type: 'ReadCircular', circular: item.id })
@@ -50,6 +52,11 @@ function archiveTargets(rows: MailItem[], restore: boolean) {
         type: restore ? 'Restore' : 'Hide',
         player: row.id,
         message: row.message,
+      })
+    else if (row.kind === 'notice')
+      messages.push({
+        type: restore ? 'RestorePressNotice' : 'HidePressNotice',
+        notice: row.id,
       })
     else if (row.kind === 'circular')
       messages.push({

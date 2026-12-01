@@ -9,6 +9,8 @@ pub use community_rewards::*;
 pub use game_invitation::*;
 mod player_preferences;
 pub use player_preferences::*;
+pub mod newspaper;
+pub use newspaper::*;
 pub mod announcements;
 mod arrival;
 pub use arrival::*;
@@ -56,6 +58,8 @@ pub use ports::*;
 pub use session::*;
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
+    #[error("press filing declined: {0}")]
+    PressFiling(String),
     #[error(transparent)]
     CommandTime(CommandTimeError),
     #[error("cosmetic access denied")]
