@@ -481,3 +481,23 @@
     );
   }
 }
+
+/* The publication occupies the bounded game canvas beside the fixed navigation. */
+.game-shell[data-newspaper] {
+  padding: 0;
+}
+.game-shell[data-newspaper] .shell-columns {
+  padding-top: 0;
+}
+.game-shell[data-newspaper] .header {
+  display: contents;
+}
+.game-shell[data-newspaper] .identity,
+.game-shell[data-newspaper] .header::before {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .game-shell[data-newspaper] {
+    padding-inline-start: var(--shell-sidebar-width);
+  }
+}

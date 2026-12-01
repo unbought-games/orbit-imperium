@@ -77,6 +77,21 @@ export async function readAuthor(
     value,
   )
 }
+export async function listSectionArticles(
+  universe: string,
+  section: string,
+  before?: string,
+) {
+  const params = new URLSearchParams({ section, limit: '20' })
+  if (before) params.set('before', before)
+  const value = await request(
+    publicBase(universe) + '/sections/articles?' + params,
+  )
+  return decodeResponse<components['schemas']['SectionArticlePage']>(
+    'SectionArticlePage',
+    value,
+  )
+}
 export function readClipping(universe: string, id: string) {
   return request(
     publicBase(universe) + '/clippings/' + encodeURIComponent(id),

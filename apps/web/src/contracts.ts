@@ -4702,6 +4702,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/universes/{universe}/newspaper/sections/articles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Published articles from a newspaper section across all editions, newest first */
+        get: operations["listNewspaperSectionArticles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/universes/{universe}/newspaper/authors": {
         parameters: {
             query?: never;
@@ -10053,6 +10070,21 @@ export interface components {
             successor: components["schemas"]["AuthorLink"] | null;
             article_count: number;
         };
+        SectionArticle: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            edition: string;
+            edition_number: number;
+            published_at: number;
+            headline: string;
+            byline: string;
+            section: string;
+        };
+        SectionArticlePage: {
+            items: components["schemas"]["SectionArticle"][];
+            next_before: string | null;
+        };
         AuthorArticle: {
             /** Format: uuid */
             id: string;
@@ -11537,6 +11569,47 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClippingCorrection"][];
                 };
+            };
+            /** @description Newspaper unavailable or publication unknown */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listNewspaperSectionArticles: {
+        parameters: {
+            query: {
+                /** @description Exact section label, ignoring case and surrounding whitespace (1–64 characters after trimming). */
+                section: string;
+                before?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Printed material */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionArticlePage"];
+                };
+            };
+            /** @description Section label, cursor or page size is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Newspaper unavailable or publication unknown */
             404: {

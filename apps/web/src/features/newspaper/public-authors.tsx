@@ -5,15 +5,18 @@ import { authorCursor } from './model'
 import { LoadingRegion } from '../../ui/loading-region'
 import { PressProblem } from './controls'
 import { useRead } from './data'
+import { CategoryPage } from './category'
 import { AuthorPage, StaffArchive } from './authors'
 import styles from './newspaper.module.css'
-export function PublicAuthors({
+export function PublicDirectory({
   universe,
   id,
+  category,
   cursor,
 }: {
   universe: string
   id?: string
+  category?: string
   cursor?: string
 }) {
   const latest = useRead(
@@ -41,7 +44,14 @@ export function PublicAuthors({
             <PublicationCredit
               name={latest.value?.editions[0]?.masthead || 'The Record'}
             />
-            {id ? (
+            {category ? (
+              <CategoryPage
+                universe={universe}
+                name={category}
+                cursor={cursor}
+                publicReader
+              />
+            ) : id ? (
               <AuthorPage
                 universe={universe}
                 publicReader

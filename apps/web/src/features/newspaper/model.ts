@@ -15,6 +15,7 @@ export type PressQuery = S['PressQuery']
 export type Action = S['PressAction']
 const sections = [
   'archive',
+  'category',
   'article',
   'staff',
   'author',
@@ -24,6 +25,7 @@ const sections = [
 ] as const
 export type PressSearch = {
   notice?: string
+  category?: string
   author?: string
   cursor?: string
   section?: (typeof sections)[number]
@@ -48,6 +50,10 @@ export function pressSearch(input: Record<string, unknown>): PressSearch {
   ] as const) {
     const id = input[field]
     if (typeof id === 'string' && uuid.test(id)) result[field] = id
+  }
+  if (section === 'category') {
+    if (typeof input.category === 'string')
+      result.category = input.category.trim()
   }
   if (typeof input.context === 'string' && section === 'tip')
     result.context = input.context.slice(0, 200)

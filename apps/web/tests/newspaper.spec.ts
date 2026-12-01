@@ -34,6 +34,7 @@ test('a reader shares the lead clipping with someone outside the game', async ({
   page,
   browser,
 }) => {
+  await page.setViewportSize({ width: 2200, height: 1000 })
   const selectedMoon = id(6)
   await installGameFixture(page, { protocol: 4 })
   await installPressFixture(page)
@@ -52,6 +53,33 @@ test('a reader shares the lead clipping with someone outside the game', async ({
         .getByRole('link', { name: new RegExp(pressEdition.headline) })
         .click(),
   )
+  const sections = page.getByRole('navigation', { name: 'Newspaper sections' })
+  await expect(sections).toBeVisible()
+  const edges = await sections.evaluate((paper) => {
+    const rail = document.querySelector('aside[aria-label="Game navigation"]')!
+    const sidebar = rail.getBoundingClientRect()
+    const bounds = paper.getBoundingClientRect()
+    return {
+      left: bounds.left,
+      right: bounds.right,
+      sidebarEnd: sidebar.right,
+      outsideMargin: sidebar.left,
+      viewport: document.documentElement.clientWidth,
+    }
+  })
+  expect(edges.outsideMargin).toBeGreaterThan(0)
+  expect(edges.left).toBeCloseTo(edges.sidebarEnd, 0)
+  expect(edges.viewport - edges.right).toBeCloseTo(edges.outsideMargin, 0)
+  await expect(
+    page.getByRole('group', { name: 'Planet and resources' }),
+  ).toHaveCount(0)
+  await page
+    .getByRole('button', { name: /Threat detected.*Open command HUD/ })
+    .click()
+  const hud = page.getByRole('dialog', { name: 'Command uplink' })
+  await expect(hud).toBeVisible()
+  await hud.getByRole('button', { name: 'Close command HUD' }).click()
+
   const originalPath = pressApi + '/clippings/' + pressStory.id
   await withFixtureResponse(page, get(originalPath + '/corrections'), () =>
     withFixtureResponse(page, get(originalPath), () =>
@@ -79,6 +107,53 @@ test('a reader shares the lead clipping with someone outside the game', async ({
   expect(new URL(address).pathname).toBe(
     '/newspaper/' + binding.universe + '/clippings/' + pressStory.id,
   )
+  await withFixtureResponse(page, get(pressApi + '/sections/articles'), () =>
+    page
+      .getByRole('article')
+      .getByRole('link', { name: 'Salvage desk', exact: true })
+      .click(),
+  )
+  await expect(
+    page.getByRole('heading', { name: 'Salvage desk', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('article')).toHaveCount(0)
+  const newest = page.getByRole('link', {
+    name: /Edition No. 19.*The recyclers return/,
+  })
+  await expect(newest).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: /Edition No. 18.*Eight seconds/ }),
+  ).toBeVisible()
+  const followupPath = pressApi + '/clippings/' + id(759)
+  await withFixtureResponse(page, get(followupPath + '/corrections'), () =>
+    withFixtureResponse(
+      page,
+      get(pressApi + '/editions/' + printedCorrection.edition),
+      () => withFixtureResponse(page, get(followupPath), () => newest.click()),
+    ),
+  )
+  await expect(
+    page
+      .getByRole('article')
+      .getByRole('heading', { name: 'The recyclers return to an empty field' }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Back to edition No. 19' }),
+  ).toHaveAttribute(
+    'href',
+    '/u/andromeda/b/' +
+      selectedMoon +
+      '/newspaper?edition=' +
+      printedCorrection.edition,
+  )
+  const sidebar = page.getByRole('complementary', { name: 'Game navigation' })
+  await sidebar.getByRole('link', { name: 'Empire', exact: true }).click()
+  await expect(page).toHaveURL(
+    new URL('/u/andromeda/b/' + selectedMoon + '/overview', page.url()).href,
+  )
+  await expect(
+    page.getByRole('group', { name: 'Planet and resources' }),
+  ).toBeVisible()
   const guest = await browser.newContext()
   try {
     const visitor = await guest.newPage()

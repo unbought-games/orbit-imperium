@@ -2,6 +2,8 @@
 mod authors;
 #[path = "newspaper/press_mail.rs"]
 mod press_mail;
+#[path = "newspaper/sections.rs"]
+mod sections;
 use orbit_application::*;
 use orbit_storage_postgres::{MvpAccount, PgStore};
 use serde_json::json;

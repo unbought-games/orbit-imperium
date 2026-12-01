@@ -105,6 +105,7 @@ function GameShellContent() {
     accountConfig.config.newspaper === true &&
     view.protocol === 4
   const available = route.available && (page !== 'newspaper' || pressEnabled)
+  const readingNewspaper = available && page === 'newspaper'
   const requestedBody = params.body ?? search.body
   useEffect(() => {
     if (parentAfterDestruction)
@@ -285,6 +286,7 @@ function GameShellContent() {
     <PressProvider enabled={pressEnabled}>
       <GameShellFrame
         accountUrl={accountUrl}
+        readingNewspaper={readingNewspaper}
         sidebar={
           page === 'settings' || page === 'rewards' ? (
             <SettingsNavigation
@@ -329,7 +331,13 @@ function GameShellContent() {
               : null,
           )
         }
-        footer={<CommandHud body={body?.id} onDraft={prepareDispatch} />}
+        footer={
+          <CommandHud
+            body={body?.id}
+            onDraft={prepareDispatch}
+            quietReading={readingNewspaper}
+          />
+        }
       >
         <ContentColumn
           as="main"

@@ -17,6 +17,7 @@
   "/newspaper/:universe/authors/:author",
   "/newspaper/:universe/clippings/:clipping",
   "/newspaper/:universe/editions/:edition",
+  "/newspaper/:universe/sections",
   "/profiles/:profile",
   "/profiles/empire/:player",
   "/reports/shared/:token",

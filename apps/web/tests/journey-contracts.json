@@ -648,7 +648,7 @@
     "titlePath": [
       "a reader shares the lead clipping with someone outside the game"
     ],
-    "risk": "The overview lead must open its issue and produce a permanent clipping URL that opens the same credited story in an anonymous browser. Published corrections must preserve the body context in-game and remain navigable from the anonymous share link."
+    "risk": "The overview lead must open a paper bounded by the sidebar and centered game canvas. A section label opens a separate cross-edition index and each headline links back to its own edition. The reader can open the threat orb, return to the selected moon with its controls restored, and share a permanent clipping that opens the same credited story in an anonymous browser. Published corrections must preserve the body context in-game and remain navigable from the anonymous share link."
   },
   {
     "file": "planet-abandonment.spec.ts",

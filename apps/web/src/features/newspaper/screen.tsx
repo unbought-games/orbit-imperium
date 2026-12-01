@@ -2,6 +2,7 @@ import { Navigate, useSearch } from '@tanstack/react-router'
 import { useGameScreen } from '../../shell/screen-context'
 import { usePress } from './data'
 import { Reader, ArticleReader, Archive } from './edition'
+import { CategoryPage } from './category'
 import { TipForm, Advertising } from './participation'
 import { routeTarget } from '../../shell/route-target'
 import { GamePaper } from './paper-frame'
@@ -17,6 +18,17 @@ export function NewspaperScreen() {
   const { section, clipping, author, cursor } = search
   let content
   switch (section) {
+    case 'category':
+      content = search.category ? (
+        <CategoryPage
+          name={search.category}
+          cursor={cursor}
+          universe={view.binding.universe}
+        />
+      ) : (
+        <Archive before={undefined} />
+      )
+      break
     case 'archive':
       content = <Archive before={search.before} />
       break
@@ -62,7 +74,11 @@ export function NewspaperScreen() {
         <GamePaper
           issue={press.latest.value?.editions[0]}
           section={section}
-          reading={section === 'author' || section === 'staff'}
+          reading={
+            section === 'author' ||
+            section === 'staff' ||
+            section === 'category'
+          }
         >
           {content}
         </GamePaper>

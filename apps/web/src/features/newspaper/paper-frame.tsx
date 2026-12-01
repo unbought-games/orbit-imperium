@@ -29,7 +29,7 @@ export function GamePaper({
   const title = paperName(issue?.masthead ?? current?.masthead, universeName)
   const archived = !!issue && !!current && issue.number < current.number
   const activeSection =
-    section === 'author' || section === 'staff'
+    section === 'author' || section === 'staff' || section === 'category'
       ? 'archive'
       : section === 'article'
         ? undefined

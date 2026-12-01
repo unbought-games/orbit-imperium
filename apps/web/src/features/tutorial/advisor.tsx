@@ -79,7 +79,7 @@ export function TutorialAdvisor({
   return (
     <AdvisorBubble
       open={bubble.open && !!tip}
-      active={!!tip}
+      active={!!tip && !suspended}
       onOpenChange={bubble.onOpenChange}
       trigger={children}
       triggerRef={triggerRef}

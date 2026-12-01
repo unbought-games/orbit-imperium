@@ -1,9 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Byline } from './byline'
 import { PrintPosition } from './print-position'
-import { PressLink } from './controls'
+import { StorySection } from './story-section'
 import { PublishedCorrections } from './published-corrections'
-import { ArrowLeft, Share2 } from 'lucide-react'
 import { Button } from '../../ui/button'
 import { Input } from '../../ui/form'
 import { copyReportLink } from '../copy-report-link'
@@ -13,7 +12,7 @@ import {
   pressDate,
   isRehearsalEdition,
   clippingPath,
-  editionPath,
+  type Edition,
   type EditionSummary,
   type Clipping,
   type PressImage,
@@ -95,41 +94,26 @@ export function Photograph({ image }: { image: PressImage }) {
 export function ClippingBody({
   story,
   universe,
-  issueNumber,
+  edition,
   publicReader = false,
   children,
 }: {
   story: Clipping
   universe: string
-  issueNumber?: number
+  edition?: Edition
   publicReader?: boolean
   children?: ReactNode
 }) {
-  const returnLabel = (
-    <>
-      <ArrowLeft aria-hidden="true" size={16} />
-      Back to edition{issueNumber ? ' No. ' + issueNumber : ''}
-    </>
-  )
   return (
     <PrintPosition record={story}>
       <article className={styles.article}>
-        {publicReader ? (
-          <a
-            className={styles.editionBack}
-            href={editionPath(universe, story.edition)}
-          >
-            {returnLabel}
-          </a>
-        ) : (
-          <PressLink
-            className={styles.editionBack}
-            search={{ edition: story.edition }}
-          >
-            {returnLabel}
-          </PressLink>
-        )}
-        <div className={styles.kicker}>{story.section}</div>
+        <StorySection
+          story={story}
+          edition={edition}
+          universe={universe}
+          publicReader={publicReader}
+          inArticle
+        />
         <h2>{story.headline}</h2>
         {story.dek && <p className={styles.dek}>{story.dek}</p>}
         <Byline story={story} universe={universe} publicReader={publicReader} />
@@ -152,31 +136,33 @@ export function ClippingBody({
     </PrintPosition>
   )
 }
-export function ShareClipping({
+export function ArticleActions({
   universe,
   id,
+  children,
 }: {
   universe: string
   id: string
+  children?: ReactNode
 }) {
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const url = new URL(clippingPath(universe, id), window.location.origin).href
   return (
-    <div className={styles.share}>
+    <div className={styles.articleActions}>
       <Button
-        variant="secondary"
-        size="small"
+        variant="ghost"
+        className={styles.articleAction}
         aria-expanded={open}
         onClick={() => {
           setOpen(!open)
           setCopied('')
         }}
       >
-        <Share2 size={16} />
         Share clipping
       </Button>
+      {children}
       {open && (
         <div className={styles.copyLink}>
           <Input

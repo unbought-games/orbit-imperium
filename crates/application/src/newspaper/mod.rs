@@ -199,10 +199,31 @@ pub fn next_press_time(at: i64) -> i64 {
         + PRESS_DAY_MS / 2
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SectionArticle {
+    pub id: Uuid,
+    pub edition: Uuid,
+    pub edition_number: i64,
+    pub published_at: i64,
+    pub headline: String,
+    pub byline: String,
+    pub section: String,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct SectionArticlePage {
+    pub items: Vec<SectionArticle>,
+    pub next_before: Option<Uuid>,
+}
+
 #[derive(Clone, Debug)]
 pub enum PublicPressQuery {
     Editions {
         before: Option<i64>,
+        limit: u32,
+    },
+    SectionArticles {
+        section: String,
+        before: Option<Uuid>,
         limit: u32,
     },
     Edition(Uuid),
@@ -222,6 +243,7 @@ pub enum PublicPressQuery {
 #[serde(untagged)]
 pub enum PublicPressView {
     Editions(EditionPage),
+    SectionArticles(SectionArticlePage),
     Edition(PrintedEdition),
     Clipping(Clipping),
     Corrections(Vec<ClippingCorrection>),

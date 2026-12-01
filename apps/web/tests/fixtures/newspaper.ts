@@ -79,13 +79,19 @@ export const printedCorrection: Clipping = {
   body: 'We counted one transmission twice. Two pilots contacted the salvage desk.',
   corrects: pressStory.id,
 }
+const salvageFollowup: Clipping = {
+  ...pressStory,
+  id: id(759),
+  edition: printedCorrection.edition,
+  headline: 'The recyclers return to an empty field',
+}
 const correctionEdition: Edition = {
   ...pressIssue,
   id: printedCorrection.edition,
   number: 19,
   published_at: pressEdition.published_at + 86_400_000,
   headline: printedCorrection.headline,
-  articles: [printedCorrection],
+  articles: [printedCorrection, salvageFollowup],
   ads: [],
   figures: [],
 }
@@ -117,10 +123,46 @@ export async function installPrintedCopy(page: Page) {
           })
         : r.fallback(),
   )
+  await page.route(
+    (url) =>
+      url.pathname === pressApi + '/sections/articles' &&
+      url.searchParams.get('section') === 'Salvage desk' &&
+      !url.searchParams.has('before'),
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({
+            json: {
+              items: [
+                {
+                  id: salvageFollowup.id,
+                  edition: salvageFollowup.edition,
+                  headline: salvageFollowup.headline,
+                  section: salvageFollowup.section,
+                  byline: salvageFollowup.byline,
+                  edition_number: 19,
+                  published_at: correctionEdition.published_at,
+                },
+                {
+                  id: pressStory.id,
+                  edition: pressStory.edition,
+                  headline: pressStory.headline,
+                  section: pressStory.section,
+                  byline: pressStory.byline,
+                  edition_number: 18,
+                  published_at: pressEdition.published_at,
+                },
+              ],
+              next_before: null,
+            },
+          })
+        : route.fallback(),
+  )
   const copies = new Map<string, unknown>([
     ['/editions/' + pressEdition.id, pressIssue],
     ['/editions/' + correctionEdition.id, correctionEdition],
     ['/clippings/' + pressStory.id, pressStory],
+    ['/clippings/' + salvageFollowup.id, salvageFollowup],
+    ['/clippings/' + salvageFollowup.id + '/corrections', []],
     ['/clippings/' + printedCorrection.id, printedCorrection],
     [
       '/clippings/' + pressStory.id + '/corrections',

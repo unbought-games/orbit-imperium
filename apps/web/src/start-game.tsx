@@ -53,18 +53,22 @@ export async function startGame() {
     root.render(<PublicEdition universe={issue[1]} id={issue[2]} />)
     return
   }
+  const category = matchPublicRoute('pressSection', location.pathname)
   const author =
     matchPublicRoute('pressAuthor', location.pathname) ??
     matchPublicRoute('pressDirectory', location.pathname)
-  if (author) {
-    const { PublicAuthors } = await import(
+  const pressDirectory = author ?? category
+  if (pressDirectory) {
+    const { PublicDirectory } = await import(
       './features/newspaper/public-authors'
     )
+    const query = new URLSearchParams(location.search)
     root.render(
-      <PublicAuthors
-        universe={author[1]}
-        id={author[2]}
-        cursor={new URLSearchParams(location.search).get('before') ?? undefined}
+      <PublicDirectory
+        universe={pressDirectory[1]}
+        id={author?.[2]}
+        category={category ? query.get('name')?.trim() : undefined}
+        cursor={query.get('before') ?? undefined}
       />,
     )
     return

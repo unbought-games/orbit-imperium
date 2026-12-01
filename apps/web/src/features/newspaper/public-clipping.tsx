@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { readClipping, readEdition } from '../../adapters/newspaper'
 import { LoadingRegion } from '../../ui/loading-region'
 import { PressProblem } from './controls'
-import { ClippingBody, PublicationCredit, ShareClipping } from './editorial'
+import { ClippingBody, PublicationCredit, ArticleActions } from './editorial'
 import { useRead } from './data'
 import { clippingPath, paperName } from './model'
 import styles from './newspaper.module.css'
@@ -58,7 +58,7 @@ export function PublicClipping({
             <ClippingBody
               story={story.value}
               universe={universe}
-              issueNumber={edition.value?.number}
+              edition={edition.value}
               publicReader
             >
               {story.value.corrects && (
@@ -66,7 +66,7 @@ export function PublicClipping({
                   Read the original clipping
                 </a>
               )}
-              <ShareClipping universe={universe} id={id} />
+              <ArticleActions universe={universe} id={id} />
             </ClippingBody>
           </div>
         )}

@@ -5,6 +5,7 @@ import { authorPath, clippingPath } from './model'
 type Destination =
   | { section: 'author'; author: string; cursor?: string }
   | { section: 'staff'; cursor?: string }
+  | { section: 'category'; category: string; cursor?: string }
   | { section: 'article'; clipping: string; edition?: string }
 export type ReaderContext = { universe: string; publicReader?: boolean }
 export function ReaderLink({
@@ -24,6 +25,20 @@ export function ReaderLink({
         {children}
       </PressLink>
     )
+  if (to.section === 'category') {
+    const query = new URLSearchParams({ name: to.category })
+    if (to.cursor) query.set('before', to.cursor)
+    return (
+      <a
+        className={className}
+        href={
+          '/newspaper/' + encodeURIComponent(universe) + '/sections?' + query
+        }
+      >
+        {children}
+      </a>
+    )
+  }
   const path =
     to.section === 'article'
       ? clippingPath(universe, to.clipping)

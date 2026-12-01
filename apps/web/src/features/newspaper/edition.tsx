@@ -13,9 +13,10 @@ import { useMailSession } from '../social/social-session'
 import { PressLink, PressProblem } from './controls'
 import { ReaderLink, type ReaderContext } from './author-link'
 import { PrintPosition } from './print-position'
+import { StorySection } from './story-section'
 import { Byline } from './byline'
 import { GamePaper } from './paper-frame'
-import { ClippingBody, Photograph, ShareClipping } from './editorial'
+import { ClippingBody, Photograph, ArticleActions } from './editorial'
 import { useRead, usePress } from './data'
 import {
   pressArt,
@@ -42,7 +43,7 @@ function StoryTeaser({
   }
   return (
     <article className={lead ? styles.lead : styles.teaser}>
-      <div className={styles.kicker}>{story.section}</div>
+      <StorySection story={story} {...reader} />
       <h3>
         <ReaderLink {...reader} to={search}>
           {story.headline}
@@ -281,11 +282,7 @@ export function ArticleReader({ id }: { id: string }) {
           />
         ) : null}
         {clip && (
-          <ClippingBody
-            story={clip}
-            universe={u}
-            issueNumber={issue.value?.number}
-          >
+          <ClippingBody story={clip} universe={u} edition={issue.value}>
             {clip.corrects && (
               <PressLink
                 search={{ section: 'article', clipping: clip.corrects }}
@@ -293,15 +290,20 @@ export function ArticleReader({ id }: { id: string }) {
                 Read the original clipping
               </PressLink>
             )}
-            <div className={styles.articleActions}>
-              <ShareClipping universe={u} id={id} />
-              <PressLink search={{ section: 'tip', clipping: id }}>
+            <ArticleActions universe={u} id={id}>
+              <PressLink
+                className={styles.articleAction}
+                search={{ section: 'tip', clipping: id }}
+              >
                 They got this wrong
               </PressLink>
-              <PressLink search={{ section: 'advertise', clipping: id }}>
+              <PressLink
+                className={styles.articleAction}
+                search={{ section: 'advertise', clipping: id }}
+              >
                 Place a response ad
               </PressLink>
-            </div>
+            </ArticleActions>
           </ClippingBody>
         )}
       </LoadingRegion>

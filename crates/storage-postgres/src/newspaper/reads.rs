@@ -40,6 +40,13 @@ impl PgStore {
         }
         let pool = self.read_pool()?;
         match q {
+            PublicPressQuery::SectionArticles {
+                section,
+                before,
+                limit,
+            } => Ok(PublicPressView::SectionArticles(
+                sections::articles(self, u, &section, before, limit).await?,
+            )),
             PublicPressQuery::Authors { before, limit } => Ok(PublicPressView::Authors(
                 authors::directory(self, u, before, limit).await?,
             )),

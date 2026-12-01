@@ -14,6 +14,10 @@ where
             "/v1/public/universes/{id}/newspaper/art/{clipping}",
             get(illustration::<S>),
         )
+        .route(
+            "/v1/public/universes/{id}/newspaper/sections/articles",
+            get(section_articles::<S>),
+        )
         .route("/v1/universes/{id}/newspaper/query", post(query::<S>))
         .route(
             "/v1/universes/{id}/newspaper/commands",
@@ -27,6 +31,7 @@ where
             "/v1/public/universes/{id}/newspaper/authors/{author}",
             get(author::<S>),
         )
+        .route("/newspaper/{id}/sections", get(section_html::<S>))
         .route("/newspaper/{id}/authors", get(directory_html::<S>))
         .route("/newspaper/{id}/editions/{edition}", get(edition_html::<S>))
         .route("/newspaper/{id}/authors/{author}", get(author_html::<S>))
@@ -129,6 +134,32 @@ struct AuthorPage {
     before: Option<Uuid>,
     limit: Option<u32>,
 }
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SectionArchive {
+    section: String,
+    before: Option<Uuid>,
+    limit: Option<u32>,
+}
+async fn section_articles<S: GameStore>(
+    State(s): State<Arc<HttpState<S>>>,
+    Path(u): Path<Uuid>,
+    Query(q): Query<SectionArchive>,
+) -> Result<Response, Problem> {
+    enabled(&s)?;
+    Ok(no_store_json(
+        s.game
+            .press_public(
+                UniverseId(u),
+                PublicPressQuery::SectionArticles {
+                    section: q.section,
+                    before: q.before,
+                    limit: q.limit.unwrap_or(24),
+                },
+            )
+            .await?,
+    ))
+}
 async fn authors<S: GameStore>(
     State(s): State<Arc<HttpState<S>>>,
     Path(u): Path<Uuid>,
@@ -166,6 +197,50 @@ async fn author<S: GameStore>(
             .await?,
     ))
 }
+#[derive(Deserialize)]
+struct SectionPage {
+    name: String,
+    before: Option<Uuid>,
+}
+async fn section_html<S: GameStore>(
+    State(s): State<Arc<HttpState<S>>>,
+    Path(u): Path<Uuid>,
+    Query(q): Query<SectionPage>,
+) -> Result<Response, Problem> {
+    use crate::location_card::escape;
+    use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+
+    enabled(&s)?;
+    let PublicPressView::SectionArticles(page) = s
+        .game
+        .press_public(
+            UniverseId(u),
+            PublicPressQuery::SectionArticles {
+                section: q.name.clone(),
+                before: q.before,
+                limit: 1,
+            },
+        )
+        .await?
+    else {
+        return Err(ServiceError::InvariantFailure.into());
+    };
+    let title = page
+        .items
+        .first()
+        .map_or("Section archive", |item| item.section.trim());
+    let title = escape(title);
+    let name = utf8_percent_encode(q.name.trim(), NON_ALPHANUMERIC);
+    let origin = escape(s.config.origin.trim_end_matches('/'));
+    let metadata = format!(
+        r#"<title>{title} · Newspaper</title><meta property="og:type" content="website"><meta property="og:title" content="{title} · Newspaper"><meta property="og:url" content="{origin}/newspaper/{u}/sections?name={name}">"#
+    );
+    Ok(page_response(render_metadata(
+        &page_template(&s.config.assets).await?,
+        &metadata,
+    )?))
+}
+
 async fn directory_html<S: GameStore>(
     State(s): State<Arc<HttpState<S>>>,
     Path(u): Path<Uuid>,

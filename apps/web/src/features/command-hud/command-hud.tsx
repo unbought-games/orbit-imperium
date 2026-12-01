@@ -18,20 +18,22 @@ import { routeTarget } from '../../shell/route-target'
 import { incomingThreats } from './model'
 import styles from './hud.module.css'
 type HudProps = {
+  quietReading?: boolean
   body?: string
   onDraft: (draft: DispatchDraft) => void
 }
-export function CommandHud({ body, onDraft }: HudProps) {
+export function CommandHud({ body, onDraft, quietReading }: HudProps) {
   const { view } = useGameSession()
   return view.protocol === 4 ? (
     <LiveCommandHud
       key={bindingKey(view.binding)}
       body={body}
+      quietReading={quietReading}
       onDraft={onDraft}
     />
   ) : null
 }
-function LiveCommandHud({ body, onDraft }: HudProps) {
+function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
   const { model, universeName, view } = useGameSession()
   const identity = usePlayerIdentity(view.binding.player)
   const title = useIdentityTitle(identity?.title)
@@ -43,7 +45,11 @@ function LiveCommandHud({ body, onDraft }: HudProps) {
     hud.select(null)
   }, [href])
   return createPortal(
-    <div className={styles.surface} data-command-hud>
+    <div
+      className={styles.surface}
+      data-command-hud
+      data-reading={quietReading || undefined}
+    >
       <div
         ref={layer}
         className={styles.hudLayer}
@@ -73,7 +79,7 @@ function LiveCommandHud({ body, onDraft }: HudProps) {
           }
         />
         <TutorialAdvisor
-          suspended={hud.selection !== null}
+          suspended={!!quietReading || hud.selection !== null}
           onOpenCommands={() => hud.select('inbox')}
         >
           {(tutorialProps, tutorialSpeaking) => (
@@ -81,6 +87,7 @@ function LiveCommandHud({ body, onDraft }: HudProps) {
             <ReleaseAnnouncement
               account={view.binding.account}
               suspended={
+                !!quietReading ||
                 hud.selection !== null ||
                 tutorialProps !== undefined ||
                 incomingThreats(hud.state).length > 0
@@ -91,7 +98,9 @@ function LiveCommandHud({ body, onDraft }: HudProps) {
                   hud={hud}
                   address={title.address}
                   triggerProps={tutorialProps ?? announcementProps}
-                  showCaption={!tutorialSpeaking && !announcing}
+                  showCaption={
+                    !quietReading && !tutorialSpeaking && !announcing
+                  }
                 />
               )}
             </ReleaseAnnouncement>

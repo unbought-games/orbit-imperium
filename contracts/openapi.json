@@ -7024,6 +7024,72 @@
         "x-bot-category": "public"
       }
     },
+    "/v1/public/universes/{universe}/newspaper/sections/articles": {
+      "get": {
+        "operationId": "listNewspaperSectionArticles",
+        "summary": "Published articles from a newspaper section across all editions, newest first",
+        "security": [],
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "section",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exact section label, ignoring case and surrounding whitespace (1–64 characters after trimming)."
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Printed material",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionArticlePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Section label, cursor or page size is invalid"
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
+          }
+        },
+        "x-bot-category": "public"
+      }
+    },
     "/v1/public/universes/{universe}/newspaper/authors": {
       "get": {
         "operationId": "listNewspaperAuthors",
@@ -30308,6 +30374,71 @@
           "predecessor",
           "successor",
           "article_count"
+        ],
+        "additionalProperties": false
+      },
+      "SectionArticle": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "edition": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "edition_number": {
+            "type": "integer"
+          },
+          "published_at": {
+            "type": "integer"
+          },
+          "headline": {
+            "type": "string"
+          },
+          "byline": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edition",
+          "edition_number",
+          "published_at",
+          "headline",
+          "byline",
+          "section"
+        ],
+        "additionalProperties": false
+      },
+      "SectionArticlePage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SectionArticle"
+            }
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
         ],
         "additionalProperties": false
       },
