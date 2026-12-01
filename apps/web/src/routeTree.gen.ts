@@ -28,6 +28,7 @@ import { Route as UUniverseGalaxyRouteImport } from './routes/u.$universe.galaxy
 import { Route as UUniverseHighScoresRouteImport } from './routes/u.$universe.high-scores'
 import { Route as UUniverseMenuRouteImport } from './routes/u.$universe.menu'
 import { Route as UUniverseMessagesRouteImport } from './routes/u.$universe.messages'
+import { Route as UUniverseNewspaperRouteImport } from './routes/u.$universe.newspaper'
 import { Route as UUniverseOverviewRouteImport } from './routes/u.$universe.overview'
 import { Route as UUniverseReportsRouteImport } from './routes/u.$universe.reports'
 import { Route as UUniverseResearchRouteImport } from './routes/u.$universe.research'
@@ -54,6 +55,7 @@ import { Route as UUniverseBBodyGalaxyRouteImport } from './routes/u.$universe.b
 import { Route as UUniverseBBodyHighScoresRouteImport } from './routes/u.$universe.b.$body.high-scores'
 import { Route as UUniverseBBodyMenuRouteImport } from './routes/u.$universe.b.$body.menu'
 import { Route as UUniverseBBodyMessagesRouteImport } from './routes/u.$universe.b.$body.messages'
+import { Route as UUniverseBBodyNewspaperRouteImport } from './routes/u.$universe.b.$body.newspaper'
 import { Route as UUniverseBBodyOverviewRouteImport } from './routes/u.$universe.b.$body.overview'
 import { Route as UUniverseBBodyReportsRouteImport } from './routes/u.$universe.b.$body.reports'
 import { Route as UUniverseBBodyResearchRouteImport } from './routes/u.$universe.b.$body.research'
@@ -172,6 +174,11 @@ const UUniverseMenuRoute = UUniverseMenuRouteImport.update({
 const UUniverseMessagesRoute = UUniverseMessagesRouteImport.update({
   id: '/messages',
   path: '/messages',
+  getParentRoute: () => UUniverseRoute,
+} as any)
+const UUniverseNewspaperRoute = UUniverseNewspaperRouteImport.update({
+  id: '/newspaper',
+  path: '/newspaper',
   getParentRoute: () => UUniverseRoute,
 } as any)
 const UUniverseOverviewRoute = UUniverseOverviewRouteImport.update({
@@ -308,6 +315,11 @@ const UUniverseBBodyMenuRoute = UUniverseBBodyMenuRouteImport.update({
 const UUniverseBBodyMessagesRoute = UUniverseBBodyMessagesRouteImport.update({
   id: '/b/$body/messages',
   path: '/b/$body/messages',
+  getParentRoute: () => UUniverseRoute,
+} as any)
+const UUniverseBBodyNewspaperRoute = UUniverseBBodyNewspaperRouteImport.update({
+  id: '/b/$body/newspaper',
+  path: '/b/$body/newspaper',
   getParentRoute: () => UUniverseRoute,
 } as any)
 const UUniverseBBodyOverviewRoute = UUniverseBBodyOverviewRouteImport.update({
@@ -461,6 +473,7 @@ export interface FileRoutesByFullPath {
   '/u/$universe/high-scores': typeof UUniverseHighScoresRoute
   '/u/$universe/menu': typeof UUniverseMenuRoute
   '/u/$universe/messages': typeof UUniverseMessagesRoute
+  '/u/$universe/newspaper': typeof UUniverseNewspaperRoute
   '/u/$universe/overview': typeof UUniverseOverviewRoute
   '/u/$universe/reports': typeof UUniverseReportsRouteWithChildren
   '/u/$universe/research': typeof UUniverseResearchRoute
@@ -488,6 +501,7 @@ export interface FileRoutesByFullPath {
   '/u/$universe/b/$body/high-scores': typeof UUniverseBBodyHighScoresRoute
   '/u/$universe/b/$body/menu': typeof UUniverseBBodyMenuRoute
   '/u/$universe/b/$body/messages': typeof UUniverseBBodyMessagesRoute
+  '/u/$universe/b/$body/newspaper': typeof UUniverseBBodyNewspaperRoute
   '/u/$universe/b/$body/overview': typeof UUniverseBBodyOverviewRoute
   '/u/$universe/b/$body/reports': typeof UUniverseBBodyReportsRouteWithChildren
   '/u/$universe/b/$body/research': typeof UUniverseBBodyResearchRouteWithChildren
@@ -529,6 +543,7 @@ export interface FileRoutesByTo {
   '/u/$universe/high-scores': typeof UUniverseHighScoresRoute
   '/u/$universe/menu': typeof UUniverseMenuRoute
   '/u/$universe/messages': typeof UUniverseMessagesRoute
+  '/u/$universe/newspaper': typeof UUniverseNewspaperRoute
   '/u/$universe/overview': typeof UUniverseOverviewRoute
   '/u/$universe/research': typeof UUniverseResearchRoute
   '/u/$universe/rewards': typeof UUniverseRewardsRoute
@@ -554,6 +569,7 @@ export interface FileRoutesByTo {
   '/u/$universe/b/$body/high-scores': typeof UUniverseBBodyHighScoresRoute
   '/u/$universe/b/$body/menu': typeof UUniverseBBodyMenuRoute
   '/u/$universe/b/$body/messages': typeof UUniverseBBodyMessagesRoute
+  '/u/$universe/b/$body/newspaper': typeof UUniverseBBodyNewspaperRoute
   '/u/$universe/b/$body/overview': typeof UUniverseBBodyOverviewRoute
   '/u/$universe/b/$body/research': typeof UUniverseBBodyResearchRouteWithChildren
   '/u/$universe/b/$body/resource-settings': typeof UUniverseBBodyResourceSettingsRoute
@@ -597,6 +613,7 @@ export interface FileRoutesById {
   '/u/$universe/high-scores': typeof UUniverseHighScoresRoute
   '/u/$universe/menu': typeof UUniverseMenuRoute
   '/u/$universe/messages': typeof UUniverseMessagesRoute
+  '/u/$universe/newspaper': typeof UUniverseNewspaperRoute
   '/u/$universe/overview': typeof UUniverseOverviewRoute
   '/u/$universe/reports': typeof UUniverseReportsRouteWithChildren
   '/u/$universe/research': typeof UUniverseResearchRoute
@@ -624,6 +641,7 @@ export interface FileRoutesById {
   '/u/$universe/b/$body/high-scores': typeof UUniverseBBodyHighScoresRoute
   '/u/$universe/b/$body/menu': typeof UUniverseBBodyMenuRoute
   '/u/$universe/b/$body/messages': typeof UUniverseBBodyMessagesRoute
+  '/u/$universe/b/$body/newspaper': typeof UUniverseBBodyNewspaperRoute
   '/u/$universe/b/$body/overview': typeof UUniverseBBodyOverviewRoute
   '/u/$universe/b/$body/reports': typeof UUniverseBBodyReportsRouteWithChildren
   '/u/$universe/b/$body/research': typeof UUniverseBBodyResearchRouteWithChildren
@@ -669,6 +687,7 @@ export interface FileRouteTypes {
     | '/u/$universe/high-scores'
     | '/u/$universe/menu'
     | '/u/$universe/messages'
+    | '/u/$universe/newspaper'
     | '/u/$universe/overview'
     | '/u/$universe/reports'
     | '/u/$universe/research'
@@ -696,6 +715,7 @@ export interface FileRouteTypes {
     | '/u/$universe/b/$body/high-scores'
     | '/u/$universe/b/$body/menu'
     | '/u/$universe/b/$body/messages'
+    | '/u/$universe/b/$body/newspaper'
     | '/u/$universe/b/$body/overview'
     | '/u/$universe/b/$body/reports'
     | '/u/$universe/b/$body/research'
@@ -737,6 +757,7 @@ export interface FileRouteTypes {
     | '/u/$universe/high-scores'
     | '/u/$universe/menu'
     | '/u/$universe/messages'
+    | '/u/$universe/newspaper'
     | '/u/$universe/overview'
     | '/u/$universe/research'
     | '/u/$universe/rewards'
@@ -762,6 +783,7 @@ export interface FileRouteTypes {
     | '/u/$universe/b/$body/high-scores'
     | '/u/$universe/b/$body/menu'
     | '/u/$universe/b/$body/messages'
+    | '/u/$universe/b/$body/newspaper'
     | '/u/$universe/b/$body/overview'
     | '/u/$universe/b/$body/research'
     | '/u/$universe/b/$body/resource-settings'
@@ -804,6 +826,7 @@ export interface FileRouteTypes {
     | '/u/$universe/high-scores'
     | '/u/$universe/menu'
     | '/u/$universe/messages'
+    | '/u/$universe/newspaper'
     | '/u/$universe/overview'
     | '/u/$universe/reports'
     | '/u/$universe/research'
@@ -831,6 +854,7 @@ export interface FileRouteTypes {
     | '/u/$universe/b/$body/high-scores'
     | '/u/$universe/b/$body/menu'
     | '/u/$universe/b/$body/messages'
+    | '/u/$universe/b/$body/newspaper'
     | '/u/$universe/b/$body/overview'
     | '/u/$universe/b/$body/reports'
     | '/u/$universe/b/$body/research'
@@ -1000,6 +1024,13 @@ declare module '@tanstack/react-router' {
       path: '/messages'
       fullPath: '/u/$universe/messages'
       preLoaderRoute: typeof UUniverseMessagesRouteImport
+      parentRoute: typeof UUniverseRoute
+    }
+    '/u/$universe/newspaper': {
+      id: '/u/$universe/newspaper'
+      path: '/newspaper'
+      fullPath: '/u/$universe/newspaper'
+      preLoaderRoute: typeof UUniverseNewspaperRouteImport
       parentRoute: typeof UUniverseRoute
     }
     '/u/$universe/overview': {
@@ -1182,6 +1213,13 @@ declare module '@tanstack/react-router' {
       path: '/b/$body/messages'
       fullPath: '/u/$universe/b/$body/messages'
       preLoaderRoute: typeof UUniverseBBodyMessagesRouteImport
+      parentRoute: typeof UUniverseRoute
+    }
+    '/u/$universe/b/$body/newspaper': {
+      id: '/u/$universe/b/$body/newspaper'
+      path: '/b/$body/newspaper'
+      fullPath: '/u/$universe/b/$body/newspaper'
+      preLoaderRoute: typeof UUniverseBBodyNewspaperRouteImport
       parentRoute: typeof UUniverseRoute
     }
     '/u/$universe/b/$body/overview': {
@@ -1551,6 +1589,7 @@ interface UUniverseRouteChildren {
   UUniverseHighScoresRoute: typeof UUniverseHighScoresRoute
   UUniverseMenuRoute: typeof UUniverseMenuRoute
   UUniverseMessagesRoute: typeof UUniverseMessagesRoute
+  UUniverseNewspaperRoute: typeof UUniverseNewspaperRoute
   UUniverseOverviewRoute: typeof UUniverseOverviewRoute
   UUniverseReportsRoute: typeof UUniverseReportsRouteWithChildren
   UUniverseResearchRoute: typeof UUniverseResearchRoute
@@ -1572,6 +1611,7 @@ interface UUniverseRouteChildren {
   UUniverseBBodyHighScoresRoute: typeof UUniverseBBodyHighScoresRoute
   UUniverseBBodyMenuRoute: typeof UUniverseBBodyMenuRoute
   UUniverseBBodyMessagesRoute: typeof UUniverseBBodyMessagesRoute
+  UUniverseBBodyNewspaperRoute: typeof UUniverseBBodyNewspaperRoute
   UUniverseBBodyOverviewRoute: typeof UUniverseBBodyOverviewRoute
   UUniverseBBodyReportsRoute: typeof UUniverseBBodyReportsRouteWithChildren
   UUniverseBBodyResearchRoute: typeof UUniverseBBodyResearchRouteWithChildren
@@ -1596,6 +1636,7 @@ const UUniverseRouteChildren: UUniverseRouteChildren = {
   UUniverseHighScoresRoute: UUniverseHighScoresRoute,
   UUniverseMenuRoute: UUniverseMenuRoute,
   UUniverseMessagesRoute: UUniverseMessagesRoute,
+  UUniverseNewspaperRoute: UUniverseNewspaperRoute,
   UUniverseOverviewRoute: UUniverseOverviewRoute,
   UUniverseReportsRoute: UUniverseReportsRouteWithChildren,
   UUniverseResearchRoute: UUniverseResearchRoute,
@@ -1617,6 +1658,7 @@ const UUniverseRouteChildren: UUniverseRouteChildren = {
   UUniverseBBodyHighScoresRoute: UUniverseBBodyHighScoresRoute,
   UUniverseBBodyMenuRoute: UUniverseBBodyMenuRoute,
   UUniverseBBodyMessagesRoute: UUniverseBBodyMessagesRoute,
+  UUniverseBBodyNewspaperRoute: UUniverseBBodyNewspaperRoute,
   UUniverseBBodyOverviewRoute: UUniverseBBodyOverviewRoute,
   UUniverseBBodyReportsRoute: UUniverseBBodyReportsRouteWithChildren,
   UUniverseBBodyResearchRoute: UUniverseBBodyResearchRouteWithChildren,

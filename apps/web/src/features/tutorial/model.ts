@@ -308,6 +308,7 @@ export function tutorialPages(
   const pages = new Set<Page>([
     'overview',
     'menu',
+    'newspaper',
     'briefing',
     'resources',
     'resource-settings',

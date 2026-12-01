@@ -1,3 +1,5 @@
+import { PressProvider } from '../features/newspaper/data'
+import { PageTip } from '../features/newspaper/entry'
 import { SocialSession } from '../features/social/social-session'
 import { bindingKey } from '../client-model/commands'
 import { SettingsNavigation } from './settings-navigation'
@@ -97,7 +99,13 @@ function GameShellContent() {
       view,
       universeName,
     )
-  const { page, available } = route
+  const { page } = route
+  const pressEnabled =
+    accountConfig.status === 'ready' &&
+    accountConfig.config.newspaper === true &&
+    view.protocol === 4
+  const available = route.available && (page !== 'newspaper' || pressEnabled)
+  const readingNewspaper = available && page === 'newspaper'
   const requestedBody = params.body ?? search.body
   useEffect(() => {
     if (parentAfterDestruction)
@@ -275,143 +283,155 @@ function GameShellContent() {
       ? `Empire — ${body ? bodyName(body) : 'Planet'} ${body ? coordinates(body) : ''}`
       : pageTitles[page]
   return (
-    <GameShellFrame
-      accountUrl={accountUrl}
-      sidebar={
-        page === 'settings' || page === 'rewards' ? (
-          <SettingsNavigation
-            universeName={universeName}
-            body={body?.id}
-            protocol={view.protocol}
-          />
-        ) : undefined
-      }
-      view={view}
-      body={body}
-      page={page}
-      universeName={universeName}
-      unreadMail={unreadMail}
-      activity={developmentActivity(model.store.getState(), body?.id)}
-      blockers={developmentBlockers(model.store.getState(), body?.id)}
-      onSelectBody={selectBody}
-      onLogout={() => void logout()}
-      onVisit={(p) =>
-        void model.recordPresence(
-          [
-            'overview',
-            'resources',
-            'resource-settings',
-            'facilities',
-            'shipyard',
-            'defense',
-            'dispatch',
-          ].includes(p)
-            ? 'BodyVisit'
-            : 'AccountVisit',
-          [
-            'overview',
-            'resources',
-            'resource-settings',
-            'facilities',
-            'shipyard',
-            'defense',
-            'dispatch',
-          ].includes(p)
-            ? (body?.id ?? null)
-            : null,
-        )
-      }
-      footer={<CommandHud body={body?.id} onDraft={prepareDispatch} />}
-    >
-      <ContentColumn
-        as="main"
-        width={
-          page === 'briefing'
-            ? 'reading'
-            : page === 'dispatch'
-              ? 'focused'
-              : 'full'
+    <PressProvider enabled={pressEnabled}>
+      <GameShellFrame
+        accountUrl={accountUrl}
+        readingNewspaper={readingNewspaper}
+        sidebar={
+          page === 'settings' || page === 'rewards' ? (
+            <SettingsNavigation
+              universeName={universeName}
+              body={body?.id}
+              protocol={view.protocol}
+            />
+          ) : undefined
         }
-        id="main"
-        tabIndex={-1}
-        className={styles['work-area']}
-      >
-        <ErrorBannerSlot model={model} />
-        {showMoonLoss && (
-          <Text role="status">
-            Your moon was destroyed. You are viewing its parent planet.
-          </Text>
-        )}
-        {view.protocol === 4 && (
-          <EmpireDeletionNotice
-            deletion={view.empire_deletion}
+        view={view}
+        body={body}
+        page={page}
+        universeName={universeName}
+        unreadMail={unreadMail}
+        activity={developmentActivity(model.store.getState(), body?.id)}
+        blockers={developmentBlockers(model.store.getState(), body?.id)}
+        onSelectBody={selectBody}
+        onLogout={() => void logout()}
+        onVisit={(p) =>
+          void model.recordPresence(
+            [
+              'overview',
+              'resources',
+              'resource-settings',
+              'facilities',
+              'shipyard',
+              'defense',
+              'dispatch',
+            ].includes(p)
+              ? 'BodyVisit'
+              : 'AccountVisit',
+            [
+              'overview',
+              'resources',
+              'resource-settings',
+              'facilities',
+              'shipyard',
+              'defense',
+              'dispatch',
+            ].includes(p)
+              ? (body?.id ?? null)
+              : null,
+          )
+        }
+        footer={
+          <CommandHud
             body={body?.id}
-            universeName={universeName}
+            onDraft={prepareDispatch}
+            quietReading={readingNewspaper}
           />
-        )}
-        <div
-          className={
-            hideRouteHeading ? styles.routeHeading : styles['page-heading']
+        }
+      >
+        <ContentColumn
+          as="main"
+          width={
+            page === 'briefing'
+              ? 'reading'
+              : page === 'dispatch'
+                ? 'focused'
+                : 'full'
           }
+          id="main"
+          tabIndex={-1}
+          className={styles['work-area']}
         >
-          {page === 'dispatch' && view.protocol !== 4 && (
-            <ButtonLink
-              variant="secondary"
-              size="icon-small"
-              aria-label="Back to fleets"
-              title="Back to fleets"
-              {...routeTarget(universeName, 'fleets', body?.id)}
-            >
-              <ArrowLeft size={18} aria-hidden="true" />
-            </ButtonLink>
+          <ErrorBannerSlot model={model} />
+          {showMoonLoss && (
+            <Text role="status">
+              Your moon was destroyed. You are viewing its parent planet.
+            </Text>
           )}
-          <Heading level={1} tabIndex={-1} ref={heading}>
-            {title}
-          </Heading>
-          <TutorialExperienceAction page={page} />
-        </div>
-        {!available ? (
-          <StatePanel title="Choose an available destination">
-            <Text>{route?.reason}</Text>
-            <Link
-              {...routeTarget(universeName, 'overview', view.bodies[0]?.id)}
-            >
-              Open your universe overview
-            </Link>
-          </StatePanel>
-        ) : (
-          <ScreenContext.Provider
-            value={{
-              universeName,
-              commands,
-              view,
-              model,
-              logout,
-              route,
-              body,
-              prepareDispatch,
-              accountUrl,
-            }}
-          >
-            {page === 'fleets' && view.protocol !== 4 && (
-              <ButtonLink {...routeTarget(universeName, 'dispatch', body?.id)}>
-                Dispatch Fleet
-              </ButtonLink>
-            )}
-            <VacationNotice
-              vacation={view.protocol === 4 ? view.vacation : undefined}
+          {view.protocol === 4 && (
+            <EmpireDeletionNotice
+              deletion={view.empire_deletion}
               body={body?.id}
               universeName={universeName}
             />
-            {/* Mount once at the canonical route, avoiding duplicate reads during redirects. */}
-            {!canonicalizing && (
-              <SocialSession key={bindingKey(view.binding)} model={model}>
-                <Outlet />
-              </SocialSession>
+          )}
+          <div
+            className={
+              hideRouteHeading ? styles.routeHeading : styles['page-heading']
+            }
+          >
+            {page === 'dispatch' && view.protocol !== 4 && (
+              <ButtonLink
+                variant="secondary"
+                size="icon-small"
+                aria-label="Back to fleets"
+                title="Back to fleets"
+                {...routeTarget(universeName, 'fleets', body?.id)}
+              >
+                <ArrowLeft size={18} aria-hidden="true" />
+              </ButtonLink>
             )}
-          </ScreenContext.Provider>
-        )}
-      </ContentColumn>
-    </GameShellFrame>
+            <Heading level={1} tabIndex={-1} ref={heading}>
+              {title}
+            </Heading>
+            <TutorialExperienceAction page={page} />
+          </div>
+          {!available ? (
+            <StatePanel title="Choose an available destination">
+              <Text>{route?.reason}</Text>
+              <Link
+                {...routeTarget(universeName, 'overview', view.bodies[0]?.id)}
+              >
+                Open your universe overview
+              </Link>
+            </StatePanel>
+          ) : (
+            <ScreenContext.Provider
+              value={{
+                universeName,
+                commands,
+                view,
+                model,
+                logout,
+                route,
+                body,
+                prepareDispatch,
+                accountUrl,
+              }}
+            >
+              {page === 'fleets' && view.protocol !== 4 && (
+                <ButtonLink
+                  {...routeTarget(universeName, 'dispatch', body?.id)}
+                >
+                  Dispatch Fleet
+                </ButtonLink>
+              )}
+              <VacationNotice
+                vacation={view.protocol === 4 ? view.vacation : undefined}
+                body={body?.id}
+                universeName={universeName}
+              />
+              {/* Mount once at the canonical route, avoiding duplicate reads during redirects. */}
+              {!canonicalizing && (
+                <SocialSession key={bindingKey(view.binding)} model={model}>
+                  <Outlet />
+                  {pressEnabled && <PageTip />}
+                </SocialSession>
+              )}
+            </ScreenContext.Provider>
+          )}
+        </ContentColumn>
+      </GameShellFrame>
+    </PressProvider>
   )
 }

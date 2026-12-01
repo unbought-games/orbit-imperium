@@ -109,3 +109,36 @@ it('counts each unread conversation, circular and reviewable application once an
   state.reportInbox.has_more = false
   expect(mailScopeUnreadCounts(state, true).Reports).toBe(0)
 })
+
+it('counts each unread newspaper delivery only in the combined inbox badge', () => {
+  const state = createGameStore().getState()
+  const letter = {
+    id: 'edition',
+    type: 'Edition' as const,
+    sequence: 1,
+    created_at: 1,
+    edition: 'e',
+    headline: 'Headlines',
+    read: false,
+  }
+  state.mailbox = {
+    conversations: [],
+    circulars: [],
+    pressNotices: [letter, { ...letter, id: 'other', read: true }],
+  }
+  state.archivedMailbox = {
+    conversations: [],
+    circulars: [],
+    pressNotices: [{ ...letter, id: 'archived' }],
+  }
+  expect(unreadInboxCount(state)).toBe(1)
+  expect(hasUnreadMail(state)).toBe(true)
+  expect(mailScopeUnreadCounts(state, false)).toEqual({
+    Inbox: 1,
+    Alliance: 0,
+    Reports: 0,
+    Conversations: 0,
+  })
+  letter.read = true
+  expect(hasUnreadMail(state)).toBe(false)
+})

@@ -4,15 +4,19 @@ import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { resolveLocalWorld, database } from './scripts/local-world.mjs'
+import { pressServerEnv } from './scripts/local-press.mjs'
 const root = dirname(fileURLToPath(import.meta.url))
 try {
   execFileSync('make', ['_dev-binary'], {
     cwd: root,
     stdio: ['ignore', 'ignore', 'inherit'],
   })
-  const env = { ...process.env }
-  if (!process.argv.slice(2).includes('--help'))
-    env.DATABASE_URL ??= database(resolveLocalWorld(root))
+  const localPress = !process.env.DATABASE_URL && ['newspaper', 'world', 'rankings'].includes(process.argv[2])
+  const env = localPress ? pressServerEnv(process.env) : { ...process.env }
+  if (!process.argv.slice(2).includes('--help') && !env.DATABASE_URL) {
+    env.DATABASE_URL = database(resolveLocalWorld(root))
+    if (process.argv[2] === 'newspaper') env.ORBIT_PRESS_LOCAL_PLAYGROUND = '1'
+  }
   process.execve(
     join(root, 'target', 'debug', 'orbit'),
     ['orbit', ...process.argv.slice(2)],

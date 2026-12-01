@@ -7,6 +7,7 @@ import { catalogPages, resolveCatalogItem } from './catalog-routes'
 import { universeSlug } from '../client-model/universe-name'
 import type { BoundView } from '../client-model/commands'
 export type Page =
+  | 'newspaper'
   | 'menu'
   | 'rewards'
   | 'overview'
@@ -43,6 +44,7 @@ export type Route = {
 }
 export const bodyPages: Page[] = [
   'overview',
+  'newspaper',
   'briefing',
   'resources',
   'resource-settings',
@@ -89,6 +91,8 @@ export function resolveDestination(
     return unavailable(
       'Planet unavailable. This address does not identify a planet you can access.',
     )
+  if (page === 'newspaper' && view.protocol !== 4)
+    return unavailable('This destination is unavailable.')
   if (page === 'combat-simulator' && view.protocol !== 4)
     return unavailable('Combat Simulator is unavailable in this universe.')
   if (page === 'briefing' && view.protocol !== 4)

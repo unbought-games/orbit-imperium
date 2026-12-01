@@ -6,7 +6,7 @@ import {
   Pencil,
   Inbox,
 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState, useCallback, useEffect, type RefObject } from 'react'
 import { Button } from '../../ui/button'
 import { ErrorBannerSlot } from '../../ui/error-banner'
 import { Field, Input, Select } from '../../ui/form'
@@ -57,6 +57,8 @@ export function InboxSelection({
   archived,
   busy,
   selectAll,
+  done,
+  selectAllRef,
   run,
 }: {
   items: MailItem[]
@@ -64,6 +66,8 @@ export function InboxSelection({
   chosen: MailItem[]
   archived: boolean
   busy: boolean
+  selectAllRef?: RefObject<HTMLButtonElement | null>
+  done?: () => void
   selectAll: () => void
   run: (rows: MailItem[], action: InboxWork['action']) => void
 }) {
@@ -78,46 +82,72 @@ export function InboxSelection({
       <Button
         variant="ghost"
         size="compact"
+        ref={selectAllRef}
         aria-pressed={all}
         disabled={busy || (complete && !items.length)}
         onClick={selectAll}
         title="Select all matching items"
       >
         <ListChecks size={16} />
-        {all ? 'Clear selection' : 'Select all'}
+        <span className={done ? styles.srOnly : undefined}>
+          {all ? 'Clear selection' : 'Select all'}
+        </span>
       </Button>
       <span aria-live="polite">{chosen.length} selected</span>
-      <Button
-        size="compact"
-        variant="secondary"
-        disabled={busy || !chosen.some((row) => row.unread)}
-        onClick={() => run(chosen, 'read')}
-      >
-        <MailCheck size={16} />
-        Mark as read
-      </Button>
-      <Button
-        size="compact"
-        variant="secondary"
-        ref={archiveButton}
-        aria-keyshortcuts={archived ? undefined : 'e'}
-        disabled={busy || !chosen.some(canArchive)}
-        onClick={() => run(chosen, archived ? 'restore' : 'archive')}
-      >
-        {archived ? <Inbox size={16} /> : <Archive size={16} />}{' '}
-        {archived ? 'Move to inbox' : 'Archive'}
-      </Button>
+      {(!done || chosen.length > 0) && (
+        <Button
+          size={done ? 'icon-large' : 'compact'}
+          variant={done ? 'ghost' : 'secondary'}
+          disabled={busy || !chosen.some((row) => row.unread)}
+          onClick={() => run(chosen, 'read')}
+        >
+          <MailCheck size={16} />
+          <span className={done ? styles.srOnly : undefined}>Mark as read</span>
+        </Button>
+      )}
+      {(!done || chosen.length > 0) && (
+        <Button
+          size={done ? 'icon-large' : 'compact'}
+          variant={done ? 'ghost' : 'secondary'}
+          ref={archiveButton}
+          aria-keyshortcuts={archived ? undefined : 'e'}
+          disabled={busy || !chosen.some(canArchive)}
+          onClick={() => run(chosen, archived ? 'restore' : 'archive')}
+        >
+          {archived ? <Inbox size={16} /> : <Archive size={16} />}{' '}
+          <span className={done ? styles.srOnly : undefined}>
+            {archived ? 'Move to inbox' : 'Archive'}
+          </span>
+        </Button>
+      )}
+      {done && (
+        <Button
+          variant="ghost"
+          size="small"
+          aria-label="Done editing"
+          onClick={done}
+          disabled={busy}
+        >
+          Done
+        </Button>
+      )}
     </div>
   )
 }
 
 export function ArchiveAll({
+  anchor,
+  open,
+  setOpen,
   mailbox,
   reportsAvailable,
   now,
   busy,
   run,
 }: {
+  anchor: RefObject<HTMLButtonElement | null>
+  open: boolean
+  setOpen: (value: boolean) => void
   mailbox: SocialMailbox | null
   reportsAvailable: boolean
   now: number
@@ -125,8 +155,6 @@ export function ArchiveAll({
   run: (rows: MailItem[], action: InboxWork['action']) => void
 }) {
   const { model, view } = useGameScreen()
-  const [open, setOpen] = useState(false)
-  const anchor = useRef<HTMLButtonElement>(null)
   const [age, setAge] = useReportAgePreference()
   const reports = useReports(
     model,
@@ -137,7 +165,7 @@ export function ArchiveAll({
   )
   const [socialReady, setSocialReady] = useState(false)
   const [error, setError] = useState('')
-  const load = async () => {
+  const load = useCallback(async () => {
     setSocialReady(false)
     setError('')
     try {
@@ -146,7 +174,10 @@ export function ArchiveAll({
     } catch (e) {
       setError(mailCondition(e))
     }
-  }
+  }, [model])
+  useEffect(() => {
+    if (open) void load()
+  }, [open, load])
   const complete =
     socialReady &&
     !!mailbox &&
@@ -174,21 +205,6 @@ export function ArchiveAll({
   }
   return (
     <>
-      <Button
-        variant="ghost"
-        size="compact"
-        ref={anchor}
-        title="Archive all"
-        aria-label="Archive all"
-        disabled={busy}
-        onClick={() => {
-          setOpen(true)
-          void load()
-        }}
-      >
-        <Archive size={16} />
-        <span className={styles.editLabel}>Archive all</span>
-      </Button>
       <ReportControlPanel
         title="Archive inbox items"
         open={open}

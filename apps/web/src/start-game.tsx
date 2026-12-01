@@ -45,6 +45,42 @@ export async function startGame() {
     root.render(<DetailPlayground />)
     return
   }
+  const issue = matchPublicRoute('pressEdition', location.pathname)
+  if (issue) {
+    const { PublicEdition } = await import(
+      './features/newspaper/public-edition'
+    )
+    root.render(<PublicEdition universe={issue[1]} id={issue[2]} />)
+    return
+  }
+  const category = matchPublicRoute('pressSection', location.pathname)
+  const author =
+    matchPublicRoute('pressAuthor', location.pathname) ??
+    matchPublicRoute('pressDirectory', location.pathname)
+  const pressDirectory = author ?? category
+  if (pressDirectory) {
+    const { PublicDirectory } = await import(
+      './features/newspaper/public-authors'
+    )
+    const query = new URLSearchParams(location.search)
+    root.render(
+      <PublicDirectory
+        universe={pressDirectory[1]}
+        id={author?.[2]}
+        category={category ? query.get('name')?.trim() : undefined}
+        cursor={query.get('before') ?? undefined}
+      />,
+    )
+    return
+  }
+  const clipping = matchPublicRoute('clipping', location.pathname)
+  if (clipping) {
+    const { PublicClipping } = await import(
+      './features/newspaper/public-clipping'
+    )
+    root.render(<PublicClipping universe={clipping[1]} id={clipping[2]} />)
+    return
+  }
   const empireProfile = matchPublicRoute('empire', location.pathname)
   if (empireProfile) {
     const { EmpireProfilePage } = await import(

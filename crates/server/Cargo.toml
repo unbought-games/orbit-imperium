@@ -29,6 +29,7 @@ sha2.workspace = true
 hex.workspace = true
 hmac.workspace = true
 base64 = "=0.22.1"
+image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 chrono = "=0.4.45"
 serde_yaml_ng = "=0.10.0"
 reqwest = { version = "=0.12.28", default-features = false, features = ["json", "rustls-tls"] }

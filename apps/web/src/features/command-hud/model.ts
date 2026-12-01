@@ -2,6 +2,7 @@ import type { components } from '../../contracts'
 import type { Attempt } from '../../client-model/commands'
 import type { GameState } from '../../client-model/game-store'
 import { acceptedEntityReference } from '../../client-model/game-projection'
+import { unreadNewspaperCount } from '../../client-model/inbox-unread'
 import { reportResumeCutoff } from '../../client-model/report-inbox'
 import {
   isHostileMission,
@@ -99,6 +100,7 @@ export function unreadBadgeCount(state: GameState) {
   return Math.min(
     99,
     unreadReportCount(state) +
+      unreadNewspaperCount(state) +
       new Set(
         unreadTargets(state)
           .filter((target) => target.kind !== 'report')
@@ -107,7 +109,11 @@ export function unreadBadgeCount(state: GameState) {
   )
 }
 export function hasUnreadIntelligence(state: GameState) {
-  return hasUnreadReports(state) || unreadTargets(state).length > 0
+  return (
+    hasUnreadReports(state) ||
+    unreadNewspaperCount(state) > 0 ||
+    unreadTargets(state).length > 0
+  )
 }
 export function isHudCommand(attempt: Attempt) {
   const command = attempt.envelope.command

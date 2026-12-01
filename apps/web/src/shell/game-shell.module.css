@@ -139,6 +139,7 @@
 @media (max-width: 767px) {
   .game-shell {
     --shell-inline-gutter: 18px;
+    --inbox-gutter: var(--shell-inline-gutter);
     padding-inline: 18px;
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
@@ -478,5 +479,25 @@
     padding-inline-start: calc(
       var(--shell-edge) + var(--brand-lane) + var(--space-2)
     );
+  }
+}
+
+/* The publication occupies the bounded game canvas beside the fixed navigation. */
+.game-shell[data-newspaper] {
+  padding: 0;
+}
+.game-shell[data-newspaper] .shell-columns {
+  padding-top: 0;
+}
+.game-shell[data-newspaper] .header {
+  display: contents;
+}
+.game-shell[data-newspaper] .identity,
+.game-shell[data-newspaper] .header::before {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .game-shell[data-newspaper] {
+    padding-inline-start: var(--shell-sidebar-width);
   }
 }

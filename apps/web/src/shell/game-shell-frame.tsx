@@ -36,6 +36,7 @@ export function GameShellFrame({
   children,
   footer,
   sidebar,
+  readingNewspaper = false,
 }: {
   view: BoundView
   body?: BoundView['bodies'][number]
@@ -50,6 +51,7 @@ export function GameShellFrame({
   accountUrl?: string | null
   children: ReactNode
   footer?: ReactNode
+  readingNewspaper?: boolean
   sidebar?: ReactNode
 }) {
   const pinned = usePinnedHeader()
@@ -85,6 +87,7 @@ export function GameShellFrame({
     <div
       className={styles['game-shell']}
       ref={pinned.shell}
+      data-newspaper={readingNewspaper || undefined}
       data-has-command-hud={view.protocol === 4 || undefined}
     >
       <div className={styles['shell-columns']} ref={pinned.columns}>
@@ -92,7 +95,11 @@ export function GameShellFrame({
           className={styles.header}
           ref={pinned.header}
           data-warning={
-            showWarning ? (allianceArea ? 'alliance' : 'world') : undefined
+            !readingNewspaper && showWarning
+              ? allianceArea
+                ? 'alliance'
+                : 'world'
+              : undefined
           }
         >
           <header className={styles.identity} data-touch-control="">
@@ -117,7 +124,9 @@ export function GameShellFrame({
             onVisit={onVisit}
           >
             {(navigation) =>
-              allianceArea ? (
+              readingNewspaper ? (
+                navigation
+              ) : allianceArea ? (
                 <>
                   {navigation}
                   {warning}
@@ -196,7 +205,10 @@ export function GameShellFrame({
             }
           </Navigation>
         </div>
-        <div className={styles.center}>{children}</div>
+        <div className={styles.center}>
+          {readingNewspaper && warning}
+          {children}
+        </div>
       </div>
       {footer}
     </div>

@@ -1,4 +1,4 @@
-import { ArrowUpRight } from 'lucide-react'
+import { ReportFleetBadge } from './report-fleet-badge'
 import { ReportPreviewFacts } from './report-preview-facts'
 import { usePlayerDisplays } from '../shell/player-profiles-context'
 import { CoordinateLink } from './coordinate-link'
@@ -31,7 +31,7 @@ export function ReportListRow({
   universe,
   origin,
   now,
-  fleetEnRoute = false,
+  fleetStatusId,
   disabled,
   onOpen,
 }: {
@@ -43,7 +43,7 @@ export function ReportListRow({
   universe: string
   origin: string
   now: number
-  fleetEnRoute?: boolean
+  fleetStatusId?: string
   disabled: boolean
   onOpen?: () => void
 }) {
@@ -72,7 +72,6 @@ export function ReportListRow({
   const identityLabel =
     identity && !heading.endsWith(' ' + identity) ? identity : ''
   const title = [heading, identityLabel, route].filter(Boolean).join(' · ')
-  const fleetStatusId = `report-fleet-${report.id}`
   const glance = orbReportGlance(report, model.binding?.player)
   const Icon = glance.icon
   const coordinateLink = preview.coordinates &&
@@ -96,6 +95,7 @@ export function ReportListRow({
       ? preview.location
       : !scanAddress && coordinateLink
   const showIdentity = route || identityLabel || locationDetail
+  const unreadId = report.read ? undefined : `report-unread-${report.id}`
   return (
     <article
       className={mail.row}
@@ -107,11 +107,13 @@ export function ReportListRow({
         <Icon size={16} />
       </span>
       <div className={mail.rowBody}>
-        <div className={styles.reportSubject}>
+        <div className={mail.rowSubject}>
           <Link
             className={mail.rowLink}
             aria-label={title}
-            aria-describedby={fleetEnRoute ? fleetStatusId : undefined}
+            aria-describedby={
+              [unreadId, fleetStatusId].filter(Boolean).join(' ') || undefined
+            }
             {...(inboxTarget
               ? {
                   ...routeTarget(universe, 'messages', origin),
@@ -131,13 +133,14 @@ export function ReportListRow({
           >
             {heading}
           </Link>
+          {unreadId && (
+            <span className={mail.srOnly} id={unreadId}>
+              Unread
+            </span>
+          )}
           {scanAddress && coordinateLink}
+          {fleetStatusId && <ReportFleetBadge id={fleetStatusId} />}
         </div>
-        {fleetEnRoute && (
-          <span id={fleetStatusId} className={styles.fleetEnRoute}>
-            <ArrowUpRight size={16} /> Fleet en route
-          </span>
-        )}
         {(showIdentity || preview.facts.length > 0) && (
           <div className={mail.summaryLine}>
             {showIdentity && (

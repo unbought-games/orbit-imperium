@@ -235,3 +235,32 @@
     --chevrons-display: block;
   }
 }
+
+@media (max-width: 767px) {
+  .primaryReportActions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+  }
+  .primaryReportActions button {
+    gap: 8px;
+    width: auto;
+    min-height: 44px;
+    padding-inline: 12px;
+    background: var(--surface-navigation-hover);
+    border: 1px solid var(--border-navigation);
+    color: var(--text);
+  }
+  .primaryReportActions .reportActionLabel {
+    display: inline;
+  }
+  .primaryReportActions button[aria-label='Simulate combat'] {
+    background: var(--surface-selected);
+    color: var(--ice-light);
+    border-color: var(--ice-shadow);
+  }
+}

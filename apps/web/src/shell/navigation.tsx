@@ -36,6 +36,7 @@ import {
 } from 'react'
 import type { BoundView } from '../client-model/commands'
 import { routeTarget } from './route-target'
+import { usePress } from '../features/newspaper/data'
 import { resolveDestination, type Page } from './routes'
 import { pageIcons } from './navigation-icons'
 import { buildPages, navigationAnchor, pageTitles } from './navigation-model'
@@ -70,6 +71,7 @@ export function Navigation({
   children: (navigation: ReactNode) => ReactNode
 }) {
   const universeName = useUniverseName()
+  const newspaper = !!usePress()
   const rewardsVisible = useRewardsVisible()
   const { data: tutorial } = useTutorial()
   const visiblePages = tutorialPages(
@@ -255,6 +257,7 @@ export function Navigation({
             {destination('galaxy', 'Galaxy', Telescope, true)}
             {destination('fleets', 'Fleets', Radar, true)}
             {sidebarDestination(inboxPage)}
+            {newspaper && sidebarDestination('newspaper')}
             {sidebarDestination('alliance')}
             {sidebarDestination('high-scores')}
             {sidebarDestination('combat-simulator')}

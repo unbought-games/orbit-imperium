@@ -58,6 +58,10 @@ export async function request(
     },
     ...(body ? { body: JSON.stringify(body) } : {}),
   })
+  return readJsonResponse(res)
+}
+
+export async function readJsonResponse(res: Response): Promise<unknown> {
   checkClientBuild(res)
   if (!res.ok) {
     const problem: unknown = await res.json().catch(() => null)

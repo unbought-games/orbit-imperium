@@ -1,3 +1,4 @@
+import { NewspaperLead } from './newspaper/entry'
 import { BriefingWelcome } from './tutorial/briefing-summary'
 import { RoutedDispatch } from './routed-dispatch'
 import {
@@ -22,6 +23,7 @@ export function OverviewScreen() {
   return body ? (
     <>
       <BriefingWelcome />
+      <NewspaperLead />
       <EmpireOverview
         key={bindingKey(view.binding)}
         view={view}

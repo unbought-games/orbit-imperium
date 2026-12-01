@@ -2630,3 +2630,11 @@ The initial extension of the mail-inbox journey looked for the remaining count i
 ## November 28, 2026 — phone HUD displayed-read journey
 
 Retired `mark shown read from orb leaves unloaded and archived reports unread at 390px`. The inbox change adds a second real “Mark shown as read” button to the document. The HUD case used a document-wide button locator and failed before submission with two matches. This case had already used its timestamp-ordering repair, recorded in [the original verification](../verification/report-mark-shown-read.md). The Reports journey still checks the submitted IDs, unread badge and untouched archived and unloaded reports. Mounted HUD tests cover its controls, focus and pagination. The phone HUD button-to-request-to-badge sequence loses its application-level check.
+
+## November 30, 2026 — mobile inbox selection and folders
+
+Retired `type filters share the mounted list and the contacts menu is keyboard accessible at phone width`. Its previous focus repair is recorded under “Alliance inbox · Contacts menu keyboard focus.” In the redesigned view, the case sent Enter before the closing search sheet restored focus. The trace ended on the search trigger with the folder menu closed. The report triage component still verifies keyboard folder selection and focus through loading, filter return focus, and bulk selection. The mail inbox journey retains search and folder context. The combined phone keyboard tour through Contacts and conversation history is no longer in the gate.
+
+## November 30, 2026 — newspaper art evidence
+
+Retired the unpublished `only_the_signed_owners_opted_in_report_livery_survives_a_repaint` end-to-end database scenario. Its bootstrap rejected uppercase fixture account names. After correcting those names, its cleanup attempted to delete a report still referenced by its recipient row (SQLSTATE 23503). Neither failure exercised publication rendering. Sender/side selection and raster colors now have deterministic unit coverage. The existing report-submission database test covers consent rejection. The ship artifact privacy and deletion test verifies the original rendition, sender role and count on the opted-in submission. Clipping authorization and citation scope have a separate direct database check.

@@ -368,69 +368,6 @@ pub(super) async fn validate_crest<S: IdentityStore>(
     }
     Ok(())
 }
-fn collective_recipe_access(
-    catalog: &InsigniaCatalog,
-    recipe: &InsigniaRecipe,
-    grants: &[(String, String)],
-) -> bool {
-    let grants = catalog.collective_grants(grants);
-    let owns = |kind: &str, id: &str| grants.iter().any(|(k, i)| k == kind && i == id);
-    let symbols: Vec<_> = std::iter::once(recipe.symbol.as_str())
-        .chain(recipe.layers.iter().flatten().map(|l| l.symbol.as_str()))
-        .collect();
-    if symbols.iter().any(|id| {
-        catalog.get(id).is_none_or(|i| {
-            (i.supporter || i.access.is_some_and(|a| a != CatalogAccess::Free))
-                && !owns("insignia", id)
-        })
-    }) {
-        return false;
-    }
-    for color in std::iter::once(&recipe.foreground)
-        .chain(std::iter::once(&recipe.background))
-        .chain(recipe.layers.iter().flatten().map(|l| &l.color))
-    {
-        if let Some(id) = named_dye(color)
-            && catalog
-                .dye(id)
-                .is_none_or(|d| d.access != CatalogAccess::Free && !owns("dye", id))
-        {
-            return false;
-        }
-    }
-    for (kind, id) in recipe
-        .finish
-        .iter()
-        .map(|id| ("finish", id))
-        .chain(recipe.effect.iter().map(|id| ("effect", id)))
-    {
-        if catalog
-            .treatment(id)
-            .is_none_or(|t| t.access != CatalogAccess::Free && !owns(kind, id))
-        {
-            return false;
-        }
-    }
-    let mut catalog = catalog.clone();
-    catalog.account_observation = Some(AccountCosmeticObservation {
-        expires_at: i64::MAX,
-        membership: false,
-        items: grants.clone(),
-    });
-    let symbols = grants
-        .iter()
-        .filter(|(k, _)| k == "insignia")
-        .map(|(_, id)| id.clone())
-        .collect::<Vec<_>>();
-    recipe_access(
-        &catalog,
-        recipe,
-        CosmeticPolicy::Unrestricted,
-        &symbols,
-        SupporterEvidence::default(),
-        0,
-    ) == InsigniaAccess::Available
-}
 /// Grants are authoritative; unavailable definitions only change the projection.
 pub(super) async fn effective_identity<S: IdentityStore>(
     s: &HttpState<S>,

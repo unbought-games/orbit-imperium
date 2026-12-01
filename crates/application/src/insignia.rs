@@ -365,6 +365,19 @@ pub fn catalog_hash(key: &str) -> Option<&str> {
         .and_then(|s| s.strip_suffix(".json"))
         .filter(|s| valid_asset_hash(s))
 }
+pub fn crest_outline(shape: Option<InsigniaShape>) -> (&'static str, u32) {
+    match shape.unwrap_or(InsigniaShape::Shield) {
+        InsigniaShape::Circle => (r#"<circle cx="50" cy="50" r="50"/>"#, 100),
+        InsigniaShape::RoundedSquare => (r#"<rect width="100" height="100" rx="15"/>"#, 100),
+        InsigniaShape::Diamond => (r#"<path d="M50 0 100 50 50 100 0 50Z"/>"#, 100),
+        InsigniaShape::Hexagon => (r#"<path d="M25 0H75L100 50 75 100H25L0 50Z"/>"#, 100),
+        InsigniaShape::Shield => (
+            r#"<path d="M24 0H76Q100 0 100 26V64Q100 110 58 110H42Q0 110 0 64V26Q0 0 24 0Z"/>"#,
+            110,
+        ),
+    }
+}
+
 pub fn valid_insignia(recipe: &InsigniaRecipe) -> bool {
     fn color(s: &str) -> bool {
         s.len() == 7 && s.starts_with('#') && s.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
@@ -606,6 +619,79 @@ pub fn recipe_access(
         return composition_access(policy, evidence, now);
     }
     InsigniaAccess::Available
+}
+/// Account-scoped evidence for public insignia display. A caller may consult
+/// only its configured account integration. The fallback remains the free mark.
+pub type PublicCosmeticEvidence = (SupporterEvidence, Option<AccountCosmeticObservation>);
+pub trait PublicCosmeticEvidenceSource: Send + Sync {
+    fn resolve<'a>(
+        &'a self,
+        identity: PlayerIdentity,
+    ) -> std::pin::Pin<Box<dyn std::future::Future<Output = PublicCosmeticEvidence> + Send + 'a>>;
+}
+
+pub fn collective_recipe_access(
+    catalog: &InsigniaCatalog,
+    recipe: &InsigniaRecipe,
+    grants: &[(String, String)],
+) -> bool {
+    let grants = catalog.collective_grants(grants);
+    let owns = |kind: &str, id: &str| grants.iter().any(|(k, i)| k == kind && i == id);
+    let symbols: Vec<_> = std::iter::once(recipe.symbol.as_str())
+        .chain(recipe.layers.iter().flatten().map(|l| l.symbol.as_str()))
+        .collect();
+    if symbols.iter().any(|id| {
+        catalog.get(id).is_none_or(|i| {
+            (i.supporter || i.access.is_some_and(|a| a != CatalogAccess::Free))
+                && !owns("insignia", id)
+        })
+    }) {
+        return false;
+    }
+    for color in std::iter::once(&recipe.foreground)
+        .chain(std::iter::once(&recipe.background))
+        .chain(recipe.layers.iter().flatten().map(|l| &l.color))
+    {
+        if let Some(id) = named_dye(color)
+            && catalog
+                .dye(id)
+                .is_none_or(|d| d.access != CatalogAccess::Free && !owns("dye", id))
+        {
+            return false;
+        }
+    }
+    for (kind, id) in recipe
+        .finish
+        .iter()
+        .map(|id| ("finish", id))
+        .chain(recipe.effect.iter().map(|id| ("effect", id)))
+    {
+        if catalog
+            .treatment(id)
+            .is_none_or(|t| t.access != CatalogAccess::Free && !owns(kind, id))
+        {
+            return false;
+        }
+    }
+    let mut catalog = catalog.clone();
+    catalog.account_observation = Some(AccountCosmeticObservation {
+        expires_at: i64::MAX,
+        membership: false,
+        items: grants.clone(),
+    });
+    let symbols = grants
+        .iter()
+        .filter(|(k, _)| k == "insignia")
+        .map(|(_, id)| id.clone())
+        .collect::<Vec<_>>();
+    recipe_access(
+        &catalog,
+        recipe,
+        CosmeticPolicy::Unrestricted,
+        &symbols,
+        SupporterEvidence::default(),
+        0,
+    ) == InsigniaAccess::Available
 }
 pub fn effective_insignia(
     catalog: &InsigniaCatalog,

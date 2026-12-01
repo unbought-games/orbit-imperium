@@ -9,11 +9,15 @@ export const buildPages: Page[] = [
 ]
 export const fleetPages: Page[] = ['fleets', 'dispatch']
 export const navigationGroups = [
-  { title: 'Community', pages: ['messages', 'alliance', 'high-scores'] },
+  {
+    title: 'Community',
+    pages: ['messages', 'newspaper', 'alliance', 'high-scores'],
+  },
   { title: 'Tools', pages: ['combat-simulator'] },
   { title: 'Guidance', pages: ['briefing'] },
 ] satisfies { title: string; pages: Page[] }[]
 export const pageTitles: Record<Page, string> = {
+  newspaper: 'Newspaper',
   menu: 'Menu',
   rewards: 'Rewards',
   overview: 'Empire',

@@ -1046,12 +1046,20 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
         .bind(leader.universe.0).bind(leader.epoch.0).bind(a).bind(leader.player.0)
         .execute(&f.pool).await.unwrap();
     let counts = |n_conversations, n_circulars, n_applications| SocialUnreadCounts {
+        press: None,
         conversations: n_conversations,
         circulars: n_circulars,
         applications: n_applications,
         reports: 0,
     };
-    let summary = f.query(0, SocialQuery::UnreadSummary {}).await;
+    let summary = f
+        .query(
+            0,
+            SocialQuery::UnreadSummary {
+                include_press: false,
+            },
+        )
+        .await;
     assert!(
         summary.conversations.is_empty()
             && summary.circulars.is_empty()
@@ -1059,10 +1067,15 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
     );
     assert_eq!(summary.unread_counts.unwrap(), counts(1, 1, 1));
     assert_eq!(
-        f.query(4, SocialQuery::UnreadSummary {})
-            .await
-            .unread_counts
-            .unwrap(),
+        f.query(
+            4,
+            SocialQuery::UnreadSummary {
+                include_press: false
+            }
+        )
+        .await
+        .unread_counts
+        .unwrap(),
         counts(0, 0, 0)
     );
     f.social(
@@ -1077,10 +1090,15 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
     f.social(0, SocialAction::ReadApplication { application })
         .await;
     assert_eq!(
-        f.query(0, SocialQuery::UnreadSummary {})
-            .await
-            .unread_counts
-            .unwrap(),
+        f.query(
+            0,
+            SocialQuery::UnreadSummary {
+                include_press: false
+            }
+        )
+        .await
+        .unread_counts
+        .unwrap(),
         counts(0, 1, 0)
     );
     f.send(0, 1, "reopen without marking an incoming message read")
@@ -1091,10 +1109,15 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
         .await
         .unwrap();
     assert_eq!(
-        f.query(0, SocialQuery::UnreadSummary {})
-            .await
-            .unread_counts
-            .unwrap(),
+        f.query(
+            0,
+            SocialQuery::UnreadSummary {
+                include_press: false
+            }
+        )
+        .await
+        .unread_counts
+        .unwrap(),
         counts(1, 99, 0)
     );
     f.social(
@@ -1111,10 +1134,15 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
         .await
         .unwrap();
     assert_eq!(
-        f.query(0, SocialQuery::UnreadSummary {})
-            .await
-            .unread_counts
-            .unwrap(),
+        f.query(
+            0,
+            SocialQuery::UnreadSummary {
+                include_press: false
+            }
+        )
+        .await
+        .unread_counts
+        .unwrap(),
         counts(0, 0, 0)
     );
 }

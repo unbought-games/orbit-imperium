@@ -12,21 +12,19 @@ it('counts stored missiles separately from combat defenses in espionage previews
   const defenses =
     missileDefenses as components['schemas']['EspionagePayload4']['defenses']
   expect(reportPreview({ kind: 'Espionage', defenses }).facts).toEqual([
-    'Resources unknown',
-    'Ships unknown',
     '100 defenses',
     '10 missiles',
   ])
   expect(
     reportPreview({ kind: 'Espionage', defenses: { visibility: 'Unknown' } })
       .facts,
-  ).toEqual(['Resources unknown', 'Ships unknown', 'Defenses unknown'])
+  ).toEqual([])
   expect(
     reportPreview({
       kind: 'Espionage',
       defenses: { visibility: 'Known', value: [] },
     }).facts,
-  ).toEqual(['Resources unknown', 'Ships unknown', '0 defenses'])
+  ).toEqual(['0 defenses'])
   expect(
     reportPreview({
       kind: 'Espionage',
@@ -106,7 +104,6 @@ it('distinguishes hidden espionage facts from known zero resources and empty def
         deuterium: '1000000',
       },
     },
-    'Ships unknown',
     '0 defenses',
   ])
   expect(
@@ -125,11 +122,7 @@ it('distinguishes hidden espionage facts from known zero resources and empty def
       },
       defenses: { visibility: 'Unknown' },
     }).facts,
-  ).toEqual([
-    'Resources unknown',
-    '9,007,199,254,740,995 ships',
-    'Defenses unknown',
-  ])
+  ).toEqual(['9,007,199,254,740,995 ships'])
 })
 it('gives a neutral battle outcome and observed loot without inventing missing historical facts', () => {
   expect(

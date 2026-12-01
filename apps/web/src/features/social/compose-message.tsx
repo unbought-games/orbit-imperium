@@ -105,9 +105,11 @@ function Recipients({
   )
 }
 export function ComposeMessage({
+  iconOnly = false,
   select,
   onCircular,
 }: {
+  iconOnly?: boolean
   select: (id: string) => void
   onCircular: () => void
 }) {
@@ -123,9 +125,18 @@ export function ComposeMessage({
         if (next) setCircular(false)
       }}
     >
-      <Dialog.Trigger render={<Button size="compact" />}>
+      <Dialog.Trigger
+        aria-label="Compose"
+        title="Compose"
+        render={
+          <Button
+            size={iconOnly ? 'icon-large' : 'compact'}
+            variant={iconOnly ? 'ghost' : 'primary'}
+          />
+        }
+      >
         <SquarePen size={16} aria-hidden="true" />
-        Compose
+        {!iconOnly && 'Compose'}
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Backdrop className={styles.backdrop} />

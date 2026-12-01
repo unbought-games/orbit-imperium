@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { InboxNotice } from '../newspaper/inbox'
+import { usePress } from '../newspaper/data'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import { bindingKey } from '../../client-model/commands'
 import type { SocialController, SocialView } from '../../client-model/social'
@@ -53,6 +55,7 @@ export function MessagesScreen() {
 function Workspace() {
   const { model, view, route, body, universeName, prepareDispatch } =
     useGameScreen()
+  const press = usePress()
   const search = useSearch({ strict: false }) as MessagesSearch
   const [composeRequest, setComposeRequest] = useState(0)
   const navigate = useNavigate()
@@ -79,6 +82,7 @@ function Workspace() {
   const inList =
     !(reportRoute && route.item) &&
     !search.player &&
+    !(press && search.notice) &&
     !search.circular &&
     !search.report &&
     isMailScope(folder)
@@ -110,13 +114,15 @@ function Workspace() {
         reportsAvailable={canReport}
         active={inList}
         onOpenReport={reportReturn.rememberList}
-        renderHeader={(actions) => (
+        renderHeader={(actions, selecting, disabled) => (
           <MailHeader
             folder={folder}
             change={change}
             inList={inList}
             reports={canReport}
             actions={actions}
+            selecting={selecting}
+            disabled={disabled}
             showResults={showResults}
             compose={(player) => {
               if (player === search.player) setComposeRequest((n) => n + 1)
@@ -133,6 +139,7 @@ function Workspace() {
                 universe={universeName}
                 origin={body.id}
                 item={reportId}
+                backToList={reportReturn.backToList}
                 onArchiveCommitted={reportReturn.onCommitted}
                 onDraft={prepareDispatch}
                 fromInbox={!reportRoute}
@@ -146,6 +153,16 @@ function Workspace() {
               <p>Reports are unavailable in this universe.</p>
             )}
           </>
+        ) : press && search.notice ? (
+          <InboxNotice
+            key={search.notice}
+            id={search.notice}
+            archived={folder === 'Archived'}
+            back={() => change(folder)}
+            backLabel={
+              folder === 'Archived' ? 'Back to archive' : 'Back to inbox'
+            }
+          />
         ) : (
           <SocialWorkspace
             tab={socialTab}

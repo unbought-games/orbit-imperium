@@ -1,3 +1,4 @@
+import { mobileInboxAction, chooseMobileFolder, folderPicker } from './fixtures/mobile-mail'
 import { reportPath, settingsGamePath } from './fixtures/report-path'
 import { triageReports } from '../src/features/report-triage'
 import {
@@ -31,7 +32,7 @@ function matchesWorldAction(action: string) {
 }
 
 async function selectReports(page: Page) {
-  await page.getByRole('button', { name:'Edit inbox' }).click()
+  await mobileInboxAction(page,'Select messages')
 }
 async function reportsFixture(
   page: Page,
@@ -439,6 +440,18 @@ test.describe('report touch actions', () => {
       expect(box.height).toBe(44)
       expect((await remove.locator('svg').boundingBox())!.width).toBe(16)
 
+      if (width < 768) {
+        const layout = await row.evaluate(el => {
+          const row = el.getBoundingClientRect()
+          const button = el.querySelector('button[aria-label="Archive report"]')!.getBoundingClientRect()
+          const time = el.querySelector('time')!.getBoundingClientRect()
+          return {height:row.height, centerOffset:button.y+button.height/2-row.y-row.height/2, timeTop:time.top-row.top, clearance:button.top-time.bottom}
+        })
+        expect(layout.height).toBeGreaterThanOrEqual(88)
+        expect(Math.abs(layout.centerOffset)).toBeLessThanOrEqual(1)
+        expect(layout.timeTop).toBeLessThanOrEqual(8)
+        expect(layout.clearance).toBeGreaterThanOrEqual(0)
+      }
       // Tap the expanded button corners, outside the glyph.
       fixture.setMode('rejected')
       for (const [x, y] of [
@@ -498,39 +511,24 @@ test.describe('report touch actions', () => {
       await withReportResponse(page, id(70), () =>
         row.getByRole('link', { name: 'Espionage', exact: true }).tap(),
       )
-      const options = page.getByRole('button', { name: 'Report options' })
-      await expect(
-        page.getByRole('group', { name: 'Report actions' }),
-      ).toBeHidden()
+      const shortcuts = page.getByRole('group',{name:'Report shortcuts'})
+      const detailArchive = shortcuts.getByRole('button',{name:'Archive report',exact:true})
+      await expect(detailArchive).toBeVisible()
+      await shortcuts.getByRole('button',{name:'Simulate combat'}).tap()
+      const simulator = page.getByRole('dialog',{name:'Combat simulation'})
+      await expect(simulator).toBeVisible()
+      await simulator.getByRole('button',{name:'Close',exact:true}).tap()
+      const options = page.getByRole('button',{name:'Report options'})
+      await expect(page.getByRole('group',{name:'Report actions'})).toBeHidden()
       await options.tap()
-      await expect(options).toHaveAttribute('aria-expanded', 'true')
-      const detailArchive = page.getByRole('button', {
-        name: 'Archive report',
-        exact: true,
-      })
-      const share = page.getByRole('button', {
-        name: 'Share report',
-        exact: true,
-      })
-      const actions = page.getByRole('group', { name: 'Report actions' })
-      for (const name of [
-        'Unstar report',
-        'Simulate combat',
-        'Share report',
-        'Archive report',
-      ]) {
-        await expect(
-          actions
-            .getByRole('button', { name, exact: true })
-            .getByText(name, { exact: true }),
-        ).toBeVisible()
-      }
-      const geometry = await detailArchive.boundingBox()
-      const shareBox = await share.boundingBox()
-      expect(geometry!.width).toBeGreaterThanOrEqual(44)
-      expect(geometry!.height).toBe(44)
-      expect(geometry!.x).toBeGreaterThanOrEqual(shareBox!.x + shareBox!.width)
-      expect(geometry!.x + geometry!.width).toBeLessThanOrEqual(width)
+      await expect(options).toHaveAttribute('aria-expanded','true')
+      const actions = page.getByRole('group',{name:'Report actions'})
+      for(const name of ['Unstar report','Share report'])
+        await expect(actions.getByRole('button',{name,exact:true}).getByText(name,{exact:true})).toBeVisible()
+      const geometry=(await detailArchive.boundingBox())!
+      expect(geometry.width).toBeGreaterThanOrEqual(44)
+      expect(geometry.height).toBe(44)
+      expect(geometry.x + geometry.width).toBeLessThanOrEqual(width)
       const star = page.getByRole('button', {
         name: 'Unstar report',
         exact: true,
@@ -719,17 +717,17 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const fixture = await reportsFixture(page, true, 24, 50)
   await page
-    .getByRole('button', { name: 'Filter reports', exact: true })
+    .getByRole('button', { name: 'Search and filter', exact: true })
     .click()
   const filter = page.getByRole('dialog', {
-    name: 'Filter reports',
+    name: 'Search and filter',
     exact: true,
   })
   await filter
     .getByRole('combobox', { name: 'Report type' })
     .selectOption('Espionage')
-  await filter.getByRole('button', { name: /Dismiss (sheet|popover)/ }).click()
-  await page.getByRole('button',{name:'Oldest first',exact:true}).click()
+  await filter.getByRole('combobox',{name:'Sort by'}).selectOption('oldest')
+  await filter.getByRole('button',{name:'Show results'}).click()
   await expect
     .poll(() => page.evaluate(() => document.body.style.position))
     .not.toBe('fixed')
@@ -748,7 +746,6 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await expect(
     page.getByRole('region', { name: 'Report observation' }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Report options' }).click()
   let release!: () => void
   fixture.pause(
     new Promise<void>((resolve) => {
@@ -775,9 +772,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
   )
   await expect(page).toHaveURL(reportPath())
   await expect(rows).toHaveCount(23)
-  await expect(
-    page.getByRole('button', { name: 'Remove Espionage filter' }),
-  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Search and filter' })).toHaveAccessibleDescription('Espionage · Oldest first')
   await expect
     .poll(() =>
       page.evaluate(
@@ -791,11 +786,10 @@ test('detail archive returns only after acceptance with list context at 390px', 
   await expect(
     rows.first().getByRole('link', { name: 'Espionage', exact: true }),
   ).toHaveAttribute('href', reportPath(id(93)))
-  await page.getByRole('button', { name: 'Archived', exact: true }).click()
+  await chooseMobileFolder(page,'Archived')
   await expect(rows).toHaveCount(1)
   await rows.getByRole('link', { name: 'Espionage', exact: true }).click()
   await expect(page).toHaveURL(new RegExp('messages\\?report='+report+'&folder=Archived$'))
-  await page.getByRole('button', { name: 'Report options' }).click()
   await withFixtureResponse(page, matchesWorldAction('SetReportHidden'), () =>
     page.getByRole('button', { name: 'Move to inbox' }).click(),
   )
@@ -807,9 +801,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
     page.getByRole('button', { name: 'Archive report' }).click(),
   )
   await expect(page).toHaveURL(/messages\?folder=Archived$/)
-  await expect(
-    page.getByRole('button', { name: 'Archived', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(folderPicker(page)).toHaveAccessibleName('Choose folder, Archived')
   await expect(rows).toHaveCount(1)
   expect(
     await page.evaluate(

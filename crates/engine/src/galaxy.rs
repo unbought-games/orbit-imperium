@@ -32,12 +32,22 @@ pub struct PublicBody {
     #[serde(default)]
     pub attack_blocker: Option<GameError>,
 }
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PublicDebris {
     pub field_identity: OperationId,
     pub metal: String,
     pub crystal: String,
     pub deuterium: String,
+}
+impl PublicDebris {
+    pub fn from_field(f: &DebrisField) -> Option<Self> {
+        (f.marker_present && f.total() >= 300 * i128::from(SCALE)).then(|| Self {
+            field_identity: f.id,
+            metal: (f.metal / SCALE).to_string(),
+            crystal: (f.crystal / SCALE).to_string(),
+            deuterium: (f.deuterium / SCALE).to_string(),
+        })
+    }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GalaxySystem {
@@ -230,17 +240,8 @@ pub fn galaxy_system(
             .records
             .debris
             .values()
-            .find(|f| {
-                f.coordinates == coordinates
-                    && f.marker_present
-                    && f.total() >= 300 * i128::from(SCALE)
-            })
-            .map(|f| PublicDebris {
-                field_identity: f.id,
-                metal: (f.metal / SCALE).to_string(),
-                crystal: (f.crystal / SCALE).to_string(),
-                deuterium: (f.deuterium / SCALE).to_string(),
-            });
+            .filter(|f| f.coordinates == coordinates)
+            .find_map(PublicDebris::from_field);
         let moon = body
             .as_ref()
             .and_then(|parent| {

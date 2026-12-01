@@ -10,3 +10,9 @@ it('uses current public names and falls back for missing or blank identities', (
   expect(playerLabel('')).toBe('Unknown player')
   expect(playerLabel('toString', {})).toBe('Player toString')
 })
+
+it('distinguishes redacted report participants when their names are withheld', () => {
+  expect(playerLabel('participant-1')).toBe('Player 1')
+  expect(playerLabel('participant-12')).toBe('Player 12')
+  expect(playerLabel('participant-1', { 'participant-1': 'Vera' })).toBe('Vera')
+})

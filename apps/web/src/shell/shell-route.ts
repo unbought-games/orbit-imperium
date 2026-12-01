@@ -75,7 +75,8 @@ export function usesVisuallyHiddenHeading(
 ) {
   return (
     available &&
-    (page === 'overview' ||
+    (page === 'newspaper' ||
+      page === 'overview' ||
       buildPages.includes(page) ||
       page === 'galaxy' ||
       page === 'fleets' ||

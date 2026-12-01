@@ -628,6 +628,37 @@ async fn published_artifacts_are_private_and_survive_empire_deletion_and_render_
         .await
         .unwrap();
     assert!(f.store.ship_artifact(f.other.account, id).await.is_err());
+    // Only the owner can donate a rendition, for their own units in a recipient report.
+    let report = Uuid::new_v4();
+    let row = |owner, n| json!({"owner":owner,"side":"Attacker","units":[{"item":{"kind":"Ship","id":"LightFighter"},"count":n}]});
+    let data = json!({"payloads":{f.b.player.to_string():{"kind":"Combat","participants":[row(f.b.player,"3"),row(f.other.player,"12")]}}});
+    sqlx::query("INSERT INTO mission_reports(universe,id,event,kind,at_ms,data) VALUES ($1,$2,$3,'Combat',1000,$4)")
+        .bind(f.b.universe.0).bind(report).bind(Uuid::new_v4()).bind(data).execute(&f.pool).await.unwrap();
+    sqlx::query(
+        "INSERT INTO mission_report_recipients(report,recipient,created_revision) VALUES($1,$2,1)",
+    )
+    .bind(report)
+    .bind(f.b.player.0)
+    .execute(&f.pool)
+    .await
+    .unwrap();
+    let press = f.store.clone().with_newspaper_enabled(true);
+    let submit = |share_appearance| PressCommandRequest {
+        context: QueryContext {
+            binding: f.b,
+            request_id: Uuid::new_v4(),
+        },
+        command_id: command_id_at(1000),
+        action: PressAction::SubmitTip {
+            body: "Discuss these fighters.".into(),
+            anonymous: false,
+            context: None,
+            report: Some(report),
+            share_appearance,
+        },
+    };
+    let without = press.press_command(submit(false)).await.unwrap().id;
+    let shared = press.press_command(submit(true)).await.unwrap().id;
     let url = f.state(f.b).await.equipment[0]
         .artwork
         .as_ref()
@@ -681,6 +712,9 @@ async fn published_artifacts_are_private_and_survive_empire_deletion_and_render_
         f.store.ship_artifact(f.b.account, id).await.unwrap().len(),
         1
     );
+    let frozen:Vec<(Uuid,Uuid,String,i32,String)>=sqlx::query_as("SELECT source,artifact,quantity::text,variant,role FROM press_shared_ship_appearances WHERE source=ANY($1)")
+        .bind(vec![shared,without]).fetch_all(&f.pool).await.unwrap();
+    assert_eq!(frozen, vec![(shared, id, "3".into(), 0, "Attacker".into())]);
     assert_eq!(f.state(f.second).await.library[0].id, d.id);
     let provenance = sqlx::query("SELECT account,player FROM ship_render_requests WHERE id=$1")
         .bind(job.id)

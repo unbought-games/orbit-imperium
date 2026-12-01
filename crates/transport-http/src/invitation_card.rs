@@ -70,7 +70,7 @@ impl InvitationCard {
             .or(a["recipe"]["background"].as_str())
             .unwrap_or("#152b40");
         let shape = serde_json::from_value(a["recipe"]["shape"].clone()).ok();
-        let (outline, height) = crate::alliance_card_art::crest_outline(shape);
+        let (outline, height) = orbit_application::crest_outline(shape);
         let layer_y = (height as f32 - 78.) / 2.;
         let mut layers = String::new();
         let items = if let Some(items) = a["layers"].as_array() {

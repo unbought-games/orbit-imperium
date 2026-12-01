@@ -212,7 +212,13 @@ impl PgStore {
                 )
                 .await
                 {
-                    Ok(ids) => result_ids = ids,
+                    Ok(ids) => {
+                        if self.newspaper_enabled {
+                            crate::press_evidence::capture_game_changes(&mut tx, i, &facts, change)
+                                .await?;
+                        }
+                        result_ids = ids;
+                    }
                     Err(StoreError::Conflict) => return Ok(CommitOutcome::Conflict),
                     Err(error) => return Err(error),
                 }
