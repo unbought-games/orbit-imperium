@@ -151,15 +151,10 @@ export function TipForm({ search }: { search: PressSearch }) {
               setShareAppearance(false)
             }}
           >
-            <option value="signed">Signed with my player name</option>
-            <option value="anonymous">Anonymous to the newsroom</option>
+            <option value="signed">Me</option>
+            <option value="anonymous">Anonymous</option>
           </Select>
         </Field>
-        <small>
-          {anonymous
-            ? 'The game keeps a private submission record. Reporters receive your words without your name or source location.'
-            : 'Reporters can attribute your words to you. Tips stay in the newsroom archive.'}
-        </small>
         {report ? (
           <div className={styles.attachment}>
             <h3>Report shared with the newsroom</h3>
