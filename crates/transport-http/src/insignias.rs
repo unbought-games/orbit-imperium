@@ -17,6 +17,27 @@ impl Customization {
         assets: Arc<dyn AssetStore>,
         manifest: Option<&str>,
     ) -> Result<Self, AssetError> {
+        let result = Self::from_manifest(policy, assets, manifest).await?;
+        result.publish().await?;
+        Ok(result)
+    }
+
+    /// A worker shares storage with the API, which owns publication of originals.
+    pub async fn load_published(
+        policy: CosmeticPolicy,
+        assets: Arc<dyn AssetStore>,
+        manifest: Option<&str>,
+    ) -> Result<Self, AssetError> {
+        let result = Self::from_manifest(policy, assets, manifest).await?;
+        result.verify_originals().await?;
+        Ok(result)
+    }
+
+    async fn from_manifest(
+        policy: CosmeticPolicy,
+        assets: Arc<dyn AssetStore>,
+        manifest: Option<&str>,
+    ) -> Result<Self, AssetError> {
         let catalog = if let Some(key) = manifest {
             let hash = catalog_hash(key).ok_or(AssetError::Unavailable)?;
             let bytes = assets.read(key).await?;
@@ -30,14 +51,12 @@ impl Customization {
         } else {
             InsigniaCatalog::default()
         };
-        let result = Self {
+        Ok(Self {
             media_limits: Default::default(),
             policy,
             assets,
             catalog,
-        };
-        result.publish().await?;
-        Ok(result)
+        })
     }
     pub async fn publish(&self) -> Result<(), AssetError> {
         for (symbol, _, bytes) in FREE_INSIGNIAS {
@@ -45,6 +64,10 @@ impl Customization {
                 .write(&self.catalog.get(symbol).unwrap().key(), bytes.to_vec())
                 .await?;
         }
+        self.verify_originals().await
+    }
+
+    async fn verify_originals(&self) -> Result<(), AssetError> {
         for item in self.catalog.symbols() {
             let bytes = self.assets.read(&item.key()).await?;
             if hex::encode(Sha256::digest(&bytes)) != item.sha256 {
@@ -671,6 +694,33 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[tokio::test]
+    async fn worker_loads_published_originals_without_write_access() {
+        struct Reader(Arc<Store>);
+        impl AssetStore for Reader {
+            fn read<'a>(&'a self, key: &'a str) -> AssetFuture<'a, Vec<u8>> {
+                self.0.read(key)
+            }
+            fn write<'a>(&'a self, _: &'a str, _: Vec<u8>) -> AssetFuture<'a, ()> {
+                panic!("worker tried to publish an insignia")
+            }
+        }
+        let store = Arc::new(Store::default());
+        Customization::load(CosmeticPolicy::Unrestricted, store.clone(), None)
+            .await
+            .unwrap();
+        let reader = Arc::new(Reader(store.clone()));
+        Customization::load_published(CosmeticPolicy::Unrestricted, reader.clone(), None)
+            .await
+            .unwrap();
+        store.0.lock().unwrap().values_mut().next().unwrap().clear();
+        assert!(
+            Customization::load_published(CosmeticPolicy::Unrestricted, reader, None)
+                .await
+                .is_err()
+        );
     }
 
     #[tokio::test]
