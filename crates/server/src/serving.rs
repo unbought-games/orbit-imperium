@@ -44,12 +44,12 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
             .connect()
             .await
             .map_err(|e| failure("cosmetic_storage", "AssetConnectionFailed", e))?;
-        let mut customization = Customization::load(
-            serve.cosmetic_policy,
-            assets,
-            serve.cosmetic_catalog.as_deref(),
-        )
-        .await
+        let manifest = serve.cosmetic_catalog.as_deref();
+        let mut customization = if serve.role.serves_api() {
+            Customization::load(serve.cosmetic_policy, assets, manifest).await
+        } else {
+            Customization::load_published(serve.cosmetic_policy, assets, manifest).await
+        }
         .map_err(|e| failure("cosmetic_catalog", "CatalogLoadFailed", e))?;
         customization.media_limits = serve.media_limits;
         Some(customization)
