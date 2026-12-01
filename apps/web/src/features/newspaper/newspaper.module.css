@@ -362,6 +362,18 @@
   margin-top: 0;
   color: var(--ink);
 }
+@media (max-width: 767px) {
+  .articleActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-block-start: 0;
+  }
+  .articleActions > .articleAction {
+    justify-content: flex-start;
+    min-height: 32px;
+  }
+}
 .copyLink {
   margin-top: 0.65rem;
 }
