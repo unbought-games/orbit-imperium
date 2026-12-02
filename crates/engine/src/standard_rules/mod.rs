@@ -110,6 +110,11 @@ pub fn standard_signup_rules(
     let standard = upgrade_standard_rules(&Ruleset::signup_with_speed(profile, speed)?)?;
     let mut artifact = standard.artifact.clone();
     artifact
+        .progression
+        .as_mut()
+        .ok_or(RulesError::InvalidReference)?
+        .demolition_formula = ION_DEMOLITION_FORMULA.into();
+    artifact
         .world
         .as_mut()
         .ok_or(RulesError::Unsupported)?

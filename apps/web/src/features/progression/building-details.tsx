@@ -68,6 +68,10 @@ export function BuildingDetails({
   const title = label(building.id)
   const firstBuild = level === 0 && action === 'Upgrade'
   const terms = proposal?.terms?.type === 'Building' ? proposal.terms : null
+  const freeDemolition =
+    action === 'Demolition' &&
+    terms &&
+    Object.values(terms.paid).every((amount) => amount === '0')
   const entry = view.catalog.find(
     (entry) => entry.key.kind === 'Building' && entry.key.id === building.id,
   )
@@ -233,18 +237,22 @@ export function BuildingDetails({
           {terms && !unavailable && (
             <>
               <dl className={styles.compare}>
-                <DecisionCosts
-                  title={
-                    action === 'Upgrade'
-                      ? firstBuild
-                        ? 'Build cost'
-                        : 'Upgrade cost'
-                      : 'Demolition cost'
-                  }
-                  cost={terms.paid}
-                  available={body.amounts}
-                  forecast={forecast!}
-                />
+                {freeDemolition ? (
+                  <DetailRow label="Demolition cost">Free</DetailRow>
+                ) : (
+                  <DecisionCosts
+                    title={
+                      action === 'Upgrade'
+                        ? firstBuild
+                          ? 'Build cost'
+                          : 'Upgrade cost'
+                        : 'Demolition cost'
+                    }
+                    cost={terms.paid}
+                    available={body.amounts}
+                    forecast={forecast!}
+                  />
+                )}
                 <BuildingBenefits
                   insight={insight}
                   action={action}
@@ -253,7 +261,11 @@ export function BuildingDetails({
                   view={view}
                   body={body}
                 />
-                <DetailRow label="Build time">
+                <DetailRow
+                  label={
+                    action === 'Demolition' ? 'Demolition time' : 'Build time'
+                  }
+                >
                   <DurationValue milliseconds={terms.duration_ms} />
                 </DetailRow>
                 {BigInt(terms.required_energy) > 0n && (
@@ -324,7 +336,12 @@ export function BuildingDetails({
                       {terms && (
                         <>
                           <p>
-                            Cost: <ResourceSummary value={terms.paid} />
+                            Cost:{' '}
+                            {freeDemolition ? (
+                              'Free'
+                            ) : (
+                              <ResourceSummary value={terms.paid} />
+                            )}
                           </p>
                           <p>
                             Time:{' '}
