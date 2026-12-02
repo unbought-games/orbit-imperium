@@ -19,6 +19,7 @@ export function LoadingRegion({
   className,
   contentClassName,
   initialFocusRef,
+  initialFocusScroll,
 }: {
   loading: boolean
   label?: string
@@ -26,6 +27,7 @@ export function LoadingRegion({
   className?: string
   contentClassName?: string
   initialFocusRef?: RefObject<HTMLElement | null>
+  initialFocusScroll?: ScrollLogicalPosition
 }) {
   const focused = useRef(false)
   const [presence] = useState(() => new LoadingPresence())
@@ -45,8 +47,10 @@ export function LoadingRegion({
     if (!loading && !visible && !focused.current && initialFocusRef?.current) {
       initialFocusRef.current.focus({ preventScroll: true })
       focused.current = document.activeElement === initialFocusRef.current
+      if (focused.current && initialFocusScroll)
+        initialFocusRef.current.scrollIntoView({ block: initialFocusScroll })
     }
-  }, [loading, visible, initialFocusRef])
+  }, [loading, visible, initialFocusRef, initialFocusScroll])
 
   return (
     <div className={classes(styles.region, className)}>
