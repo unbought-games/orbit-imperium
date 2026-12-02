@@ -25,11 +25,13 @@ There is one active research operation per player. Lab construction and research
 exclude each other. Cancellation before due refunds the stored full payment;
 completion wins at due. Completed Ion survives later Lab demolition.
 
-Ion is an unlock technology, with no direct combat bonus or demolition discount.
-The reference's future consumers are Cruiser (Ion 2, Impulse 4, Shipyard 5), Ion
-Cannon (Ion 4, Shipyard 4), and Plasma Technology (Ion 5, Energy 8, Laser 10, Lab 4).
-This patch does not enable those consumers. Higher Ion levels remain researchable
-within numeric limits, with no additional specified benefit above level 5.
+Ion unlocks Cruisers at level 2, Ion Cannons at level 4 and Plasma Technology at level 5 when their other prerequisites are met.
+
+## Building demolition
+
+New standard universes save `DemolitionIon` in `progression.demolition_formula`. Each completed Ion level reduces the normal demolition charge by four percentage points, up to level 25. For each resource, take the ordinary whole-unit demolition price, multiply by the remaining percentage and round down to a whole unit. For example, demolishing a level 4 Metal Mine normally costs 135 metal and 33 crystal. At Ion 1 it costs 129 metal and 31 crystal. Cancellation refunds exactly what the player paid.
+
+Retained universes use their saved formula across restarts and standard content upgrades. `DemolitionClassic` charges the normal price at every Ion level. Both formulas use the same duration, eligibility and construction slot. Each completed demolition frees one field.
 
 ## Prepare and activate
 

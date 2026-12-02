@@ -255,7 +255,14 @@ pub(super) fn start(
             -1 => BuildingAction::Demolition,
             _ => return Err("queued building level must be one level higher or lower".into()),
         };
-        let terms = building_terms(b, key, action, r).map_err(error)?;
+        let terms = building_order_terms(
+            b,
+            key,
+            action,
+            s.research.get(&b.owner).ok_or("missing player research")?,
+            r,
+        )
+        .map_err(error)?;
         let ProgressionMaterial::Building { target_level, .. } = &terms else {
             unreachable!()
         };

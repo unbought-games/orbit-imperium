@@ -109,16 +109,17 @@ pub fn standard_signup_rules(
 ) -> Result<Ruleset, StandardRulesError> {
     let standard = upgrade_standard_rules(&Ruleset::signup_with_speed(profile, speed)?)?;
     let mut artifact = standard.artifact.clone();
+    let progression = artifact
+        .progression
+        .as_mut()
+        .ok_or(RulesError::InvalidReference)?;
+    progression.demolition_formula = ION_DEMOLITION_FORMULA.into();
+    progression.plasma_mine_bonus_bps = Some([100, 66, 33]);
     artifact
         .world
         .as_mut()
         .ok_or(RulesError::Unsupported)?
         .hyperspace_cargo_percent_per_level = Some(5);
-    artifact
-        .progression
-        .as_mut()
-        .ok_or(RulesError::InvalidReference)?
-        .plasma_mine_bonus_bps = Some([100, 66, 33]);
     Ok(Ruleset::from_artifact(artifact, speed)?)
 }
 

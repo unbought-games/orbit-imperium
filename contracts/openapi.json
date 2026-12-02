@@ -10219,7 +10219,8 @@
               "formula": {
                 "enum": [
                   "BuildingRedesign2011",
-                  "DemolitionClassic"
+                  "DemolitionClassic",
+                  "DemolitionIon"
                 ]
               },
               "facilities": {

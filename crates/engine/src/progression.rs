@@ -412,9 +412,13 @@ pub fn inspect_progression(
         QuoteRequest::Upgrade { building, .. } => {
             building_terms(b, *building, BuildingAction::Upgrade, r)
         }
-        QuoteRequest::Demolition { building, .. } => {
-            building_terms(b, *building, BuildingAction::Demolition, r)
-        }
+        QuoteRequest::Demolition { building, .. } => building_order_terms(
+            b,
+            *building,
+            BuildingAction::Demolition,
+            &s.research[&b.owner],
+            r,
+        ),
         QuoteRequest::Research { research, .. } => research_terms_with_labs(
             b,
             &s.research[&b.owner],
