@@ -193,6 +193,7 @@ export function useDispatch({
           view.catalog,
           body.inventories,
           destination.currentDebris,
+          view.research,
         )
       : null
   // A null selection is an untouched report draft awaiting its first lookup.
@@ -560,7 +561,7 @@ export function useDispatch({
     cargoCapacity,
     totalCapacity:
       cargoCapacity?.capacity ??
-      selectedFleetCapacity(view.catalog, timingShips),
+      selectedFleetCapacity(view.catalog, timingShips, view.research),
     cargoCapacityMessage: invalidShips
       ? 'Enter valid ship counts to see capacity.'
       : timingShips.length === 0

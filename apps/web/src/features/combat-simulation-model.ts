@@ -15,6 +15,7 @@ export type SimulationField = {
   value: string | null
   source: 'Report' | 'Your research' | 'Plan' | 'Imported plan'
   item?: S['ItemKey3']
+  hyperspace?: boolean
   technology?: number
   available?: string
 }
@@ -67,6 +68,22 @@ export function simulationFields(
             ? ('Report' as const)
             : ('Plan' as const),
     })),
+    ...(side === 'attacker' &&
+    catalog.some((e) => e.ship_statistics?.propulsion?.cargo_percent_per_level)
+      ? [
+          {
+            key: 'attacker:HyperspaceTechnology',
+            side,
+            label: 'HyperspaceTechnology',
+            hyperspace: true,
+            value: String(
+              research.find((r) => r.research === 'HyperspaceTechnology')
+                ?.level ?? 0,
+            ),
+            source: 'Your research' as const,
+          },
+        ]
+      : []),
     ...units
       .filter((e) => side === 'defender' || (e.key.kind === 'Ship' && e.mobile))
       .map((e) => {
@@ -148,7 +165,8 @@ export function simulationInputs(
     if (field.item) {
       total += n
       if (n) inputs[field.side].units.push({ item: field.item, count: n })
-    } else inputs[field.side].technology[field.technology!] = n
+    } else if (field.hyperspace) inputs[field.side].hyperspace_technology = n
+    else inputs[field.side].technology[field.technology!] = n
   }
   if (total > simulationUnitLimit)
     return {

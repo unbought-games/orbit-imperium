@@ -23,6 +23,8 @@ pub struct ShipStatistics {
 pub struct ShipPropulsionStatistics {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub drive_coefficient: Option<[String; 2]>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cargo_percent_per_level: Option<u8>,
     pub cargo_capacity: String,
     pub base_speed: String,
     pub fuel_consumption: String,
@@ -72,6 +74,7 @@ pub fn catalog_view(rules: &Ruleset) -> Result<Vec<CatalogEntryView>, ServiceErr
                                 drive_coefficient: Some(
                                     rule.drive_coefficient.map(|n| n.to_string()),
                                 ),
+                                cargo_percent_per_level: cargo_percent_per_level(rules),
                                 cargo_capacity: rule.capacity.to_string(),
                                 base_speed: rule.base_speed.to_string(),
                                 fuel_consumption: rule.fuel.to_string(),

@@ -159,6 +159,24 @@ fn flight_terms(
     let mut seen = BTreeSet::new();
     let mut profiles = vec![];
     let (mut capacity, mut probe_capacity) = (0i64, 0i64);
+    let level = research
+        .levels
+        .get(&ResearchId::HyperspaceTechnology)
+        .copied()
+        .unwrap_or(0);
+    let bonus = cargo_bonus_percent(r, level);
+    let mut cargo_profile = if cargo_percent_per_level(r).is_some() {
+        Some(FlightCargoProfile {
+            per_ship: Default::default(),
+            harvest_per_recycler: if intent.mission == Mission::Harvest {
+                boosted_capacity(RECYCLER_HARVEST_CAPACITY / SCALE, bonus)?
+            } else {
+                0
+            },
+        })
+    } else {
+        None
+    };
     let mut speeds = vec![];
     for stack in &intent.ships {
         if stack.count <= 0 || !seen.insert((stack.owner, stack.ship_type)) {
@@ -172,11 +190,15 @@ fn flight_terms(
         let (speed, fuel) = ship_propulsion(rule, research)?;
         profiles.push((speed, fuel, stack.count));
         speeds.push((stack.ship_type, speed.to_string()));
+        let per_ship = boosted_capacity(rule.capacity, bonus)?;
+        if let Some(profile) = &mut cargo_profile {
+            profile.per_ship.insert(stack.ship_type, per_ship);
+        }
         capacity = capacity
             .checked_add(
                 stack
                     .count
-                    .checked_mul(rule.capacity)
+                    .checked_mul(per_ship)
                     .and_then(|v| v.checked_mul(SCALE))
                     .ok_or(GameError::NumericRange)?,
             )
@@ -210,6 +232,7 @@ fn flight_terms(
         return Err(GameError::CargoCapacity);
     }
     Ok(FleetTermsData {
+        cargo_profile,
         group_revision: None,
         holding,
         intent,
@@ -1307,13 +1330,21 @@ pub(crate) fn resolve(
                                     .debris
                                     .get_mut(&field_identity)
                                     .ok_or_else(|| invariant("missing harvest field"))?;
-                                let cap = payload_capacity(&f.ships, r)?;
+                                let cap = committed_capacity(&f.ships, &f.terms, r)?;
                                 let recycler = f
                                     .ships
                                     .iter()
                                     .find(|x| x.ship_type == ShipType::Recycler)
                                     .map_or(0, |x| x.count)
-                                    .checked_mul(RECYCLER_HARVEST_CAPACITY)
+                                    .checked_mul(
+                                        f.terms
+                                            .cargo_profile
+                                            .as_ref()
+                                            .map_or(RECYCLER_HARVEST_CAPACITY / SCALE, |p| {
+                                                p.harvest_per_recycler
+                                            }),
+                                    )
+                                    .and_then(|n| n.checked_mul(SCALE))
                                     .ok_or(GameError::NumericRange)?;
                                 let free = (cap - sum(f.cargo)?).max(0).min(recycler) / SCALE;
                                 let [m, k, d] = harvest_allocation(
@@ -1554,19 +1585,75 @@ pub(crate) fn resolve(
     });
     Ok(c)
 }
-/// Maximum debris collection per recycler, in resource micro-units.
+/// Base debris collection limit per Recycler, in resource micro-units.
 pub const RECYCLER_HARVEST_CAPACITY: i64 = 20_000 * SCALE;
 
+pub fn cargo_percent_per_level(r: &Ruleset) -> Option<u8> {
+    r.artifact
+        .world
+        .as_ref()?
+        .hyperspace_cargo_percent_per_level
+}
+
+pub fn cargo_bonus_percent(r: &Ruleset, level: u32) -> i64 {
+    i64::from(cargo_percent_per_level(r).unwrap_or(0)) * i64::from(level)
+}
+
+/// Apply the total bonus once to each hull, rounding down to whole units.
+pub fn boosted_capacity(base: i64, bonus_percent: i64) -> Result<i64, GameError> {
+    let units = i128::from(base) * (100 + i128::from(bonus_percent)) / 100;
+    i64::try_from(units).map_err(|_| GameError::NumericRange)
+}
+
 pub fn payload_capacity(ships: &[ShipStack], r: &Ruleset) -> Result<i64, GameError> {
+    capacity_of(ships, |ship| base_capacity(ship, r))
+}
+
+pub fn researched_payload_capacity(
+    ships: &[ShipStack],
+    r: &Ruleset,
+    level: u32,
+) -> Result<i64, GameError> {
+    let bonus = cargo_bonus_percent(r, level);
+    capacity_of(ships, |ship| {
+        boosted_capacity(base_capacity(ship, r)?, bonus)
+    })
+}
+
+fn base_capacity(ship: ShipType, r: &Ruleset) -> Result<i64, GameError> {
+    r.artifact
+        .ships
+        .get(&ship)
+        .map(|rule| rule.capacity)
+        .ok_or(GameError::UnavailableContent)
+}
+
+pub fn committed_capacity(
+    ships: &[ShipStack],
+    terms: &FleetTerms,
+    r: &Ruleset,
+) -> Result<i64, GameError> {
+    match &terms.cargo_profile {
+        Some(profile) => capacity_of(ships, |ship| {
+            profile
+                .per_ship
+                .get(&ship)
+                .copied()
+                .ok_or(GameError::InvalidInput)
+        }),
+        None => payload_capacity(ships, r),
+    }
+}
+
+fn capacity_of(
+    ships: &[ShipStack],
+    per_ship: impl Fn(ShipType) -> Result<i64, GameError>,
+) -> Result<i64, GameError> {
     ships.iter().try_fold(0i64, |sum, x| {
-        let rule = r
-            .artifact
-            .ships
-            .get(&x.ship_type)
-            .ok_or(GameError::UnavailableContent)?;
+        let units = per_ship(x.ship_type)?;
         sum.checked_add(
             x.count
-                .checked_mul(rule.capacity)
+                .checked_mul(units)
                 .and_then(|n| n.checked_mul(SCALE))
                 .ok_or(GameError::NumericRange)?,
         )

@@ -5907,6 +5907,12 @@ export interface components {
             holding?: components["schemas"]["HoldingTerms4"];
             group_revision?: number;
             moon_destruction?: components["schemas"]["MoonDestructionOdds4"];
+            cargo_profile?: {
+                per_ship: {
+                    [key: string]: number;
+                };
+                harvest_per_recycler: number;
+            };
         };
         WorldAction4: {
             /** @constant */
@@ -7237,6 +7243,7 @@ export interface components {
             impulse_upgrade: components["schemas"]["ShipImpulseStatistics3"] | null;
             drive_coefficient?: string[];
             hyperspace_upgrade?: components["schemas"]["ShipImpulseStatistics3"] | null;
+            cargo_percent_per_level?: number;
         };
         ShipImpulseStatistics3: {
             minimum_level: number;
@@ -7283,6 +7290,7 @@ export interface components {
         SimulationSide: {
             technology: number[];
             units: components["schemas"]["SimulationUnit"][];
+            hyperspace_technology?: number;
         };
         SimulationInputs: {
             attacker: components["schemas"]["SimulationSide"];

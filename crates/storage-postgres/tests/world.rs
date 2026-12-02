@@ -1542,6 +1542,7 @@ async fn mission_leg_is_the_only_activity_authority_across_restart_and_recall() 
         speed_percent: 100,
     };
     let terms = FleetTermsData {
+        cargo_profile: None,
         group_revision: None,
         holding: None,
         intent: intent.clone(),
