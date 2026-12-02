@@ -396,6 +396,70 @@ test('a committed archive cannot navigate away from another mounted report', asy
   }
 })
 
+test('the hovered inbox report swaps its time for Archive and E moves only that report', async ({
+  page,
+  mount,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mount('report-triage')
+  await page.getByRole('button', { name: 'All types', exact: true }).click()
+  const rows = page
+    .getByRole('region', { name: 'Combined inbox' })
+    .getByRole('article')
+  const target = rows.filter({
+    has: page.locator('a[href*="report=' + id(71) + '"]'),
+  })
+  const archive = target.getByRole('button', {
+    name: 'Archive report',
+    exact: true,
+  })
+  const time = target.locator('time')
+  await expect(rows).toHaveCount(5)
+  await expect(
+    target.getByRole('button', { name: /star report/i }),
+  ).toHaveCount(0)
+  await expect(time).toHaveCSS('opacity', '1')
+  const archivePainted = () =>
+    archive.evaluate((button) =>
+      button.checkVisibility({ opacityProperty: true }),
+    )
+  expect(await archivePainted()).toBe(false)
+  await target.hover()
+  await expect(time).toHaveCSS('opacity', '0')
+  expect(await archivePainted()).toBe(true)
+  const placement = await target.evaluate((el) => {
+    const time = el.querySelector('time')!.getBoundingClientRect()
+    const action = el.querySelector('button')!.getBoundingClientRect()
+    const row = el.getBoundingClientRect()
+    const style = getComputedStyle(el)
+    const contentRight = row.right - parseFloat(style.paddingRight) - parseFloat(style.borderRightWidth)
+    return {
+      timeEdge: Math.abs(action.right - time.right),
+      rowEdge: Math.abs(action.right - contentRight),
+      center: Math.abs(action.top + action.height / 2 - time.top - time.height / 2),
+    }
+  })
+  expect(placement.timeEdge).toBeLessThanOrEqual(1)
+  expect(placement.rowEdge).toBeLessThanOrEqual(1)
+  expect(placement.center).toBeLessThanOrEqual(1)
+
+  const search = page.getByRole('searchbox', { name: 'Search inbox' })
+  await search.focus()
+  await page.keyboard.press('e')
+  await expect(search).toHaveValue('e')
+  await expect(target).toBeVisible()
+  await search.fill('')
+  await page.getByRole('button', { name: 'All types', exact: true }).focus()
+  await target.hover()
+  await page.keyboard.press('e')
+  await expect(target).toHaveCount(0)
+  await expect(rows).toHaveCount(4)
+  await page.getByRole('button', { name: 'Archived', exact: true }).click()
+  await expect(
+    target.getByRole('button', { name: 'Move to inbox' }),
+  ).toBeEnabled()
+})
+
 test('E belongs to the visible report selection and cannot submit through the open filter panel', async ({
   page,
 }) => {

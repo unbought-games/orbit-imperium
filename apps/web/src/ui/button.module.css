@@ -111,7 +111,7 @@
   --button-inset: 4px;
   --button-cut: 6px;
 }
-@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+@media (max-width: 767px), (any-pointer: coarse) {
   :where(.icon-touch) {
     --button-min-size: var(--control-size);
   }
