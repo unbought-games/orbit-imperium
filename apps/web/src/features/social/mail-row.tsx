@@ -3,7 +3,6 @@ import { routeTarget } from '../../shell/route-target'
 import { Link } from '../../ui/link'
 import { ReportFleetBadge } from '../report-fleet-badge'
 import { ReportPreviewFacts } from '../report-preview-facts'
-import { ReportStarButton } from '../report-star-button'
 import { ReportVisibilityButton } from '../report-visibility-button'
 import { PlayerName } from '../player-name'
 import type { MailItem } from './mail-items'
@@ -133,9 +132,6 @@ export function MailRow({
         </time>
         {!selection && item.kind === 'report' && (
           <div className={styles.quickActions}>
-            <span className={styles.starAction}>
-              <ReportStarButton model={model} report={item.id} />
-            </span>
             <ReportVisibilityButton
               model={model}
               report={item.id}

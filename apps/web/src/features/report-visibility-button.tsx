@@ -71,13 +71,14 @@ export function ReportVisibilityButton({
         variant={compact ? 'ghost' : 'secondary'}
         size={detail ? 'icon-large' : compact ? 'icon-touch' : undefined}
         aria-label={hidden ? 'Move to inbox' : 'Archive report'}
+        aria-keyshortcuts={hidden ? undefined : 'e'}
         disabled={disabled || visibility.disabled || (!hidden && !!starred)}
         title={
           starred && !hidden
-            ? 'Unstar this report before archiving it'
+            ? 'Open this report and unstar it before archiving'
             : hidden
               ? 'Move to inbox'
-              : 'Move to Archived; you can move it back to Inbox'
+              : 'Archive report (E)'
         }
         onClick={() => {
           void visibility.change(!hidden)

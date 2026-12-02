@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react'
 
 /** Activate the existing archive control so keyboard and pointer rules agree. */
-export function useReportArchiveShortcut(enabled: boolean) {
-  const button = useRef<HTMLButtonElement>(null)
+function useArchiveShortcut<T extends HTMLElement>(
+  enabled: boolean,
+  resolveButton: (scope: T) => HTMLButtonElement | null,
+) {
+  const scope = useRef<T>(null)
   useEffect(() => {
     if (!enabled) return
     function archive(event: KeyboardEvent) {
@@ -15,10 +18,11 @@ export function useReportArchiveShortcut(enabled: boolean) {
         event.ctrlKey ||
         event.metaKey ||
         event.shiftKey ||
-        !button.current ||
-        button.current.disabled
+        !scope.current
       )
         return
+      const button = resolveButton(scope.current)
+      if (!button || button.disabled) return
       const target = event.target
       if (
         target instanceof HTMLElement &&
@@ -36,10 +40,26 @@ export function useReportArchiveShortcut(enabled: boolean) {
       )
         return
       event.preventDefault()
-      button.current.click()
+      button.click()
     }
     window.addEventListener('keydown', archive)
     return () => window.removeEventListener('keydown', archive)
-  }, [enabled])
-  return button
+  }, [enabled, resolveButton])
+  return scope
+}
+
+const directButton = (button: HTMLButtonElement) => button
+
+export function useReportArchiveShortcut(enabled: boolean) {
+  return useArchiveShortcut(enabled, directButton)
+}
+
+function hoveredArchiveButton(list: HTMLDivElement) {
+  return list.querySelector<HTMLButtonElement>(
+    'article:hover button[aria-keyshortcuts="e"]',
+  )
+}
+
+export function useHoveredReportArchiveShortcut(enabled: boolean) {
+  return useArchiveShortcut(enabled, hoveredArchiveButton)
 }
