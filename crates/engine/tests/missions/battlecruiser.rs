@@ -223,7 +223,8 @@ fn manufactured_battlecruiser_flies_fights_and_returns_after_new_production_is_d
         quote.speeds,
         vec![(ShipType::Battlecruiser, "25000".into())]
     );
-    assert_eq!(quote.capacity, 750 * SCALE);
+    // Level 5 adds 25% to the 750-unit hold, rounded down per ship.
+    assert_eq!(quote.capacity, 937 * SCALE);
     assert_eq!(quote.maximum_payload, quote.capacity - quote.fuel);
     let expected = exact_flight_arithmetic(
         quote.distance,

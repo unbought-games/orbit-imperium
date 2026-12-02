@@ -2,6 +2,12 @@ import type { components } from '../contracts'
 import { dispatchQuantity } from './dispatch-validation'
 type S = components['schemas']
 
+export const fleetSpeed = { min: 10, max: 100, step: 5 } as const
+export const fleetSpeedOptions = Array.from(
+  { length: (fleetSpeed.max - fleetSpeed.min) / fleetSpeed.step + 1 },
+  (_, index) => fleetSpeed.max - index * fleetSpeed.step,
+)
+
 /** Preserve seconds when comparing speed choices and round-trip timing. */
 export function flightDuration(milliseconds: number): string {
   let seconds = Math.ceil(milliseconds / 1000)

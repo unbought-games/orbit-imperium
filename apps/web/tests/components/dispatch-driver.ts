@@ -115,7 +115,7 @@ export async function lastQuote(page: Page) {
 export async function setSpeed(page: Page, percent: number) {
   const slider = page.getByRole('slider', { name: 'Speed', exact: true })
   await slider.press('Home')
-  for (let value = 10; value < percent; value += 10)
+  for (let value = 10; value < percent; value += 5)
     await slider.press('ArrowRight')
   await expect(slider).toHaveValue(String(percent))
 }

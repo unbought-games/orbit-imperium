@@ -279,12 +279,15 @@ fn research_data(data: &mut TechnicalData, research: ResearchId, rules: &Ruleset
             data.fact("Report detail", "Disclosure score = arriving probes + sign(level difference) × level difference². The difference is your completed espionage level minus the target’s. Higher scores reveal more categories.");
             data.fact("Counterespionage", "Higher espionage relative to the target reduces detection risk. Risk also depends on arriving probes, defending ships and a random multiplier; no fixed success percentage is guaranteed.");
         }
-        PlasmaTechnology if plasma_mine_bonus_bps(rules).is_some() => {
-            let rates = plasma_mine_bonus_bps(rules).expect("matched Plasma mining rules");
+        PlasmaTechnology if let Some(rates) = plasma_mine_bonus_bps(rules) => {
             for (label, bps) in ["Metal output", "Crystal output", "Deuterium output"].into_iter().zip(rates) {
                 data.bonus(label, [i64::from(bps), 10_000], None, None);
             }
             data.fact("Applies to", "Mines on every planet you own. Each level adds the same share of mine output. Base income is separate.");
+        }
+        HyperspaceTechnology if let Some(percent) = cargo_percent_per_level(rules) => {
+            data.bonus("Base cargo capacity", [i64::from(percent), 100], None,
+                Some("Applies to each ship with a cargo hold, including Recyclers. Each surviving ship keeps the capacity it had at launch.".into()));
         }
         EnergyTechnology | LaserTechnology | IonTechnology | PlasmaTechnology | HyperspaceTechnology => data.fact("Effect", "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."),
     }

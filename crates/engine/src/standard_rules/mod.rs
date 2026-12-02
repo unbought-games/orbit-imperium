@@ -107,8 +107,13 @@ pub fn standard_signup_rules(
     profile: UniverseProfile,
     speed: i32,
 ) -> Result<Ruleset, StandardRulesError> {
-    let content = upgrade_standard_rules(&Ruleset::signup_with_speed(profile, speed)?)?;
-    let mut artifact = content.artifact.clone();
+    let standard = upgrade_standard_rules(&Ruleset::signup_with_speed(profile, speed)?)?;
+    let mut artifact = standard.artifact.clone();
+    artifact
+        .world
+        .as_mut()
+        .ok_or(RulesError::Unsupported)?
+        .hyperspace_cargo_percent_per_level = Some(5);
     artifact
         .progression
         .as_mut()

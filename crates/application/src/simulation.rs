@@ -4,8 +4,8 @@ use crate::*;
 use orbit_engine::{
     BattleInput, BattleOrigin, BattleParticipant, BattleSide, CombatRules, ManufacturedItem,
     RECYCLER_HARVEST_CAPACITY, RandomStream, Resources, Ruleset, ShipStack, ShipType,
-    available_raid_loot, destroyed_ship_debris, moon_creation_chance, payload_capacity, raid_loot,
-    resolve_battle,
+    available_raid_loot, boosted_capacity, cargo_bonus_percent, destroyed_ship_debris,
+    moon_creation_chance, raid_loot, researched_payload_capacity, resolve_battle,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -21,6 +21,8 @@ pub struct SimulationUnit {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SimulationSide {
+    #[serde(default)]
+    pub hyperspace_technology: u32,
     pub technology: [u32; 3],
     pub units: Vec<SimulationUnit>,
 }
@@ -107,7 +109,10 @@ fn validate_simulation(inputs: &SimulationInputs, rules: &CombatRules) -> Result
         .chain(inputs.attacking_allies.iter().map(|s| (s, true, true)))
         .chain(inputs.defending_allies.iter().map(|s| (s, false, true)))
     {
-        if side.technology.iter().any(|n| *n > 100) || side.units.len() > rules.units.len() {
+        if side.hyperspace_technology > 100
+            || side.technology.iter().any(|n| *n > 100)
+            || side.units.len() > rules.units.len()
+        {
             return Err(ServiceError::Malformed);
         }
         let mut seen = BTreeSet::new();
@@ -147,27 +152,30 @@ fn observed_resources(inputs: &SimulationInputs) -> Result<Option<Resources>, Se
 
 /// Same capacity and whole-unit five-pass loot policy as attack settlement.
 /// The hypothetical fleet arrives empty; launch fuel is paid separately.
-fn planning_sample(
-    attacker: &[SimulationUnit],
+fn simulation_cargo(
+    units: impl Iterator<Item = (ManufacturedItem, i64)>,
+    level: u32,
+    rules: &Ruleset,
+) -> Result<i64, ServiceError> {
+    let ships: Vec<_> = units
+        .filter_map(|(item, count)| match item {
+            ManufacturedItem::Ship(ship_type) => Some(ShipStack {
+                owner: PlayerId(uuid::Uuid::nil()),
+                ship_type,
+                count,
+            }),
+            _ => None,
+        })
+        .collect();
+    researched_payload_capacity(&ships, rules, level).map_err(|_| ServiceError::InvariantFailure)
+}
+
+fn planning_loot(
+    capacity: i64,
     outcome: orbit_engine::BattleOutcome,
     stock: Option<Resources>,
     rules: &Ruleset,
 ) -> Result<(String, Option<ResourceDto>), ServiceError> {
-    let ships: Vec<_> = attacker
-        .iter()
-        .filter_map(|unit| {
-            if let ManufacturedItem::Ship(ship_type) = unit.item {
-                Some(ShipStack {
-                    owner: PlayerId(uuid::Uuid::nil()),
-                    ship_type,
-                    count: i64::from(unit.count),
-                })
-            } else {
-                None
-            }
-        })
-        .collect();
-    let capacity = payload_capacity(&ships, rules).map_err(|_| ServiceError::InvariantFailure)?;
     let loot = if rules
         .artifact
         .world
@@ -191,7 +199,9 @@ fn planning_sample(
     Ok((capacity.to_string(), loot))
 }
 
-fn simulation_participants(inputs: &SimulationInputs) -> Vec<BattleParticipant> {
+fn simulation_sides(
+    inputs: &SimulationInputs,
+) -> impl Iterator<Item = (&SimulationSide, BattleSide, u128)> {
     [
         (&inputs.attacker, BattleSide::Attacker, 1),
         (&inputs.defender, BattleSide::Defender, 2),
@@ -211,18 +221,22 @@ fn simulation_participants(inputs: &SimulationInputs) -> Vec<BattleParticipant> 
             .enumerate()
             .map(|(n, side)| (side, BattleSide::Defender, n as u128 + 20)),
     )
-    .map(|(side, battle_side, id)| BattleParticipant {
-        owner: PlayerId(uuid::Uuid::from_u128(id)),
-        origin: BattleOrigin::Stationed(BodyId(uuid::Uuid::from_u128(id))),
-        side: battle_side,
-        technology: side.technology,
-        units: side
-            .units
-            .iter()
-            .map(|u| (u.item, i64::from(u.count)))
-            .collect(),
-    })
-    .collect()
+}
+
+fn simulation_participants(inputs: &SimulationInputs) -> Vec<BattleParticipant> {
+    simulation_sides(inputs)
+        .map(|(side, battle_side, id)| BattleParticipant {
+            owner: PlayerId(uuid::Uuid::from_u128(id)),
+            origin: BattleOrigin::Stationed(BodyId(uuid::Uuid::from_u128(id))),
+            side: battle_side,
+            technology: side.technology,
+            units: side
+                .units
+                .iter()
+                .map(|u| (u.item, i64::from(u.count)))
+                .collect(),
+        })
+        .collect()
 }
 
 impl SimulationJob {
@@ -242,6 +256,15 @@ impl SimulationJob {
             rules_hash: self.rules.hash.clone(),
             participants: simulation_participants(&self.inputs),
         };
+        let attacker_levels: std::collections::BTreeMap<_, _> = simulation_sides(&self.inputs)
+            .filter(|(_, side, _)| *side == BattleSide::Attacker)
+            .map(|(participant, _, id)| {
+                (
+                    PlayerId(uuid::Uuid::from_u128(id)),
+                    participant.hyperspace_technology,
+                )
+            })
+            .collect();
         let mut rng = RandomStream::new(
             &seed,
             self.context.binding.universe,
@@ -267,8 +290,23 @@ impl SimulationJob {
                     .collect()
             };
             let attacker = survivors(BattleSide::Attacker);
+            let mut capacity = 0i64;
+            for survivor in result
+                .survivors
+                .iter()
+                .filter(|p| p.side == BattleSide::Attacker)
+            {
+                let room = simulation_cargo(
+                    survivor.units.iter().copied(),
+                    attacker_levels[&survivor.owner],
+                    &self.rules,
+                )?;
+                capacity = capacity
+                    .checked_add(room)
+                    .ok_or(ServiceError::InvariantFailure)?;
+            }
             let (surviving_cargo_capacity, estimated_loot) =
-                planning_sample(&attacker, result.outcome.clone(), stock, &self.rules)?;
+                planning_loot(capacity, result.outcome.clone(), stock, &self.rules)?;
             let debris = destroyed_ship_debris(&result.destroyed, &world.combat)
                 .map_err(|_| ServiceError::InvariantFailure)?;
             samples.push(SimulationSample {
@@ -299,10 +337,18 @@ impl SimulationJob {
                 .ships
                 .get(&ShipType::Recycler)
                 .map(|rule| {
-                    (i128::from(rule.capacity) * i128::from(orbit_engine::SCALE))
-                        .min(i128::from(RECYCLER_HARVEST_CAPACITY))
-                        .to_string()
-                }),
+                    boosted_capacity(
+                        rule.capacity
+                            .min(RECYCLER_HARVEST_CAPACITY / orbit_engine::SCALE),
+                        cargo_bonus_percent(
+                            &self.rules,
+                            self.inputs.attacker.hyperspace_technology,
+                        ),
+                    )
+                    .map(|units| (i128::from(units) * i128::from(orbit_engine::SCALE)).to_string())
+                })
+                .transpose()
+                .map_err(|_| ServiceError::InvariantFailure)?,
             available_loot: if world.raiding.is_some() {
                 stock
                     .map(|stock| {
@@ -328,6 +374,7 @@ mod tests {
             defending_allies: vec![],
             observed_resources: None,
             attacker: SimulationSide {
+                hyperspace_technology: 0,
                 technology: [0; 3],
                 units: vec![SimulationUnit {
                     item: ManufacturedItem::Ship(ShipType::LightFighter),
@@ -335,10 +382,21 @@ mod tests {
                 }],
             },
             defender: SimulationSide {
+                hyperspace_technology: 0,
                 technology: [0; 3],
                 units: vec![],
             },
         }
+    }
+    fn planning_sample(
+        units: &[SimulationUnit],
+        outcome: orbit_engine::BattleOutcome,
+        stock: Option<Resources>,
+        rules: &Ruleset,
+    ) -> Result<(String, Option<ResourceDto>), ServiceError> {
+        let capacity =
+            simulation_cargo(units.iter().map(|u| (u.item, i64::from(u.count))), 0, rules)?;
+        planning_loot(capacity, outcome, stock, rules)
     }
     fn context() -> QueryContext {
         let id = uuid::Uuid::from_u128(10);
@@ -641,6 +699,7 @@ mod tests {
                 },
             ];
             input.defending_allies.push(SimulationSide {
+                hyperspace_technology: 0,
                 technology: [1, 2, 3],
                 units: vec![cargo],
             });
@@ -665,6 +724,36 @@ mod tests {
                     .unwrap()
                 );
             }
+        }
+    }
+
+    #[test]
+    fn hypothetical_attackers_keep_their_own_cargo_levels() {
+        let rules = orbit_engine::standard_signup_rules(
+            orbit_engine::UniverseProfile::signup(1, 5).unwrap(),
+            1,
+        )
+        .unwrap();
+        let mut inputs = inputs();
+        inputs.attacker.hyperspace_technology = 8;
+        inputs.attacker.units = vec![SimulationUnit {
+            item: ManufacturedItem::Ship(ShipType::SmallCargo),
+            count: 1,
+        }];
+        inputs.attacking_allies.push(SimulationSide {
+            hyperspace_technology: 2,
+            ..inputs.attacker.clone()
+        });
+        let result = SimulationJob {
+            context: context(),
+            rules,
+            inputs,
+        }
+        .run([0; 32])
+        .unwrap();
+        assert_eq!(result.recycler_capacity.as_deref(), Some("28000000000"));
+        for sample in result.samples {
+            assert_eq!(sample.surviving_cargo_capacity, "12500000000"); // 7,000 + 5,500
         }
     }
 
