@@ -25,7 +25,8 @@ fn demolition_quotes_payments_and_refunds_follow_the_saved_formula() {
         .progression
         .as_ref()
         .unwrap()
-        .demolition_formula;
+        .demolition_formula
+        .clone();
     let discounted = Ruleset::from_artifact(artifact, classic.speed).unwrap();
     let demolition = QuoteRequest::Demolition {
         body: b,

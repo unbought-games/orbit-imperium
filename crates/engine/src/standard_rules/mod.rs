@@ -113,7 +113,7 @@ pub fn standard_signup_rules(
         .progression
         .as_mut()
         .ok_or(RulesError::InvalidReference)?
-        .demolition_formula = DemolitionFormula::DemolitionIon;
+        .demolition_formula = ION_DEMOLITION_FORMULA.into();
     Ok(Ruleset::from_artifact(artifact, speed)?)
 }
 

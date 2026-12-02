@@ -12,38 +12,14 @@ pub struct ProgressionRules {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub solar_satellite: Option<SolarSatelliteRule>,
     pub building_formula: String,
-    pub demolition_formula: DemolitionFormula,
+    pub demolition_formula: String,
     /// Whole resource units, certified by G03; scaled only on use.
     pub storage_capacities: Vec<i64>,
     pub research: BTreeMap<ResearchId, BuildingRule>,
     pub unit_costs: Vec<UnitCost>,
     pub max_active_manufacturing_entries: usize,
 }
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub enum DemolitionFormula {
-    DemolitionClassic,
-    DemolitionIon,
-}
-
-impl DemolitionFormula {
-    pub fn uses_ion(self) -> bool {
-        self == Self::DemolitionIon
-    }
-
-    fn payment(self, normal: Resources, completed_ion: u32) -> Resources {
-        if !self.uses_ion() {
-            return normal;
-        }
-        // Discount the normal whole-unit charge, then floor each payable resource.
-        // Dividing out SCALE first also leaves room for the percentage multiplication.
-        let percent = 100 - 4 * i64::from(completed_ion.min(25));
-        Resources::from_values(
-            normal
-                .values()
-                .map(|micro| (micro / SCALE * percent / 100) * SCALE),
-        )
-    }
-}
+pub const ION_DEMOLITION_FORMULA: &str = "DemolitionIon";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -52,10 +28,15 @@ pub struct UnitCost {
     pub cost: Resources,
 }
 impl ProgressionRules {
+    pub fn ion_demolition(&self) -> bool {
+        self.demolition_formula == ION_DEMOLITION_FORMULA
+    }
+
     pub(crate) fn validate(&self, a: &RulesArtifact) -> Result<(), RulesError> {
         if self.building_formula != "BuildingRedesign2011"
-            || (self.demolition_formula.uses_ion()
-                && !self.research.contains_key(&ResearchId::IonTechnology))
+            || (self.demolition_formula != "DemolitionClassic"
+                && !(self.ion_demolition()
+                    && self.research.contains_key(&ResearchId::IonTechnology)))
             || self.max_active_manufacturing_entries != 256
             || self.storage_capacities.len() != 34
             || self.storage_capacities[0] != 10000
@@ -406,18 +387,7 @@ pub fn storage_capacity(level: u32, rules: &Ruleset) -> Result<i64, GameError> {
         .and_then(|n| n.checked_mul(SCALE))
         .ok_or(GameError::NumericRange)
 }
-/// Baseline formula at Ion level zero. Gameplay quotes use `building_order_terms`.
-pub fn building_terms(
-    body: &Body,
-    building: Building,
-    action: BuildingAction,
-    rules: &Ruleset,
-) -> Result<ProgressionMaterial, GameError> {
-    building_terms_for_ion(body, building, action, 0, rules)
-}
-
-/// Price a building order using the owner's completed research. Legacy worlds
-/// can lack Ion Technology altogether.
+/// Price a building order using the owner's completed research and the saved formula.
 pub fn building_order_terms(
     body: &Body,
     building: Building,
@@ -425,27 +395,35 @@ pub fn building_order_terms(
     levels: &ResearchLevels,
     rules: &Ruleset,
 ) -> Result<ProgressionMaterial, GameError> {
-    let completed_ion = if action == BuildingAction::Demolition
-        && rules
-            .artifact
-            .progression
-            .as_ref()
-            .is_some_and(|p| p.demolition_formula.uses_ion())
+    let mut terms = building_terms(body, building, action, rules)?;
+    if let ProgressionMaterial::Building {
+        action: BuildingAction::Demolition,
+        formula,
+        paid,
+        ..
+    } = &mut terms
+        && formula == ION_DEMOLITION_FORMULA
     {
-        *levels
+        let ion = levels
             .levels
             .get(&ResearchId::IonTechnology)
-            .ok_or(GameError::InvalidInput)?
-    } else {
-        0
-    };
-    building_terms_for_ion(body, building, action, completed_ion, rules)
+            .ok_or(GameError::InvalidInput)?;
+        let percent = 100 - 4 * i64::from((*ion).min(25));
+        // Start with the normal whole-unit charge and floor each payable resource.
+        // Dividing out SCALE first leaves room for the percentage multiplication.
+        *paid = Resources::from_values(
+            paid.values()
+                .map(|micro| micro / SCALE * percent / 100 * SCALE),
+        );
+    }
+    Ok(terms)
 }
-fn building_terms_for_ion(
+
+/// Baseline formula at Ion level zero. Gameplay demolition uses `building_order_terms`.
+pub fn building_terms(
     body: &Body,
     building: Building,
     action: BuildingAction,
-    completed_ion: u32,
     rules: &Ruleset,
 ) -> Result<ProgressionMaterial, GameError> {
     enabled(rules, CatalogKey::Building(building))?;
@@ -495,25 +473,11 @@ fn building_terms_for_ion(
     } else {
         b.max(1)
     };
-    let normal = paid(&raw)?;
-    let (cost, formula) = match action {
-        BuildingAction::Upgrade => (normal, "BuildingRedesign2011"),
-        BuildingAction::Demolition => {
-            let formula = rules
-                .artifact
-                .progression
-                .as_ref()
-                .ok_or(GameError::UnavailableContent)?
-                .demolition_formula;
-            (
-                formula.payment(normal, completed_ion),
-                match formula {
-                    DemolitionFormula::DemolitionClassic => "DemolitionClassic",
-                    DemolitionFormula::DemolitionIon => "DemolitionIon",
-                },
-            )
-        }
-    };
+    let progression = rules
+        .artifact
+        .progression
+        .as_ref()
+        .ok_or(GameError::UnavailableContent)?;
     Ok(ProgressionMaterial::Building {
         profile_hash: rules.hash.clone(),
         body: body.id,
@@ -521,9 +485,12 @@ fn building_terms_for_ion(
         action,
         source_level: source,
         target_level: target,
-        paid: cost,
+        paid: paid(&raw)?,
         duration_ms: millis(seconds)?,
-        formula: formula.into(),
+        formula: match action {
+            BuildingAction::Upgrade => progression.building_formula.clone(),
+            BuildingAction::Demolition => progression.demolition_formula.clone(),
+        },
         facilities: vec![
             FacilityTerm {
                 building: Building::NaniteFactory,

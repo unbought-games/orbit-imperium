@@ -271,7 +271,7 @@ fn research_data(data: &mut TechnicalData, research: ResearchId, rules: &Ruleset
             data.fact("Report detail", "Disclosure score = arriving probes + sign(level difference) × level difference². The difference is your completed espionage level minus the target’s. Higher scores reveal more categories.");
             data.fact("Counterespionage", "Higher espionage relative to the target reduces detection risk. Risk also depends on arriving probes, defending ships and a random multiplier; no fixed success percentage is guaranteed.");
         }
-        IonTechnology if rules.artifact.progression.as_ref().is_some_and(|p| p.demolition_formula.uses_ion()) => {
+        IonTechnology if rules.artifact.progression.as_ref().is_some_and(|p| p.ion_demolition()) => {
             data.fact("Demolition cost", "Each completed Ion level saves 4% of the normal resource cost. Demolition is free from level 25 and takes the usual time.");
         }
         EnergyTechnology | LaserTechnology | IonTechnology | PlasmaTechnology | HyperspaceTechnology => data.fact("Effect", "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."),
