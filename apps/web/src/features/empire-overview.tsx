@@ -614,18 +614,18 @@ function PlanetDossier({
           <PlanetActions model={model} body={body} />
         )}
       </header>
-      {body.kind === 'Moon' && (
-        <p>
-          {view.catalog.some(
-            (entry) =>
-              entry.key.id === 'LunarBase' &&
-              entry.enabled &&
-              entry.body_kinds.includes('Moon'),
-          )
-            ? 'Build a Lunar Base to expand this moon’s fields. Deliver resources by fleet; moons have no resource production.'
-            : 'Fleet operations are available. Lunar Base construction is unavailable in this universe.'}
-        </p>
-      )}
+      {body.kind === 'Moon' &&
+        !view.catalog.some(
+          (entry) =>
+            entry.key.id === 'LunarBase' &&
+            entry.enabled &&
+            entry.body_kinds.includes('Moon'),
+        ) && (
+          <p>
+            Fleet operations are available. Lunar Base construction is
+            unavailable in this universe.
+          </p>
+        )}
       <PlanetResources body={body} view={view} />
       <div className={styles.energyLine}>
         <span className={energy < 0n ? styles.warning : ''}>
