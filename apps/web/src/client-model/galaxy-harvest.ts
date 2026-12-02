@@ -3,6 +3,7 @@ import type { GameState } from './game-store'
 import type { Coordinator } from './coordinator'
 import { sameBinding } from './commands'
 import { occupiedFleetSlots, projectGameView } from './game-projection'
+import { shipCargo } from './ship-cargo'
 import { dispatchFailure } from './dispatch-validation'
 
 type S = components['schemas']
@@ -27,10 +28,13 @@ export function harvestSuggestion(
   capacity: string,
   available: string,
   deuterium = '0',
+  harvestLimit = '20000',
 ) {
   const total = BigInt(metal) + BigInt(crystal) + BigInt(deuterium)
-  // Harvest in engine/missions.rs also caps collection at 20,000 per Recycler.
-  const perShip = BigInt(capacity) < 20_000n ? BigInt(capacity) : 20_000n
+  const perShip =
+    BigInt(capacity) < BigInt(harvestLimit)
+      ? BigInt(capacity)
+      : BigInt(harvestLimit)
   const needed = perShip > 0n ? (total + perShip - 1n) / perShip : 0n
   return {
     needed: needed.toString(),
@@ -45,15 +49,16 @@ export function recyclerSuggestion(
   catalog: S['CatalogEntry3'][],
   inventories: S['BodyV3']['inventories'],
   debris: HarvestPosition['debris'],
+  research: S['BoundView4']['research'] = [],
 ) {
   const available =
     inventories.find(
       (entry) => entry.item.kind === 'Ship' && entry.item.id === 'Recycler',
     )?.count ?? '0'
-  const capacity =
-    catalog.find(
-      (entry) => entry.key.kind === 'Ship' && entry.key.id === 'Recycler',
-    )?.ship_statistics?.propulsion?.cargo_capacity ?? '0'
+  const propulsion = catalog.find(
+    (entry) => entry.key.kind === 'Ship' && entry.key.id === 'Recycler',
+  )?.ship_statistics?.propulsion
+  const capacity = shipCargo(propulsion, research) ?? '0'
   return {
     available,
     capacity,
@@ -63,6 +68,7 @@ export function recyclerSuggestion(
       capacity,
       available,
       debris?.deuterium ?? '0',
+      shipCargo(propulsion, research, '20000') ?? '0',
     ),
   }
 }
@@ -77,6 +83,7 @@ export function galaxyHarvest(
     state.view?.protocol === 4 ? state.view.catalog : [],
     body?.inventories ?? [],
     position.debris,
+    state.view?.protocol === 4 ? state.view.research : [],
   )
   const blockers: string[] = []
   if (
