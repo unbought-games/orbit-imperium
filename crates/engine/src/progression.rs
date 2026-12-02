@@ -154,7 +154,7 @@ fn settle_normal_production(
             b,
             &s.production_settings[&b.id].settings,
             solar_satellite_count(s, b, r)?,
-            energy_technology(s, b)?,
+            ProductionResearch::from_state(s, b, r)?,
             at,
             r,
         );
@@ -441,7 +441,14 @@ pub fn inspect_progression(
         ..
     } = &terms
     {
-        out.building_benefit = building_benefit(b, *building, *source_level, *target_level, r)?;
+        out.building_benefit = crate::building_benefit::building_benefit_with_plasma(
+            b,
+            *building,
+            *source_level,
+            *target_level,
+            crate::economy::plasma_level(s, b, r)?,
+            r,
+        )?;
         if *building == Building::Terraformer
             || (fusion_rule(r).is_some()
                 && (*building == Building::FusionReactor
@@ -825,7 +832,7 @@ pub(crate) fn resolve(s: &GameState, i: &OrderedInput, r: &Ruleset) -> Result<Ch
                     b,
                     settings,
                     solar_satellite_count(s, b, r)?,
-                    energy_technology(s, b)?,
+                    ProductionResearch::from_state(s, b, r)?,
                     r,
                 )?;
             }
@@ -1073,14 +1080,23 @@ pub(crate) fn resolve(s: &GameState, i: &OrderedInput, r: &Ruleset) -> Result<Ch
                     generation: original.generation,
                 });
             } else {
-                if op.research == ResearchId::EnergyTechnology {
+                if op.research == ResearchId::EnergyTechnology
+                    || (op.research == ResearchId::PlasmaTechnology
+                        && plasma_mine_bonus_bps(r).is_some())
+                {
                     for b in s.bodies.values().filter(|b| b.owner == op.owner) {
                         let settled = settle(s, b, i, r)?;
+                        let mut technology = ProductionResearch::from_state(s, b, r)?;
+                        if op.research == ResearchId::EnergyTechnology {
+                            technology.energy = op.target_level;
+                        } else {
+                            technology.plasma = op.target_level;
+                        }
                         production_economy(
                             &settled,
                             &s.production_settings[&b.id].settings,
                             solar_satellite_count(s, b, r)?,
-                            op.target_level,
+                            technology,
                             r,
                         )?;
                         c.bodies.push(settled);
@@ -1230,7 +1246,7 @@ pub(crate) fn complete_manufacturing(
             b,
             &s.production_settings[&b.id].settings,
             add(solar_satellite_count(s, b, r)?, count)?,
-            energy_technology(s, b)?,
+            ProductionResearch::from_state(s, b, r)?,
             r,
         )?;
     }

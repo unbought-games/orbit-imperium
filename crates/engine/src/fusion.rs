@@ -105,6 +105,31 @@ pub struct ProductionEconomy {
     /// Integer milliseconds for which the current rates can safely be extrapolated.
     pub stable_for_ms: Option<i64>,
 }
+#[derive(Clone, Copy)]
+pub struct ProductionResearch {
+    pub energy: u32,
+    pub plasma: u32,
+}
+// The historical raw economy API takes only Energy Technology. That input
+// describes a planet with no Plasma bonus. Live planets use their owner's levels.
+impl From<u32> for ProductionResearch {
+    fn from(energy: u32) -> Self {
+        Self { energy, plasma: 0 }
+    }
+}
+impl ProductionResearch {
+    pub(crate) fn from_state(
+        state: &GameState,
+        body: &Body,
+        rules: &Ruleset,
+    ) -> Result<Self, InvariantError> {
+        Ok(Self {
+            energy: energy_technology(state, body)?,
+            plasma: crate::economy::plasma_level(state, body, rules)?,
+        })
+    }
+}
+
 struct Inputs {
     external: Rational,
     fusion: Rational,
@@ -118,7 +143,7 @@ impl Inputs {
         body: &Body,
         settings: &ProductionSettings,
         satellites: i64,
-        technology: u32,
+        technology: ProductionResearch,
         rules: &Ruleset,
     ) -> Result<Self, GameError> {
         let output = crate::economy::output_factors(body, settings, rules)?;
@@ -132,14 +157,20 @@ impl Inputs {
                 .get(&Building::FusionReactor)
                 .copied()
                 .unwrap_or(0),
-            technology,
+            technology.energy,
             rules,
         )?;
         let percent = ratio(i64::from(settings.fusion_reactor), 100)?;
         let speed = integer(i64::from(rules.speed));
         let mut mines = std::array::from_fn(|_| Rational::zero());
         for i in 0..3 {
-            mines[i] = crate::economy::resource_output(body, i, output[i].clone(), rules)? * &speed;
+            mines[i] = crate::economy::resource_output(
+                body,
+                i,
+                output[i].clone(),
+                technology.plasma,
+                rules,
+            )? * &speed;
         }
         Ok(Self {
             external,
@@ -232,9 +263,10 @@ pub fn production_economy(
     body: &Body,
     settings: &ProductionSettings,
     satellites: i64,
-    technology: u32,
+    technology: impl Into<ProductionResearch>,
     rules: &Ruleset,
 ) -> Result<ProductionEconomy, GameError> {
+    let technology = technology.into();
     if body.kind == BodyKind::Moon
         || fusion_rule(rules).is_none()
         || body
@@ -246,7 +278,13 @@ pub fn production_economy(
         || settings.fusion_reactor == 0
     {
         let energy = energy_with_settings(body, settings, satellites, rules)?;
-        let gross = production_rates_with_settings(body, settings, satellites, rules)?;
+        let gross = crate::economy::mine_production_rates(
+            body,
+            settings,
+            satellites,
+            technology.plasma,
+            rules,
+        )?;
         return Ok(ProductionEconomy {
             energy,
             gross,
@@ -291,7 +329,7 @@ pub fn body_economy(
         body,
         &settings,
         solar_satellite_count(state, body, rules)?,
-        energy_technology(state, body)?,
+        ProductionResearch::from_state(state, body, rules)?,
         rules,
     )?)
 }
@@ -299,10 +337,11 @@ pub fn settle_fusion(
     body: &Body,
     settings: &ProductionSettings,
     satellites: i64,
-    technology: u32,
+    technology: impl Into<ProductionResearch>,
     at: Timestamp,
     rules: &Ruleset,
 ) -> Result<ResourceCheckpoint, InvariantError> {
+    let technology = technology.into();
     if body.kind == BodyKind::Moon
         || body
             .levels
@@ -315,7 +354,13 @@ pub fn settle_fusion(
         return crate::economy::settle_rates(
             body,
             at,
-            production_rates_with_settings(body, settings, satellites, rules)?,
+            crate::economy::mine_production_rates(
+                body,
+                settings,
+                satellites,
+                technology.plasma,
+                rules,
+            )?,
             rules,
         );
     }

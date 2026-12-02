@@ -7,6 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProgressionRules {
+    /// Per completed Plasma level, in metal/crystal/deuterium order. Absent in retained universes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plasma_mine_bonus_bps: Option<[u16; 3]>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fusion_reactor: Option<FusionRule>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -27,6 +30,11 @@ pub struct UnitCost {
 }
 impl ProgressionRules {
     pub(crate) fn validate(&self, a: &RulesArtifact) -> Result<(), RulesError> {
+        if self.plasma_mine_bonus_bps.is_some()
+            && !self.research.contains_key(&ResearchId::PlasmaTechnology)
+        {
+            return Err(RulesError::InvalidReference);
+        }
         if self.building_formula != "BuildingRedesign2011"
             || self.demolition_formula != "DemolitionClassic"
             || self.max_active_manufacturing_entries != 256

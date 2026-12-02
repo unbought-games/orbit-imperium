@@ -107,7 +107,14 @@ pub fn standard_signup_rules(
     profile: UniverseProfile,
     speed: i32,
 ) -> Result<Ruleset, StandardRulesError> {
-    upgrade_standard_rules(&Ruleset::signup_with_speed(profile, speed)?)
+    let content = upgrade_standard_rules(&Ruleset::signup_with_speed(profile, speed)?)?;
+    let mut artifact = content.artifact.clone();
+    artifact
+        .progression
+        .as_mut()
+        .ok_or(RulesError::InvalidReference)?
+        .plasma_mine_bonus_bps = Some([100, 66, 33]);
+    Ok(Ruleset::from_artifact(artifact, speed)?)
 }
 
 #[cfg(test)]

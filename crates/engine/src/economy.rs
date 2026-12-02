@@ -69,6 +69,20 @@ pub fn energy_with_settings(
         utilization: floor(utilization * integer(SCALE))?,
     })
 }
+pub fn plasma_mine_bonus_bps(rules: &Ruleset) -> Option<[u16; 3]> {
+    rules.artifact.progression.as_ref()?.plasma_mine_bonus_bps
+}
+pub(crate) fn plasma_level(
+    state: &GameState,
+    body: &Body,
+    rules: &Ruleset,
+) -> Result<u32, InvariantError> {
+    if plasma_mine_bonus_bps(rules).is_some() {
+        research_level(state, body.owner, ResearchId::PlasmaTechnology)
+    } else {
+        Ok(0)
+    }
+}
 pub fn production_rates(body: &Body, rules: &Ruleset) -> Result<Resources, GameError> {
     production_rates_with_settings(body, &ProductionSettings::default(), 0, rules)
 }
@@ -76,6 +90,15 @@ pub fn production_rates_with_settings(
     body: &Body,
     settings: &ProductionSettings,
     satellites: i64,
+    rules: &Ruleset,
+) -> Result<Resources, GameError> {
+    mine_production_rates(body, settings, satellites, 0, rules)
+}
+pub(crate) fn mine_production_rates(
+    body: &Body,
+    settings: &ProductionSettings,
+    satellites: i64,
+    plasma: u32,
     rules: &Ruleset,
 ) -> Result<Resources, GameError> {
     if body.kind == BodyKind::Moon {
@@ -92,7 +115,8 @@ pub fn production_rates_with_settings(
     for i in 0..3 {
         rates[i] = floor(
             (integer(r.base_income[i])
-                + utilization.clone() * resource_output(body, i, output[i].clone(), rules)?)
+                + utilization.clone()
+                    * resource_output(body, i, output[i].clone(), plasma, rules)?)
                 * integer(i64::from(rules.speed))
                 * integer(SCALE),
         )?;
@@ -105,6 +129,7 @@ pub(crate) fn resource_output(
     body: &Body,
     index: usize,
     output: Rational,
+    plasma: u32,
     rules: &Ruleset,
 ) -> Result<Rational, GameError> {
     let r = &rules.artifact;
@@ -118,13 +143,19 @@ pub(crate) fn resource_output(
     } else {
         Rational::one()
     };
-    Ok(integer(r.production[index]) * output * modifier)
+    let output = integer(r.production[index]) * output * modifier;
+    if plasma == 0 {
+        return Ok(output);
+    }
+    let bps = plasma_mine_bonus_bps(rules).unwrap_or_default()[index];
+    Ok(output * ratio(10_000 + i64::from(bps) * i64::from(plasma), 10_000)?)
 }
 
 pub(crate) fn building_full_output(
     body: &Body,
     building: Building,
     level: u32,
+    plasma: u32,
     rules: &Ruleset,
 ) -> Result<i64, GameError> {
     let mut preview = body.clone();
@@ -137,7 +168,7 @@ pub(crate) fn building_full_output(
     let value = if building == Building::SolarPlant {
         output[index].clone() * integer(rules.artifact.energy_supply)
     } else {
-        resource_output(body, index, output[index].clone(), rules)?
+        resource_output(body, index, output[index].clone(), plasma, rules)?
             * integer(i64::from(rules.speed))
     };
     floor(value * integer(SCALE))
