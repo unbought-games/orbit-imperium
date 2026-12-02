@@ -1246,15 +1246,15 @@ for (const width of [320, 390, 1440]) {
     await slider.press('ArrowRight')
     await expect(slider).toHaveValue('100')
     await slider.press('ArrowLeft')
-    await expect(slider).toHaveAttribute('aria-valuetext', '90%')
+    await expect(slider).toHaveAttribute('aria-valuetext', '95%')
     await expect(
       page.getByRole('region', { name: 'Flight timing' }).locator('dd').first(),
-    ).toHaveText('1m 52s')
+    ).toHaveText('1m 46s')
 
     await review(page).click()
     await expect(
       page.getByRole('region', { name: 'Fleet quote' }),
-    ).toContainText('90% speed')
+    ).toContainText('95% speed')
     await expect(
       page.locator('main').getByRole('button', { name: /^Fleet slots:/ }),
     ).toHaveCount(1)

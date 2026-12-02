@@ -9,8 +9,13 @@ import {
   ResourceQuantity,
   ResourceSummary,
 } from '../ui/number-value'
+import {
+  fleetSpeed,
+  fleetSpeedOptions,
+  flightSchedule,
+} from '../client-model/dispatch-timing'
 import { canFundFleet } from '../client-model/resources'
-import { pendingBody } from '../client-model/game-projection'
+import { currentServerTime, pendingBody } from '../client-model/game-projection'
 import styles from './operations.module.css'
 import { QuotePanel, QuoteAction } from '../ui/quote-panel'
 import { Button } from '../ui/button'
@@ -287,6 +292,33 @@ function coordinates(view: View, id: string) {
     ? `${d.name ? `${d.name} ` : ''}[${d.coordinates.galaxy}:${d.coordinates.system}:${d.coordinates.position}]`
     : 'Unavailable body'
 }
+function TransportSchedule({
+  departure,
+  duration,
+}: {
+  departure: number
+  duration: number
+}) {
+  const schedule = flightSchedule(duration, departure, 'Transport')
+  const times = [
+    ['Estimated arrival', schedule.arrival],
+    ['Estimated return', departure + schedule.total],
+  ] as const
+  return (
+    <dl className={missionStyles.reviewFacts}>
+      {times.map(([label, timestamp]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>
+            <time dateTime={new Date(timestamp).toISOString()}>
+              {exactTime(timestamp)}
+            </time>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
 function Transport({
   view,
   body,
@@ -301,6 +333,7 @@ function Transport({
       (stack) => stack.item.kind === 'Ship' && stack.item.id === 'SmallCargo',
     )?.count ?? '0'
   const hasCargo = BigInt(availableCargo) > 0n
+  const [speed, setSpeed] = useState<number>(fleetSpeed.max)
   const [proposal, setProposal] = useState<{
       request: TransportRequest
       quote: Quote
@@ -333,9 +366,7 @@ function Transport({
           crystal: read('crystal'),
           deuterium: read('deuterium'),
         },
-        speed_percent: Number(
-          values.get('speed'),
-        ) as TransportRequest['speed_percent'],
+        speed_percent: speed as TransportRequest['speed_percent'],
       }
       const quote = await actions.quote(request)
       if (quote) setProposal({ request, quote })
@@ -383,8 +414,12 @@ function Transport({
           </Field>
           <Field>
             Flight speed
-            <Select name="speed" defaultValue="100">
-              {[100, 90, 80, 70, 60, 50, 40, 30, 20, 10].map((n) => (
+            <Select
+              name="speed"
+              value={speed}
+              onChange={(event) => setSpeed(Number(event.target.value))}
+            >
+              {fleetSpeedOptions.map((n) => (
                 <option key={n} value={n}>
                   {n}%
                 </option>
@@ -413,10 +448,11 @@ function Transport({
           </Text>
         )}
       </Form>
-      {proposal && (
+      {proposal && proposal.request.speed_percent === speed && (
         <QuotePanel as="div" role="region" aria-label="Transport quote">
           <Heading level={3}>Confirm transport</Heading>
           <Text>
+            {proposal.request.speed_percent}% speed ·{' '}
             <NumberValue value={proposal.quote.duration} divisor={1000} />{' '}
             seconds each way ·{' '}
             <ResourceQuantity
@@ -427,6 +463,14 @@ function Transport({
             <ResourceNumber value={proposal.quote.maximum_payload} /> maximum
             payload
           </Text>
+          <TransportSchedule
+            departure={
+              actions.model
+                ? currentServerTime(actions.model.store.getState())
+                : view.sampled_at
+            }
+            duration={proposal.quote.duration}
+          />
           <Text>
             Payload: <ResourceSummary value={proposal.request.cargo} />
           </Text>
