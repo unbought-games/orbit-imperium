@@ -382,7 +382,10 @@ fn large_shield_dome_upgrade_owns_complete_definitions_and_rejects_customization
 
 #[test]
 fn plasma_upgrade_adds_research_and_turrets_and_preserves_custom_or_disabled_content() {
-    let latest = standard_signup_rules(UniverseProfile::signup(2, 100).unwrap(), 5).unwrap();
+    let latest = upgrade_standard_rules(
+        &Ruleset::signup_with_speed(UniverseProfile::signup(2, 100).unwrap(), 5).unwrap(),
+    )
+    .unwrap();
     // Reconstruct a world from before Plasma and its dependent units were bundled.
     let mut artifact = without_native_hyperspace_ships(latest.artifact.clone());
     let bomber = ManufacturedItem::Ship(ShipType::Bomber);

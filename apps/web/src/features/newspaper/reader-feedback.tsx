@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ReactNode,
+  type RefObject,
 } from 'react'
 import { Button } from '../../ui/button'
 import { Field, Form, Select, Textarea } from '../../ui/form'
@@ -106,10 +107,12 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
 }
 
 export function ReaderFeedback({
+  ref,
   story,
   universe,
   children,
 }: {
+  ref: RefObject<HTMLElement | null>
   story: Clipping
   universe: string
   children: ReactNode
@@ -124,29 +127,15 @@ export function ReaderFeedback({
   const panelId = useId()
   const letter = useRef<HTMLTextAreaElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
-  const container = useRef<HTMLElement>(null)
   const action = usePressAction()
   useEffect(() => {
     if (open) letter.current?.focus()
     else if (sent) toggle.current?.focus()
   }, [open, sent])
-  useEffect(() => {
-    if (window.location.hash !== '#reader-feedback') return
-    // On sign-in the shell can focus its controls before the clipping arrives.
-    // The explicit fragment owns the destination once its lazy content mounts.
-    const frame = requestAnimationFrame(() => {
-      const section = container.current
-      if (section && window.location.hash === '#reader-feedback') {
-        section.focus({ preventScroll: true })
-        section.scrollIntoView({ block: 'center' })
-      }
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [story.id])
   return (
     <section
       className={styles.readerFeedback}
-      ref={container}
+      ref={ref}
       id="reader-feedback"
       tabIndex={-1}
       aria-label="Reader feedback"

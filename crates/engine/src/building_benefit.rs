@@ -28,6 +28,16 @@ pub fn building_benefit(
     target: u32,
     rules: &Ruleset,
 ) -> Result<Option<BuildingBenefit>, GameError> {
+    building_benefit_with_plasma(body, building, source, target, 0, rules)
+}
+pub(crate) fn building_benefit_with_plasma(
+    body: &Body,
+    building: Building,
+    source: u32,
+    target: u32,
+    plasma: u32,
+    rules: &Ruleset,
+) -> Result<Option<BuildingBenefit>, GameError> {
     use BuildingBenefitKind::*;
     let kind = match building {
         Building::MetalMine => MetalPerHour,
@@ -46,7 +56,7 @@ pub fn building_benefit(
         Building::MetalStorage | Building::CrystalStorage | Building::DeuteriumTank => {
             storage_capacity(level, rules)
         }
-        _ => crate::economy::building_full_output(body, building, level, rules),
+        _ => crate::economy::building_full_output(body, building, level, plasma, rules),
     };
     Ok(Some(BuildingBenefit {
         kind,
