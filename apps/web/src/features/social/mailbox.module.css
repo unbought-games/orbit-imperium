@@ -265,6 +265,9 @@
 .rowEnd {
   position: relative;
   display: grid;
+  grid-auto-flow: column;
+  justify-content: end;
+  gap: 8px;
   align-items: center;
   justify-items: end;
   font-size: 0.75rem;
@@ -279,7 +282,8 @@
   position: relative;
   z-index: 2;
 }
-@media (min-width: 768px) and (hover: hover) {
+/* A touchscreen can share a device with a hover-capable primary pointer. */
+@media (min-width: 768px) and (hover: hover) and (not (any-pointer: coarse)) {
   .rowEnd time,
   .quickActions {
     grid-area: 1 / 1;
@@ -292,13 +296,6 @@
   }
   .row:is(:hover, :focus-within) .rowEnd:has(.quickActions) time {
     opacity: 0;
-  }
-}
-@media (min-width: 768px) and (hover: none) {
-  .rowEnd {
-    grid-auto-flow: column;
-    justify-content: end;
-    gap: 8px;
   }
 }
 
