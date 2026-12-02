@@ -52,3 +52,39 @@ fn ion_fixture_is_an_additive_research_only_update() {
         .is_ok()
     );
 }
+
+#[test]
+fn fresh_and_retained_worlds_keep_their_demolition_formula_across_reload_and_content_upgrades() {
+    let fresh = standard_signup_rules(UniverseProfile::signup(1, 100).unwrap(), 5).unwrap();
+    let old = Ruleset::from_json(include_bytes!("../../../rules/mvp-v1-slice-9.json")).unwrap();
+    for (rules, expected) in [
+        (old, DemolitionFormula::DemolitionClassic),
+        (fresh, DemolitionFormula::DemolitionIon),
+    ] {
+        let wire = serde_json::to_value(&rules).unwrap();
+        let restored: Ruleset = serde_json::from_value(wire.clone()).unwrap();
+        restored.validate().unwrap();
+        assert_eq!(restored.hash, rules.hash);
+        assert_eq!(serde_json::to_value(&restored).unwrap(), wire);
+        let upgraded = upgrade_standard_rules(&restored).unwrap();
+        assert_eq!(
+            restored
+                .artifact
+                .progression
+                .as_ref()
+                .unwrap()
+                .demolition_formula,
+            expected
+        );
+        assert_eq!(
+            upgraded
+                .artifact
+                .progression
+                .as_ref()
+                .unwrap()
+                .demolition_formula,
+            expected
+        );
+        assert_eq!(upgrade_standard_rules(&upgraded).unwrap(), upgraded);
+    }
+}

@@ -271,6 +271,9 @@ fn research_data(data: &mut TechnicalData, research: ResearchId, rules: &Ruleset
             data.fact("Report detail", "Disclosure score = arriving probes + sign(level difference) × level difference². The difference is your completed espionage level minus the target’s. Higher scores reveal more categories.");
             data.fact("Counterespionage", "Higher espionage relative to the target reduces detection risk. Risk also depends on arriving probes, defending ships and a random multiplier; no fixed success percentage is guaranteed.");
         }
+        IonTechnology if rules.artifact.progression.as_ref().is_some_and(|p| p.demolition_formula.uses_ion()) => {
+            data.fact("Demolition cost", "Each completed Ion level saves 4% of the normal resource cost. Demolition is free from level 25 and takes the usual time.");
+        }
         EnergyTechnology | LaserTechnology | IonTechnology | PlasmaTechnology | HyperspaceTechnology => data.fact("Effect", "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."),
     }
 }
@@ -641,6 +644,26 @@ mod tests {
             .bonuses
             .iter()
             .any(|b| b.subject == Some(CatalogKey::Ship(ShipType::SmallCargo)))
+        );
+    }
+    #[test]
+    fn ion_describes_the_discount_only_in_worlds_that_use_it() {
+        let fresh = standard_signup_rules(UniverseProfile::signup(1, 5).unwrap(), 5).unwrap();
+        let classic = upgrade_standard_rules(&rules()).unwrap();
+        let key = CatalogKey::Research(ResearchId::IonTechnology);
+        assert!(
+            data(&fresh, key)
+                .facts
+                .iter()
+                .any(|f| f.label == "Demolition cost"
+                    && f.value.contains("4%")
+                    && f.value.contains("25"))
+        );
+        assert!(
+            data(&classic, key)
+                .facts
+                .iter()
+                .any(|f| f.value.contains("No additional per-level"))
         );
     }
     #[test]

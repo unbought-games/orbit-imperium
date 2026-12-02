@@ -5495,7 +5495,7 @@ export interface components {
             paid: components["schemas"]["Resources"];
             duration_ms: number;
             /** @enum {unknown} */
-            formula: "BuildingRedesign2011" | "DemolitionClassic";
+            formula: "BuildingRedesign2011" | "DemolitionClassic" | "DemolitionIon";
             facilities: components["schemas"]["FacilityTerm"][];
             required_energy: components["schemas"]["Decimal"];
             reserve_fields: number;
