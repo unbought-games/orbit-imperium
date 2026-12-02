@@ -274,6 +274,10 @@ fn research_data(data: &mut TechnicalData, research: ResearchId, rules: &Ruleset
         IonTechnology if rules.artifact.progression.as_ref().is_some_and(|p| p.ion_demolition()) => {
             data.fact("Demolition cost", "Each completed Ion level saves 4% of the normal resource cost. Demolition is free from level 25 and takes the usual time.");
         }
+        HyperspaceTechnology if let Some(percent) = cargo_percent_per_level(rules) => {
+            data.bonus("Base cargo capacity", [i64::from(percent), 100], None,
+                Some("Applies to each ship with a cargo hold, including Recyclers. Each surviving ship keeps the capacity it had at launch.".into()));
+        }
         EnergyTechnology | LaserTechnology | IonTechnology | PlasmaTechnology | HyperspaceTechnology => data.fact("Effect", "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."),
     }
 }

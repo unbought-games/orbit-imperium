@@ -85,6 +85,8 @@ pub struct FleetIntent {
 #[serde(deny_unknown_fields)]
 pub struct FleetTermsData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cargo_profile: Option<FlightCargoProfile>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group_revision: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub holding: Option<HoldingTerms>,
@@ -103,6 +105,14 @@ pub struct FleetTermsData {
     pub slot_limit: i64,
     pub terms_hash: Hash,
 }
+/// Whole units per surviving hull, fixed when the launch terms are accepted.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FlightCargoProfile {
+    #[serde(deserialize_with = "crate::persisted::unique_map")]
+    pub per_ship: BTreeMap<ShipType, i64>,
+    pub harvest_per_recycler: i64,
+}
 pub type FleetTerms = Persisted<FleetTermsData>;
 impl crate::persisted::private::Sealed for FleetTermsData {}
 impl PersistedFormat for FleetTermsData {
@@ -113,6 +123,13 @@ impl PersistedFormat for FleetTermsData {
         let ships: std::collections::BTreeSet<_> =
             self.intent.ships.iter().map(|s| s.ship_type).collect();
         let speeds: std::collections::BTreeSet<_> = self.speeds.iter().map(|s| s.0).collect();
+        if let Some(profile) = &self.cargo_profile
+            && (profile.per_ship.keys().copied().collect::<BTreeSet<_>>() != ships
+                || profile.per_ship.values().any(|&n| n < 0)
+                || profile.harvest_per_recycler < 0)
+        {
+            return Err("inconsistent flight cargo profile".into());
+        }
         if ships.len() != self.intent.ships.len()
             || speeds.len() != self.speeds.len()
             || ships != speeds
@@ -395,6 +412,9 @@ pub struct WorldChanges {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorldRules {
+    /// Omitted in retained universes. Applied only to completed Hyperspace Technology.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hyperspace_cargo_percent_per_level: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moon_destruction: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -463,6 +483,12 @@ impl WorldRules {
         }
         if let Some(m) = &self.missiles {
             m.validate()?;
+        }
+        if self
+            .hyperspace_cargo_percent_per_level
+            .is_some_and(|p| !(1..=100).contains(&p))
+        {
+            return Err(RulesError::Range);
         }
         if self.beginner_protection_multiplier == 0 {
             return Err(RulesError::Range);

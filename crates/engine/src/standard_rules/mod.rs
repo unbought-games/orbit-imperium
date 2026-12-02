@@ -114,6 +114,11 @@ pub fn standard_signup_rules(
         .as_mut()
         .ok_or(RulesError::InvalidReference)?
         .demolition_formula = ION_DEMOLITION_FORMULA.into();
+    artifact
+        .world
+        .as_mut()
+        .ok_or(RulesError::Unsupported)?
+        .hyperspace_cargo_percent_per_level = Some(5);
     Ok(Ruleset::from_artifact(artifact, speed)?)
 }
 

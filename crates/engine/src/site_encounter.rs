@@ -174,7 +174,7 @@ pub(crate) fn arrive(
             _ => None,
         })
         .collect();
-    let capacity = payload_capacity(&f.ships, r)?;
+    let capacity = committed_capacity(&f.ships, &f.terms, r)?;
     f.cargo = retain_cargo(f.cargo, capacity)?;
     let used = f
         .cargo
@@ -308,8 +308,8 @@ pub fn validate_site_execution(
                     _ => None,
                 })
                 .collect();
-            let capacity =
-                payload_capacity(&ships, rules).map_err(|_| invariant_error("site capacity"))?;
+            let capacity = committed_capacity(&ships, &before.terms, rules)
+                .map_err(|_| invariant_error("site capacity"))?;
             let retained = retain_cargo(before.cargo, capacity)?;
             let used = retained
                 .values()

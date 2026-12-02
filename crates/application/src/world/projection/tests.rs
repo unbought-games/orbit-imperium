@@ -43,6 +43,7 @@ fn fleet(n: u128, owner: PlayerId, target: PlayerId, leg: MissionLeg) -> Mission
             position: 4,
         },
         terms: FleetTermsData {
+            cargo_profile: None,
             group_revision: None,
             holding: None,
             intent,

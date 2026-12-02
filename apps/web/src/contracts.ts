@@ -4886,8 +4886,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
         };
         Quote: {
             profile_hash: string;
@@ -4921,8 +4920,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
             expected_terms_hash: string;
         } | {
             /** @constant */
@@ -5385,8 +5383,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest3"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
             expected_terms_hash: string;
         } | {
             /** @constant */
@@ -5443,8 +5440,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest3"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
         } | {
             /** @constant */
             type: "Demolition";
@@ -5875,6 +5871,8 @@ export interface components {
             ship_type: components["schemas"]["ShipId3"];
             count: components["schemas"]["Decimal"];
         };
+        /** @enum {integer} */
+        FleetSpeedPercent: 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55 | 60 | 65 | 70 | 75 | 80 | 85 | 90 | 95 | 100;
         FleetIntent4: {
             /** Format: uuid */
             origin: string;
@@ -5882,8 +5880,7 @@ export interface components {
             mission: components["schemas"]["Mission4"];
             ships: components["schemas"]["ManifestStack4"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
             /** @enum {integer} */
             hold_hours?: 0 | 1 | 2 | 4 | 8 | 16 | 32;
             /** Format: uuid */
@@ -5907,6 +5904,12 @@ export interface components {
             holding?: components["schemas"]["HoldingTerms4"];
             group_revision?: number;
             moon_destruction?: components["schemas"]["MoonDestructionOdds4"];
+            cargo_profile?: {
+                per_ship: {
+                    [key: string]: number;
+                };
+                harvest_per_recycler: number;
+            };
         };
         WorldAction4: {
             /** @constant */
@@ -7237,6 +7240,7 @@ export interface components {
             impulse_upgrade: components["schemas"]["ShipImpulseStatistics3"] | null;
             drive_coefficient?: string[];
             hyperspace_upgrade?: components["schemas"]["ShipImpulseStatistics3"] | null;
+            cargo_percent_per_level?: number;
         };
         ShipImpulseStatistics3: {
             minimum_level: number;
@@ -7283,6 +7287,7 @@ export interface components {
         SimulationSide: {
             technology: number[];
             units: components["schemas"]["SimulationUnit"][];
+            hyperspace_technology?: number;
         };
         SimulationInputs: {
             attacker: components["schemas"]["SimulationSide"];

@@ -49,11 +49,7 @@ pub fn travel_terms(
     request: &TransportTermsRequest,
     rules: &Ruleset,
 ) -> Result<TravelTerms, GameError> {
-    if request.ships.is_empty()
-        || request.speed_percent == 0
-        || request.speed_percent > 100
-        || !request.speed_percent.is_multiple_of(10)
-    {
+    if request.ships.is_empty() || !valid_fleet_speed_percent(i64::from(request.speed_percent)) {
         return Err(GameError::InvalidInput);
     }
     let a = request.origin;

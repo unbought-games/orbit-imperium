@@ -31,7 +31,10 @@ export function allyFields(
   ally: SimulationAlly,
 ): SimulationField[] {
   return base
-    .filter((f) => f.side === 'attacker')
+    .filter(
+      (f) =>
+        f.side === 'attacker' && (!f.hyperspace || ally.side === 'attacker'),
+    )
     .map((f) => ({
       ...f,
       side: ally.side,

@@ -3670,3 +3670,6 @@ fn reactor_consumption_between_review_and_departure_loads_every_remaining_whole_
     assert_eq!(departed.cargo.deuterium, 890971 * SCALE);
     assert_eq!(state.bodies[&origin].checkpoint.amounts.deuterium, 639745);
 }
+
+#[path = "missions/hyperspace_cargo.rs"]
+mod hyperspace_cargo;

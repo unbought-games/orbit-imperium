@@ -46,6 +46,7 @@ fn fleet(mission: Mission) -> MissionFleet {
         speed_percent: 80,
     };
     let terms = FleetTermsData {
+        cargo_profile: None,
         group_revision: None,
         holding: (mission == Mission::Hold).then_some(HoldingTerms {
             duration_ms: 3000,

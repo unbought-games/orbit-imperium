@@ -3,6 +3,8 @@ use orbit_engine::*;
 fn independent_g07_vectors_and_probe_floor() {
     for (profiles, d, p, s, t, f) in [
         (vec![(10000, 50, 2)], 2795, 100, 1, 5861, 33),
+        (vec![(10000, 50, 2)], 2795, 95, 1, 6169, 31),
+        (vec![(10000, 50, 2)], 2795, 15, 1, 39019, 12),
         (vec![(10000, 50, 2)], 2795, 50, 1, 11713, 19),
         (
             vec![(12000, 50, 2), (3200, 300, 1)],
@@ -26,7 +28,7 @@ fn independent_g07_vectors_and_probe_floor() {
 #[test]
 fn minimum_safe_duration_grid() {
     for s in 1..=100 {
-        for p in (10..=100).step_by(10) {
+        for p in (10..=100).step_by(5) {
             let (ms, _) = exact_flight_arithmetic(5, &[(130000000, 1, 1)], p, s).unwrap();
             assert!(ms / 1000 * s > 10);
         }

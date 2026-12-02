@@ -1,4 +1,5 @@
 import type { components } from '../contracts'
+import { shipCargo } from './ship-cargo'
 import { dispatchQuantity } from './dispatch-validation'
 import { resourceNames } from './resources'
 
@@ -9,6 +10,7 @@ type S = components['schemas']
 export function selectedFleetCapacity(
   catalog: S['CatalogEntry3'][],
   ships: S['FleetIntent4']['ships'],
+  research: S['BoundView4']['research'] = [],
 ): bigint | null {
   if (!ships.length) return null
   let total = 0n
@@ -16,7 +18,7 @@ export function selectedFleetCapacity(
     const entry = catalog.find(
       ({ key }) => key.kind === 'Ship' && key.id === ship_type,
     )
-    const capacity = entry?.ship_statistics?.propulsion?.cargo_capacity
+    const capacity = shipCargo(entry?.ship_statistics?.propulsion, research)
     if (capacity === undefined) return null
     total += BigInt(capacity) * BigInt(count)
   }

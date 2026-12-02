@@ -56,7 +56,7 @@ async fn negative_http_inputs_foreign_operations_and_hidden_revisions() {
         invalid.push(payload)
     }
     let mut invalid_speed = template.clone();
-    invalid_speed["command"]["speed_percent"] = serde_json::json!(15);
+    invalid_speed["command"]["speed_percent"] = serde_json::json!(14);
     invalid.push(invalid_speed);
     let mut duplicate = template.clone();
     duplicate["command"]["ships"]
@@ -96,7 +96,7 @@ async fn negative_http_inputs_foreign_operations_and_hidden_revisions() {
     }
     let mut quote = template["command"].clone();
     quote["type"] = serde_json::json!("Transport");
-    quote["speed_percent"] = serde_json::json!(15);
+    quote["speed_percent"] = serde_json::json!(14);
     quote.as_object_mut().unwrap().remove("expected_terms_hash");
     let invalid_quote=app.clone().oneshot(Request::post(format!("/v1/universes/{u}/quotes")).header("content-type","application/json").header("origin","https://game.test").header("cookie",format!("orbit_session={}",alpha.token)).header("x-csrf-token",&alpha.session.csrf).body(Body::from(serde_json::json!({"context":{"binding":template["binding"],"request_id":Uuid::new_v4()},"request":quote}).to_string())).unwrap()).await.unwrap();
     assert_eq!(invalid_quote.status(), 400);
