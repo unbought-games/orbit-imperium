@@ -55,6 +55,10 @@ test-client:
 test-http:
 	cargo nextest run -p orbit-transport-http
 
+.PHONY: test-player-permissions
+test-player-permissions:
+	cargo test --locked -p orbit-application --test player_permissions
+
 .PHONY: test-universe-config
 test-universe-config:
 	cargo nextest run -p orbit-application --test universe_config

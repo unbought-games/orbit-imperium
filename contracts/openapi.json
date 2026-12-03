@@ -50,7 +50,8 @@
           {
             "$ref": "#/components/parameters/DebrisSettings"
           }
-        ]
+        ],
+        "x-player-access": "first_party"
       },
       "get": {
         "responses": {
@@ -75,14 +76,16 @@
           {
             "MachineBearer": []
           }
-        ]
+        ],
+        "x-player-access": "first_party"
       },
       "delete": {
         "responses": {
           "204": {
             "description": "Revoked"
           }
-        }
+        },
+        "x-player-access": "first_party"
       }
     },
     "/v1/universes/{universe}/binding": {
@@ -238,7 +241,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "empire.binding"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/overview": {
@@ -414,7 +422,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "empire.overview"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/quotes": {
@@ -590,7 +603,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "quote"
+        }
       }
     },
     "/v1/universes/{universe}/commands": {
@@ -757,7 +773,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "command"
+        }
       }
     },
     "/v1/universes/{universe}/commands/{command_id}": {
@@ -932,7 +951,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "commands.receipt"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/settings": {
@@ -1092,7 +1116,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "universe.settings"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/progression-options": {
@@ -1268,7 +1297,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "progression_options"
+        }
       }
     },
     "/v1/universes/{universe}/world": {
@@ -1444,7 +1476,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "world_query"
+        }
       }
     },
     "/v1/universes/{universe}/reports": {
@@ -1631,7 +1666,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "reports.list"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/reports/{report}": {
@@ -1807,7 +1847,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "reports.detail"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/presence": {
@@ -1964,7 +2009,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "presence.record"
+          ]
+        }
       }
     },
     "/v1/registration": {
@@ -1980,7 +2030,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "first_party"
       },
       "post": {
         "requestBody": {
@@ -2086,7 +2137,8 @@
           {
             "$ref": "#/components/parameters/DebrisSettings"
           }
-        ]
+        ],
+        "x-player-access": "first_party"
       }
     },
     "/v1/bootstrap": {
@@ -2119,7 +2171,8 @@
           {
             "$ref": "#/components/parameters/DebrisSettings"
           }
-        ]
+        ],
+        "x-player-access": "first_party"
       }
     },
     "/v1/universes/{universe}/updates": {
@@ -2284,7 +2337,13 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "empire.updates",
+            "commands.receipt"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/player-profiles": {
@@ -2466,7 +2525,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "profile_source"
+        }
       }
     },
     "/v1/session/renew": {
@@ -2513,7 +2575,8 @@
           {
             "NativePlayer": []
           }
-        ]
+        ],
+        "x-player-access": "first_party"
       }
     },
     "/v1/universes/{universe}/rankings": {
@@ -2682,7 +2745,12 @@
           {
             "NativePlayer": []
           }
-        ]
+        ],
+        "x-player-access": {
+          "requires": [
+            "rankings.view"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/combat-simulation": {
@@ -2839,7 +2907,12 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "combat.simulate"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/reports/{report}/share": {
@@ -3014,7 +3087,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "report_share"
+        }
       }
     },
     "/v1/shared-reports/{token}": {
@@ -3046,7 +3122,8 @@
           "404": {
             "description": "Unavailable, deleted, or revoked report"
           }
-        }
+        },
+        "x-player-access": "public"
       }
     },
     "/v1/universes/{universe}/alliances/query": {
@@ -3215,7 +3292,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "alliance_query"
+        }
       }
     },
     "/v1/universes/{universe}/alliances/commands": {
@@ -3372,7 +3452,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "alliance_action"
+        }
       }
     },
     "/v1/universes/{universe}/alliances/{alliance}": {
@@ -3529,7 +3612,8 @@
           }
         },
         "x-bot-category": "public",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": "public"
       }
     },
     "/v1/universes/{universe}/machine/commands": {
@@ -3685,7 +3769,10 @@
           }
         ],
         "x-bot-category": "free-observation",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "command"
+        }
       }
     },
     "/v1/universes/{universe}/bot-status": {
@@ -3741,7 +3828,12 @@
           }
         },
         "x-bot-category": "recovery-or-metadata",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "bot.status"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/bot-retire": {
@@ -3811,7 +3903,12 @@
           }
         },
         "x-bot-category": "recovery-or-metadata",
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "requires": [
+            "bot.retire"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/catalog": {
@@ -3970,7 +4067,12 @@
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
         "operationId": "catalog4",
-        "summary": "Read active catalog metadata without gameplay observations"
+        "summary": "Read active catalog metadata without gameplay observations",
+        "x-player-access": {
+          "requires": [
+            "universe.catalog"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/social/query": {
@@ -4127,7 +4229,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "social_query"
+        }
       }
     },
     "/v1/universes/{universe}/social/commands": {
@@ -4284,7 +4389,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "social_action"
+        }
       }
     },
     "/v1/universes/{universe}/insignias": {
@@ -4442,7 +4550,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "insignia"
+        }
       }
     },
     "/v1/universes/{universe}/arrival": {
@@ -4612,7 +4723,10 @@
             "NativePlayer": []
           }
         ],
-        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required."
+        "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
+        "x-player-access": {
+          "cases": "arrival"
+        }
       }
     },
     "/v1/media/insignias/{symbol}/{version}": {
@@ -4656,6 +4770,11 @@
           "503": {
             "description": "Storage unavailable or integrity check failed; no-store"
           }
+        },
+        "x-player-access": {
+          "public_or_player": [
+            "insignia.media"
+          ]
         }
       }
     },
@@ -4833,7 +4952,10 @@
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
-        "operationId": "progressionOptionsBatchV4"
+        "operationId": "progressionOptionsBatchV4",
+        "x-player-access": {
+          "each": "progression_options"
+        }
       }
     },
     "/v1/public/universes/{universe}/players": {
@@ -4964,7 +5086,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "public"
       },
       "options": {
         "operationId": "publicUniversePlayersOptions",
@@ -4974,7 +5097,8 @@
           "204": {
             "description": "Cross-origin GET, HEAD and If-None-Match are supported."
           }
-        }
+        },
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/planets": {
@@ -5105,7 +5229,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "public"
       },
       "options": {
         "operationId": "publicUniversePlanetsOptions",
@@ -5115,7 +5240,8 @@
           "204": {
             "description": "Cross-origin GET, HEAD and If-None-Match are supported."
           }
-        }
+        },
+        "x-player-access": "public"
       }
     },
     "/v1/universes/{universe}/recruitment": {
@@ -5302,7 +5428,8 @@
         },
         "x-bot-category": "public",
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
-        "operationId": "alliance_recruitment"
+        "operationId": "alliance_recruitment",
+        "x-player-access": "public"
       }
     },
     "/v1/universes/{universe}/invitations/{token}": {
@@ -5460,7 +5587,8 @@
         },
         "x-bot-category": "public",
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
-        "operationId": "alliance_invitations"
+        "operationId": "alliance_invitations",
+        "x-player-access": "public"
       }
     },
     "/v1/empire-profiles/{player}": {
@@ -5505,7 +5633,12 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-player-access": {
+          "public_or_player": [
+            "profile.view"
+          ]
+        }
       },
       "post": {
         "parameters": [
@@ -5534,7 +5667,7 @@
           "200": {
             "description": "Applied or exact retry"
           },
-          "409": {
+          "400": {
             "description": "Typed service problem",
             "content": {
               "application/problem+json": {
@@ -5544,7 +5677,7 @@
               }
             }
           },
-          "400": {
+          "409": {
             "description": "Typed service problem",
             "content": {
               "application/problem+json": {
@@ -5564,6 +5697,9 @@
               }
             }
           }
+        },
+        "x-player-access": {
+          "cases": "profile_action"
         }
       }
     },
@@ -5594,7 +5730,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-player-access": "public_or_account"
       }
     },
     "/v1/my-profile": {
@@ -5613,7 +5750,8 @@
           "404": {
             "description": "Unavailable"
           }
-        }
+        },
+        "x-player-access": "account"
       }
     },
     "/v1/history/{id}": {
@@ -5643,7 +5781,12 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-player-access": {
+          "public_or_player": [
+            "profile.history"
+          ]
+        }
       }
     },
     "/v1/commemorations/{id}": {
@@ -5673,7 +5816,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-player-access": "public"
       }
     },
     "/v1/alliance-presentation/catalog": {
@@ -5691,6 +5835,11 @@
               }
             }
           }
+        },
+        "x-player-access": {
+          "requires": [
+            "alliance_media.catalog"
+          ]
         }
       }
     },
@@ -5730,7 +5879,10 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-player-access": {
+          "cases": "alliance_media"
+        }
       }
     },
     "/v1/universes/{universe}/alliances/{alliance}/media/{media}/content": {
@@ -5797,6 +5949,11 @@
               }
             }
           }
+        },
+        "x-player-access": {
+          "requires": [
+            "alliance_media.upload"
+          ]
         }
       }
     },
@@ -5870,6 +6027,11 @@
               }
             }
           }
+        },
+        "x-player-access": {
+          "public_or_player": [
+            "alliance_media.view"
+          ]
         }
       }
     },
@@ -5909,7 +6071,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "public"
       }
     },
     "/v1/alliance-presentation/symbols/{id}": {
@@ -5938,7 +6101,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "public"
       }
     },
     "/v1/universes/{universe}/player-preferences": {
@@ -5976,7 +6140,10 @@
             }
           }
         },
-        "x-bot-category": "recovery-or-metadata"
+        "x-bot-category": "recovery-or-metadata",
+        "x-player-access": {
+          "cases": "preferences"
+        }
       }
     },
     "/v1/rewards": {
@@ -5992,7 +6159,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "account"
       }
     },
     "/v1/rewards/actions": {
@@ -6018,7 +6186,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "account"
       }
     },
     "/v1/rewards/invitation-preview": {
@@ -6044,7 +6213,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "public_or_account"
       }
     },
     "/v1/rewards/marks": {
@@ -6060,7 +6230,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "account"
       }
     },
     "/v1/rewards/alliances/{alliance}/honors": {
@@ -6087,7 +6258,8 @@
               "format": "uuid"
             }
           }
-        ]
+        ],
+        "x-player-access": "public"
       }
     },
     "/v1/invitations/{code}": {
@@ -6113,7 +6285,8 @@
               }
             }
           }
-        }
+        },
+        "x-player-access": "public"
       }
     },
     "/v1/universes/{universe}/reports/read": {
@@ -6279,7 +6452,12 @@
             "NativePlayer": []
           }
         ],
-        "description": "Atomically mark the supplied displayed report IDs read for the authenticated recipient. No history traversal. Other preferences remain unchanged. Retries are idempotent. At most 10000 displayed reports per request."
+        "description": "Atomically mark the supplied displayed report IDs read for the authenticated recipient. No history traversal. Other preferences remain unchanged. Retries are idempotent. At most 10000 displayed reports per request.",
+        "x-player-access": {
+          "requires": [
+            "reports.mark_read"
+          ]
+        }
       }
     },
     "/v1/universes/{universe}/ship-appearances": {
@@ -6328,6 +6506,9 @@
               }
             }
           }
+        },
+        "x-player-access": {
+          "cases": "ship_appearance"
         }
       }
     },
@@ -6374,7 +6555,8 @@
           "204": {
             "description": "Timings received"
           }
-        }
+        },
+        "x-player-access": "telemetry"
       }
     },
     "/v1/auth/native/login": {
@@ -6424,7 +6606,8 @@
           "403": {
             "description": "OIDC authentication is disabled."
           }
-        }
+        },
+        "x-player-access": "first_party"
       }
     },
     "/v1/auth/native/exchange": {
@@ -6485,7 +6668,8 @@
           "401": {
             "description": "Expired, consumed or unmatched handoff."
           }
-        }
+        },
+        "x-player-access": "first_party"
       }
     },
     "/v1/auth/native/logout": {
@@ -6503,7 +6687,8 @@
           "401": {
             "description": "Invalid, revoked or expired native session."
           }
-        }
+        },
+        "x-player-access": "first_party"
       }
     },
     "/v1/auth/native/logout-all": {
@@ -6521,7 +6706,8 @@
           "401": {
             "description": "Invalid, revoked or expired native session."
           }
-        }
+        },
+        "x-player-access": "first_party"
       }
     },
     "/v1/universes/{universe}/newspaper/query": {
@@ -6680,7 +6866,10 @@
         ],
         "description": "Available when the server enables its newsroom. Uses the authenticated universe binding.",
         "operationId": "newspaperQuery",
-        "summary": "Read the press desk"
+        "summary": "Read the press desk",
+        "x-player-access": {
+          "cases": "press_query"
+        }
       }
     },
     "/v1/universes/{universe}/newspaper/commands": {
@@ -6839,7 +7028,10 @@
         ],
         "description": "Available when the server enables its newsroom. Uses the authenticated universe binding.",
         "operationId": "newspaperCommands",
-        "summary": "Submit newspaper correspondence"
+        "summary": "Submit newspaper correspondence",
+        "x-player-access": {
+          "cases": "press_action"
+        }
       }
     },
     "/v1/public/universes/{universe}/newspaper/editions": {
@@ -6889,7 +7081,8 @@
             "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/editions/{edition}": {
@@ -6932,7 +7125,8 @@
             "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/clippings/{clipping}": {
@@ -6975,7 +7169,8 @@
             "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/clippings/{clipping}/corrections": {
@@ -7021,7 +7216,8 @@
             "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/sections/articles": {
@@ -7087,7 +7283,8 @@
             "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/authors": {
@@ -7137,14 +7334,15 @@
               }
             }
           },
-          "404": {
-            "description": "Newspaper unavailable or publication unknown"
-          },
           "400": {
             "description": "Cursor or page size is invalid"
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/authors/{author}": {
@@ -7203,14 +7401,15 @@
               }
             }
           },
-          "404": {
-            "description": "Newspaper unavailable or publication unknown"
-          },
           "400": {
             "description": "Cursor or page size is invalid"
+          },
+          "404": {
+            "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     },
     "/v1/public/universes/{universe}/newspaper/art/{clipping}": {
@@ -7254,7 +7453,8 @@
             "description": "Newspaper unavailable or publication unknown"
           }
         },
-        "x-bot-category": "public"
+        "x-bot-category": "public",
+        "x-player-access": "public"
       }
     }
   },
@@ -30679,6 +30879,1064 @@
           "const": "1"
         }
       }
+    }
+  },
+  "x-player-permission-catalog": {
+    "effects": {
+      "alliance.accept": "write",
+      "alliance.apply": "write",
+      "alliance.assign_roles": "write",
+      "alliance.create": "write",
+      "alliance.create_post": "write",
+      "alliance.delete_post": "write",
+      "alliance.delete_role": "write",
+      "alliance.detail": "read",
+      "alliance.directory": "read",
+      "alliance.disband": "write",
+      "alliance.edit_post": "write",
+      "alliance.join": "write",
+      "alliance.kick": "write",
+      "alliance.leave": "write",
+      "alliance.mine": "read",
+      "alliance.pin_post": "write",
+      "alliance.reject": "write",
+      "alliance.save_presentation": "write",
+      "alliance.save_role": "write",
+      "alliance.set_invitation": "write",
+      "alliance.set_recruitment": "write",
+      "alliance.transfer": "write",
+      "alliance.update": "write",
+      "alliance.withdraw": "write",
+      "alliance_media.catalog": "read",
+      "alliance_media.delete": "write",
+      "alliance_media.list": "read",
+      "alliance_media.upload": "write",
+      "alliance_media.view": "read",
+      "arrival.complete": "write",
+      "arrival.set_appearance": "write",
+      "arrival.set_recruitment": "write",
+      "arrival.view": "read",
+      "attack_group.create": "write",
+      "attack_group.invite": "write",
+      "attack_group.revoke_invitation": "write",
+      "body.rename": "write",
+      "bot.retire": "write",
+      "bot.status": "read",
+      "colony.abandon": "write",
+      "colony.abandon_quote": "read",
+      "combat.simulate": "read",
+      "commands.receipt": "read",
+      "construction.cancel": "write",
+      "construction.demolish": "write",
+      "construction.demolition_options": "read",
+      "construction.demolition_quote": "read",
+      "construction.upgrade": "write",
+      "construction.upgrade_options": "read",
+      "construction.upgrade_quote": "read",
+      "depot.supply": "write",
+      "depot.supply_quote": "read",
+      "empire.binding": "read",
+      "empire.cancel_deletion": "write",
+      "empire.overview": "read",
+      "empire.request_deletion": "write",
+      "empire.updates": "read",
+      "fleet.attack": "write",
+      "fleet.colonize": "write",
+      "fleet.deploy": "write",
+      "fleet.destroy_moon": "write",
+      "fleet.espionage": "write",
+      "fleet.estimate": "read",
+      "fleet.harvest": "write",
+      "fleet.hold": "write",
+      "fleet.jump": "write",
+      "fleet.jump_quote": "read",
+      "fleet.quote": "read",
+      "fleet.recall": "write",
+      "fleet.transport": "write",
+      "galaxy.resolve": "read",
+      "galaxy.system": "read",
+      "insignia.equip": "write",
+      "insignia.media": "read",
+      "insignia.view": "read",
+      "manufacturing.defense": "write",
+      "manufacturing.missile": "write",
+      "manufacturing.options": "read",
+      "manufacturing.quote": "read",
+      "manufacturing.ship": "write",
+      "missiles.launch": "write",
+      "missiles.quote": "read",
+      "missiles.scrap": "write",
+      "phalanx.scan": "write",
+      "preferences.save": "write",
+      "preferences.view": "read",
+      "presence.record": "write",
+      "press.attach_report": "write",
+      "press.desk": "read",
+      "press.dispute": "write",
+      "press.feedback": "read",
+      "press.hide_notice": "write",
+      "press.inbox": "read",
+      "press.mark_notice_read": "write",
+      "press.place_ad": "write",
+      "press.preview_report": "read",
+      "press.reply": "write",
+      "press.restore_notice": "write",
+      "press.share_appearance": "write",
+      "press.submit_tip": "write",
+      "press.vote": "write",
+      "press.withdraw_ad": "write",
+      "press.write_to_editor": "write",
+      "production.configure": "write",
+      "profile.history": "read",
+      "profile.identity": "write",
+      "profile.publish_event": "write",
+      "profile.select_event": "write",
+      "profile.view": "read",
+      "profile.visibility": "write",
+      "profiles.lookup": "read",
+      "rankings.view": "read",
+      "reports.create_share": "write",
+      "reports.detail": "read",
+      "reports.list": "read",
+      "reports.mark_read": "write",
+      "reports.revoke_share": "write",
+      "reports.set_hidden": "write",
+      "reports.set_starred": "write",
+      "reports.share_status": "read",
+      "research.cancel": "write",
+      "research.options": "read",
+      "research.quote": "read",
+      "research.start": "write",
+      "ship_appearance.artwork": "read",
+      "ship_appearance.cancel": "write",
+      "ship_appearance.equip": "write",
+      "ship_appearance.reset": "write",
+      "ship_appearance.retry": "write",
+      "ship_appearance.view": "read",
+      "sites.list": "read",
+      "sites.resolve": "read",
+      "social.accept_friend": "write",
+      "social.archived_circulars": "read",
+      "social.archived_conversations": "read",
+      "social.block": "write",
+      "social.circulars": "read",
+      "social.contacts": "read",
+      "social.conversations": "read",
+      "social.hide": "write",
+      "social.hide_circular": "write",
+      "social.mark_application_read": "write",
+      "social.mark_circular_read": "write",
+      "social.mark_read": "write",
+      "social.messages": "read",
+      "social.remove_friend": "write",
+      "social.request_friend": "write",
+      "social.restore": "write",
+      "social.restore_circular": "write",
+      "social.send": "write",
+      "social.send_circular": "write",
+      "social.unblock": "write",
+      "social.unread_summary": "read",
+      "tutorial.open": "write",
+      "tutorial.review_production": "write",
+      "tutorial.set_presentation": "write",
+      "tutorial.view": "read",
+      "universe.catalog": "read",
+      "universe.settings": "read",
+      "vacation.enter": "write",
+      "vacation.exit": "write"
+    },
+    "groups": {
+      "alliance_action": {
+        "Accept": {
+          "requires": [
+            "alliance.accept"
+          ]
+        },
+        "Apply": {
+          "requires": [
+            "alliance.apply"
+          ]
+        },
+        "AssignRoles": {
+          "requires": [
+            "alliance.assign_roles"
+          ]
+        },
+        "Create": {
+          "requires": [
+            "alliance.create"
+          ]
+        },
+        "CreatePost": {
+          "requires": [
+            "alliance.create_post"
+          ]
+        },
+        "DeletePost": {
+          "requires": [
+            "alliance.delete_post"
+          ]
+        },
+        "DeleteRole": {
+          "requires": [
+            "alliance.delete_role"
+          ]
+        },
+        "Disband": {
+          "requires": [
+            "alliance.disband"
+          ]
+        },
+        "EditPost": {
+          "requires": [
+            "alliance.edit_post"
+          ]
+        },
+        "Join": {
+          "requires": [
+            "alliance.join"
+          ]
+        },
+        "Kick": {
+          "requires": [
+            "alliance.kick"
+          ]
+        },
+        "Leave": {
+          "requires": [
+            "alliance.leave"
+          ]
+        },
+        "PinPost": {
+          "requires": [
+            "alliance.pin_post"
+          ]
+        },
+        "Reject": {
+          "requires": [
+            "alliance.reject"
+          ]
+        },
+        "SavePresentation": {
+          "requires": [
+            "alliance.save_presentation"
+          ]
+        },
+        "SaveRole": {
+          "requires": [
+            "alliance.save_role"
+          ]
+        },
+        "SetInvitation": {
+          "requires": [
+            "alliance.set_invitation"
+          ]
+        },
+        "SetRecruitmentProfile": {
+          "requires": [
+            "alliance.set_recruitment"
+          ]
+        },
+        "Transfer": {
+          "requires": [
+            "alliance.transfer"
+          ]
+        },
+        "Update": {
+          "requires": [
+            "alliance.update"
+          ]
+        },
+        "Withdraw": {
+          "requires": [
+            "alliance.withdraw"
+          ]
+        }
+      },
+      "alliance_media": {
+        "Begin": {
+          "requires": [
+            "alliance_media.upload"
+          ]
+        },
+        "Delete": {
+          "requires": [
+            "alliance_media.delete"
+          ]
+        },
+        "List": {
+          "requires": [
+            "alliance_media.list"
+          ]
+        }
+      },
+      "alliance_query": {
+        "Detail": {
+          "requires": [
+            "alliance.detail"
+          ]
+        },
+        "Directory": {
+          "requires": [
+            "alliance.directory"
+          ]
+        },
+        "Mine": {
+          "requires": [
+            "alliance.mine"
+          ]
+        }
+      },
+      "arrival": {
+        "Complete": {
+          "requires": [
+            "arrival.complete"
+          ]
+        },
+        "Load": {
+          "requires": [
+            "arrival.view"
+          ]
+        },
+        "SetAppearance": {
+          "requires": [
+            "arrival.set_appearance"
+          ]
+        },
+        "SetRecruitment": {
+          "requires": [
+            "arrival.set_recruitment"
+          ]
+        }
+      },
+      "command": {
+        "CancelConstruction": {
+          "requires": [
+            "construction.cancel"
+          ]
+        },
+        "CancelResearch": {
+          "requires": [
+            "research.cancel"
+          ]
+        },
+        "LaunchTransport": {
+          "requires": [
+            "fleet.transport"
+          ]
+        },
+        "RecallFleet": {
+          "requires": [
+            "fleet.recall"
+          ]
+        },
+        "SetProduction": {
+          "requires": [
+            "production.configure"
+          ]
+        },
+        "StartDemolition": {
+          "requires": [
+            "construction.demolish"
+          ]
+        },
+        "StartManufacture.item.kind": {
+          "cases": "manufacture"
+        },
+        "StartResearch": {
+          "requires": [
+            "research.start"
+          ]
+        },
+        "StartUpgrade": {
+          "requires": [
+            "construction.upgrade"
+          ]
+        },
+        "World.action": {
+          "cases": "world_action"
+        }
+      },
+      "insignia": {
+        "Delete": "account",
+        "Equip": {
+          "projection": [
+            "insignia.equip"
+          ]
+        },
+        "Load": {
+          "projection": [
+            "insignia.view"
+          ]
+        },
+        "Save": "account"
+      },
+      "manufacture": {
+        "Defense": {
+          "requires": [
+            "manufacturing.defense"
+          ]
+        },
+        "Missile": {
+          "requires": [
+            "manufacturing.missile"
+          ]
+        },
+        "Ship": {
+          "requires": [
+            "manufacturing.ship"
+          ]
+        }
+      },
+      "mission": {
+        "Attack": {
+          "requires": [
+            "fleet.attack"
+          ]
+        },
+        "Colonize": {
+          "requires": [
+            "fleet.colonize"
+          ]
+        },
+        "Deploy": {
+          "requires": [
+            "fleet.deploy"
+          ]
+        },
+        "DestroyMoon": {
+          "requires": [
+            "fleet.destroy_moon"
+          ]
+        },
+        "Espionage": {
+          "requires": [
+            "fleet.espionage"
+          ]
+        },
+        "Harvest": {
+          "requires": [
+            "fleet.harvest"
+          ]
+        },
+        "Hold": {
+          "requires": [
+            "fleet.hold"
+          ]
+        },
+        "Transport": {
+          "requires": [
+            "fleet.transport"
+          ]
+        }
+      },
+      "preferences": {
+        "preferences absent or null": {
+          "requires": [
+            "preferences.view"
+          ]
+        },
+        "preferences present": {
+          "requires": [
+            "preferences.save"
+          ]
+        }
+      },
+      "press_action": {
+        "Dispute(report=absent,share_appearance=false)": {
+          "requires": [
+            "press.dispute"
+          ]
+        },
+        "Dispute(report=absent,share_appearance=true)": "unsupported",
+        "Dispute(report=present,share_appearance=false)": {
+          "requires": [
+            "press.dispute",
+            "press.attach_report",
+            "reports.detail"
+          ]
+        },
+        "Dispute(report=present,share_appearance=true)": {
+          "requires": [
+            "press.dispute",
+            "press.attach_report",
+            "reports.detail",
+            "press.share_appearance"
+          ]
+        },
+        "PlaceAd": {
+          "requires": [
+            "press.place_ad"
+          ]
+        },
+        "ReadNotice": {
+          "requires": [
+            "press.mark_notice_read"
+          ]
+        },
+        "Reply": {
+          "requires": [
+            "press.reply"
+          ]
+        },
+        "SetArticleVote": {
+          "requires": [
+            "press.vote"
+          ]
+        },
+        "SubmitTip(report=absent,share_appearance=false)": {
+          "requires": [
+            "press.submit_tip"
+          ]
+        },
+        "SubmitTip(report=absent,share_appearance=true)": "unsupported",
+        "SubmitTip(report=present,share_appearance=false)": {
+          "requires": [
+            "press.submit_tip",
+            "press.attach_report",
+            "reports.detail"
+          ]
+        },
+        "SubmitTip(report=present,share_appearance=true)": {
+          "requires": [
+            "press.submit_tip",
+            "press.attach_report",
+            "reports.detail",
+            "press.share_appearance"
+          ]
+        },
+        "WithdrawAd": {
+          "requires": [
+            "press.withdraw_ad"
+          ]
+        },
+        "WriteToEditor": {
+          "requires": [
+            "press.write_to_editor"
+          ]
+        }
+      },
+      "press_query": {
+        "ArticleFeedback": {
+          "requires": [
+            "press.feedback"
+          ]
+        },
+        "Desk": {
+          "requires": [
+            "press.desk"
+          ]
+        },
+        "Inbox": {
+          "requires": [
+            "press.inbox"
+          ]
+        },
+        "PreviewReport": {
+          "requires": [
+            "press.preview_report",
+            "reports.detail"
+          ]
+        }
+      },
+      "profile_action": {
+        "Identity": {
+          "requires": [
+            "profile.identity"
+          ]
+        },
+        "Publish": {
+          "requires": [
+            "profile.publish_event"
+          ]
+        },
+        "Select": {
+          "requires": [
+            "profile.select_event"
+          ]
+        },
+        "Visibility": {
+          "requires": [
+            "profile.visibility"
+          ]
+        }
+      },
+      "profile_source": {
+        "Galaxy": {
+          "requires": [
+            "profiles.lookup",
+            "galaxy.system"
+          ]
+        },
+        "Incoming": {
+          "requires": [
+            "profiles.lookup",
+            "empire.overview"
+          ]
+        },
+        "Rankings": {
+          "requires": [
+            "profiles.lookup",
+            "rankings.view"
+          ]
+        },
+        "Report": {
+          "requires": [
+            "profiles.lookup",
+            "reports.detail"
+          ]
+        },
+        "SelfAccount": {
+          "requires": [
+            "profiles.lookup"
+          ]
+        }
+      },
+      "progression_options": {
+        "Demolition": {
+          "requires": [
+            "construction.demolition_options"
+          ]
+        },
+        "Fleet": "unsupported",
+        "Manufacture": {
+          "requires": [
+            "manufacturing.options"
+          ]
+        },
+        "Research": {
+          "requires": [
+            "research.options"
+          ]
+        },
+        "Transport": "unsupported",
+        "Upgrade": {
+          "requires": [
+            "construction.upgrade_options"
+          ]
+        }
+      },
+      "quote": {
+        "Demolition": {
+          "requires": [
+            "construction.demolition_quote"
+          ]
+        },
+        "Fleet": {
+          "requires": [
+            "fleet.quote"
+          ]
+        },
+        "Manufacture": {
+          "requires": [
+            "manufacturing.quote"
+          ]
+        },
+        "Research": {
+          "requires": [
+            "research.quote"
+          ]
+        },
+        "Transport": {
+          "requires": [
+            "fleet.quote"
+          ]
+        },
+        "Upgrade": {
+          "requires": [
+            "construction.upgrade_quote"
+          ]
+        }
+      },
+      "report_share": {
+        "Create": {
+          "requires": [
+            "reports.create_share"
+          ]
+        },
+        "Revoke": {
+          "requires": [
+            "reports.revoke_share"
+          ]
+        },
+        "Status": {
+          "requires": [
+            "reports.share_status"
+          ]
+        }
+      },
+      "ship_appearance": {
+        "Cancel": {
+          "projection": [
+            "ship_appearance.cancel"
+          ]
+        },
+        "Equip": {
+          "projection": [
+            "ship_appearance.equip"
+          ]
+        },
+        "Load": {
+          "projection": [
+            "ship_appearance.view"
+          ]
+        },
+        "Reset": {
+          "projection": [
+            "ship_appearance.reset"
+          ]
+        },
+        "Retry": {
+          "projection": [
+            "ship_appearance.retry"
+          ]
+        },
+        "Save": "account"
+      },
+      "social_action": {
+        "AcceptFriend": {
+          "requires": [
+            "social.accept_friend"
+          ]
+        },
+        "Block": {
+          "requires": [
+            "social.block"
+          ]
+        },
+        "Circular": {
+          "requires": [
+            "social.send_circular"
+          ]
+        },
+        "Hide": {
+          "requires": [
+            "social.hide"
+          ]
+        },
+        "HideCircular": {
+          "requires": [
+            "social.hide_circular"
+          ]
+        },
+        "HidePressNotice": {
+          "requires": [
+            "press.hide_notice"
+          ]
+        },
+        "Read": {
+          "requires": [
+            "social.mark_read"
+          ]
+        },
+        "ReadApplication": {
+          "requires": [
+            "social.mark_application_read"
+          ]
+        },
+        "ReadCircular": {
+          "requires": [
+            "social.mark_circular_read"
+          ]
+        },
+        "ReadPressNotice": {
+          "requires": [
+            "press.mark_notice_read"
+          ]
+        },
+        "RemoveFriend": {
+          "requires": [
+            "social.remove_friend"
+          ]
+        },
+        "RequestFriend": {
+          "requires": [
+            "social.request_friend"
+          ]
+        },
+        "Restore": {
+          "requires": [
+            "social.restore"
+          ]
+        },
+        "RestoreCircular": {
+          "requires": [
+            "social.restore_circular"
+          ]
+        },
+        "RestorePressNotice": {
+          "requires": [
+            "press.restore_notice"
+          ]
+        },
+        "Send": {
+          "requires": [
+            "social.send"
+          ]
+        },
+        "Unblock": {
+          "requires": [
+            "social.unblock"
+          ]
+        }
+      },
+      "social_query": {
+        "ArchivedCirculars": {
+          "requires": [
+            "social.archived_circulars"
+          ]
+        },
+        "ArchivedConversations": {
+          "requires": [
+            "social.archived_conversations"
+          ]
+        },
+        "Circulars": {
+          "requires": [
+            "social.circulars"
+          ]
+        },
+        "Contacts": {
+          "requires": [
+            "social.contacts"
+          ]
+        },
+        "Conversations": {
+          "requires": [
+            "social.conversations"
+          ]
+        },
+        "Messages": {
+          "requires": [
+            "social.messages"
+          ]
+        },
+        "PressNotices": {
+          "requires": [
+            "press.inbox"
+          ]
+        },
+        "UnreadSummary": {
+          "requires": [
+            "social.unread_summary"
+          ]
+        }
+      },
+      "world_action": {
+        "AbandonPlanet": {
+          "requires": [
+            "colony.abandon"
+          ]
+        },
+        "ArchiveReport(revoke_share=false)": {
+          "requires": [
+            "reports.set_hidden"
+          ]
+        },
+        "ArchiveReport(revoke_share=true)": {
+          "requires": [
+            "reports.set_hidden",
+            "reports.revoke_share"
+          ]
+        },
+        "CancelEmpireDeletion": {
+          "requires": [
+            "empire.cancel_deletion"
+          ]
+        },
+        "CreateAttackGroup": {
+          "requires": [
+            "attack_group.create"
+          ]
+        },
+        "EnterVacation": {
+          "requires": [
+            "vacation.enter"
+          ]
+        },
+        "ExitVacation": {
+          "requires": [
+            "vacation.exit"
+          ]
+        },
+        "InviteAttackGroup": {
+          "requires": [
+            "attack_group.invite"
+          ]
+        },
+        "JumpShips": {
+          "requires": [
+            "fleet.jump"
+          ]
+        },
+        "LaunchFleet.intent.mission": {
+          "cases": "mission"
+        },
+        "LaunchMissiles": {
+          "requires": [
+            "missiles.launch"
+          ]
+        },
+        "MarkReportRead": {
+          "requires": [
+            "reports.mark_read"
+          ]
+        },
+        "MarkReportsRead": {
+          "requires": [
+            "reports.mark_read"
+          ]
+        },
+        "OpenTutorial": {
+          "requires": [
+            "tutorial.open"
+          ]
+        },
+        "RecallMission": {
+          "requires": [
+            "fleet.recall"
+          ]
+        },
+        "RecordForegroundPresence": {
+          "requires": [
+            "presence.record"
+          ]
+        },
+        "RenamePlanet": {
+          "requires": [
+            "body.rename"
+          ]
+        },
+        "RequestEmpireDeletion": {
+          "requires": [
+            "empire.request_deletion"
+          ]
+        },
+        "ReviewProductionSettings": {
+          "requires": [
+            "tutorial.review_production"
+          ]
+        },
+        "RevokeAttackGroupInvitation": {
+          "requires": [
+            "attack_group.revoke_invitation"
+          ]
+        },
+        "ScanPlanet": {
+          "requires": [
+            "phalanx.scan"
+          ]
+        },
+        "ScrapMissiles": {
+          "requires": [
+            "missiles.scrap"
+          ]
+        },
+        "SetReportHidden": {
+          "requires": [
+            "reports.set_hidden"
+          ]
+        },
+        "SetReportStarred": {
+          "requires": [
+            "reports.set_starred"
+          ]
+        },
+        "SetReportsHidden": {
+          "requires": [
+            "reports.set_hidden"
+          ]
+        },
+        "SetTutorialPresentation": {
+          "requires": [
+            "tutorial.set_presentation"
+          ]
+        },
+        "SupplyHoldingFleet": {
+          "requires": [
+            "depot.supply"
+          ]
+        }
+      },
+      "world_query": {
+        "AbandonmentQuote": {
+          "requires": [
+            "colony.abandon_quote"
+          ]
+        },
+        "DepotSupplyQuote": {
+          "requires": [
+            "depot.supply_quote"
+          ]
+        },
+        "FleetEstimate": {
+          "requires": [
+            "fleet.estimate"
+          ]
+        },
+        "FleetQuote": {
+          "requires": [
+            "fleet.quote"
+          ]
+        },
+        "Galaxy": {
+          "requires": [
+            "galaxy.system"
+          ]
+        },
+        "JumpQuote": {
+          "requires": [
+            "fleet.jump_quote"
+          ]
+        },
+        "MissileQuote": {
+          "requires": [
+            "missiles.quote"
+          ]
+        },
+        "MissionSites": {
+          "requires": [
+            "sites.list"
+          ]
+        },
+        "ResolveDestination": {
+          "requires": [
+            "galaxy.resolve"
+          ]
+        },
+        "ResolveMissionSite": {
+          "requires": [
+            "sites.resolve"
+          ]
+        },
+        "Tutorial": {
+          "requires": [
+            "tutorial.view"
+          ]
+        }
+      }
+    },
+    "additionalRoutes": {
+      "GET /v1/analytics": "telemetry",
+      "GET /v1/announcements": "public",
+      "GET /v1/auth/callback": "first_party",
+      "GET /v1/auth/config": "first_party",
+      "GET /v1/auth/entry": "first_party",
+      "GET /v1/auth/identity": "first_party",
+      "GET /v1/auth/login": "first_party",
+      "GET /v1/media/ship-appearances/{id}/{index}": {
+        "projection": [
+          "ship_appearance.artwork"
+        ]
+      },
+      "POST /v1/analytics": "telemetry",
+      "POST /v1/auth/backchannel-logout": "service",
+      "POST /v1/auth/enroll": "first_party",
+      "POST /v1/auth/login-journey": "first_party",
+      "POST /v1/rewards/service/alliance-snapshot": "service",
+      "POST /v1/rewards/service/diagnostics": "service",
+      "POST /v1/rewards/service/invitation-evidence": "service",
+      "POST /v1/rewards/service/status": "service"
     }
   }
 }
