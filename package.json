@@ -8,6 +8,7 @@
     "npm": "11.16.0"
   },
   "scripts": {
+    "contracts:permissions": "node scripts/player-permission-contract.mjs",
     "contracts": "openapi-typescript contracts/openapi.json -o apps/web/src/contracts.ts",
     "build": "npm run news:build && npm run routes && tsc --noEmit -p apps/web && node scripts/homepage-template.mjs && vite build --config apps/web/vite.config.ts && node scripts/prerender-homepage.mjs",
     "test": "vitest run --config apps/web/vite.config.ts",
