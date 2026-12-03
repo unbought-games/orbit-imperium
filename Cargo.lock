@@ -2089,6 +2089,7 @@ version = "0.8.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "chrono",
  "gif",
  "hex",
  "image",

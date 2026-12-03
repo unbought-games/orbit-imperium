@@ -2,16 +2,18 @@ import { useCallback } from 'react'
 import { readCorrections } from '../../adapters/newspaper'
 import { PressLink, PressProblem } from './controls'
 import { useRead } from './data'
-import { clippingPath } from './model'
+import { clippingPath, type PrintedClipping } from './model'
 import styles from './newspaper.module.css'
 
 export function PublishedCorrections({
   universe,
   clipping,
   publicReader,
+  initial,
 }: {
   universe: string
   clipping: string
+  initial?: PrintedClipping['corrections']
   publicReader: boolean
 }) {
   const corrections = useRead(
@@ -19,6 +21,8 @@ export function PublishedCorrections({
       () => readCorrections(universe, clipping),
       [universe, clipping],
     ),
+    false,
+    initial,
   )
   if (corrections.error)
     return (

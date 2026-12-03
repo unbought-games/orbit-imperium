@@ -17,7 +17,9 @@ import type { Action } from './model'
 export function useRead<T>(
   read: (() => Promise<T>) | null,
   refreshOnFocus = false,
+  initialValue?: T,
 ) {
+  const initialRead = useRef(read)
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
   const [result, setResult] = useState<{
@@ -25,9 +27,19 @@ export function useRead<T>(
     value?: T
     error?: unknown
     loading: boolean
-  }>({ read: null, loading: false })
+  }>({
+    read: initialValue === undefined ? null : read,
+    value: initialValue,
+    loading: false,
+  })
   useEffect(() => {
-    if (!read) return
+    if (
+      !read ||
+      (read === initialRead.current &&
+        initialValue !== undefined &&
+        revision === 0)
+    )
+      return
     let live = true
     setResult((old) => ({
       read,
@@ -45,7 +57,7 @@ export function useRead<T>(
     return () => {
       live = false
     }
-  }, [read, revision])
+  }, [read, revision, initialValue])
   useEffect(() => {
     if (!refreshOnFocus || !read) return
     let frame = 0
