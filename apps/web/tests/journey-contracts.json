@@ -984,6 +984,14 @@
     "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
   },
   {
+    "file": "live-chat.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a player opens a sender dossier in Global and sends a private reply without leaving the shipyard"
+    ],
+    "risk": "On touch devices selecting a speaker must expose direct chat inside the command orb and send to that player without navigating to their public page or posting to Global."
+  },
+  {
     "file": "mail-inbox.spec.ts",
     "project": "",
     "titlePath": [

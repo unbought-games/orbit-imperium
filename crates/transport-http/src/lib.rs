@@ -35,6 +35,7 @@ pub use invitation_card::InvitationCard;
 mod location_preview;
 mod native_auth;
 pub use native_auth::resolve_player_session_digest;
+mod chat;
 mod oidc;
 mod oidc_enrollment;
 mod password_work;
@@ -317,6 +318,11 @@ where
         .route("/v1/universes/{id}/presence", post(gameplay::presence::<S>))
         .route("/v1/universes/{id}/world", post(gameplay::query::<S>))
         .route("/v1/universes/{id}/rankings", post(gameplay::rankings::<S>))
+        .route("/v1/universes/{id}/chat/query", post(chat::query::<S>))
+        .route(
+            "/v1/universes/{id}/chat/commands",
+            post(chat::command::<S>).layer(DefaultBodyLimit::max(16 * 1024)),
+        )
         .route("/v1/universes/{id}/social/query", post(social::query::<S>))
         .route(
             "/v1/universes/{id}/social/commands",

@@ -13,9 +13,11 @@ import styles from './report-sharing.module.css'
 export function ReportShareControl({
   model,
   report,
+  onUseLink,
 }: {
   model: Coordinator
   report: string
+  onUseLink?: (url: string) => void
 }) {
   const { runtime } = useAuthSession()
   const [open, setOpen] = useState(false)
@@ -33,6 +35,7 @@ export function ReportShareControl({
     <>
       <Button
         ref={opener}
+        type="button"
         variant="ghost"
         size="icon-large"
         aria-label="Share report"
@@ -72,6 +75,14 @@ export function ReportShareControl({
               key={report}
               model={model}
               report={report}
+              onUseLink={
+                onUseLink
+                  ? (url) => {
+                      onUseLink(url)
+                      setOpen(false)
+                    }
+                  : undefined
+              }
               csrf={runtime.session.csrf}
             />
           </dialog>,
@@ -85,10 +96,12 @@ function ShareSettings({
   model,
   report,
   csrf,
+  onUseLink,
 }: {
   model: Coordinator
   report: string
   csrf: string
+  onUseLink?: (url: string) => void
 }) {
   const { status, busy, error, act } = useReportSharing(model, csrf, report)
   const [identity, setIdentity] = useState(false)
@@ -153,6 +166,9 @@ function ShareSettings({
             />
           </label>
           <div className={styles.actions}>
+            {onUseLink && (
+              <Button onClick={() => onUseLink(url)}>Use in chat</Button>
+            )}
             <Button disabled={busy} onClick={() => void copy()}>
               Copy link
             </Button>

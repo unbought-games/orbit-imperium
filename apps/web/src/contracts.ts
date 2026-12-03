@@ -41,6 +41,8 @@ export interface paths {
                 header?: {
                     /** @description Set to 1 to include active ship debris rules in returned world settings. */
                     "X-Orbit-Debris-Settings"?: components["parameters"]["DebrisSettings"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path?: never;
                 cookie?: never;
@@ -231,6 +233,8 @@ export interface paths {
                 header?: {
                     "X-Orbit-View-Metadata"?: "1";
                     "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path: {
                     universe: string;
@@ -1602,6 +1606,8 @@ export interface paths {
                 header?: {
                     /** @description Set to 1 to include active ship debris rules in returned world settings. */
                     "X-Orbit-Debris-Settings"?: components["parameters"]["DebrisSettings"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path?: never;
                 cookie?: never;
@@ -1698,6 +1704,8 @@ export interface paths {
                     "X-Orbit-Auth-Metadata"?: "1";
                     /** @description Set to 1 to include active ship debris rules in returned world settings. */
                     "X-Orbit-Debris-Settings"?: components["parameters"]["DebrisSettings"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path?: never;
                 cookie?: never;
@@ -1738,6 +1746,8 @@ export interface paths {
                 };
                 header?: {
                     "Last-Event-ID"?: string;
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path: {
                     universe: string;
@@ -4770,6 +4780,270 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/universes/{universe}/chat/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the current room list or recent authorized room history. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    universe: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatQueryRequest"];
+                };
+            };
+            responses: {
+                /** @description Bound response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatView"];
+                    };
+                };
+                /** @description Typed service problem */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Access or bot participation denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Typed service problem */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                426: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/universes/{universe}/chat/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send a message or mark a room read through a delivered message sequence. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    universe: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatCommandRequest"];
+                };
+            };
+            responses: {
+                /** @description Bound response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatCommandResult"];
+                    };
+                };
+                /** @description Typed service problem */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Access or bot participation denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Typed service problem */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                426: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6286,14 +6560,14 @@ export interface components {
         };
         CapabilityState4: {
             /** @enum {unknown} */
-            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon";
+            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "LiveChat";
             /** @constant */
             enabled: true;
             /** @constant */
             reason: "Available";
         } | {
             /** @enum {unknown} */
-            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon";
+            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "LiveChat";
             /** @constant */
             enabled: false;
             /** @constant */
@@ -6865,6 +7139,9 @@ export interface components {
         } | {
             /** @constant */
             type: "Reset";
+        } | {
+            /** @constant */
+            type: "ChatChanged";
         };
         GameUpdate: {
             binding: components["schemas"]["Binding"];
@@ -10131,11 +10408,84 @@ export interface components {
             articles: components["schemas"]["AuthorArticle"][];
             next_before: string | null;
         };
+        ChatRoom: {
+            /** @constant */
+            type: "Global";
+        } | {
+            /** @constant */
+            type: "Alliance";
+            /** Format: uuid */
+            alliance: string;
+        } | {
+            /** @constant */
+            type: "Direct";
+            /** Format: uuid */
+            player: string;
+        };
+        ChatQuery: {
+            /** @constant */
+            type: "Rooms";
+        } | {
+            /** @constant */
+            type: "History";
+            room: components["schemas"]["ChatRoom"];
+        };
+        ChatAction: {
+            /** @constant */
+            type: "Send";
+            room: components["schemas"]["ChatRoom"];
+            body: string;
+        } | {
+            /** @constant */
+            type: "Read";
+            room: components["schemas"]["ChatRoom"];
+            through: components["schemas"]["Decimal"];
+        };
+        ChatQueryRequest: {
+            context: components["schemas"]["QueryContext"];
+            query: components["schemas"]["ChatQuery"];
+        };
+        ChatCommandRequest: {
+            context: components["schemas"]["QueryContext"];
+            command_id: components["schemas"]["CommandSubmissionId"];
+            action: components["schemas"]["ChatAction"];
+        };
+        ChatCommandResult: {
+            /** Format: uuid */
+            command_id: string;
+        };
+        ChatView: {
+            binding: components["schemas"]["Binding"];
+            /** Format: uuid */
+            request_id: string;
+            rooms: components["schemas"]["ChatRoomSummary"][];
+            messages: components["schemas"]["ChatMessage"][];
+        };
+        ChatRoomSummary: {
+            room: components["schemas"]["ChatRoom"];
+            label: string;
+            unread: number;
+            read_through: components["schemas"]["Decimal"];
+            latest: components["schemas"]["ChatMessage"] | null;
+        };
+        ChatMessage: {
+            /** Format: uuid */
+            id: string;
+            sequence: components["schemas"]["PositiveDecimal"];
+            /** Format: uuid */
+            sender: string;
+            sender_name: string;
+            body: string;
+            /** Format: int64 */
+            sent_at: number;
+        };
     };
     responses: never;
     parameters: {
         /** @description Set to 1 to include active ship debris rules in returned world settings. */
         DebrisSettings: "1";
+        /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+        LiveChat: "1";
     };
     requestBodies: never;
     headers: never;

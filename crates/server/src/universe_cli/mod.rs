@@ -14,6 +14,10 @@ pub enum UniverseCli {
     Create(UniverseCreate),
     List,
     Update(UniverseUpdate),
+    GlobalChat {
+        universe: UniverseId,
+        enabled: bool,
+    },
     Show(UniverseId),
     Export {
         universe: UniverseId,
@@ -87,6 +91,13 @@ async fn execute(store: &PgStore, command: UniverseCli) -> Result<(), String> {
                 serde_json::json!({"status":"created","universe":config.universe,"configuration":config,"name":store.universe_summary(config.universe).await?.name}),
             )?;
             eprintln!("Restart workers before routing signup traffic to the new universe.");
+        }
+        UniverseCli::GlobalChat { universe, enabled } => {
+            store
+                .set_global_chat_enabled(universe, enabled)
+                .await
+                .map_err(|e| e.to_string())?;
+            print(serde_json::json!({"universe":universe,"global_chat_enabled":enabled}))?;
         }
         UniverseCli::Update(update) => {
             let identity = store.update_universe(&update).await?;

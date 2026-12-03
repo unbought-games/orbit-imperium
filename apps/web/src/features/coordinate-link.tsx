@@ -27,6 +27,7 @@ export function CoordinateLink({
   origin,
   className,
   target = 'planet',
+  inline = false,
   known,
   onHarvest,
 }: {
@@ -36,6 +37,7 @@ export function CoordinateLink({
   children?: ReactNode
   origin?: string
   className?: string
+  inline?: boolean
   target?: LocationKind
   known?: {
     owner?: string
@@ -184,6 +186,7 @@ export function CoordinateLink({
         ref={attachTrigger}
         render={<span />}
         data-coordinate=""
+        data-inline={inline || undefined}
         className={`${styles.coordinate} ${className ?? ''}`}
       >
         {navigable ? (

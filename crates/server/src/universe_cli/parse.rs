@@ -1,7 +1,6 @@
 use super::*;
 use uuid::Uuid;
-const USAGE: &str =
-    "use universe create|list|show|update, or universe config export|diff|apply --universe UUID";
+const USAGE: &str = "use universe create|list|show|update|global-chat, or universe config export|diff|apply --universe UUID";
 
 pub fn parse(args: &[String], get: impl Fn(&str) -> Option<String>) -> Result<UniverseCli, String> {
     parse_for_mode(args, get, cfg!(feature = "universe-config-bridge"))
@@ -96,6 +95,16 @@ pub(super) fn parse_for_mode(
     let universe = id(&values
         .remove("--universe")
         .ok_or("--universe is required")?)?;
+    if verb == "global-chat" {
+        let enabled = boolean(
+            &values
+                .remove("--enabled")
+                .ok_or("global-chat requires --enabled true|false")?,
+            "--enabled",
+        )?;
+        finish(values)?;
+        return Ok(UniverseCli::GlobalChat { universe, enabled });
+    }
     if verb == "update" {
         let name = values.remove("--name").ok_or("update requires --name")?;
         finish(values)?;

@@ -52,6 +52,7 @@ export function createGameUpdatesPort(baseUrl = ''): GameUpdatesPort {
             signal: options.signal,
             headers: {
               Accept: 'text/event-stream',
+              'X-Orbit-Live-Chat': '1',
               ...(after ? { 'Last-Event-ID': after } : {}),
             },
           },

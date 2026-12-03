@@ -67,3 +67,10 @@
 .address {
   white-space: nowrap;
 }
+
+.coordinate[data-inline],
+.coordinate[data-inline] .value {
+  display: inline;
+  min-height: 0;
+  min-width: 0;
+}

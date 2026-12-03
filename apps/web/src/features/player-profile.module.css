@@ -100,9 +100,16 @@
   display: none;
 }
 .actions {
+  display: flex;
+  gap: var(--space-2);
   margin-top: 14px;
 }
-.actions a {
+.actions :is(a, button) {
+  flex: 1;
+  min-height: 44px;
+  align-items: center;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   justify-content: center;
   padding: 10px 16px;
@@ -112,7 +119,7 @@
   color: #a4dbef;
   text-decoration: none;
 }
-.actions a:hover {
+.actions :is(a, button):hover {
   background: #a4dbef20;
 }
 
@@ -124,4 +131,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.fullProfile {
+  display: inline-block;
+  margin-top: var(--space-2);
+  color: var(--link);
+  font-size: var(--font-size-sm);
 }

@@ -87,6 +87,7 @@ export async function readJsonResponse(res: Response): Promise<unknown> {
 const bootstrapHeaders = {
   'X-Orbit-Bootstrap-Tutorial': '1',
   'X-Orbit-View-Metadata': '1',
+  'X-Orbit-Live-Chat': '1',
   'X-Orbit-Debris-Settings': '1',
 }
 
@@ -317,6 +318,7 @@ export function gamePort(csrf: string): GamePort {
           10000,
           {
             'X-Orbit-View-Metadata': '1',
+            'X-Orbit-Live-Chat': '1',
             ...(minimumViewerRevision
               ? { 'X-Orbit-Minimum-Revision': minimumViewerRevision }
               : {}),

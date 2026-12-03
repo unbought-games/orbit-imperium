@@ -83,7 +83,7 @@ impl UpdateStore for PgStore {
                 has_more: false,
             });
         }
-        let mut rows=sqlx::query("SELECT d.position,d.kind,d.minimum_revision,(d.kind='outcome' AND c.input_id IS NULL) AS missing_receipt,greatest(0,floor(extract(epoch FROM (clock_timestamp()-d.created_at))*1000000))::bigint AS delivery_us,c.receipt,c.input->>'protocol' AS protocol FROM game_updates d LEFT JOIN commands c ON d.kind='outcome' AND c.universe=d.universe AND c.epoch=d.epoch AND c.actor=d.player AND c.input_id=d.input_id WHERE d.universe=$1 AND d.epoch=$2 AND d.player=$3 AND d.position>$4 ORDER BY d.position LIMIT $5")
+        let mut rows=sqlx::query("SELECT d.position,d.kind,d.chat_only,d.minimum_revision,(d.kind='outcome' AND c.input_id IS NULL) AS missing_receipt,greatest(0,floor(extract(epoch FROM (clock_timestamp()-d.created_at))*1000000))::bigint AS delivery_us,c.receipt,c.input->>'protocol' AS protocol FROM game_updates d LEFT JOIN commands c ON d.kind='outcome' AND c.universe=d.universe AND c.epoch=d.epoch AND c.actor=d.player AND c.input_id=d.input_id WHERE d.universe=$1 AND d.epoch=$2 AND d.player=$3 AND d.position>$4 ORDER BY d.position LIMIT $5")
             .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(after).bind(i64::from(limit)+1).fetch_all(&mut *tx).await.map_err(db_error)?;
         // This also detects interior/tail holes left by pre-floor workers, and
         // a missing outcome receipt. Validate before coalescing invalidations.
@@ -120,6 +120,9 @@ impl UpdateStore for PgStore {
                         .parse()
                         .map_err(|_| StoreError::CorruptData)?;
                     StreamEvent::Outcome { receipt }
+                }
+                "invalidate" if row.try_get::<bool, _>("chat_only").map_err(db_error)? => {
+                    StreamEvent::ChatChanged
                 }
                 "invalidate" => StreamEvent::Invalidate {
                     minimum_viewer_revision: row

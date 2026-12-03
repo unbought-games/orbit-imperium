@@ -428,6 +428,18 @@ pub trait GameStore: Send + Sync {
     ) -> impl Future<Output = Result<PressReceipt, StoreError>> + Send {
         async { Err(StoreError::NotFound) }
     }
+    fn chat_query(
+        &self,
+        _q: ChatQueryRequest,
+    ) -> impl Future<Output = Result<ChatView, StoreError>> + Send {
+        async { Err(StoreError::UnsupportedProtocol) }
+    }
+    fn chat_command(
+        &self,
+        _q: ChatCommandRequest,
+    ) -> impl Future<Output = Result<ChatCommandResult, StoreError>> + Send {
+        async { Err(StoreError::UnsupportedProtocol) }
+    }
     fn social_query(
         &self,
         _q: SocialQueryRequest,

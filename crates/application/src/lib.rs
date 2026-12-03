@@ -201,6 +201,8 @@ pub use setup::UniverseSetup;
 mod alliances;
 pub use alliances::*;
 
+mod chat;
+pub use chat::*;
 mod social;
 pub use social::*;
 

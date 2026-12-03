@@ -1,3 +1,6 @@
+import { useSetAtom } from 'jotai'
+import { bindingKey } from '../../client-model/commands'
+import { directChatRequest } from '../chat/chat-navigation'
 import styles from './social.module.css'
 import { routeTarget } from '../../shell/route-target'
 import { useParams } from '@tanstack/react-router'
@@ -23,20 +26,44 @@ function GameMessagePlayerLink({
   session,
 }: Props & { session: GameSession }) {
   const { body } = useParams({ strict: false })
+  const openDirect = useSetAtom(directChatRequest)
+  const enabled = session.view.capabilities.some(
+    (c) => c.capability === 'LiveChat' && c.enabled,
+  )
   return (
-    <Link
-      data-message-player
-      className={styles.playerLink}
-      {...routeTarget(
-        session.universeName,
-        'messages',
-        body ?? session.view.bodies[0]?.id,
+    <>
+      {enabled && (
+        <button
+          type="button"
+          data-close-popover=""
+          aria-label={`Chat with ${name}`}
+          onClick={(event) =>
+            openDirect({
+              binding: bindingKey(session.view.binding),
+              href: window.location.href,
+              keyboard: event.detail === 0,
+              player,
+              name,
+            })
+          }
+        >
+          Chat
+        </button>
       )}
-      search={{ player }}
-      title={`Message ${name}`}
-      aria-label={`Message ${name}`}
-    >
-      Send message
-    </Link>
+      <Link
+        data-message-player
+        className={styles.playerLink}
+        {...routeTarget(
+          session.universeName,
+          'messages',
+          body ?? session.view.bodies[0]?.id,
+        )}
+        search={{ player }}
+        title={`Message ${name}`}
+        aria-label={`Message ${name}`}
+      >
+        {enabled ? 'Send mail' : 'Send message'}
+      </Link>
+    </>
   )
 }

@@ -277,6 +277,8 @@ export class Coordinator {
       platform: this.platform,
       updates: this.updates,
       onUpdate: (update) => this.onUpdate(update, true),
+      onConnect: () =>
+        this.store.setState((s) => ({ chatReconnects: s.chatReconnects + 1 })),
       reconcile: () => this.poll(),
       hasPending: () =>
         [...this.attempts.values()].some(
@@ -1849,7 +1851,12 @@ export class Coordinator {
       !this.ready
     )
       return
+    if (update.event.type === 'ChatChanged') {
+      this.store.setState((s) => ({ chatUpdates: s.chatUpdates + 1 }))
+      return
+    }
     if (update.event.type === 'Reset') {
+      this.store.setState((s) => ({ chatReconnects: s.chatReconnects + 1 }))
       // Reconcile missed receipts and the view on the recovery path. Keep the
       // stream free to apply later outcomes while that HTTP work is pending.
       const recovery = this.poll()

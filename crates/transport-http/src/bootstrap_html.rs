@@ -12,14 +12,20 @@ pub(super) fn render_bootstrap_html(
         return Err(ServiceError::InvariantFailure);
     }
     // Older installed bundles validate the original snapshot with a closed schema.
-    let json = if template.contains("data-bootstrap-tutorial") {
+    let tutorial = template.contains("data-bootstrap-tutorial");
+    let chat = template.contains("data-live-chat");
+    let json = if tutorial && chat {
         serde_json::to_string(bootstrap)
     } else {
         let mut value =
             serde_json::to_value(bootstrap).map_err(|_| ServiceError::InvariantFailure)?;
-        if let Some(snapshot) = value
-            .pointer_mut("/result/game/snapshot")
-            .and_then(|v| v.as_object_mut())
+        if !chat {
+            super::chat::omit_legacy_bootstrap_capability(&mut value);
+        }
+        if !tutorial
+            && let Some(snapshot) = value
+                .pointer_mut("/result/game/snapshot")
+                .and_then(|v| v.as_object_mut())
         {
             snapshot.remove("tutorial");
         }

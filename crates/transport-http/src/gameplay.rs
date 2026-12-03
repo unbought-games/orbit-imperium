@@ -35,7 +35,16 @@ pub(super) async fn overview<S: GameStore + IdentityStore>(
     {
         2 => snapshot_response(&h, s.game.bound_view(actor, c).await?),
         3 => snapshot_response(&h, s.game.progression_view(actor, c).await?),
-        4 => snapshot_response(&h, s.game.world_view(actor, c).await?),
+        4 => {
+            let mut view = s.game.world_view(actor, c).await?;
+            if !chat::requested(&h) {
+                view.facts
+                    .progression
+                    .capabilities
+                    .retain(|entry| entry.capability != "LiveChat");
+            }
+            snapshot_response(&h, view)
+        }
         _ => return Err(ServiceError::UnsupportedProtocol.into()),
     };
     Ok(response)

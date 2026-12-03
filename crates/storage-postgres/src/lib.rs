@@ -14,6 +14,7 @@ mod alliance_media;
 mod alliance_presentation;
 mod alliances;
 mod bots;
+mod chat;
 mod colonization;
 mod destination;
 mod empire_deletion;
