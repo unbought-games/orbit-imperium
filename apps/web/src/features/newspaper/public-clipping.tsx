@@ -4,22 +4,34 @@ import { LoadingRegion } from '../../ui/loading-region'
 import { PressProblem } from './controls'
 import { ClippingBody, PublicationCredit, ArticleActions } from './editorial'
 import { useRead } from './data'
-import { clippingPath, paperName } from './model'
+import {
+  clippingPath,
+  paperName,
+  type EditionSummary,
+  type PrintedClipping,
+} from './model'
 import styles from './newspaper.module.css'
 export function PublicClipping({
   universe,
   id,
+  initial,
 }: {
   universe: string
   id: string
+  initial?: PrintedClipping
 }) {
   const story = useRead(
     useCallback(() => readClipping(universe, id), [universe, id]),
     true,
+    initial?.story,
   )
   const eid = story.value?.edition
   const load = useCallback(() => readEdition(universe, eid!), [universe, eid])
-  const edition = useRead(eid ? load : null, true)
+  const edition = useRead<EditionSummary>(
+    eid ? load : null,
+    true,
+    initial?.issue,
+  )
   useEffect(() => {
     if (story.value && edition.value)
       document.title = story.value.headline + ' · ' + edition.value.masthead
@@ -60,6 +72,7 @@ export function PublicClipping({
               universe={universe}
               edition={edition.value}
               publicReader
+              initialCorrections={initial?.corrections}
             >
               {story.value.corrects && (
                 <a href={clippingPath(universe, story.value.corrects)}>

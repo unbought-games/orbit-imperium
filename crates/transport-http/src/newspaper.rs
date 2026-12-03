@@ -5,6 +5,8 @@ use super::{
 use axum::extract::Query;
 use uuid::Uuid;
 
+mod printed;
+
 pub(super) fn routes<S>() -> Router<Arc<HttpState<S>>>
 where
     S: GameStore + IdentityStore + Send + Sync + 'static,
@@ -385,12 +387,24 @@ async fn clipping_html<S: GameStore>(
     else {
         return Err(ServiceError::InvariantFailure.into());
     };
-    let template = page_template(&s.config.assets).await?;
-    let html = render_clipping(
-        &template,
+    let (edition, corrections) = tokio::try_join!(
+        s.game
+            .press_public(UniverseId(u), PublicPressQuery::Edition(article.edition)),
+        s.game
+            .press_public(UniverseId(u), PublicPressQuery::Corrections(id)),
+    )?;
+    let (PublicPressView::Edition(edition), PublicPressView::Corrections(corrections)) =
+        (edition, corrections)
+    else {
+        return Err(ServiceError::InvariantFailure.into());
+    };
+    let html = printed::render(
+        &page_template(&s.config.assets).await?,
         s.config.origin.trim_end_matches('/'),
         u,
         &article,
+        &edition.summary,
+        &corrections,
     )?;
     Ok(page_response(html))
 }
@@ -408,32 +422,6 @@ fn page_response(html: String) -> Response {
         html,
     )
         .into_response()
-}
-fn render_clipping(
-    template: &str,
-    origin: &str,
-    u: Uuid,
-    a: &Clipping,
-) -> Result<String, ServiceError> {
-    use crate::location_card::escape;
-    let title = escape(&a.headline);
-    let desc = escape(&if a.dek.is_empty() {
-        a.body.chars().take(200).collect()
-    } else {
-        a.dek.clone()
-    });
-    let author = escape(&a.byline);
-    let url = escape(&format!("{origin}/newspaper/{u}/clippings/{}", a.id));
-    let image=a.image.as_ref().map(|i|format!(r#"<meta property="og:image" content="{}"><meta property="og:image:alt" content="{}">"#,escape(&format!("{origin}{}",i.src)),escape(&i.alt))).unwrap_or_default();
-    let card = if image.is_empty() {
-        "summary"
-    } else {
-        "summary_large_image"
-    };
-    let metadata = format!(
-        r#"<title>{title}</title><meta name="author" content="{author}"><meta name="description" content="{desc}"><meta property="og:type" content="article"><meta property="og:title" content="{title}"><meta property="og:description" content="{desc}"><meta property="og:url" content="{url}"><meta name="twitter:card" content="{card}">{image}"#
-    );
-    render_metadata(template, &metadata)
 }
 fn render_metadata(template: &str, metadata: &str) -> Result<String, ServiceError> {
     let mut html = template.to_owned();
@@ -454,44 +442,4 @@ fn render_metadata(template: &str, metadata: &str) -> Result<String, ServiceErro
             result: BootstrapResult::Anonymous,
         },
     )
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn share_metadata_uses_printed_copy_and_escapes_headlines_and_captions() {
-        let u = Uuid::new_v4();
-        let clipping = Clipping {
-            author_id: None,
-            id: Uuid::new_v4(),
-            edition: Uuid::new_v4(),
-            byline: "Vera".into(),
-            section: "News".into(),
-            headline: "<Fuel> & salvage".into(),
-            dek: "A short dispatch".into(),
-            body: "The actual article".into(),
-            image: Some(PressImage {
-                src: "/art/debris/debris-large.webp".into(),
-                alt: "\"Fleet\"".into(),
-                caption: "Debris".into(),
-            }),
-            corrects: None,
-        };
-        let html = render_clipping(
-            include_str!("../../../apps/web/index.html"),
-            "https://game.test",
-            u,
-            &clipping,
-        )
-        .unwrap();
-        assert!(html.contains("<title>&lt;Fuel&gt; &amp; salvage</title>"));
-        assert!(html.contains("content=\"&quot;Fleet&quot;\""));
-        assert!(html.contains("https://game.test/art/debris/debris-large.webp"));
-        assert!(html.contains(&format!(
-            "https://game.test/newspaper/{u}/clippings/{}",
-            clipping.id
-        )));
-        assert_eq!(html.matches("property=\"og:title\"").count(), 1);
-    }
 }
