@@ -9,15 +9,11 @@ struct ColonyHeader<Trailing: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if inline {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 24) {
-                        colonyButton
-                        HStack(spacing: 16) { resourceAmounts }.font(.subheadline)
-                    }.fixedSize(horizontal: true, vertical: false)
-                    stackedBar
+                if #available(iOS 26, *) {
+                    inlineBar.containerCornerOffset(.horizontal, sizeToFit: true)
+                } else {
+                    inlineBar
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
             } else {
                 stackedBar.padding(.horizontal, 16)
             }
@@ -34,6 +30,18 @@ struct ColonyHeader<Trailing: View>: View {
         }
         .background(OrbitPalette.background)
         .accessibilityElement(children: .contain)
+    }
+
+    private var inlineBar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 24) {
+                colonyButton
+                HStack(spacing: 16) { resourceAmounts }.font(.subheadline)
+            }.fixedSize(horizontal: true, vertical: false)
+            stackedBar
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
     }
 
     private var stackedBar: some View {

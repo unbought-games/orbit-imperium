@@ -83,6 +83,7 @@ private extension EnvironmentValues {
 
 struct GameShell: View {
     @EnvironmentObject private var game: GameStore
+    @Environment(\.horizontalSizeClass) private var windowSizeClass
     @Environment(\.fitsOrbitMenuTab) private var fitsSystemMenuTab
     private let usesBottomBar = UIDevice.current.userInterfaceIdiom == .pad
     private var fitsMenuTab: Bool { usesBottomBar || fitsSystemMenuTab }
@@ -98,6 +99,8 @@ struct GameShell: View {
                 ColonyHeader(chooseColony: { showingBodies = true }, inline: true) { EmptyView() }
             }
             tabs
+                // The hidden system bar must keep all six stacks even in a narrow iPad window.
+                .transformEnvironment(\.horizontalSizeClass) { if usesBottomBar { $0 = .regular } }
             if usesBottomBar {
                 GameBottomBar(selection: $selection, unread: unreadLabel)
             }
@@ -172,6 +175,7 @@ struct GameShell: View {
             }
             content()
         }
+        .environment(\.horizontalSizeClass, windowSizeClass)
         .toolbar(usesBottomBar ? .hidden : .automatic, for: .tabBar)
     }
 
