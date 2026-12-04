@@ -151,7 +151,7 @@ struct InboxConversationScreen: View {
                 }.background(OrbitPalette.background)
             }
         }
-        .gamePageHeader().navigationTitle(thread.contact["username"].stringValue ?? "Conversation").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle(thread.contact["username"].stringValue ?? "Conversation").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if thread.contact != .null {
                 ToolbarItem(placement: .topBarTrailing) {

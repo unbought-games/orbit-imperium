@@ -155,7 +155,7 @@ struct AdminPresentationEditor: View {
                                 .disabled(editor.working || model.busy || editor.revision != model.detail["revision"].intValue)
                             AdminConfirm(title: "Discard edits", message: "Restore the saved presentation and discard your unsaved artwork and text changes?") { editor.reset(model.detail); editor.remember(in: model) }
                         }
-                        NavigationLink("Preview public page") { AlliancePublicPresentation(data: preview).gamePageHeader().navigationTitle("Public page preview") }
+                        NavigationLink("Preview public page") { AlliancePublicPresentation(data: preview).navigationTitle("Public page preview") }
                         if page == .publicPage, let player = game.player {
                             NavigationLink("Published recruitment image") { AdminRecruitmentCard(path: "\(player.base)/alliances/\(model.detail["summary"].allianceText("id"))/image", name: model.detail["summary"].allianceText("tag")) }
                         }
@@ -165,7 +165,7 @@ struct AdminPresentationEditor: View {
                 }
                 if !editor.notice.isEmpty { Text(editor.notice).font(.footnote).foregroundStyle(.secondary) }
             }
-        }.disabled(editor.working && page != .media).allianceList(page.rawValue)
+        }.allianceList(page.rawValue).disabled(editor.working && page != .media)
             .task(id: authorized ? model.detail["summary"].allianceText("id") : "") {
                 if authorized { await editor.load(model: model, game: game) }
             }.onDisappear { editor.remember(in: model) }

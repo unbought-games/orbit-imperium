@@ -36,7 +36,7 @@ struct InboxRecipientScreen: View {
             if rows.count > limit { Button("More players") { limit += 50 } }
         }
         .listStyle(.plain).scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .gamePageHeader().navigationTitle("New message").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("New message").navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search players by name")
         .onChange(of: query) { _, _ in limit = 50 }
         .task { await load() }.refreshable { await load() }
@@ -49,7 +49,7 @@ struct InboxRecipientScreen: View {
                 }.listRowBackground(OrbitPalette.background)
             }
             .listStyle(.plain).scrollContentBackground(.hidden).background(OrbitPalette.background)
-            .gamePageHeader().navigationTitle("Alliance circular").navigationBarTitleDisplayMode(.inline)
+            .navigationTitle("Alliance circular").navigationBarTitleDisplayMode(.inline)
         }
     }
 
@@ -166,7 +166,7 @@ struct InboxCircularReader: View {
             }
         }
         .listStyle(.plain).scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .gamePageHeader().navigationTitle("Alliance circular").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Alliance circular").navigationBarTitleDisplayMode(.inline)
         .task(id: scene) { if scene == .active { await read() } }
     }
 

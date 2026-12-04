@@ -1,29 +1,5 @@
 import SwiftUI
 
-extension EnvironmentValues {
-    @Entry var pageColonyPicker: Binding<Bool>? = nil
-}
-
-// On iPad the navigation stack lays out the page below the shared tab and
-// toolbar row. Put colony controls inside that region, including on a push.
-extension View {
-    func gamePageHeader() -> some View {
-        modifier(GamePageHeader())
-    }
-}
-
-private struct GamePageHeader: ViewModifier {
-    @Environment(\.pageColonyPicker) private var picker
-
-    func body(content: Content) -> some View {
-        content.safeAreaInset(edge: .top, spacing: 0) {
-            if let picker {
-                ColonyHeader(chooseColony: { picker.wrappedValue = true }, inline: true) { EmptyView() }
-            }
-        }
-    }
-}
-
 struct ColonyHeader<Trailing: View>: View {
     @EnvironmentObject private var game: GameStore
     let chooseColony: () -> Void

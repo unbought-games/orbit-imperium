@@ -28,7 +28,7 @@ struct AllianceHallScreen: View {
                 case .edit(let id):
                     if let post = model.detail["posts"].arrayValue.first(where: { $0.allianceRowID == id }) {
                         AllianceNoticeEditor(model: model, post: post)
-                    } else { ContentUnavailableView("Notice unavailable", systemImage: "text.bubble").gamePageHeader() }
+                    } else { ContentUnavailableView("Notice unavailable", systemImage: "text.bubble") }
                 }
             }
         }
@@ -148,7 +148,7 @@ private struct AllianceRoster: View {
                     }
                 } else { Text("You no longer have access to the roster.") }
             }.padding().frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
-        }.background(OrbitPalette.background).gamePageHeader().navigationTitle("Members").navigationBarTitleDisplayMode(.inline)
+        }.background(OrbitPalette.background).navigationTitle("Members").navigationBarTitleDisplayMode(.inline)
     }
     private func memberLabel(_ member: JSONValue) -> some View {
         HStack(spacing: 8) {

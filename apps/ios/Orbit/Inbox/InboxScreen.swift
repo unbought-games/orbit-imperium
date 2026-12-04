@@ -93,7 +93,6 @@ struct InboxScreen: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if model.folder.contacts { folderControls.padding(.horizontal, 16).background(OrbitPalette.background) }
         }
-        .gamePageHeader()
         .refreshable { await model.load(game) }
         .task(id: refreshKey) {
             guard scene == .active else { return }

@@ -24,9 +24,8 @@ struct AllianceScreen: View {
                 } actions: {
                     Button("Try again") { Task { await model.refresh(game: game) } }
                 }
-                .gamePageHeader()
             } else {
-                ProgressView("Loading alliance").frame(maxWidth: .infinity, maxHeight: .infinity).gamePageHeader()
+                ProgressView("Loading alliance").frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(OrbitPalette.background)
@@ -136,6 +135,6 @@ extension View {
     }
     func allianceList(_ title: String) -> some View {
         scrollContentBackground(.hidden).background(OrbitPalette.background)
-            .gamePageHeader().navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
     }
 }

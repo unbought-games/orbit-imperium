@@ -128,7 +128,7 @@ struct InboxArchiveScreen: View {
             if let failure { InboxProblem(failure: failure) { Task { await load() } } }
         }
         .scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .gamePageHeader().navigationTitle("Archive inbox items").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("Archive inbox items").navigationBarTitleDisplayMode(.inline)
         .task { await load() }
         .confirmationDialog("Archive \(confirmation?.count ?? 0) inbox items?", isPresented: Binding(
             get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible, presenting: confirmation) { items in

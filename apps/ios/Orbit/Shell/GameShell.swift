@@ -48,7 +48,7 @@ private struct MoreDestinations: View {
             .listRowBackground(OrbitPalette.panel)
         }
         .scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .gamePageHeader().navigationTitle("Menu")
+        .navigationTitle("Menu")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -68,7 +68,7 @@ private struct AccountScreen: View {
             .listRowBackground(OrbitPalette.panel)
         }
         .scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .gamePageHeader().navigationTitle("Account")
+        .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -83,8 +83,9 @@ private extension EnvironmentValues {
 
 struct GameShell: View {
     @EnvironmentObject private var game: GameStore
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-    @Environment(\.fitsOrbitMenuTab) private var fitsMenuTab
+    @Environment(\.fitsOrbitMenuTab) private var fitsSystemMenuTab
+    private let usesBottomBar = UIDevice.current.userInterfaceIdiom == .pad
+    private var fitsMenuTab: Bool { usesBottomBar || fitsSystemMenuTab }
     @State private var selection = GameDestination.empire
     @State private var compactDestinations: [GameDestination: GameDestination] = [:]
     // Only the secondary root is value-routed. Features push their details using native view links.
@@ -92,25 +93,25 @@ struct GameShell: View {
     @State private var showingBodies = false
 
     var body: some View {
-        tabs
-            .environment(\.pageColonyPicker, usesPageHeader ? $showingBodies : nil)
-            .onChange(of: compactDestinations) { _, _ in Task { await game.renewIfActive() } }
-            .onChange(of: menuPath) { _, _ in Task { await game.renewIfActive() } }
-            .onChange(of: selection) { _, _ in Task { await game.renewIfActive() } }
-            .onChange(of: fitsMenuTab) { _, fits in
-                if !fits && selection == .menu {
-                    compactDestinations[.empire] = menuPath.last ?? .menu
-                    selection = .empire
-                }
+        VStack(spacing: 0) {
+            if usesBottomBar {
+                ColonyHeader(chooseColony: { showingBodies = true }, inline: true) { EmptyView() }
             }
-            .sheet(isPresented: $showingBodies) { bodiesSheet }
-    }
-
-    private var usesPageHeader: Bool {
-        if #available(iOS 18, *) {
-            return UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+            tabs
+            if usesBottomBar {
+                GameBottomBar(selection: $selection, unread: unreadLabel)
+            }
         }
-        return false
+        .onChange(of: compactDestinations) { _, _ in Task { await game.renewIfActive() } }
+        .onChange(of: menuPath) { _, _ in Task { await game.renewIfActive() } }
+        .onChange(of: selection) { _, _ in Task { await game.renewIfActive() } }
+        .onChange(of: fitsMenuTab) { _, fits in
+            if !fits && selection == .menu {
+                compactDestinations[.empire] = menuPath.last ?? .menu
+                selection = .empire
+            }
+        }
+        .sheet(isPresented: $showingBodies) { bodiesSheet }
     }
 
     private var tabs: some View {
@@ -143,14 +144,18 @@ struct GameShell: View {
         }
     }
 
-    private var inboxBadge: Text? {
+    private var unreadLabel: String? {
         guard game.hasUnreadInbox else { return nil }
-        return Text(verbatim: game.unreadBadge == nil ? "!" : game.unreadBadgeLabel)
+        return game.unreadBadge == nil ? "!" : game.unreadBadgeLabel
+    }
+
+    private var inboxBadge: Text? {
+        unreadLabel.map { Text(verbatim: $0) }
     }
 
     private func page<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
-            if !usesPageHeader {
+            if !usesBottomBar {
                 ColonyHeader(chooseColony: { showingBodies = true }) {
                     if !fitsMenuTab {
                         Menu {
@@ -167,6 +172,7 @@ struct GameShell: View {
             }
             content()
         }
+        .toolbar(usesBottomBar ? .hidden : .automatic, for: .tabBar)
     }
 
     private var bodiesSheet: some View {
@@ -191,6 +197,63 @@ struct GameShell: View {
             .navigationTitle("Choose colony").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { showingBodies = false } }
         }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+    }
+}
+
+private struct GameBottomBar: View {
+    @Binding var selection: GameDestination
+    let unread: String?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: 0) {
+                ForEach(GameDestination.primary + [.menu]) { item in
+                    Button { selection = item } label: {
+                        tabLabel(item)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
+                            .background {
+                                if selection == item {
+                                    Capsule().fill(OrbitPalette.ice.opacity(0.12))
+                                }
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundStyle(selection == item ? OrbitPalette.ice : OrbitPalette.muted)
+                    .accessibilityLabel(item.rawValue)
+                    .accessibilityValue(item == .inbox ? unread.map { $0 == "!" ? "Unread items" : "\($0) unread" } ?? "" : "")
+                    .accessibilityAddTraits(selection == item ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isTabBar)
+        }
+        .background(OrbitPalette.panel)
+    }
+
+    private func tabLabel(_ item: GameDestination) -> some View {
+        let layout = sizeClass == .regular ? AnyLayout(HStackLayout(spacing: 7)) : AnyLayout(VStackLayout(spacing: 3))
+        return layout {
+            Image(systemName: item.symbol)
+                .font(Font.body.weight(.medium))
+            HStack(spacing: 3) {
+                Text(item.rawValue)
+                    .font(sizeClass == .regular ? Font.subheadline.weight(.semibold) : Font.caption)
+                if item == .inbox, let unread {
+                    Text(verbatim: unread)
+                        .font(Font.caption2.bold())
+                        .foregroundStyle(OrbitPalette.background)
+                        .padding(.horizontal, 4)
+                        .background(OrbitPalette.gold, in: Capsule())
+                }
+            }
+        }
     }
 }
 

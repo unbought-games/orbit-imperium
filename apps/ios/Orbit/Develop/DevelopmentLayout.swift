@@ -13,7 +13,7 @@ struct DevelopPage<Content: View>: View {
                 .frame(maxWidth: .infinity)
         }
         .background(OrbitPalette.background)
-        .gamePageHeader().navigationTitle(title)
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await game.refresh() }
     }

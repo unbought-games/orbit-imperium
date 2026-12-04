@@ -27,14 +27,14 @@ struct FleetAttackScreen: View {
                 FleetDispatchScreen(target: target, origin: origin, mission: .attack, ships: ships, speed: speed,
                                     reviewOnOpen: !ships.isEmpty) { sent = $0 }
             } else if loading {
-                ProgressView("Checking target").frame(maxWidth: .infinity, maxHeight: .infinity).gamePageHeader()
+                ProgressView("Checking target")
             } else {
                 ContentUnavailableView {
                     Label("Target unavailable", systemImage: "scope")
                 } actions: {
                     Button("Check again") { retry += 1 }
                     NavigationLink("Open Galaxy") { GalaxyScreen(coordinates: coordinates) }
-                }.gamePageHeader()
+                }
             }
         }
         .task(id: retry) { await resolve() }
