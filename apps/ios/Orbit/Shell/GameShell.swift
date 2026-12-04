@@ -91,12 +91,12 @@ struct GameShell: View {
     @State private var compactDestinations: [GameDestination: GameDestination] = [:]
     // Only the secondary root is value-routed. Features push their details using native view links.
     @State private var menuPath: [GameDestination] = []
-    @State private var showingBodies = false
+    @State private var headerDestination: ColonyResource?
 
     var body: some View {
         VStack(spacing: 0) {
             if usesBottomBar {
-                ColonyHeader(chooseColony: { showingBodies = true }, inline: true) { EmptyView() }
+                ColonyHeader(openDevelopment: openDevelopment) { EmptyView() }
             }
             tabs
                 // The hidden system bar must keep all six stacks even in a narrow iPad window.
@@ -114,7 +114,6 @@ struct GameShell: View {
                 selection = .empire
             }
         }
-        .sheet(isPresented: $showingBodies) { bodiesSheet }
     }
 
     private var tabs: some View {
@@ -123,6 +122,13 @@ struct GameShell: View {
                 page {
                     NavigationStack {
                         item.screen
+                            .navigationDestination(item: item == .develop ? $headerDestination : .constant(nil)) { resource in
+                                if let building = resource.storageBuilding {
+                                    DevelopmentOrder(area: .resources, itemID: building).id(game.selectedBodyID + building)
+                                } else {
+                                    ProductionSettingsScreen().id(game.selectedBodyID)
+                                }
+                            }
                             .navigationDestination(item: $compactDestinations[item]) { $0.screen }
                             .navigationDestination(for: GameDestination.self) { $0.screen }
                     }
@@ -159,7 +165,7 @@ struct GameShell: View {
     private func page<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
             if !usesBottomBar {
-                ColonyHeader(chooseColony: { showingBodies = true }) {
+                ColonyHeader(openDevelopment: openDevelopment) {
                     if !fitsMenuTab {
                         Menu {
                             ForEach(GameDestination.secondary) { item in
@@ -179,28 +185,9 @@ struct GameShell: View {
         .toolbar(usesBottomBar ? .hidden : .automatic, for: .tabBar)
     }
 
-    private var bodiesSheet: some View {
-        NavigationStack {
-            List(game.bodies, id: \.selfID) { body in
-                Button {
-                    if let id = body["id"].stringValue { game.selectBody(id) }
-                    showingBodies = false
-                } label: {
-                    HStack {
-                        Image(systemName: body["kind"] == "Moon" ? "moon" : "globe").foregroundStyle(OrbitPalette.gold)
-                        VStack(alignment: .leading) {
-                            Text(ColonyLabel.name(body))
-                            Text("\(body["kind"].stringValue ?? "") · \(ColonyLabel.coordinates(body))").font(.caption).foregroundStyle(OrbitPalette.muted)
-                        }
-                        Spacer()
-                        if body["id"].stringValue == game.selectedBodyID { Image(systemName: "checkmark").accessibilityLabel("Selected") }
-                    }.frame(minHeight: 44)
-                }.listRowBackground(OrbitPalette.panel)
-            }
-            .scrollContentBackground(.hidden).background(OrbitPalette.background)
-            .navigationTitle("Choose colony").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { showingBodies = false } }
-        }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+    private func openDevelopment(_ resource: ColonyResource) {
+        selection = .develop
+        headerDestination = resource
     }
 }
 
@@ -259,8 +246,4 @@ private struct GameBottomBar: View {
             }
         }
     }
-}
-
-private extension JSONValue {
-    var selfID: String { self["id"].stringValue ?? "" }
 }

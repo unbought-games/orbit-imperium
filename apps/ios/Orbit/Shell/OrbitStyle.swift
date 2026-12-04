@@ -31,19 +31,6 @@ enum ColonyLabel {
         let c = body["coordinates"]
         return ["galaxy", "system", "position"].compactMap { c[$0].intValue.map(String.init) }.joined(separator: ":")
     }
-    static func balance(_ value: JSONValue) -> String {
-        guard let micros = value.stringValue, !micros.isEmpty, micros.allSatisfy(\.isNumber) else { return "—" }
-        let whole = String(micros.dropLast(min(6, micros.count)))
-        let trimmed = whole.drop(while: { $0 == "0" })
-        if trimmed.count >= 5 {
-            for (places, suffix) in [(12, "T"), (9, "B"), (6, "M"), (3, "K")] where trimmed.count > places {
-                let fraction = trimmed.dropLast(places - 1).last
-                let lead = trimmed.dropLast(places)
-                return String(lead) + (lead.count < 3 && fraction != "0" ? "." + String(fraction!) : "") + suffix
-            }
-        }
-        return trimmed.isEmpty ? "0" : String(trimmed)
-    }
 }
 
 struct OrbitPrimaryButton: View {

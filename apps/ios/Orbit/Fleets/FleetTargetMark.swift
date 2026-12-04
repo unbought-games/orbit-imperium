@@ -10,11 +10,10 @@ struct FleetTargetMark: View {
         switch target.kind {
         case .planet:
             let slot = appearance ?? target.address.position
-            return String(format: "planet-%02d", slot)
+            return BodyThumbnail.planet(slot)
         case .moon:
             guard let id = target.identity.stringValue else { return nil }
-            let hash = id.lowercased().utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
-            return "moon-0\(hash % 3 + 1)"
+            return BodyThumbnail.moon(id)
         case .site: return "objects/alliance-depot"
         case .empty: return target.title == "Abandoned planet" ? "planet-abandoned" : nil
         case .debris: return nil
@@ -41,5 +40,16 @@ struct FleetTargetMark: View {
             else { Image(systemName: target.kind.symbol).font(.body) }
         }
         .foregroundStyle(target.kind == .empty ? OrbitPalette.muted : OrbitPalette.ice)
+    }
+}
+
+enum BodyThumbnail {
+    static func planet(_ slot: Int) -> String {
+        String(format: "planet-%02d", (1...15).contains(slot) ? slot : 4)
+    }
+
+    static func moon(_ id: String) -> String {
+        let hash = id.lowercased().utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
+        return "moon-0\(hash % 3 + 1)"
     }
 }

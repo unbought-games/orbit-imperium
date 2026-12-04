@@ -105,9 +105,48 @@ final class OrbitCoreTests: XCTestCase {
         let value = try JSONDecoder().decode(JSONValue.self, from: json)
         XCTAssertEqual(value["metal"].stringValue, "18446744073709551616000000")
         XCTAssertEqual(value["new_field"]["data"].arrayValue.count, 3)
-        XCTAssertEqual(ColonyLabel.balance(.string("999999")), "0")
-        XCTAssertEqual(ColonyLabel.balance(.string("1000000")), "1")
-        XCTAssertEqual(ColonyLabel.balance(.string("10490000000")), "10.4K")
+        XCTAssertEqual(ColonyResourceReading.compact(999_999), "0")
+        XCTAssertEqual(ColonyResourceReading.compact(1_000_000), "1")
+        XCTAssertEqual(ColonyResourceReading.compact(10_490_000_000), "10K")
+        XCTAssertEqual(ColonyResourceReading.whole(ColonyResourceReading.number(value["metal"])), "18,446,744,073,709,551,616")
+    }
+
+    func testColonyHeaderUsesTheSelectedBodysEffectiveHourlyFlowAndEnergyBalance() {
+        let body: JSONValue = [
+            "amounts": ["metal": "14197978000000", "deuterium": "0"],
+            "capacity": ["metal": "10000000000", "deuterium": "10000000000"],
+            "production": ["metal": "999000000", "deuterium": "-25000000"],
+            "energy": ["supply": "10500000", "demand": "13000000", "utilization": "750000"]
+        ]
+        let metal = ColonyResourceReading(.metal, body: body, production: .null)
+        XCTAssertTrue(metal.storageFull)
+        XCTAssertEqual(ColonyResourceReading.compact(metal.amount), "14M")
+        XCTAssertEqual(metal.rate, 0)
+        XCTAssertEqual(ColonyResourceReading(.deuterium, body: body, production: .null).rate, 0)
+        let energy = ColonyResourceReading(.energy, body: body, production: .null)
+        XCTAssertTrue(energy.shortfall)
+        XCTAssertEqual(ColonyResourceReading.compact(energy.amount), "-3")
+        XCTAssertEqual(ColonyResourceReading.whole(energy.utilization, divisor: 10_000), "75")
+    }
+
+    func testColonyHeaderFallsBackToSignedProductionAndDistinguishesMissingFromZero() {
+        let production: JSONValue = ["net_deuterium_per_hour": ["sign": "Negative", "magnitude": "25000000"]]
+        let body: JSONValue = ["amounts": ["deuterium": "7400000000"], "capacity": ["deuterium": "10000000000"]]
+        let deut = ColonyResourceReading(.deuterium, body: body, production: production)
+        XCTAssertEqual(deut.rate, -25_000_000)
+        XCTAssertEqual(ColonyResourceReading.compact(deut.amount), "7.4K")
+        XCTAssertNil(ColonyResourceReading(.metal, body: body, production: .null).rate)
+        XCTAssertNil(ColonyResourceReading(.energy, body: body, production: .null).amount)
+    }
+
+    func testColonyPickerPlacesMoonsAfterTheirPlanetAndKeepsOrphansSelectable() {
+        let at: JSONValue = ["galaxy": 1, "system": 19, "position": 6]
+        let rows: [JSONValue] = [["id": "m", "kind": "Moon", "coordinates": at],
+                                ["id": "a", "kind": "Planet"], ["id": "b", "kind": "Planet", "coordinates": at],
+                                ["id": "orphan", "kind": "Moon", "moon": ["parent": "gone"]]]
+        let ordered = ColonyOption.ordered(rows)
+        XCTAssertEqual(ordered.map(\.id), ["a", "b", "m", "orphan"])
+        XCTAssertEqual(ordered.map(\.nested), [false, false, true, false])
     }
 
     func testSignInCallbackMustMatchSingleStateAndFixedRedirect() throws {
