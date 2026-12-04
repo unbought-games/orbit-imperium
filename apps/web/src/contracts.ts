@@ -7622,7 +7622,7 @@ export interface components {
         } | {
             /** @constant */
             type: "Create";
-            options: components["schemas"]["ReportShareOptions"];
+            options?: components["schemas"]["ReportShareOptions"];
         } | {
             /** @constant */
             type: "Revoke";
@@ -8844,6 +8844,7 @@ export interface components {
             target_body?: string;
             hidden?: boolean | null;
             unread_only?: boolean;
+            shared_only?: boolean;
             starred_only?: boolean;
             /** @enum {string} */
             sort?: "newest" | "oldest" | "total" | "fleet" | "defenses";

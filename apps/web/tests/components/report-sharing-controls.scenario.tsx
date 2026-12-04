@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ReportShareControl } from '../../src/features/report-share-control'
 import { ReportStarButton } from '../../src/features/report-star-button'
 import { Coordinator } from '../../src/client-model/coordinator'
@@ -8,12 +8,10 @@ import { readyFixture, id } from '../../src/test-support/bootstrap'
 
 declare global {
   interface Window {
-    reportSharingControls?: {
-      receiveUnstar: () => void
-      attempts: () => number
-    }
+    sharingStarCommands: boolean[]
   }
 }
+
 export function SharingControls() {
   const [{ model, session, header }] = useState(() => {
     const unexpected = async (): Promise<never> => {
@@ -34,6 +32,16 @@ export function SharingControls() {
         monotonicNowMs: () => 1000,
       },
     )
+    window.sharingStarCommands = []
+    const send = model.send.bind(model)
+    model.send = (command, ...args) => {
+      if (
+        command.type === 'World' &&
+        command.action.type === 'SetReportStarred'
+      )
+        window.sharingStarCommands.push(command.action.starred)
+      return send(command, ...args)
+    }
     const { session, snapshot } = readyFixture(4)
     const published = !new URLSearchParams(location.search).has('unpublished')
     const header = {
@@ -53,22 +61,6 @@ export function SharingControls() {
     })
     return { model, session, header }
   })
-  useEffect(() => {
-    window.reportSharingControls = {
-      receiveUnstar: () =>
-        model.store.setState((s) => ({
-          reportHeaders: mergeReportHeaders(
-            s.reportHeaders,
-            [{ ...header, starred: false }],
-            '2',
-          ),
-        })),
-      attempts: () => model.store.getState().attempts.size,
-    }
-    return () => {
-      delete window.reportSharingControls
-    }
-  }, [header, model])
   return (
     <AuthContext.Provider
       value={{

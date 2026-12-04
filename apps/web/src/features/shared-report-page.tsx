@@ -7,14 +7,25 @@ import { ReportObservation } from './report-observation'
 import { Button } from '../ui/button'
 import { Heading, Text } from '../ui/typography'
 import styles from './report-sharing.module.css'
-export function SharedReportPage({ token }: { token: string }) {
+export function SharedReportPage({
+  token,
+  initial,
+}: {
+  token: string
+  initial?: SharedReport | null
+}) {
   const [store] = useState(() =>
-    createStore<{ report: SharedReport | null }>(() => ({ report: null })),
+    createStore<{ report: SharedReport | null }>(() => ({
+      report: initial ?? null,
+    })),
   )
   const report = useStore(store, (s) => s.report)
-  const [error, setError] = useState('')
+  const [error, setError] = useState(
+    initial === null ? 'This public link is unavailable.' : '',
+  )
   const [retry, setRetry] = useState(0)
   useEffect(() => {
+    if (retry === 0 && initial !== undefined) return
     const controller = new AbortController()
     store.setState({ report: null })
     setError('')
@@ -29,7 +40,7 @@ export function SharedReportPage({ token }: { token: string }) {
           )
       })
     return () => controller.abort()
-  }, [store, token, retry])
+  }, [store, token, retry, initial])
   return (
     <main id="main-content" className={styles.publicPage}>
       <a href="/" className={styles.brand}>
@@ -54,20 +65,15 @@ export function PublishedReport({ report }: { report: SharedReport }) {
   return (
     <>
       <Text>
-        Report {report.report} ·{' '}
+        Observed{' '}
         <time dateTime={new Date(report.observed_at).toISOString()}>
           {new Date(report.observed_at).toLocaleString()}
         </time>
       </Text>
       <Text>
-        Published from one player’s observation.{' '}
-        {report.options.include_identity
-          ? 'Names recorded at publication.'
-          : 'Player and planet names hidden.'}{' '}
-        {report.options.include_coordinates
-          ? 'Coordinates included.'
-          : 'Coordinates hidden.'}{' '}
-        “Your” refers to the publishing player.
+        “Your” refers to the player who shared this observation.{' '}
+        {!report.options.include_identity && 'Player and planet names hidden. '}
+        {!report.options.include_coordinates && 'Coordinates hidden.'}
       </Text>
       <PlayerKinds.Provider value={report.player_kinds ?? {}}>
         <ReportObservation

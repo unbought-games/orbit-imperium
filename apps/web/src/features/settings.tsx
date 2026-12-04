@@ -1,4 +1,5 @@
 import { SettingsBackLink } from '../shell/settings-back-link'
+import { SharedReportSettings } from './shared-report-settings'
 import { GalaxyProbeSettings } from './galaxy-probe-settings'
 import { VacationSettings } from './vacation'
 import { EmpireDeletion } from './empire-deletion'
@@ -43,6 +44,9 @@ export function SettingsScreen() {
         <SupportLinks />
         <SupportContacts />
         <UniverseSettings />
+      </SettingsPane>
+      <SettingsPane section="shared-reports" selected={selected}>
+        <SharedReportSettings />
       </SettingsPane>
       <SettingsPane section="session" selected={selected}>
         <SessionSettings />

@@ -60,8 +60,8 @@ impl PgStore {
         };
         // Return authoritative headers, including other preferences, so delayed
         // responses cannot overwrite newer archive/star/share state in the UI.
-        let rows = sqlx::query("SELECT r.id,r.kind,r.at_ms,p.read,p.hidden,p.starred,EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=r.id AND s.recipient=p.recipient AND s.epoch=$4) AS shared,COALESCE(ai.identities,'{}'::jsonb) AS alliance_identities,r.data->'payloads'->(p.recipient::text) AS preview_payload FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id LEFT JOIN mission_report_alliances ai ON ai.report=r.id WHERE r.universe=$1 AND p.recipient=$2 AND r.id=ANY($3) ORDER BY r.id")
-            .bind(b.universe.0).bind(b.player.0).bind(&reports).bind(b.epoch.0)
+        let rows = sqlx::query("SELECT r.id,r.kind,r.at_ms,p.read,p.hidden,p.starred,EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=r.id AND s.recipient=p.recipient) AS shared,COALESCE(ai.identities,'{}'::jsonb) AS alliance_identities,r.data->'payloads'->(p.recipient::text) AS preview_payload FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id LEFT JOIN mission_report_alliances ai ON ai.report=r.id WHERE r.universe=$1 AND p.recipient=$2 AND r.id=ANY($3) ORDER BY r.id")
+            .bind(b.universe.0).bind(b.player.0).bind(&reports)
             .fetch_all(&mut *tx).await.map_err(db_error)?;
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
         let items = rows

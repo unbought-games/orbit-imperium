@@ -439,7 +439,7 @@ it('derives optimistic and confirmed removals from the unread page without chang
   expect(unreadReportCount(state)).toBe(99)
 })
 
-it('applies detail archive and revocation together at the receipt revision', () => {
+it('preserves the public link even for a legacy archive receipt', () => {
   const shared = mergeReportHeaders(
     headers,
     [{ ...header, shared: true, starred: true }],
@@ -453,7 +453,7 @@ it('applies detail archive and revocation together at the receipt revision', () 
   const result = acceptReportVisibility(shared, archive, receipt)
   expect(result.get(header.id)?.header).toEqual({
     ...header,
-    shared: false,
+    shared: true,
     starred: true,
     hidden: true,
   })

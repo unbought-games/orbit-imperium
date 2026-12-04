@@ -37,5 +37,6 @@ export const reportQueryKey = (query: ReportQuery) =>
     query.filter.hidden ?? null,
     !!query.filter.unread_only,
     !!query.filter.starred_only,
+    !!query.filter.shared_only,
     query.filter.sort ?? 'newest',
   ])

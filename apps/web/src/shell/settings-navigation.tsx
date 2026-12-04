@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ChevronRight,
   SlidersHorizontal,
+  Share2,
   UserRound,
   Shield,
   HeartHandshake,
@@ -82,6 +83,7 @@ export function SettingsNavigation({
         {destination('support', HeartHandshake)}
       </ContextNavigationGroup>
       <ContextNavigationGroup label="Account">
+        {destination('shared-reports', Share2)}
         {destination('session', LogOut)}
         {destination('deletion', Trash2)}
       </ContextNavigationGroup>

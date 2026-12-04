@@ -17,10 +17,7 @@ export function useReportVisibility(
   const pending = pendingReportVisibility(state.attempts.values(), report)
   return {
     disabled: !state.ready || !!pending,
-    change: async (
-      hidden: boolean,
-      detailArchive?: { revokeShare: boolean },
-    ) => {
+    change: async (hidden: boolean, detailArchive = false) => {
       const current = model.store.getState()
       if (
         !current.ready ||
@@ -43,7 +40,7 @@ export function useReportVisibility(
               ? {
                   type: 'ArchiveReport',
                   report,
-                  revoke_share: detailArchive.revokeShare,
+                  revoke_share: false,
                 }
               : { type: 'SetReportHidden', report, hidden },
           },

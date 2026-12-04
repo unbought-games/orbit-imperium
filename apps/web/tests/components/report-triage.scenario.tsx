@@ -212,10 +212,9 @@ async function prepare() {
       const action = envelope.command.action
       if (action.type === 'ArchiveReport') {
         const row = headers.find((r) => r.id === action.report)
-        if (!row || !!row.shared !== action.revoke_share)
-          return unexpected('detail archive revocation')
+        if (!row || action.revoke_share)
+          return unexpected('detail archive')
         row.hidden = true
-        row.shared = false
       } else if (
         action.type === 'MarkReportRead' ||
         action.type === 'SetReportStarred'

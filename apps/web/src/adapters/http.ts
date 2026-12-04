@@ -261,7 +261,10 @@ export function gamePort(csrf: string): GamePort {
             kind: query?.kind ?? null,
             filter: query?.filter,
             limit: query?.limit ?? 50,
-            include_hidden: includeHidden || query?.filter.hidden === true,
+            include_hidden:
+              includeHidden ||
+              query?.filter.hidden === true ||
+              !!query?.filter.shared_only,
           },
           csrf,
           10000,

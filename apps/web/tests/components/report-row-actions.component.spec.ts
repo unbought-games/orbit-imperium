@@ -507,7 +507,7 @@ test('E belongs to the visible report selection and cannot submit through the op
   expect(await calls()).toBe(1)
 })
 
-test('the shared detail archive shortcut requires explicit revocation and stays inactive on the archived detail', async ({
+test('the shared detail archive shortcut preserves the link and stays inactive on the archived detail', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 900 })
@@ -543,24 +543,9 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
     page.getByRole('button', { name: 'Unstar report' }),
   ).toHaveAttribute('aria-pressed', 'true')
   await expect(archive).toHaveAttribute('aria-keyshortcuts', 'e')
-  await archive.click()
-  const dialog = page.getByRole('dialog', {
-    name: 'Archive this shared report?',
-  })
-  const cancel = dialog.getByRole('button', { name: 'Cancel', exact: true })
-  await expect(dialog).toHaveAccessibleDescription(
-    /public link will stop working/,
-  )
-  await expect(cancel).toBeFocused()
-  await cancel.click()
-  await expect(dialog).toBeHidden()
-  await expect(archive).toBeFocused()
-  expect(
-    await page.evaluate(() => window.reportTriage.submissions.length),
-  ).toBe(0)
   const expectedArchive = {
     type: 'World',
-    action: { type: 'ArchiveReport', revoke_share: true, report: id(72) },
+    action: { type: 'ArchiveReport', revoke_share: false, report: id(72) },
   }
   await page.evaluate(() => {
     const port = window.reportTriage.port
@@ -581,11 +566,6 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
     await options.click()
     await expect(options).toHaveAttribute('aria-expanded', 'false')
     await page.keyboard.press('e')
-    await expect(dialog).toBeVisible()
-    await expect(options).toHaveAttribute('aria-expanded', 'false')
-    await dialog
-      .getByRole('button', { name: /Archive and stop sharing/i })
-      .click()
     await expect.poll(arrivals).toEqual([expectedArchive])
     await expect(route).toContainText(id(72))
     await expect(
@@ -626,7 +606,7 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
   ).toEqual([
     {
       type: 'World',
-      action: { type: 'ArchiveReport', revoke_share: true, report: id(72) },
+      action: { type: 'ArchiveReport', revoke_share: false, report: id(72) },
     },
   ])
   expect(
@@ -634,7 +614,7 @@ test('the shared detail archive shortcut requires explicit revocation and stays 
       (id) => window.reportTriage.headers.find((row) => row.id === id),
       id(72),
     ),
-  ).toMatchObject({ hidden: true, starred: true, shared: false })
+  ).toMatchObject({ hidden: true, starred: true, shared: true })
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

@@ -71,7 +71,7 @@ These are writes. POST `commands` and POST `machine/commands` use the decoded co
 | MarkReportRead, MarkReportsRead, or POST `reports/read` | `reports.mark_read` |
 | SetReportStarred | `reports.set_starred` |
 | SetReportHidden, SetReportsHidden | `reports.set_hidden` |
-| ArchiveReport | `reports.set_hidden`. Also require `reports.revoke_share` when `revoke_share` is true. |
+| ArchiveReport | `reports.set_hidden`. Archiving preserves the public link for both values of the legacy `revoke_share` field. |
 | POST `reports/{report}/share`, Create or Revoke | `reports.create_share`, `reports.revoke_share` |
 | POST `bot-retire` | `bot.retire`, for the identified machine player under its existing retirement rules |
 

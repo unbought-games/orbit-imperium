@@ -31,6 +31,7 @@ it('uses distinct cursor owners for each filter and sort, independent of propert
   const base = reportQuery(defaultReportOptions, false)
   const key = reportQueryKey(base)
   for (const changed of [
+    { ...base, filter: { ...base.filter, shared_only: true } },
     { ...base, kind: 'Combat' },
     { ...base, filter: { ...base.filter, hidden: true } },
     { ...base, filter: { ...base.filter, unread_only: true } },
