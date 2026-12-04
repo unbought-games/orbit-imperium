@@ -99,12 +99,20 @@ async fn authenticated<S: GameStore + IdentityStore>(
     headers: &HeaderMap,
     u: UniverseId,
     b: Binding,
+    access: permissions::Access,
 ) -> Result<Principal, Problem> {
     enabled(s)?;
-    let session = authenticate(s, headers, true).await?;
+    let verified = authenticate_gameplay(s, headers, true).await?;
     path_binding(u, b)?;
-    s.game.require_protocol(session.account, u, 4).await?;
-    principal(&session, u)
+    s.game
+        .require_protocol(verified.session.account, u, 4)
+        .await?;
+    // Existing press filings reject appearance sharing without an attached report as a conflict.
+    if access == permissions::Access::Unsupported {
+        return Err(ServiceError::Conflict.into());
+    }
+    verified.require(u, access)?;
+    principal(&verified.session, u)
 }
 async fn query<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -112,7 +120,14 @@ async fn query<S: GameStore + IdentityStore>(
     Path(id): Path<Uuid>,
     ApiJson(q): ApiJson<PressQueryRequest>,
 ) -> Result<Response, Problem> {
-    let p = authenticated(&s, &h, UniverseId(id), q.context.binding).await?;
+    let p = authenticated(
+        &s,
+        &h,
+        UniverseId(id),
+        q.context.binding,
+        permissions::press_query::classify(&q.query),
+    )
+    .await?;
     Ok(no_store_json(s.game.press_query(p, q).await?))
 }
 async fn command<S: GameStore + IdentityStore>(
@@ -121,7 +136,14 @@ async fn command<S: GameStore + IdentityStore>(
     Path(id): Path<Uuid>,
     ApiJson(q): ApiJson<PressCommandRequest>,
 ) -> Result<Response, Problem> {
-    let p = authenticated(&s, &h, UniverseId(id), q.context.binding).await?;
+    let p = authenticated(
+        &s,
+        &h,
+        UniverseId(id),
+        q.context.binding,
+        permissions::press_action::classify(&q.action),
+    )
+    .await?;
     Ok(no_store_json(s.game.press_command(p, q).await?))
 }
 #[derive(Deserialize)]

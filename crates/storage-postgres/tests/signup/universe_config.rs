@@ -537,6 +537,14 @@ async fn universe_policy_two_http_instances_refresh_and_fail_closed() {
             .body(Body::empty())
             .unwrap();
         assert_eq!(app.clone().oneshot(session).await.unwrap().status(), 200);
+        let game = Request::get(format!(
+            "/v1/universes/{u}/binding?request_id={}",
+            Uuid::new_v4()
+        ))
+        .header("Cookie", &cookie)
+        .body(Body::empty())
+        .unwrap();
+        assert_eq!(app.clone().oneshot(game).await.unwrap().status(), 503);
     }
     sqlx::query("ALTER TABLE unavailable_universe_policies RENAME TO universe_policies_v2")
         .execute(&pool)

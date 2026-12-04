@@ -288,7 +288,10 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<PlayerProfilesQuery>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::profile_source::classify(&q.source),
+    )?;
     let universe = UniverseId(id);
     bound_api::path_binding(universe, q.context.binding)?;
     let principal = bound_api::principal(&session, universe)?;

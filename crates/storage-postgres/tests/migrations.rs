@@ -806,11 +806,7 @@ async fn account_membership_lookup_is_selective() {
         .execute(&pool)
         .await
         .unwrap();
-    let identity = include_str!("../src/identity.rs");
-    let q = identity
-        .split('"')
-        .find(|s| s.starts_with("SELECT universe,player,u.name FROM universe_memberships"))
-        .unwrap();
+    let q = include_str!("../src/identity/memberships.sql");
     let account: uuid::Uuid = sqlx::query_scalar("SELECT md5('a42')::uuid")
         .fetch_one(&pool)
         .await

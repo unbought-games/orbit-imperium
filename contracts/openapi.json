@@ -242,6 +242,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -426,6 +429,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -607,6 +613,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -955,6 +964,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -1120,6 +1132,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -1301,6 +1316,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -1480,6 +1498,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -1670,6 +1691,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -1851,6 +1875,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -2350,6 +2377,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -2538,6 +2568,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -2759,6 +2792,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "x-player-access": {
@@ -2920,6 +2956,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -3100,6 +3139,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -3305,6 +3347,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -3811,6 +3856,9 @@
           },
           {
             "BrowserSession": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "responses": {
@@ -4078,6 +4126,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -4242,6 +4293,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -4736,6 +4790,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -4790,7 +4847,22 @@
           "public_or_player": [
             "insignia.media"
           ]
-        }
+        },
+        "security": [
+          {},
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       }
     },
     "/v1/universes/{universe}/progression-options/bulk": {
@@ -4964,6 +5036,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": " Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.",
@@ -5653,7 +5728,22 @@
           "public_or_player": [
             "profile.view"
           ]
-        }
+        },
+        "security": [
+          {},
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       },
       "post": {
         "parameters": [
@@ -5801,7 +5891,22 @@
           "public_or_player": [
             "profile.history"
           ]
-        }
+        },
+        "security": [
+          {},
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       }
     },
     "/v1/commemorations/{id}": {
@@ -5855,7 +5960,21 @@
           "requires": [
             "alliance_media.catalog"
           ]
-        }
+        },
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       }
     },
     "/v1/universes/{universe}/alliances/media": {
@@ -5897,7 +6016,21 @@
         ],
         "x-player-access": {
           "cases": "alliance_media"
-        }
+        },
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       }
     },
     "/v1/universes/{universe}/alliances/{alliance}/media/{media}/content": {
@@ -6047,7 +6180,22 @@
           "public_or_player": [
             "alliance_media.view"
           ]
-        }
+        },
+        "security": [
+          {},
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       }
     },
     "/v1/universes/{universe}/alliances/{alliance}/image": {
@@ -6158,7 +6306,21 @@
         "x-bot-category": "recovery-or-metadata",
         "x-player-access": {
           "cases": "preferences"
-        }
+        },
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ]
       }
     },
     "/v1/rewards": {
@@ -6877,6 +7039,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": "Available when the server enables its newsroom. Uses the authenticated universe binding.",
@@ -7624,6 +7789,9 @@
           },
           {
             "NativePlayer": []
+          },
+          {
+            "PlayerApiKey": []
           }
         ],
         "description": "Read the current room list or recent authorized room history.",
@@ -7789,6 +7957,381 @@
         "description": "Send a message or mark a room read through a delivered message sequence.",
         "x-player-access": {
           "cases": "chat_action"
+        }
+      }
+    },
+    "/v1/universes/{universe}/api-keys": {
+      "get": {
+        "operationId": "listPlayerKeys",
+        "summary": "List key metadata for this empire",
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          },
+          {
+            "MachineBearer": []
+          },
+          {
+            "PlayerApiKey": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List key metadata for this empire",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerApiKeyList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credential",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown empire or key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-bot-category": "recovery-or-metadata",
+        "x-player-access": {
+          "requires": [
+            "api_keys.list"
+          ]
+        }
+      },
+      "post": {
+        "operationId": "createPlayerKey",
+        "summary": "Issue a named read-only key for this empire",
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerKeyName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Issue a named read-only key for this empire",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedPlayerKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credential",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown empire or key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Active key limit reached",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-bot-category": "player-session-only",
+        "x-player-access": {
+          "account_requires": [
+            "api_keys.create"
+          ]
+        }
+      }
+    },
+    "/v1/universes/{universe}/api-keys/{key}": {
+      "patch": {
+        "operationId": "renamePlayerKey",
+        "summary": "Rename an empire key",
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayerKeyName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rename an empire key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerApiKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credential",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown empire or key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-bot-category": "player-session-only",
+        "x-player-access": {
+          "account_requires": [
+            "api_keys.rename"
+          ]
+        }
+      },
+      "delete": {
+        "operationId": "revokePlayerKey",
+        "summary": "Revoke an empire key",
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "security": [
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "400": {
+            "description": "Malformed input",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credential",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Permission denied",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown empire or key",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "x-bot-category": "player-session-only",
+        "x-player-access": {
+          "account_requires": [
+            "api_keys.revoke"
+          ]
         }
       }
     }
@@ -31489,6 +32032,67 @@
             "format": "int64"
           }
         }
+      },
+      "PlayerKeyName": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        }
+      },
+      "PlayerApiKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "created_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "created_at": {
+            "type": "integer",
+            "description": "Unix time in milliseconds."
+          }
+        }
+      },
+      "PlayerApiKeyList": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/PlayerApiKey"
+        }
+      },
+      "IssuedPlayerKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "secret"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/PlayerApiKey"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Bearer secret shown only at issuance."
+          }
+        }
       }
     },
     "securitySchemes": {
@@ -31507,6 +32111,11 @@
         "type": "http",
         "scheme": "bearer",
         "description": "A revocable native device session bound to an Orbit player account."
+      },
+      "PlayerApiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Player-issued, read-only key bound to one empire. Universe policy and gameplay visibility also apply."
       }
     },
     "parameters": {
@@ -31565,6 +32174,10 @@
       "alliance_media.list": "read",
       "alliance_media.upload": "write",
       "alliance_media.view": "read",
+      "api_keys.create": "write",
+      "api_keys.list": "read",
+      "api_keys.rename": "write",
+      "api_keys.revoke": "write",
       "arrival.complete": "write",
       "arrival.set_appearance": "write",
       "arrival.set_recruitment": "write",
@@ -31939,7 +32552,11 @@
         }
       },
       "insignia": {
-        "Delete": "account",
+        "Delete": {
+          "account_requires": [
+            "insignia.equip"
+          ]
+        },
         "Equip": {
           "projection": [
             "insignia.equip"
@@ -31950,7 +32567,11 @@
             "insignia.view"
           ]
         },
-        "Save": "account"
+        "Save": {
+          "account_requires": [
+            "insignia.equip"
+          ]
+        }
       },
       "manufacture": {
         "Defense": {
@@ -32272,7 +32893,12 @@
             "ship_appearance.retry"
           ]
         },
-        "Save": "account"
+        "Save(equip=false)": "account",
+        "Save(equip=true)": {
+          "account_requires": [
+            "ship_appearance.equip"
+          ]
+        }
       },
       "social_action": {
         "AcceptFriend": {

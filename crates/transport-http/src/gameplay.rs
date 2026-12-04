@@ -9,7 +9,9 @@ pub(super) async fn binding<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     q: Result<Query<Discovery>, axum::extract::rejection::QueryRejection>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, false).await?;
+    let session = authenticate_gameplay(&s, &h, false)
+        .await?
+        .authorize(UniverseId(id), operation::EMPIRE_BINDING)?;
     let Query(q) = q.map_err(|_| ServiceError::Malformed)?;
     Ok(no_store_json(
         s.game
@@ -23,7 +25,9 @@ pub(super) async fn overview<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(c): ApiJson<QueryContext>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::EMPIRE_OVERVIEW)?;
     let u = UniverseId(id);
     path_binding(u, c.binding)?;
     let actor = principal(&session, u)?;
@@ -55,7 +59,10 @@ pub(super) async fn quotes<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<QuoteQuery3>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::quote::classify(&q.request.clone().domain()?),
+    )?;
     let u = UniverseId(id);
     path_binding(u, q.context.binding)?;
     let actor = principal(&session, u)?;
@@ -105,14 +112,16 @@ pub(super) async fn commands<S: GameStore + IdentityStore>(
     };
     super::request_observation::action(RequestAction::of_v3(command));
     super::request_observation::correlate(u, command_id);
-    let session = authenticate(&s, &h, true).await?;
-    let actor = principal(&session, u)?;
+    let verified = authenticate_gameplay(&s, &h, true).await?;
+    let session = &verified.session;
+    let actor = principal(session, u)?;
     s.game
         .require_protocol(session.account, u, protocol)
         .await?;
     let receipt = match order {
         GameplayOrder::Foreground(pair) => {
             path_binding(u, pair.gameplay.binding)?;
+            verified.require(u, permissions::command::classify(&pair.gameplay.domain()?))?;
             require_fresh_auth(&s, &h, actor, &pair).await?;
             s.game.world_submit(actor, *pair).await?
         }
@@ -123,19 +132,25 @@ pub(super) async fn commands<S: GameStore + IdentityStore>(
                     let CommandDto3::Legacy(command) = envelope.command else {
                         return Err(ServiceError::Malformed.into());
                     };
-                    s.game
-                        .bound_submit(
-                            actor,
-                            CommandEnvelopeV2 {
-                                protocol,
-                                binding: envelope.binding,
-                                command_id: envelope.command_id,
-                                command,
-                            },
-                        )
-                        .await?
+                    let envelope = CommandEnvelopeV2 {
+                        protocol,
+                        binding: envelope.binding,
+                        command_id: envelope.command_id,
+                        command,
+                    };
+                    verified.require(
+                        u,
+                        permissions::command::classify(&envelope.domain()?.command),
+                    )?;
+                    s.game.bound_submit(actor, envelope).await?
                 }
-                3 => s.game.progression_submit(actor, *envelope).await?,
+                3 => {
+                    verified.require(
+                        u,
+                        permissions::command::classify(&envelope.domain()?.command),
+                    )?;
+                    s.game.progression_submit(actor, *envelope).await?
+                }
                 _ => return Err(ServiceError::Malformed.into()),
             }
         }
@@ -187,7 +202,9 @@ pub(super) async fn receipt<S: GameStore + IdentityStore>(
     Path((id, command)): Path<(uuid::Uuid, String)>,
     q: Result<Query<ReceiptQuery>, axum::extract::rejection::QueryRejection>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, false).await?;
+    let session = authenticate_gameplay(&s, &h, false)
+        .await?
+        .authorize(UniverseId(id), operation::COMMANDS_RECEIPT)?;
     let Query(q) = q.map_err(|_| ServiceError::Malformed)?;
     let p = principal(&session, UniverseId(id))?;
     Ok(no_store_json(
@@ -212,7 +229,9 @@ pub(super) async fn settings<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(c): ApiJson<QueryContext>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::UNIVERSE_SETTINGS)?;
     let u = UniverseId(id);
     path_binding(u, c.binding)?;
     let mut settings = s.game.bound_settings(principal(&session, u)?, c).await?;
@@ -227,12 +246,12 @@ pub(super) async fn options<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<QuoteQuery3>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::progression_options::classify(&q.request.clone().domain()?),
+    )?;
     let u = UniverseId(id);
     path_binding(u, q.context.binding)?;
-    if matches!(q.request.clone().domain()?, QuoteRequest::Transport { .. }) {
-        return Err(ServiceError::Malformed.into());
-    }
     Ok(super::snapshot_response(
         &h,
         s.game
@@ -247,7 +266,9 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<WorldQuery>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), permissions::world_query::classify(&q.query))?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
@@ -297,7 +318,9 @@ pub(super) async fn reports<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ReportsQuery4>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::REPORTS_LIST)?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
@@ -315,7 +338,9 @@ pub(super) async fn report<S: GameStore + IdentityStore>(
     Path((id, report)): Path<(uuid::Uuid, uuid::Uuid)>,
     ApiJson(c): ApiJson<QueryContext>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::REPORTS_DETAIL)?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, c.binding)?;
@@ -338,7 +363,9 @@ pub(super) async fn presence<S: GameStore + IdentityStore>(
     ApiJson(e): ApiJson<CommandEnvelopeV4>,
 ) -> Result<Response, Problem> {
     super::request_observation::action(RequestAction::Presence);
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::PRESENCE_RECORD)?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, e.binding)?;
@@ -355,7 +382,9 @@ pub(super) async fn rankings<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(c): ApiJson<QueryContext>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::RANKINGS_VIEW)?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, c.binding)?;
@@ -394,7 +423,10 @@ pub(super) async fn report_share<S: GameStore + IdentityStore>(
     Path((id, report)): Path<(uuid::Uuid, uuid::Uuid)>,
     ApiJson(q): ApiJson<ReportShareRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::report_share::classify(&q.action),
+    )?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
@@ -410,7 +442,9 @@ pub(super) async fn mark_reports_read<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ReportsReadRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::REPORTS_MARK_READ)?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;
@@ -442,7 +476,9 @@ pub(super) async fn catalog<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(c): ApiJson<QueryContext>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::UNIVERSE_CATALOG)?;
     let u = UniverseId(id);
     path_binding(u, c.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
@@ -457,8 +493,14 @@ pub(super) async fn options_batch<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ProgressionOptionsBatchQuery>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let verified = authenticate_gameplay(&s, &h, true).await?;
     let u = UniverseId(id);
+    let requests = progression_batch_requests(q.requests.clone())?;
+    let required = permissions::bulk_options(&requests).ok_or(ServiceError::Malformed)?;
+    verified
+        .policy(u)?
+        .require_permissions(&verified.kind, &required)?;
+    let session = verified.session;
     path_binding(u, q.context.binding)?;
     Ok(super::snapshot_response(
         &h,

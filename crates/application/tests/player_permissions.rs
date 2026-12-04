@@ -165,3 +165,50 @@ fn published_contract_matches_all_route_and_variant_classifications() {
 
 #[path = "player_permissions/mounted.rs"]
 mod mounted;
+
+#[test]
+fn programmatic_access_intersects_the_universe_policy_and_the_credential_grant() {
+    use catalog::{AccessMode::*, CredentialKind, PermissionRules, PlayerAccessPolicy};
+    let read = route("POST", "reports/{report}");
+    let spy = catalog::mission::classify(&Mission::Espionage);
+    let key = CredentialKind::Delegated(PermissionRules::new(ReadOnly));
+    let writer = CredentialKind::Delegated(PermissionRules::new(ReadWrite));
+    let mut policy = PlayerAccessPolicy::default();
+    assert!(policy.authorize(&key, read).is_ok());
+    assert!(policy.authorize(&writer, spy).is_err());
+    assert!(policy.authorize(&CredentialKind::Machine, spy).is_ok());
+
+    let mut rules = PermissionRules::new(ReadOnly);
+    rules.overrides.insert("fleet.espionage".into(), true);
+    rules.overrides.insert("commands.receipt".into(), false);
+    policy.programmatic = Some(rules);
+    assert!(policy.authorize(&writer, spy).is_ok());
+    assert!(policy.authorize(&key, spy).is_err());
+    assert!(policy.authorize(&writer, route("GET", "updates")).is_err());
+    for access in [
+        Access::Account,
+        Access::FirstParty,
+        Access::Service,
+        Access::Cases("command"),
+        catalog::routes::SHIP_APPEARANCE_ARTWORK,
+        Access::AccountRequires(&[Permission {
+            id: "insignia.equip",
+            effect: Effect::Write,
+        }]),
+    ] {
+        assert!(policy.authorize(&writer, access).is_err());
+    }
+    assert!(
+        policy
+            .authorize(&CredentialKind::Player, route("GET", "updates"))
+            .is_ok()
+    );
+    assert!(policy.validate().is_ok());
+    policy
+        .programmatic
+        .as_mut()
+        .unwrap()
+        .overrides
+        .insert("fleet.typo".into(), true);
+    assert!(policy.validate().is_err());
+}

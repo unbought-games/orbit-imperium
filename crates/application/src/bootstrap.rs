@@ -109,13 +109,29 @@ impl<S: GameStore> GameService<S> {
         let Some(membership) = membership else {
             return Ok(None);
         };
+        use player_permissions::{CredentialKind, routes};
         let p = Principal {
             account: session.account,
             player: membership.player,
             universe: membership.universe,
         };
+        let loaded;
+        let policy = match &membership.player_access {
+            Some(policy) => policy,
+            None => {
+                loaded = self.store.bootstrap_player_policy(p).await?;
+                &loaded
+            }
+        };
+        for access in [
+            routes::EMPIRE_BINDING,
+            routes::EMPIRE_OVERVIEW,
+            routes::UNIVERSE_SETTINGS,
+        ] {
+            policy.authorize(&CredentialKind::Player, access)?;
+        }
         for _ in 0..3 {
-            match self.initial_game_attempt(p, request_id).await {
+            match self.initial_game_attempt(p, request_id, policy).await {
                 Err(ServiceError::EpochChanged) => continue,
                 other => return other.map(Some),
             }
@@ -126,6 +142,7 @@ impl<S: GameStore> GameService<S> {
         &self,
         p: Principal,
         request_id: Uuid,
+        policy: &player_permissions::PlayerAccessPolicy,
     ) -> Result<InitialGameSnapshot, ServiceError> {
         let (b, sampled_at) = self.store.current_binding(p.account, p.universe).await?;
         if b.account != p.account || b.player != p.player || b.universe != p.universe {
@@ -156,15 +173,22 @@ impl<S: GameStore> GameService<S> {
                 (InitialGameView::V3(read), None)
             }
             4 => {
-                let tutorial = tutorial_view(
-                    facts.world.as_ref().ok_or(ServiceError::InvariantFailure)?,
-                    &facts.rules,
-                    p.player,
-                    facts.at,
-                )?;
+                let tutorial = match policy.authorize(
+                    &player_permissions::CredentialKind::Player,
+                    player_permissions::world_query::classify(&WorldQueryKind::Tutorial),
+                ) {
+                    Ok(()) => Some(tutorial_view(
+                        facts.world.as_ref().ok_or(ServiceError::InvariantFailure)?,
+                        &facts.rules,
+                        p.player,
+                        facts.at,
+                    )?),
+                    Err(ServiceError::Forbidden) => None,
+                    Err(error) => return Err(error),
+                };
                 let mut read = self.project_world_snapshot(p, c, facts).await?;
                 read.facts.progression.sampled_at = read.progress.sampled_at;
-                (InitialGameView::V4(Box::new(read)), Some(tutorial))
+                (InitialGameView::V4(Box::new(read)), tutorial)
             }
             _ => return Err(ServiceError::UnsupportedProtocol),
         };

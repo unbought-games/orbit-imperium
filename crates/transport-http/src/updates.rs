@@ -37,7 +37,9 @@ pub(super) async fn stream<S: GameStore + IdentityStore + UpdateStore + Send + S
     {
         return Err(ServiceError::Forbidden.into());
     }
-    let session = authenticate(&s, &headers, false).await?;
+    let session = authenticate_gameplay(&s, &headers, false)
+        .await?
+        .authorize(UniverseId(id), operation::EMPIRE_UPDATES)?;
     let Query(query) = query.map_err(|_| ServiceError::Malformed)?;
     let principal = bound_api::principal(&session, UniverseId(id))?;
     let binding = Binding {
@@ -97,7 +99,10 @@ async fn deliver<S: GameStore + IdentityStore + UpdateStore + Send + Sync + 'sta
     let live_chat = chat::requested(&headers);
     loop {
         // Revalidate before publishing every fetched batch, including the first.
-        let Ok(session) = authenticate(&s, &headers, false).await else {
+        let Ok(session) = authenticate_gameplay(&s, &headers, false)
+            .await
+            .and_then(|v| v.authorize(binding.universe, operation::EMPIRE_UPDATES))
+        else {
             return;
         };
         if !bound_api::principal(&session, binding.universe)

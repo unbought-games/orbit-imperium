@@ -15,6 +15,7 @@ it('marks only the current real settings path active, without a second default i
     ['game', 'Game settings'],
     ['support', 'Help &amp; community'],
     ['session', 'Account &amp; session'],
+    ['api-keys', 'API keys'],
     ['deletion', 'Empire deletion'],
   ]) {
     const router = createAppRouter({

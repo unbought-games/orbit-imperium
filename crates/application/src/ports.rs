@@ -6,6 +6,12 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send {
         async { Ok(()) }
     }
+    fn alliance_universe(
+        &self,
+        _alliance: uuid::Uuid,
+    ) -> impl std::future::Future<Output = Result<Option<UniverseId>, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
     fn alliance_cosmetic_grants(
         &self,
         _alliance: uuid::Uuid,
@@ -38,6 +44,12 @@ pub trait IdentityStore: Send + Sync {
         async { Err(StoreError::NotFound) }
     }
 
+    fn archive_scope(
+        &self,
+        _resource: ArchiveResource,
+    ) -> impl std::future::Future<Output = Result<ArchiveScope, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
     fn empire_profile(
         &self,
         _viewer: Option<AccountId>,
@@ -122,6 +134,41 @@ pub trait IdentityStore: Send + Sync {
         async { Ok(Default::default()) }
     }
 
+    fn create_player_key(
+        &self,
+        _p: Principal,
+        _name: &str,
+        _digest: &str,
+    ) -> impl Future<Output = Result<PlayerApiKey, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn list_player_keys(
+        &self,
+        _p: Principal,
+    ) -> impl Future<Output = Result<Vec<PlayerApiKey>, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn rename_player_key(
+        &self,
+        _p: Principal,
+        _id: uuid::Uuid,
+        _name: &str,
+    ) -> impl Future<Output = Result<PlayerApiKey, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn revoke_player_key(
+        &self,
+        _p: Principal,
+        _id: uuid::Uuid,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn authenticate_player_key(
+        &self,
+        _digest: &str,
+    ) -> impl Future<Output = Result<Option<AuthenticatedPlayerKey>, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
     fn authenticate_machine(
         &self,
         _digest: &str,
@@ -327,6 +374,13 @@ pub trait IdentityStore: Send + Sync {
         &self,
         digest: &str,
     ) -> impl std::future::Future<Output = Result<Option<AuthenticatedSession>, StoreError>> + Send;
+    fn lookup_session_for(
+        &self,
+        digest: &str,
+        _purpose: SessionRead,
+    ) -> impl Future<Output = Result<Option<AuthenticatedSession>, StoreError>> + Send {
+        self.lookup_session(digest)
+    }
     /// Called only by the CSRF-protected foreground activity endpoint.
     fn renew_session(
         &self,
@@ -341,6 +395,13 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send;
 }
 pub trait GameStore: Send + Sync {
+    fn bootstrap_player_policy(
+        &self,
+        _p: Principal,
+    ) -> impl Future<Output = Result<player_permissions::PlayerAccessPolicy, StoreError>> + Send
+    {
+        async { Err(StoreError::Unavailable) }
+    }
     fn newspaper_enabled(&self) -> bool {
         false
     }

@@ -6,7 +6,9 @@ pub(super) async fn handle<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ArrivalRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), permissions::arrival::classify(&q.action))?;
     let u = UniverseId(id);
     bound_api::path_binding(u, q.context.binding)?;
     let mut state = s

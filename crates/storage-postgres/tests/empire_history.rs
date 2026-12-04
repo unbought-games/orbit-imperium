@@ -569,6 +569,39 @@ async fn http_requires_origin_csrf_and_owner_and_never_bootstraps_anonymous_game
         assert_eq!(response.status(), expected);
     }
 
+    // MVP fleet fixtures predate configurable signup worlds. Install the
+    // policy consumed by the archive read without changing the fixture rules.
+    sqlx::query("INSERT INTO universe_policies_v2(universe,revision,signup_enabled,signup_per_minute,commands_per_minute,player_access)
+                 VALUES($1,0,false,5,60,$2) ON CONFLICT (universe) DO UPDATE SET player_access=EXCLUDED.player_access")
+        .bind(f.a.universe.0)
+        .bind(json!({"player":{"mode":"read_write","overrides":{"profile.view":false}}}))
+        .execute(&f.pool).await.unwrap();
+    let owner_cookie = format!("orbit_session={}", f.login.token);
+    let public = app
+        .clone()
+        .oneshot(
+            Request::get(&uri)
+                .header("cookie", &owner_cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(public.status(), StatusCode::OK);
+    let public: serde_json::Value =
+        serde_json::from_slice(&public.into_body().collect().await.unwrap().to_bytes()).unwrap();
+    assert_eq!(public["owner"], false);
+    let library = app
+        .clone()
+        .oneshot(
+            Request::get(format!("{uri}?library=true"))
+                .header("cookie", &owner_cookie)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(library.status(), StatusCode::NOT_FOUND);
     let request=Request::builder().uri(&uri).method("POST").header("content-type","application/json").header("cookie",format!("orbit_session={}",f.login.token)).header("origin","http://evil.example").header("x-csrf-token",&f.login.session.csrf).body(Body::from(json!({"command_id":Uuid::new_v4(),"expected_revision":1,"action":{"type":"Visibility","public":false}}).to_string())).unwrap();
     assert_eq!(
         app.oneshot(request).await.unwrap().status(),

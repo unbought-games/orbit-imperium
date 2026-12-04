@@ -6,6 +6,7 @@ export const settingsSections = {
   support: 'Help & community',
   'shared-reports': 'Shared reports',
   session: 'Account & session',
+  'api-keys': 'API keys',
   deletion: 'Empire deletion',
 } as const
 export type SettingsSection = keyof typeof settingsSections
