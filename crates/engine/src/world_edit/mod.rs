@@ -227,7 +227,7 @@ pub fn edit_world(
         state
             .bodies
             .values()
-            .filter(|b| b.owner == p && (edit.production.is_empty() || b.kind == BodyKind::Planet))
+            .filter(|b| b.owner == p)
             .map(|b| b.id)
             .collect()
     } else {
@@ -235,15 +235,14 @@ pub fn edit_world(
     };
     match op.as_str() {
         "set" | "give" | "ban" | "unban" => {
-            if ids.is_empty()
-                && (!edit.resources.is_empty()
-                    || !edit.production.is_empty()
-                    || !edit.buildings.is_empty()
-                    || !edit.ships.is_empty()
-                    || !edit.defenses.is_empty()
-                    || !edit.missiles.is_empty()
-                    || edit.name.is_some())
-            {
+            let edits_assets = edit.stock.is_some()
+                || edit.name.is_some()
+                || !edit.resources.is_empty()
+                || !edit.buildings.is_empty()
+                || !edit.ships.is_empty()
+                || !edit.defenses.is_empty()
+                || !edit.missiles.is_empty();
+            if ids.is_empty() && (edits_assets || !edit.production.is_empty()) {
                 return Err(
                     "planet edits require coordinates or explicit all_planets with user".into(),
                 );
@@ -265,6 +264,12 @@ pub fn edit_world(
                 }
             }
             for id in ids {
+                if !edits_assets
+                    && !edit.production.is_empty()
+                    && state.bodies[&id].kind == BodyKind::Moon
+                {
+                    continue;
+                }
                 assets::edit_body(&mut next, rules, input, edit, id, op == "give")?;
             }
             if !edit.research.is_empty() {
@@ -474,7 +479,7 @@ pub fn edit_world(
         }
     }
     for (id, r) in &next.research {
-        let count = next.bodies.values().filter(|b| b.owner == *id).count() as u64;
+        let count = owned_planet_count(&next, *id).map_err(|e| e.to_string())?;
         if count > 1
             && !colony_capacity_available(
                 r.levels

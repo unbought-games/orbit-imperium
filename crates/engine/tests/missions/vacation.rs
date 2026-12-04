@@ -638,3 +638,22 @@ fn forced_vacation_survives_expiry_until_player_leaves() {
         Ok(())
     );
 }
+
+#[test]
+fn combined_operator_edit_sets_stock_on_moons_and_production_only_on_planets() {
+    let (mut s, r, owner, planet, _) = fixture();
+    let moon = moons::add_moon(&mut s, planet, 85050);
+    let edit = serde_json::from_value(serde_json::json!({
+        "op": "set", "user": "vega", "all_planets": true,
+        "resources": {"metal": 42}, "production": {"metal_mine": 20}
+    }))
+    .unwrap();
+    let lunar_settings = s.production_settings[&moon].clone();
+    let input = common::input(&s, &r, Actor::Scheduler, 1000, 85051, action(false));
+    let changes = world_edit::edit_world(&s, &r, &input, &edit, Some(owner)).unwrap();
+    changes.apply_to(&mut s).unwrap();
+    assert_eq!(s.bodies[&moon].checkpoint.amounts.metal, 42 * SCALE);
+    assert_eq!(s.bodies[&planet].checkpoint.amounts.metal, 42 * SCALE);
+    assert_eq!(s.production_settings[&moon], lunar_settings);
+    assert_eq!(s.production_settings[&planet].settings.metal_mine, 20);
+}

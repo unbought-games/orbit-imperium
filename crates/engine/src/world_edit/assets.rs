@@ -45,7 +45,7 @@ pub(super) fn edit_body(
 ) -> EditResult<()> {
     let mut b = s.bodies[&id].clone();
     b.checkpoint = settle_production(s, &b, i.at, r).map_err(error)?;
-    if !e.production.is_empty() {
+    if b.kind == BodyKind::Planet && !e.production.is_empty() {
         let record = s
             .production_settings
             .get_mut(&id)
