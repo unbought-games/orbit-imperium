@@ -76,7 +76,7 @@ struct AdminMediaLibrary: View {
             guard let n, n > 0, n <= limit else {
                 throw OrbitFailure(site: "ios.alliance.media.import.size", message: "Choose a smaller image within the upload limit.", detail: "File has \(n ?? -1) bytes; allowed 1 through \(limit)")
             }
-            return try Data(contentsOf: url, options: .mappedIfSafe)
+            return try Data(contentsOf: url)
         }.value
         await editor.upload(.init(id: UUID().uuidString.lowercased(), name: url.lastPathComponent, data: data), game: game)
     }
