@@ -400,7 +400,7 @@ impl PgStore {
                 csrf,
                 expires_at,
                 memberships: vec![Membership {
-                    player_access: current.map(|c| c.policy.player_access).unwrap_or_default(),
+                    player_access: current.map(|c| c.policy.player_access),
                     universe_name,
                     universe: u,
                     player,

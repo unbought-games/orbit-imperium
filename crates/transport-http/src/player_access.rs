@@ -15,13 +15,15 @@ impl VerifiedSession {
     }
 
     pub fn policy(&self, u: UniverseId) -> Result<&PlayerAccessPolicy, Problem> {
-        Ok(&self
+        Ok(self
             .session
             .memberships
             .iter()
             .find(|m| m.universe == u)
             .ok_or(ServiceError::NotFound)?
-            .player_access)
+            .player_access
+            .as_ref()
+            .ok_or(ServiceError::Unavailable)?)
     }
 
     pub fn require(&self, u: UniverseId, access: Access) -> Result<(), Problem> {
@@ -43,7 +45,10 @@ impl VerifiedSession {
             PlayerAccessPolicy::default().authorize(&self.kind, access)?;
         }
         for m in memberships {
-            m.player_access.authorize(&self.kind, access)?;
+            m.player_access
+                .as_ref()
+                .ok_or(ServiceError::Unavailable)?
+                .authorize(&self.kind, access)?;
         }
         Ok(())
     }
@@ -54,11 +59,20 @@ pub(super) async fn authenticate_gameplay<S: IdentityStore>(
     h: &HeaderMap,
     mutation: bool,
 ) -> Result<VerifiedSession, Problem> {
+    verify_credential(s, h, mutation, SessionRead::Gameplay).await
+}
+
+pub(super) async fn verify_credential<S: IdentityStore>(
+    s: &HttpState<S>,
+    h: &HeaderMap,
+    mutation: bool,
+    purpose: SessionRead,
+) -> Result<VerifiedSession, Problem> {
     let _timing = request_observation::AuthenticationTimer::new();
     if let Some(value) = h.get(header::AUTHORIZATION) {
         if native_auth::bearer(h).is_some() {
             return Ok(VerifiedSession {
-                session: native_auth::authenticate(s, h).await?,
+                session: native_auth::authenticate(s, h, purpose).await?,
                 kind: CredentialKind::Player,
             });
         }
@@ -102,7 +116,7 @@ pub(super) async fn authenticate_gameplay<S: IdentityStore>(
     }
     let session = s
         .sessions
-        .authenticate(token(h).ok_or(ServiceError::Unauthenticated)?)
+        .authenticate_for(token(h).ok_or(ServiceError::Unauthenticated)?, purpose)
         .await?;
     if mutation {
         origin(s, h)?;

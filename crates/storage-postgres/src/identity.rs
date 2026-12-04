@@ -4,8 +4,12 @@ use sqlx::Row;
 async fn memberships(
     connection: &mut sqlx::PgConnection,
     account: AccountId,
+    purpose: SessionRead,
 ) -> Result<Vec<Membership>, StoreError> {
-    sqlx::query(include_str!("identity/memberships.sql"))
+    sqlx::query(match purpose {
+        SessionRead::Identity => "SELECT m.universe,m.player,u.name,NULL::jsonb AS player_access FROM universe_memberships m JOIN universes u ON u.id=m.universe WHERE m.account=$1 ORDER BY m.universe",
+        SessionRead::Gameplay => include_str!("identity/memberships.sql"),
+    })
         .bind(account.0)
         .fetch_all(&mut *connection)
         .await
@@ -14,11 +18,7 @@ async fn memberships(
         .map(|r| {
             Ok(Membership {
                 player_access: r
-                    .try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
-                        "player_access",
-                    )
-                    .map_err(db_error)?
-                    .0,
+                    .try_get::<Option<sqlx::types::Json<player_permissions::PlayerAccessPolicy>>, _>("player_access").map_err(db_error)?.map(|p| p.0),
                 universe_name: r.try_get("name").map_err(db_error)?,
                 universe: r
                     .try_get::<uuid::Uuid, _>("universe")
@@ -467,12 +467,19 @@ impl IdentityStore for PgStore {
             account,
             csrf: csrf.into(),
             expires_at: expires,
-            memberships: memberships(&mut connection, account).await?,
+            memberships: memberships(&mut connection, account, SessionRead::Identity).await?,
         })
     }
     async fn lookup_session(
         &self,
         digest: &str,
+    ) -> Result<Option<AuthenticatedSession>, StoreError> {
+        self.lookup_session_for(digest, SessionRead::Identity).await
+    }
+    async fn lookup_session_for(
+        &self,
+        digest: &str,
+        purpose: SessionRead,
     ) -> Result<Option<AuthenticatedSession>, StoreError> {
         let mut connection = self.acquire_pool(self.read_pool()?).await?;
         let row=sqlx::query("SELECT account,csrf,expires_at FROM sessions WHERE digest=$1 AND expires_at>floor(extract(epoch FROM clock_timestamp())*1000)::bigint").bind(digest).fetch_optional(&mut *connection).await.map_err(db_error)?;
@@ -482,7 +489,7 @@ impl IdentityStore for PgStore {
             account,
             csrf: r.try_get("csrf").map_err(db_error)?,
             expires_at: r.try_get("expires_at").map_err(db_error)?,
-            memberships: memberships(&mut connection, account).await?,
+            memberships: memberships(&mut connection, account, purpose).await?,
         }))
     }
     async fn revoke_session(&self, digest: &str) -> Result<(), StoreError> {

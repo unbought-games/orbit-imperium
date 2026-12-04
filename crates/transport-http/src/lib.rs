@@ -573,7 +573,7 @@ async fn authenticate<S: IdentityStore>(
     h: &HeaderMap,
     mutation: bool,
 ) -> Result<AuthenticatedSession, Problem> {
-    let verified = authenticate_gameplay(s, h, mutation).await?;
+    let verified = player_access::verify_credential(s, h, mutation, SessionRead::Identity).await?;
     verified.into_player_session()
 }
 

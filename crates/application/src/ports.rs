@@ -374,6 +374,13 @@ pub trait IdentityStore: Send + Sync {
         &self,
         digest: &str,
     ) -> impl std::future::Future<Output = Result<Option<AuthenticatedSession>, StoreError>> + Send;
+    fn lookup_session_for(
+        &self,
+        digest: &str,
+        _purpose: SessionRead,
+    ) -> impl Future<Output = Result<Option<AuthenticatedSession>, StoreError>> + Send {
+        self.lookup_session(digest)
+    }
     /// Called only by the CSRF-protected foreground activity endpoint.
     fn renew_session(
         &self,
@@ -388,6 +395,13 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send;
 }
 pub trait GameStore: Send + Sync {
+    fn bootstrap_player_policy(
+        &self,
+        _p: Principal,
+    ) -> impl Future<Output = Result<player_permissions::PlayerAccessPolicy, StoreError>> + Send
+    {
+        async { Err(StoreError::Unavailable) }
+    }
     fn newspaper_enabled(&self) -> bool {
         false
     }

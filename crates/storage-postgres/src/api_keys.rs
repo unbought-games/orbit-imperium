@@ -130,12 +130,13 @@ pub(super) async fn authenticate_player_key(
                 player: PlayerId(r.try_get("player").map_err(db_error)?),
                 universe: UniverseId(r.try_get("universe").map_err(db_error)?),
                 universe_name: r.try_get("name").map_err(db_error)?,
-                player_access: r
-                    .try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
+                player_access: Some(
+                    r.try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
                         "player_access",
                     )
                     .map_err(db_error)?
                     .0,
+                ),
             }],
         };
         let grant = r

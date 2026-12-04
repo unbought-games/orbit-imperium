@@ -307,12 +307,13 @@ impl PgStore {
                 csrf: String::new(),
                 expires_at: i64::MAX,
                 memberships: vec![Membership {
-                    player_access: r
-                        .try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
+                    player_access: Some(
+                        r.try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
                             "player_access",
                         )
                         .map_err(db_error)?
                         .0,
+                    ),
                     universe: UniverseId(r.try_get("universe").map_err(db_error)?),
                     player: PlayerId(r.try_get("player").map_err(db_error)?),
                     universe_name: r.try_get("name").map_err(db_error)?,

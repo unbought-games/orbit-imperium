@@ -110,25 +110,28 @@ impl<S: GameStore> GameService<S> {
             return Ok(None);
         };
         use player_permissions::{CredentialKind, routes};
-        for access in [
-            routes::EMPIRE_BINDING,
-            routes::EMPIRE_OVERVIEW,
-            routes::UNIVERSE_SETTINGS,
-        ] {
-            membership
-                .player_access
-                .authorize(&CredentialKind::Player, access)?;
-        }
         let p = Principal {
             account: session.account,
             player: membership.player,
             universe: membership.universe,
         };
+        let loaded;
+        let policy = match &membership.player_access {
+            Some(policy) => policy,
+            None => {
+                loaded = self.store.bootstrap_player_policy(p).await?;
+                &loaded
+            }
+        };
+        for access in [
+            routes::EMPIRE_BINDING,
+            routes::EMPIRE_OVERVIEW,
+            routes::UNIVERSE_SETTINGS,
+        ] {
+            policy.authorize(&CredentialKind::Player, access)?;
+        }
         for _ in 0..3 {
-            match self
-                .initial_game_attempt(p, request_id, &membership.player_access)
-                .await
-            {
+            match self.initial_game_attempt(p, request_id, policy).await {
                 Err(ServiceError::EpochChanged) => continue,
                 other => return other.map(Some),
             }
