@@ -29,11 +29,5 @@
 }
 .banNotice p {
   margin: 0;
-  color: var(--text-muted);
-}
-.banNotice p:first-child {
   color: var(--text);
-}
-.banNotice strong {
-  color: var(--warning);
 }
