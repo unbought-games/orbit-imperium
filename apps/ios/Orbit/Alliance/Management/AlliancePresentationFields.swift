@@ -59,7 +59,7 @@ struct AdminTemplateFields: View {
             case "media":
                 AdminImagePlacement(label: label, value: binding, editor: editor)
             case "sections", "gallery":
-                AdminRepeatFields(label: label, gallery: field["kind"] == "gallery", value: binding, limit: limit, editor: editor)
+                AdminRepeatFields(field: .init(template: templateID, field: key), label: label, gallery: field["kind"] == "gallery", value: binding, limit: limit, editor: editor)
             default: EmptyView()
             }
         }
@@ -76,6 +76,7 @@ struct AdminTemplateFields: View {
 }
 
 private struct AdminRepeatFields: View {
+    let field: AdminArtworkEditor.RepeatFieldKey
     let label: String
     let gallery: Bool
     @Binding var value: JSONValue
@@ -83,8 +84,9 @@ private struct AdminRepeatFields: View {
     @ObservedObject var editor: AdminArtworkEditor
     var body: some View {
         Section(label) {
-            ForEach(value.arrayValue.indices, id: \.self) { index in
-                let item = element(index)
+            let ids = editor.rowIDs(for: field, count: value.arrayValue.count)
+            ForEach(Array(ids.enumerated()), id: \.element) { index, id in
+                let item = editor.rowBinding(id, field: field, array: $value)
                 DisclosureGroup(gallery ? "Image \(index + 1)" : item.wrappedValue.allianceText("heading").nonemptyAdmin ?? "Section \(index + 1)") {
                     if gallery {
                         AdminImagePlacement(label: "Gallery image", value: item, editor: editor)
@@ -98,20 +100,16 @@ private struct AdminRepeatFields: View {
             if gallery {
                 Menu("Add image") {
                     AdminRows(items: editor.ready) { image in
-                        Button(image.allianceText("filename")) { value = .array(value.arrayValue + [AlliancePresentationChange.placement(image.allianceText("id"))]) }
+                        Button(image.allianceText("filename")) {
+                            editor.appendRow(AlliancePresentationChange.placement(image.allianceText("id")), field: field, array: $value)
+                        }
                     }
                 }.disabled(value.arrayValue.count >= limit || editor.ready.isEmpty)
             } else {
-                Button("Add section") { value = .array(value.arrayValue + [["heading": "", "markdown": ""]]) }.disabled(value.arrayValue.count >= limit)
+                Button("Add section") {
+                    editor.appendRow(["heading": "", "markdown": ""], field: field, array: $value)
+                }.disabled(value.arrayValue.count >= limit)
             }
-        }
-    }
-    private func element(_ index: Int) -> Binding<JSONValue> {
-        Binding { value.arrayValue.indices.contains(index) ? value.arrayValue[index] : .null } set: { next in
-            var items = value.arrayValue
-            guard items.indices.contains(index) else { return }
-            if next == .null { items.remove(at: index) } else { items[index] = next }
-            value = .array(items)
         }
     }
 }

@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import Orbit
 
@@ -34,6 +35,31 @@ final class AllianceManagementTests: XCTestCase {
         XCTAssertNil(preview.objectValue["layers"])
         let blank: JSONValue = ["crest": ["kind": "composition", "recipe": recipe.replacingAdminField("layers", [])]]
         XCTAssertEqual(AdminIdentityFields.appearance(identity: blank, catalog: catalog)["crest"]["appearance"]["layers"], [])
+    }
+
+    @MainActor func testRepeatedEditorRowsKeepBindingsAcrossRemovalAndRejectOldDraftEdits() {
+        let editor = AdminArtworkEditor()
+        let field = AdminArtworkEditor.RepeatFieldKey(template: "citadel", field: "sections")
+        var rows: JSONValue = [["heading": "Same"], ["heading": "Same"]]
+        let array = Binding(get: { rows }, set: { rows = $0 })
+        let ids = editor.rowIDs(for: field, count: 2)
+        let removed = editor.rowBinding(ids[0], field: field, array: array)
+        let remaining = editor.rowBinding(ids[1], field: field, array: array)
+
+        removed.wrappedValue = .null
+        editor.appendRow(["heading": "New"], field: field, array: array)
+        let updatedIDs = editor.rowIDs(for: field, count: 2)
+        XCTAssertEqual(updatedIDs.first, ids[1])
+        XCTAssertFalse(ids.contains(updatedIDs[1]))
+        removed.wrappedValue = ["heading": "Late input"]
+        remaining.wrappedValue = ["heading": "Edited"]
+        XCTAssertEqual(rows, [["heading": "Edited"], ["heading": "New"]])
+
+        editor.reset(.null)
+        let resetIDs = editor.rowIDs(for: field, count: 2)
+        XCTAssertTrue(Set(updatedIDs).isDisjoint(with: resetIDs))
+        remaining.wrappedValue = .null
+        XCTAssertEqual(rows.arrayValue.count, 2)
     }
 
     func testMediaInInactiveTemplateGalleryStillBlocksDeletion() {

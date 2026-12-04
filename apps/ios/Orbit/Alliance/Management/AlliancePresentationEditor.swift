@@ -12,18 +12,60 @@ enum AdminPresentationPage: String, CaseIterable { case identity = "Visual ident
     @Published var notice = ""
     @Published var revision: Int?
     @Published private(set) var pending: Upload?
+    private var repeatRowIDs: [RepeatFieldKey: [UUID]] = [:]
     private var alliance = ""
     private var binding: PlayerBinding?
     struct Upload { let id: String; let name: String; let data: Data }
     var changes: [JSONValue] { AlliancePresentationChange.edits(from: saved, to: draft) }
     var ready: [JSONValue] { library["media"].arrayValue.filter { $0["state"] == "ready" } }
 
+    struct RepeatFieldKey: Hashable {
+        let template: String
+        let field: String
+    }
+
+    // Wire rows have no identity and duplicate rows are valid. Keep IDs only
+    // for the lifetime of this draft, including when another editor view opens.
+    func rowIDs(for field: RepeatFieldKey, count: Int) -> [UUID] {
+        if let ids = repeatRowIDs[field], ids.count == count { return ids }
+        let ids = (0..<count).map { _ in UUID() }
+        repeatRowIDs[field] = ids
+        return ids
+    }
+
+    func appendRow(_ row: JSONValue, field: RepeatFieldKey, array: Binding<JSONValue>) {
+        let rows = array.wrappedValue.arrayValue
+        repeatRowIDs[field] = rowIDs(for: field, count: rows.count) + [UUID()]
+        array.wrappedValue = .array(rows + [row])
+    }
+
+    func rowBinding(_ id: UUID, field: RepeatFieldKey, array: Binding<JSONValue>) -> Binding<JSONValue> {
+        Binding {
+            guard let index = self.repeatRowIDs[field]?.firstIndex(of: id),
+                  array.wrappedValue.arrayValue.indices.contains(index) else { return .null }
+            return array.wrappedValue.arrayValue[index]
+        } set: { next in
+            var rows = array.wrappedValue.arrayValue
+            guard let index = self.repeatRowIDs[field]?.firstIndex(of: id),
+                  rows.indices.contains(index) else { return }
+            if next == .null {
+                self.repeatRowIDs[field]?.remove(at: index)
+                rows.remove(at: index)
+            } else {
+                rows[index] = next
+            }
+            array.wrappedValue = .array(rows)
+        }
+    }
+
     func forget() {
+        repeatRowIDs.removeAll()
         alliance = ""; binding = nil; draft = .null; saved = .null; catalog = .null; library = .null
         revision = nil; pending = nil; notice = ""; failed = false
     }
 
     func reset(_ detail: JSONValue) {
+        repeatRowIDs.removeAll()
         saved = detail["presentation"]["editor"]; draft = saved; revision = detail["revision"].intValue
         notice = ""
     }
