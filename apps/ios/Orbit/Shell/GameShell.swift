@@ -1,10 +1,9 @@
 import SwiftUI
 
-private enum GameDestination: String, CaseIterable, Identifiable {
+private enum GameDestination: String, Identifiable {
     case empire = "Empire", develop = "Develop", galaxy = "Galaxy", fleets = "Fleets"
     case inbox = "Inbox", alliance = "Alliance", simulator = "Combat Simulator", menu = "Menu"
     var id: Self { self }
-    static let sidebar: [Self] = [.empire, .develop, .galaxy, .fleets, .inbox, .alliance, .simulator]
     static let primary: [Self] = [.empire, .develop, .galaxy, .fleets]
     var symbol: String {
         switch self {
@@ -53,102 +52,28 @@ private struct MoreDestinations: View {
             HStack {
                 Label(item.rawValue, systemImage: item.symbol)
                 Spacer()
-                if item == .inbox && game.hasUnreadInbox { UnreadMark(text: game.unreadBadgeLabel) }
+                if item == .inbox && game.hasUnreadInbox {
+                    Text(game.unreadBadgeLabel).font(.caption.weight(.semibold))
+                        .foregroundStyle(OrbitPalette.gold)
+                        .accessibilityLabel("\(game.unreadBadgeLabel) unread inbox items")
+                }
             }.frame(minHeight: 44)
         }.accessibilityIdentifier("menu.\(item.rawValue)")
     }
 }
 
-private struct UnreadMark: View {
-    var text: String? = nil
-    var body: some View {
-        Group {
-            if let text {
-                Text(text).font(.caption.weight(.semibold)).foregroundStyle(OrbitPalette.gold)
-            } else {
-                Circle().fill(OrbitPalette.gold).frame(width: 8, height: 8)
-            }
-        }.accessibilityLabel(text.map { "\($0) unread inbox items" } ?? "Unread inbox items")
-    }
-}
-
 struct GameShell: View {
     @EnvironmentObject private var game: GameStore
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    // The Menu stack also owns secondary
-    // destinations reached from the sidebar, so folding retains the current detail.
     @State private var selection = GameDestination.empire
     // Only the secondary root is value-routed. Features push their details using native view links.
     @State private var menuPath: [GameDestination] = []
-    private var current: GameDestination? { selection == .menu ? menuPath.first : selection }
     @State private var showingBodies = false
     @State private var account = false
 
     var body: some View {
-        GeometryReader { geometry in
-            let rail = geometry.size.width >= 820
-            HStack(spacing: 0) {
-                if rail {
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Image("OrbitMark").resizable().frame(width: 30, height: 30)
-                                Text("Orbit Imperium").font(.system(.headline, design: .serif))
-                            }.padding(.bottom, 22)
-                            ForEach(GameDestination.sidebar) { item in
-                                Button { open(item) } label: {
-                                    HStack {
-                                        Label(item.rawValue, systemImage: item.symbol)
-                                        if item == .inbox && game.hasUnreadInbox { UnreadMark() }
-                                    }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.horizontal, 12).frame(minHeight: 44)
-                                        .background(current == item ? OrbitPalette.panel : .clear, in: RoundedRectangle(cornerRadius: 8))
-                                }
-                                .accessibilityAddTraits(current == item ? .isSelected : [])
-                            }
-                        }.padding(16)
-                    }.scrollBounceBehavior(.basedOnSize).frame(width: 192)
-                    Divider()
-                }
-                VStack(spacing: 0) {
-                    colonyBar
-                    Divider()
-                    if game.pendingCommand {
-                        HStack {
-                            ProgressView().controlSize(.small)
-                            Text(game.pendingStatus).font(.footnote)
-                            Spacer()
-                            Button("Check now") { Task { await game.reconcile() } }
-                                .font(.footnote).frame(minHeight: 44).disabled(game.isSubmitting)
-                        }.padding(.horizontal, 16).background(OrbitPalette.panel)
-                    }
-                    TabView(selection: $selection) {
-                        ForEach(GameDestination.primary) { item in
-                            NavigationStack { item.screen.environment(\.horizontalSizeClass, sizeClass) }
-                                .toolbar(rail ? .hidden : .visible, for: .tabBar)
-                                .tabItem { Label(item.rawValue, systemImage: item.symbol) }.tag(item)
-                        }
-                        NavigationStack(path: $menuPath) {
-                            MoreDestinations()
-                                .navigationDestination(for: GameDestination.self) { item in
-                                    item.screen
-                                        .environment(\.horizontalSizeClass, sizeClass)
-                                        .navigationBarBackButtonHidden(rail)
-                                }
-                        }
-                        .toolbar(rail ? .hidden : .visible, for: .tabBar)
-                        .tabItem {
-                            Label("Menu", systemImage: "line.3.horizontal")
-                                .accessibilityLabel(game.hasUnreadInbox ? "Menu, unread inbox items" : "Menu")
-                        }
-                        .badge(game.unreadBadge?.total ?? 0)
-                        .tag(GameDestination.menu)
-                    }
-                    // Use system tabs on narrow windows. The screen retains its actual size class.
-                    .environment(\.horizontalSizeClass, .compact)
-                }
-            }
+        VStack(spacing: 0) {
+            if placesHeaderAboveTabs { colonyHeader }
+            tabs
         }
         .onChange(of: menuPath) { _, _ in Task { await game.renewIfActive() } }
         .onChange(of: selection) { _, _ in Task { await game.renewIfActive() } }
@@ -156,12 +81,55 @@ struct GameShell: View {
         .sheet(isPresented: $account) { accountSheet }
     }
 
-    private func open(_ item: GameDestination) {
-        if GameDestination.primary.contains(item) { selection = item }
-        else {
-            if menuPath.first != item { menuPath = [item] }
-            selection = .menu
+    // iPadOS floats its tab strip at the top. Give it a separate row so it can
+    // never cover a long colony name or the pending-order controls.
+    private var placesHeaderAboveTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private var tabs: some View {
+        TabView(selection: $selection) {
+            ForEach(GameDestination.primary) { item in
+                page { NavigationStack { item.screen } }
+                    .tabItem { Label(item.rawValue, systemImage: item.symbol) }
+                    .tag(item)
+            }
+            page {
+                NavigationStack(path: $menuPath) {
+                    MoreDestinations()
+                        .navigationDestination(for: GameDestination.self) { $0.screen }
+                }
+            }
+            .tabItem {
+                Label("Menu", systemImage: "line.3.horizontal")
+                    .accessibilityLabel(game.hasUnreadInbox ? "Menu, unread inbox items" : "Menu")
+            }
+            .badge(game.unreadBadge?.total ?? 0)
+            .tag(GameDestination.menu)
         }
+    }
+
+    private func page<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 0) {
+            if !placesHeaderAboveTabs { colonyHeader }
+            content()
+        }
+    }
+
+    private var colonyHeader: some View {
+        VStack(spacing: 0) {
+            colonyBar
+            Divider()
+            if game.pendingCommand {
+                HStack {
+                    ProgressView().controlSize(.small)
+                    Text(game.pendingStatus).font(.footnote)
+                    Spacer()
+                    Button("Check now") { Task { await game.reconcile() } }
+                        .font(.footnote).frame(minHeight: 44).disabled(game.isSubmitting)
+                }.padding(.horizontal, 16).background(OrbitPalette.panel)
+            }
+        }
+        .background(OrbitPalette.background)
+        .accessibilityElement(children: .contain)
     }
 
     private var colonyBar: some View {

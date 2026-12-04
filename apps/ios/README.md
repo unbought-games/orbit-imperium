@@ -6,7 +6,7 @@ Connect the iPhone, select it as the run destination and press Run. Enable Devel
 
 **Empire** shows the selected colony. Tap its name to switch planets or moons. **Develop** opens Resources, Facilities, Research, Shipyard and Defense. **Galaxy** lets you select a destination and review a flight. **Fleets** shows flight status and available recalls.
 
-Open **Menu** on a compact screen or use the sidebar on a wider display. **Inbox** combines conversations, alliance mail and reports. Its unread indicator also appears on Menu. **Alliance** opens your alliance or the recruitment directory. **Combat Simulator** uses your universe’s rules and can import an espionage report. Preparing an attack from the simulator opens a real fleet review before dispatch.
+Open the **Menu** tab for community destinations and tools. **Inbox** combines conversations, alliance mail and reports. Its unread indicator also appears on Menu. **Alliance** opens your alliance or the recruitment directory. **Combat Simulator** uses your universe’s rules and can import an espionage report. Preparing an attack from the simulator opens a real fleet review before dispatch.
 
 The **Orbit Local** scheme uses its own app identifier and connects to the Simulator’s loopback Orbit server. Run local development and interrupted-order checks against the disposable stack. [Local development guide](LOCAL_DEVELOPMENT.md)
 
