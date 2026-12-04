@@ -360,7 +360,7 @@ async fn action(
     State(s): State<Arc<Integration>>,
     h: HeaderMap,
     Json(mut body): Json<ActionRequest>,
-) -> axum::response::Result<impl axum::response::IntoResponse> {
+) -> Result<impl axum::response::IntoResponse, ActionError> {
     let _permit = s
         .permits
         .try_acquire()
@@ -376,8 +376,7 @@ async fn action(
             .ok_or(StatusCode::BAD_REQUEST)?;
         s.store
             .authorize_invitation_application(session.account, code, &s.issuer)
-            .await
-            .map_err(action_problem)?;
+            .await?;
     }
     let creating = s.bind_created(&session, &mut body).await?;
     if body.action["type"] == "create_invitation" && body.action["kind"] != "personal" {
@@ -452,12 +451,35 @@ fn session_status(error: orbit_application::StoreError) -> StatusCode {
         _ => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
-fn action_problem(error: orbit_application::StoreError) -> axum::response::ErrorResponse {
-    if let orbit_application::StoreError::GameRejected(reason) = error {
-        orbit_transport_http::Problem::from(orbit_application::ServiceError::GameRejected(reason))
-            .into()
-    } else {
-        store_status(error).into()
+enum ActionError {
+    Status(StatusCode),
+    Rejected(orbit_engine::GameError),
+}
+
+impl From<StatusCode> for ActionError {
+    fn from(status: StatusCode) -> Self {
+        Self::Status(status)
+    }
+}
+
+impl From<orbit_application::StoreError> for ActionError {
+    fn from(error: orbit_application::StoreError) -> Self {
+        match error {
+            orbit_application::StoreError::GameRejected(reason) => Self::Rejected(reason),
+            other => Self::Status(store_status(other)),
+        }
+    }
+}
+
+impl axum::response::IntoResponse for ActionError {
+    fn into_response(self) -> axum::response::Response {
+        match self {
+            Self::Status(status) => status.into_response(),
+            Self::Rejected(reason) => orbit_transport_http::Problem::from(
+                orbit_application::ServiceError::GameRejected(reason),
+            )
+            .into_response(),
+        }
     }
 }
 

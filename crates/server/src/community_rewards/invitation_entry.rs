@@ -8,7 +8,7 @@ impl Integration {
         &self,
         session: &orbit_application::AuthenticatedSession,
         request: &mut ActionRequest,
-    ) -> axum::response::Result<bool> {
+    ) -> Result<bool, ActionError> {
         if request.action["type"] != "create_invitation" {
             return Ok(false);
         }
@@ -39,8 +39,7 @@ impl Integration {
                 kind,
                 alliance,
             )
-            .await
-            .map_err(action_problem)?;
+            .await?;
         if kind != "personal"
             && request.action["alliance"]["epoch_id"] != bound.epoch_id.to_string()
         {
