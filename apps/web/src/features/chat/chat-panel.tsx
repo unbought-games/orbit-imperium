@@ -25,7 +25,7 @@ import styles from './chat.module.css'
 
 const problemCopy = {
   send: 'Your message couldn’t be sent. Try sending it again.',
-  history: 'This conversation couldn’t be loaded. Try again.',
+  history: 'Couldn’t get the latest messages. Try again.',
   rooms: 'Chat couldn’t be loaded. Try again.',
   read: 'Your reading position couldn’t be saved. Try again.',
 }

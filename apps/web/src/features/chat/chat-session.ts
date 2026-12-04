@@ -1,4 +1,5 @@
 import { createStore } from 'zustand/vanilla'
+import { HttpError } from '../../adapters/http'
 import {
   roomKey,
   type chatApi,
@@ -156,9 +157,14 @@ export function createChatSession(
           })
         } catch (error) {
           if (enabled && turn === generation && selection === selected) {
+            const lostAccess =
+              error instanceof HttpError &&
+              ([401, 403, 404].includes(error.status) ||
+                error.code === 'EpochChanged')
             store.setState({
               loading: false,
-              ...(operation === 'history' ? { messages: [] } : {}),
+              ...(lostAccess ? { messages: [], preview: null } : {}),
+              ...(lostAccess && operation === 'rooms' ? { rooms: [] } : {}),
             })
             problem(operation, error)
           }

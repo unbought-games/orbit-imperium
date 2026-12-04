@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { HttpError } from '../../adapters/http'
 import { createChatSession } from './chat-session'
 import type {
   ChatMessage,
@@ -106,5 +107,35 @@ it('discards late history after switching recipients', async () => {
   release(f.result(global))
   await vi.waitFor(() => expect(f.session.store.getState().loading).toBe(false))
   expect(f.session.store.getState().messages).toEqual([])
+  f.session.stop()
+})
+
+it('retains the open transcript during an outage and drops it when history access is revoked', async () => {
+  const f = setup()
+  f.session.start()
+  f.session.select(global)
+  await vi.waitFor(() =>
+    expect(f.session.store.getState().messages).toEqual([message(1)]),
+  )
+  let failure = new HttpError(503, 'Unavailable')
+  f.query.mockImplementation(async (room) => {
+    if (room) throw failure
+    return f.result(null)
+  })
+  await f.session.refresh(true)
+  expect(f.session.store.getState()).toMatchObject({
+    messages: [message(1)],
+    problem: { operation: 'history' },
+  })
+  failure = new HttpError(403, 'Forbidden')
+  await f.session.refresh(true)
+  expect(f.session.store.getState().messages).toEqual([])
+  f.query.mockImplementation(async (room) => f.result(room))
+  f.setLatest(2)
+  await f.session.refresh()
+  expect(f.session.store.getState()).toMatchObject({
+    messages: [message(2)],
+    problem: null,
+  })
   f.session.stop()
 })
