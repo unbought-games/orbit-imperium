@@ -5,29 +5,32 @@ async fn memberships(
     connection: &mut sqlx::PgConnection,
     account: AccountId,
 ) -> Result<Vec<Membership>, StoreError> {
-    sqlx::query(
-        "SELECT m.universe,m.player,u.name,COALESCE(p.player_access,'{}') AS player_access FROM universe_memberships m JOIN universes u ON u.id=m.universe LEFT JOIN universe_policies_v2 p ON p.universe=m.universe WHERE m.account=$1 ORDER BY m.universe",
-    )
-    .bind(account.0)
-    .fetch_all(&mut *connection)
-    .await
-    .map_err(db_error)?
-    .into_iter()
-    .map(|r| {
-        Ok(Membership {
-            player_access: r.try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>("player_access").map_err(db_error)?.0,
-            universe_name: r.try_get("name").map_err(db_error)?,
-            universe: r
-                .try_get::<uuid::Uuid, _>("universe")
-                .map_err(db_error)?
-                .into(),
-            player: r
-                .try_get::<uuid::Uuid, _>("player")
-                .map_err(db_error)?
-                .into(),
+    sqlx::query(include_str!("identity/memberships.sql"))
+        .bind(account.0)
+        .fetch_all(&mut *connection)
+        .await
+        .map_err(db_error)?
+        .into_iter()
+        .map(|r| {
+            Ok(Membership {
+                player_access: r
+                    .try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
+                        "player_access",
+                    )
+                    .map_err(db_error)?
+                    .0,
+                universe_name: r.try_get("name").map_err(db_error)?,
+                universe: r
+                    .try_get::<uuid::Uuid, _>("universe")
+                    .map_err(db_error)?
+                    .into(),
+                player: r
+                    .try_get::<uuid::Uuid, _>("player")
+                    .map_err(db_error)?
+                    .into(),
+            })
         })
-    })
-    .collect()
+        .collect()
 }
 impl IdentityStore for PgStore {
     async fn capture_community_history(&self, account: AccountId) -> Result<(), StoreError> {
