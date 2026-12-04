@@ -399,14 +399,11 @@ pub(crate) async fn load_selected(
             reports.insert(r.id, r);
         }
         for row in sqlx::query(
-            "SELECT p.report,p.recipient,p.read,p.hidden,p.starred,
-                    ($3 AND EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=p.report AND s.recipient=p.recipient AND s.epoch=$4)) AS shared
+            "SELECT p.report,p.recipient,p.read,p.hidden,p.starred
              FROM mission_report_recipients p WHERE p.report=ANY($1) AND p.recipient=ANY($2) ORDER BY p.report,p.recipient",
         )
         .bind(&ids)
         .bind(&owners)
-        .bind(matches!(input, Input::Command(Command::World { action: WorldAction::ArchiveReport { .. } })))
-        .bind(epoch.0)
         .fetch_all(&mut **tx)
         .await
         .map_err(db_error)?
@@ -417,7 +414,7 @@ pub(crate) async fn load_selected(
                 read: row.try_get("read").map_err(db_error)?,
                 hidden: row.try_get("hidden").map_err(db_error)?,
                 starred: row.try_get("starred").map_err(db_error)?,
-                shared: row.try_get("shared").map_err(db_error)?,
+                shared: false,
             });
         }
     }
@@ -1049,27 +1046,6 @@ pub(crate) async fn save(
     {
         return Err(StoreError::CorruptData);
     }
-    // The command commit already holds this recipient's lock. Revocation and
-    // the visibility update below become observable with the same receipt.
-    if let Input::Command(Command::World {
-        action:
-            WorldAction::ArchiveReport {
-                report,
-                revoke_share: true,
-            },
-    }) = &i.payload
-        && let Actor::Player(recipient) = i.actor
-    {
-        sqlx::query(
-            "DELETE FROM mission_report_shares WHERE report=$1 AND recipient=$2 AND epoch=$3",
-        )
-        .bind(report.0)
-        .bind(recipient.0)
-        .bind(i.epoch.0)
-        .execute(&mut **tx)
-        .await
-        .map_err(db_error)?;
-    }
     if !changed.is_empty() {
         let reports: Vec<_> = changed.iter().map(|state| state.report.0).collect();
         let recipients: Vec<_> = changed.iter().map(|state| state.recipient.0).collect();
@@ -1496,7 +1472,7 @@ impl PgStore {
         crate::binding::check_read(&mut tx, b).await?;
         crate::bots::observe(&mut tx, b).await?;
         let at = crate::snapshots::safe_time(&mut tx, b.universe, b.player).await?;
-        let row=sqlx::query("SELECT r.id,r.kind,r.at_ms,p.read,p.hidden,p.starred,EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=r.id AND s.recipient=p.recipient AND s.epoch=(SELECT epoch FROM universes WHERE id=r.universe)) AS shared,COALESCE(ai.identities,'{}'::jsonb) AS alliance_identities,r.data,r.data->'payloads'->(p.recipient::text) AS preview_payload FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id LEFT JOIN mission_report_alliances ai ON ai.report=r.id WHERE r.universe=$1 AND r.id=$2 AND p.recipient=$3").bind(b.universe.0).bind(id.0).bind(b.player.0).fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
+        let row=sqlx::query("SELECT r.id,r.kind,r.at_ms,p.read,p.hidden,p.starred,EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=r.id AND s.recipient=p.recipient) AS shared,COALESCE(ai.identities,'{}'::jsonb) AS alliance_identities,r.data,r.data->'payloads'->(p.recipient::text) AS preview_payload FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id LEFT JOIN mission_report_alliances ai ON ai.report=r.id WHERE r.universe=$1 AND r.id=$2 AND p.recipient=$3").bind(b.universe.0).bind(id.0).bind(b.player.0).fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
         let r: MissionReport = decode(row.try_get("data").map_err(db_error)?)?;
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
         let identities: PublicPlayerAlliances =

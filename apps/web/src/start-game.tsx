@@ -154,7 +154,13 @@ export async function startGame() {
   const shared = /^\/reports\/shared\/([^/]+)\/?$/i.exec(location.pathname)
   if (shared) {
     const { SharedReportPage } = await import('./features/shared-report-page')
-    root.render(<SharedReportPage token={shared[1]} />)
+    const printed = document.getElementById('printed-report')?.textContent
+    root.render(
+      <SharedReportPage
+        token={shared[1]}
+        initial={printed ? JSON.parse(printed) : undefined}
+      />,
+    )
     return
   }
   void startAnalytics()

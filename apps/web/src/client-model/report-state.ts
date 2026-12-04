@@ -82,7 +82,7 @@ export function acceptReportVisibility(
         : action.type === 'SetReportStarred'
           ? { starred: action.starred }
           : action.type === 'ArchiveReport'
-            ? { hidden: true, shared: false }
+            ? { hidden: true }
             : { hidden: action.hidden }),
     })
   }

@@ -8,7 +8,7 @@ test('copy fallback selects the complete public URL and Escape returns focus to 
 }) => {
   const path = `/v1/universes/${id(3)}/reports/${id(70)}/share`
   await page.route('**' + path, (route) => {
-    expect(route.request().postDataJSON().action).toEqual({ type: 'Status' })
+    expect(route.request().postDataJSON().action).toEqual({ type: 'Create' })
     return route.fulfill({
       json: {
         token: id(75),
@@ -27,16 +27,6 @@ test('copy fallback selects the complete public URL and Escape returns focus to 
     })
   })
   await mount('report-sharing-controls')
-  const trigger = page.getByRole('button', { name: 'Share report' })
-  await trigger.focus()
-  await withFixtureResponse(
-    page,
-    (res) => new URL(res.url()).pathname === path,
-    () => page.keyboard.press('Enter'),
-  )
-  const dialog = page.getByRole('dialog', { name: 'Share an unlisted report' })
-  const link = dialog.getByRole('textbox', { name: 'Share link' })
-  await expect(link).toHaveValue(new RegExp('/reports/shared/' + id(75) + '$'))
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', {
       configurable: true,
@@ -47,7 +37,16 @@ test('copy fallback selects the complete public URL and Escape returns focus to 
     })
     document.execCommand = () => false
   })
-  await dialog.getByRole('button', { name: 'Copy link' }).click()
+  const trigger = page.getByRole('button', { name: 'Share report' })
+  await trigger.focus()
+  await withFixtureResponse(
+    page,
+    (res) => new URL(res.url()).pathname === path,
+    () => page.keyboard.press('Enter'),
+  )
+  const dialog = page.getByRole('dialog', { name: 'Share report' })
+  const link = dialog.getByRole('textbox', { name: 'Share link' })
+  await expect(link).toHaveValue(new RegExp('/reports/shared/' + id(75) + '$'))
   await expect(dialog.getByRole('status')).toContainText(
     'Automatic copying is unavailable.',
   )
@@ -81,135 +80,112 @@ test('copy fallback selects the complete public URL and Escape returns focus to 
   await expect(trigger).toBeFocused()
 })
 
-test('a newer unstar while confirmation is open cannot submit the opposite action', async ({
+test('one Share gesture copies the public URL without starring the report', async ({
   page,
-  mount,
-}) => {
-  await mount('report-sharing-controls')
-  const opener = page.getByRole('button', {
-    name: 'Unstar report',
-    exact: true,
-  })
-  await opener.click()
-  const dialog = page.getByRole('dialog', {
-    name: 'Unstar this shared report?',
-  })
-  await expect(dialog).toContainText(
-    'Archiving from the list keeps its public link active.',
-  )
-  await dialog.getByRole('button', { name: 'Keep starred' }).click()
-  await expect(opener).toBeFocused()
-  await expect(opener).toHaveAttribute('aria-pressed', 'true')
-  expect(
-    await page.evaluate(() => window.reportSharingControls!.attempts()),
-  ).toBe(0)
-  await opener.click()
-  await expect(dialog).toBeVisible()
-  await page.evaluate(() => window.reportSharingControls!.receiveUnstar())
-  await expect(
-    page.locator('button[aria-label="Star report"]'),
-  ).toHaveAttribute('aria-pressed', 'false')
-  await dialog
-    .getByRole('button', { name: 'Unstar report', exact: true })
-    .click()
-  await expect(dialog).toHaveCount(0)
-  await expect(
-    page.getByRole('button', { name: 'Star report' }),
-  ).toHaveAttribute('aria-pressed', 'false')
-  expect(
-    await page.evaluate(() => window.reportSharingControls!.attempts()),
-  ).toBe(0)
-})
-
-test('publishing and revoking a private report link leaves its confirmed star on the real toolbar', async ({
-  page,
+  context,
 }) => {
   const path = `/v1/universes/${id(3)}/reports/${id(70)}/share`
-  const token = id(75)
-  const actions: string[] = []
-  let published = false,
-    starred = false
+  const actions: unknown[] = []
+  let release!: () => void
+  const held = new Promise<void>((resolve) => {
+    release = resolve
+  })
   await page.route('**' + path, async (route) => {
-    const req = route.request()
-    if (req.method() !== 'POST') return route.fallback()
-    expect(req.headers()['x-csrf-token']).toBe('csrf')
-    const { context, action } = req.postDataJSON()
+    const request = route.request()
+    expect(request.method()).toBe('POST')
+    expect(request.headers()['x-csrf-token']).toBe('csrf')
+    const { context, action } = request.postDataJSON()
     expect(context.binding).toEqual({
       account: id(1),
       player: id(2),
       universe: id(3),
       epoch: id(4),
     })
-    if (action.type === 'Create') {
-      expect(action.options).toEqual({
-        include_identity: false,
-        include_coordinates: false,
-      })
-      published = true
-      starred = true
-    } else if (action.type === 'Revoke') published = false
-    else if (action.type !== 'Status') return route.fallback()
-    actions.push(action.type)
+    expect(action).toEqual({ type: 'Create' })
+    actions.push(action)
+    await held
     return route.fulfill({
       json: {
-        token: published ? token : null,
-        options: published
-          ? { include_identity: false, include_coordinates: false }
-          : null,
-        viewer_revision: String(actions.length),
+        token: id(75),
+        options: { include_identity: true, include_coordinates: true },
+        viewer_revision: '2',
         header: {
           id: id(70),
           kind: 'Espionage',
           observed_at: 1000,
           read: true,
           hidden: false,
-          starred,
-          shared: published,
+          starred: false,
+          shared: true,
         },
       },
     })
   })
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/?scenario=report-sharing-controls&unpublished')
   await expect(page.locator('html')).toHaveAttribute(
     'data-component-ready',
     'report-sharing-controls',
   )
-  const trigger = page.getByRole('button', {
-    name: 'Share report',
-    exact: true,
+  const writes = await page.evaluateHandle(() => {
+    const writes: {
+      activation: boolean
+      types: string[]
+      state: 'pending' | 'fulfilled' | 'rejected'
+    }[] = []
+    const write = navigator.clipboard.write.bind(navigator.clipboard)
+    navigator.clipboard.write = (items) => {
+      const attempt = {
+        activation: navigator.userActivation.isActive,
+        types: items.flatMap((item) => item.types),
+        state: 'pending' as const,
+      }
+      writes.push(attempt)
+      const result = write(items)
+      const record = writes[writes.length - 1]
+      void result.then(
+        () => {
+          record.state = 'fulfilled'
+        },
+        () => {
+          record.state = 'rejected'
+        },
+      )
+      return result
+    }
+    return writes
   })
-  const delivered = (action: () => Promise<unknown>) =>
-    withFixtureResponse(
+  try {
+    await withFixtureResponse(
       page,
-      (response) =>
-        response.request().method() === 'POST' &&
-        new URL(response.url()).pathname === path,
-      action,
+      (r) => new URL(r.url()).pathname === path,
+      async () => {
+        await page.getByRole('button', { name: 'Share report' }).click()
+        // The OS write must begin while the gesture is active, before the
+        // publication response can possibly contain a URL.
+        expect(await writes.jsonValue()).toEqual([
+          { activation: true, types: ['text/plain'], state: 'pending' },
+        ])
+        release()
+      },
     )
-  await trigger.focus()
-  await delivered(() => page.keyboard.press('Enter'))
-  const create = page.getByRole('button', { name: 'Create share link' })
-  await expect(create).toBeVisible()
-  await expect(
-    page.getByRole('checkbox', { name: 'Include player and planet names' }),
-  ).not.toBeChecked()
-  await expect(
-    page.getByRole('checkbox', {
-      name: 'Include coordinates (target and origins)',
-    }),
-  ).not.toBeChecked()
-  await delivered(() => create.click())
-  await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(
-    new URL(`/reports/shared/${token}`, page.url()).href,
-  )
-  await delivered(() =>
-    page.getByRole('button', { name: 'Stop sharing', exact: true }).click(),
-  )
-  await expect(create).toBeVisible()
-  expect(actions).toEqual(['Status', 'Create', 'Revoke'])
+    const url = new URL(`/reports/shared/${id(75)}`, page.url()).href
+    await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(
+      url,
+    )
+    await expect(page.getByRole('status')).toHaveText('Link copied.')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+    expect(await writes.jsonValue()).toEqual([
+      { activation: true, types: ['text/plain'], state: 'fulfilled' },
+    ])
+  } finally {
+    release()
+    await writes.dispose()
+  }
+  expect(actions).toEqual([{ type: 'Create' }])
+  expect(await page.evaluate(() => window.sharingStarCommands)).toEqual([])
   await page.keyboard.press('Escape')
-  await expect(trigger).toBeFocused()
   await expect(
-    page.getByRole('button', { name: 'Unstar report', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+    page.getByRole('button', { name: 'Star report', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'false')
 })

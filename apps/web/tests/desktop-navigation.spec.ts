@@ -318,6 +318,7 @@ test('mobile settings menu opens isolated sections and returns through back, his
     'Game settings',
     'Rewards',
     'Help & community',
+    'Shared reports',
     'Account & session',
     'Empire deletion',
   ])

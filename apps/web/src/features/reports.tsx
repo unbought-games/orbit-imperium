@@ -158,7 +158,7 @@ export function Reports({
                     disabled={false}
                     onCommitted={onArchiveCommitted}
                     key={detail.header.id}
-                    detail={{ shared: !!detail.header.shared }}
+                    detail
                   />
                 }
               >

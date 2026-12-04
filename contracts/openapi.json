@@ -18411,8 +18411,7 @@
               }
             },
             "required": [
-              "type",
-              "options"
+              "type"
             ],
             "additionalProperties": false
           },
@@ -23496,6 +23495,9 @@
             ]
           },
           "unread_only": {
+            "type": "boolean"
+          },
+          "shared_only": {
             "type": "boolean"
           },
           "starred_only": {
@@ -31728,15 +31730,9 @@
             "colony.abandon"
           ]
         },
-        "ArchiveReport(revoke_share=false)": {
+        "ArchiveReport": {
           "requires": [
             "reports.set_hidden"
-          ]
-        },
-        "ArchiveReport(revoke_share=true)": {
-          "requires": [
-            "reports.set_hidden",
-            "reports.revoke_share"
           ]
         },
         "CancelEmpireDeletion": {

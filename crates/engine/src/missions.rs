@@ -1525,14 +1525,7 @@ pub(crate) fn resolve(
                     w.report_states.len() - 1
                 };
                 match action {
-                    WorldAction::ArchiveReport { revoke_share, .. } => {
-                        let state = &mut w.report_states[idx];
-                        if state.shared && (!revoke_share || state.hidden) {
-                            return Err(GameError::InvalidInput.into());
-                        }
-                        state.hidden = true;
-                        state.shared = false;
-                    }
+                    WorldAction::ArchiveReport { .. } => w.report_states[idx].hidden = true,
                     WorldAction::SetReportHidden { hidden, .. }
                     | WorldAction::SetReportsHidden { hidden, .. } => {
                         w.report_states[idx].hidden = *hidden

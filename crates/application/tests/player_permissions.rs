@@ -64,11 +64,7 @@ fn aliases_and_optional_side_effects_preserve_all_required_permissions() {
             report,
             revoke_share,
         });
-        let mut expected = vec![("reports.set_hidden", Effect::Write)];
-        if revoke_share {
-            expected.push(("reports.revoke_share", Effect::Write));
-        }
-        assert_eq!(ids(access), expected);
+        assert_eq!(ids(access), [("reports.set_hidden", Effect::Write)]);
     }
     assert_eq!(
         ids(catalog::report_share::classify(&ReportShareAction::Status)),

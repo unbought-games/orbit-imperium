@@ -232,3 +232,11 @@ The parent integrated this group and completed serial validation. See the
 [combined verification record](test-strategy-overhaul.md) for final inventory,
 passing runs, repairs, retained failures, visual evidence and cleanup. Earlier
 “pending parent validation” entries above describe the historical handoff.
+
+## Lasting report links, December 2026
+
+Retired the mounted case for a newer unstar arriving while confirmation is open. Unstarring is now an immediate preference change. The touch journey retains direct unstar, row archive, archived-detail reload, and restoration of focus after canceling unshare in Settings. The shortcut case still holds the archive receipt to catch duplicate submissions and premature navigation. PostgreSQL covers command replay, preserving stars, retaining each recipient's public URL, and explicit revocation.
+
+The publication control cases cover a held Create response, a native clipboard write initiated with active user activation, the write’s successful completion with the exact public URL, and focus and selection when copying is denied. The public-document journey starts from embedded report data. The HTTP suite independently parses that embedding and fetches the advertised PNG.
+
+The initial persistence check expected two concurrent operations to deliver the publication's own revision separately. The update stream coalesces invalidations. The revised check verifies the durable publication event at its exact revision and the delivered invalidation at the final committed revision.

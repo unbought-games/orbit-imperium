@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { copyReportLink } from './copy-report-link'
+import { copyPendingReportLink, copyReportLink } from './copy-report-link'
 
 afterEach(() => vi.unstubAllGlobals())
 function fixture(writeText?: (text: string) => Promise<void>, legacy = false) {
@@ -65,4 +65,27 @@ it('does not try to select an input after the sharing dialog closes', async () =
   expect(await f.copy()).toBe(false)
   expect(f.input.focus).not.toHaveBeenCalled()
   expect(f.execCommand).not.toHaveBeenCalled()
+})
+
+it('starts a gesture-bound write before the server returns the signed link', async () => {
+  let supply!: (url: string) => void
+  const url = new Promise<string>((resolve) => {
+    supply = resolve
+  })
+  vi.stubGlobal(
+    'ClipboardItem',
+    class {
+      constructor(readonly data: Record<string, Promise<Blob>>) {}
+    },
+  )
+  let text: string | undefined
+  const write = vi.fn(async ([item]) => {
+    text = await (await item.data['text/plain']).text()
+  })
+  vi.stubGlobal('navigator', { clipboard: { write } })
+  const copied = copyPendingReportLink(url)
+  expect(write).toHaveBeenCalledTimes(1)
+  supply('https://example.com/reports/shared/confirmed')
+  expect(await copied).toBe(true)
+  expect(text).toBe('https://example.com/reports/shared/confirmed')
 })

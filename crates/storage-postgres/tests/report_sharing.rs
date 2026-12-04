@@ -117,12 +117,7 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
             .await
             .unwrap();
     }
-    let create = ReportShareAction::Create {
-        options: ReportShareOptions {
-            include_identity: true,
-            include_coordinates: true,
-        },
-    };
+    let create = serde_json::from_value::<ReportShareAction>(json!({"type":"Create"})).unwrap();
     assert!(
         game.report_share(principal(a), id, request(a, ReportShareAction::Status))
             .await
@@ -154,7 +149,7 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
     assert!(!before.facts.0.header.starred);
     assert!(!before.facts.0.header.shared);
     // Compute a report mutation before publication, then try to commit it
-    // afterwards. It must be recomputed instead of overwriting the new star.
+    // afterwards. The read and publication must coexist.
     let command_id = CommandId(Uuid::new_v4());
     let envelope = |id, action| CommandEnvelopeV4 {
         protocol: 4,
@@ -192,9 +187,7 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
     let snapshot = store.load_claim(&claim).await.unwrap();
     let computed = transition(&snapshot.state, &claim.input, &snapshot.rules);
     assert!(matches!(computed, TransitionResult::Applied(_)));
-    // Pause publication after it has starred the recipient but before commit.
-    // A command committing concurrently must lock before reading its facts;
-    // otherwise it can read the old star then overwrite the new one later.
+    // Hold publication open and let a concurrent read command reach the recipient lock.
     let cursor = store.read_updates(a, None, 128).await.unwrap().items[0]
         .cursor
         .clone()
@@ -235,13 +228,18 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
     hold.rollback().await.unwrap();
     let published_status = publish.await.unwrap();
     let token = published_status.token.unwrap();
-    assert!(published_status.header.starred && published_status.header.shared);
-    assert_eq!(commit.await.unwrap(), CommitOutcome::Conflict);
+    assert!(!published_status.header.starred && published_status.header.shared);
+    assert!(matches!(
+        commit.await.unwrap(),
+        CommitOutcome::Committed { .. }
+    ));
+    let durable: i64 = sqlx::query_scalar("SELECT count(*) FROM game_updates WHERE universe=$1 AND player=$2 AND kind='invalidate' AND minimum_revision=$3")
+        .bind(u.0).bind(a.player.0).bind(published_status.viewer_revision.parse::<i64>().unwrap()).fetch_one(&pool).await.unwrap();
+    assert_eq!(durable, 1);
+    // Delivery coalesces two invalidations to the final committed revision.
+    let published = store.world_report(a, id).await.unwrap();
     let updates = store.read_updates(a, Some(&cursor), 128).await.unwrap();
-    assert_eq!(updates.items.len(), 1);
-    assert!(
-        matches!(&updates.items[0].event, StreamEvent::Invalidate { minimum_viewer_revision } if minimum_viewer_revision == &published_status.viewer_revision)
-    );
+    assert!(updates.items.iter().any(|item| matches!(&item.event, StreamEvent::Invalidate { minimum_viewer_revision } if minimum_viewer_revision == &published.facts.2.to_string())));
     assert!(
         store
             .read_updates(b, Some(&other_cursor), 128)
@@ -250,9 +248,7 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
             .items
             .is_empty()
     );
-    game.resolve_claim(claim).await.unwrap();
-    let published = store.world_report(a, id).await.unwrap();
-    assert!(published.facts.0.header.starred);
+    assert!(!published.facts.0.header.starred);
     assert!(published.facts.0.header.shared);
     assert!(published.facts.0.header.read);
     assert!(published.facts.2 > before.facts.2);
@@ -306,7 +302,7 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
     ));
     assert!(game.shared_report(other_token).await.is_ok());
     let revoked = store.world_report(a, id).await.unwrap();
-    assert!(revoked.facts.0.header.starred);
+    assert!(!revoked.facts.0.header.starred);
     assert!(!revoked.facts.0.header.shared);
     assert!(revoked.facts.2 > published.facts.2);
     let updates = store
@@ -419,11 +415,19 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
         );
         assert!(!store.world_report(b, id).await.unwrap().facts.0.header.read);
         let first = store.world_report(a, id).await.unwrap().facts.0.header;
-        assert!(first.read && first.starred && first.shared && !first.hidden);
+        assert!(first.read && !first.starred && first.shared && !first.hidden);
     }
     // Stars protect against accidental archiving. Archiving/restoration preserve
     // active links, and neither action resurrects a previously revoked token.
     for (action, rejected, link_present) in [
+        (
+            WorldAction::SetReportStarred {
+                report: id,
+                starred: true,
+            },
+            false,
+            true,
+        ),
         (
             WorldAction::SetReportsHidden {
                 reports: vec![second, id],
@@ -602,6 +606,12 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
         }
         query.cursor = page.next_cursor;
     }
+    query.cursor = None;
+    query.filter.shared_only = true;
+    let shared_page = game.reports4(principal(a), query).await.unwrap().facts.data;
+    assert_eq!(shared_page.items.len(), 1);
+    assert_eq!(shared_page.items[0].id, id);
+    assert!(!shared_page.has_more);
     assert!(archived.contains(&id));
     assert!(archived.contains(&second));
     let never_shared = game
@@ -680,22 +690,19 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
         .unwrap()
         .token
         .unwrap();
-    assert_eq!(
+    assert!(matches!(
         store.commit_claim(&claim, computed).await.unwrap(),
-        CommitOutcome::Conflict
-    );
-    game.resolve_claim(claim).await.unwrap();
-    assert_eq!(
+        CommitOutcome::Committed { .. }
+    ));
+    assert!(matches!(
         game.bound_receipt(principal(a), a, unconfirmed.gameplay.command_id)
             .await
             .unwrap()
             .status,
-        ReceiptStatus::Rejected {
-            code: GameError::InvalidInput
-        }
-    );
+        ReceiptStatus::Committed { .. }
+    ));
     assert!(
-        !store
+        store
             .world_report(a, id)
             .await
             .unwrap()
@@ -718,27 +725,21 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
         ReceiptStatus::Committed { .. }
     ));
     let header = store.world_report(a, id).await.unwrap().facts.0.header;
-    assert!(header.hidden && header.starred && header.read && !header.shared);
-    assert!(matches!(
-        game.shared_report(link).await,
-        Err(ServiceError::NotFound)
-    ));
+    assert!(header.hidden && header.starred && header.read && header.shared);
+    assert!(game.shared_report(link).await.is_ok());
     assert!(game.shared_report(other_token).await.is_ok());
     assert!(matches!(
         run_preference(&game, preference(a, restore())).await,
         ReceiptStatus::Committed { .. }
     ));
-    assert!(matches!(
-        game.shared_report(link).await,
-        Err(ServiceError::NotFound)
-    ));
-    // Unshared starred reports can also be archived without confirmation.
+    assert!(game.shared_report(link).await.is_ok());
+    // A modern archive and a replay of the old command both preserve the token.
     assert!(matches!(
         run_preference(&game, preference(a, archive(false))).await,
         ReceiptStatus::Committed { .. }
     ));
     let header = store.world_report(a, id).await.unwrap().facts.0.header;
-    assert!(header.hidden && header.starred && !header.shared);
+    assert!(header.hidden && header.starred && header.shared);
     assert!(matches!(
         run_preference(&game, preference(a, restore())).await,
         ReceiptStatus::Committed { .. }
@@ -749,7 +750,7 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
         .unwrap()
         .token
         .unwrap();
-    assert_ne!(replacement, link);
+    assert_eq!(replacement, link);
     assert!(matches!(
         run_preference(&game, confirmed).await,
         ReceiptStatus::Committed { .. }
@@ -766,6 +767,23 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
             .hidden
     );
 
+    // Retention cannot silently withdraw a share. Other recipients keep their
+    // independent link and can explicitly revoke even after archiving.
+    let blocked =
+        sqlx::query("DELETE FROM mission_report_recipients WHERE report=$1 AND recipient=$2")
+            .bind(id.0)
+            .bind(b.player.0)
+            .execute(&pool)
+            .await
+            .unwrap_err();
+    assert_eq!(
+        blocked.as_database_error().unwrap().code().as_deref(),
+        Some("23503")
+    );
+    assert!(game.shared_report(other_token).await.is_ok());
+    game.report_share(principal(b), id, request(b, ReportShareAction::Revoke))
+        .await
+        .unwrap();
     sqlx::query("DELETE FROM mission_report_recipients WHERE report=$1 AND recipient=$2")
         .bind(id.0)
         .bind(b.player.0)
@@ -781,33 +799,28 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
             .await
             .is_err()
     );
-    // Source reports cannot be removed while recipient rows exist. Physical
-    // cleanup removes recipients first, which cascades to every shared link.
-    let final_token = game
-        .report_share(
-            principal(a),
-            id,
-            request(
-                a,
-                ReportShareAction::Create {
-                    options: Default::default(),
-                },
-            ),
-        )
-        .await
-        .unwrap()
-        .token
-        .unwrap();
-    let blocked = sqlx::query("DELETE FROM mission_reports WHERE id=$1")
-        .bind(id.0)
+    assert!(game.shared_report(replacement).await.is_ok());
+    // Model a retained report after an epoch change. Private management still
+    // checks the current binding, while its published URL keeps its identity.
+    sqlx::query("UPDATE mission_report_shares SET epoch=$1 WHERE token=$2")
+        .bind(Uuid::new_v4())
+        .bind(replacement)
         .execute(&pool)
         .await
-        .unwrap_err();
-    assert_eq!(
-        blocked.as_database_error().unwrap().code().as_deref(),
-        Some("23503")
-    );
-    assert!(game.shared_report(final_token).await.is_ok());
+        .unwrap();
+    assert!(game.shared_report(replacement).await.is_ok());
+    let retained = game
+        .report_share(principal(a), id, request(a, ReportShareAction::Status))
+        .await
+        .unwrap();
+    assert_eq!(retained.token, Some(replacement));
+    game.report_share(principal(a), id, request(a, ReportShareAction::Revoke))
+        .await
+        .unwrap();
+    assert!(matches!(
+        game.shared_report(replacement).await,
+        Err(ServiceError::NotFound)
+    ));
     sqlx::query("DELETE FROM mission_report_recipients WHERE report=$1")
         .bind(id.0)
         .execute(&pool)
@@ -818,16 +831,5 @@ async fn shares_are_explicit_recipient_scoped_revocable_historical_and_preserved
         .execute(&pool)
         .await
         .unwrap();
-    assert!(matches!(
-        game.shared_report(final_token).await,
-        Err(ServiceError::NotFound)
-    ));
-    let remaining: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM mission_report_shares WHERE report=$1")
-            .bind(id.0)
-            .fetch_one(&pool)
-            .await
-            .unwrap();
-    assert_eq!(remaining, 0);
     pool.close().await;
 }

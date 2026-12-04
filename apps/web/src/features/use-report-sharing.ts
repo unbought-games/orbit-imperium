@@ -9,7 +9,7 @@ import { bindingKey } from '../client-model/commands'
 import { reportSharing, type ShareAction } from '../adapters/report-sharing'
 export function useReportSharing(
   model: Coordinator,
-  csrf: string,
+  csrf: string | undefined,
   report: string,
 ) {
   const binding = useStore(model.store, (s) => s.binding)
@@ -21,7 +21,7 @@ export function useReportSharing(
   const [error, setError] = useState('')
   const sequence = useRef(0)
   async function act(action: ShareAction) {
-    if (!binding) return
+    if (!binding || !csrf) return
     const request = ++sequence.current
     setBusy(true)
     setError('')
@@ -30,7 +30,7 @@ export function useReportSharing(
       const currentBinding = model.store.getState().binding
       if (!currentBinding || bindingKey(currentBinding) !== bindingKey(binding))
         return
-      // A successful publication protects the report even if this dialog closed.
+      // Apply the server response even if the reader has closed the dialog.
       // Merge its complete header and link together at their server revision.
       const accepted = acceptReportSharing(
         model.store.getState(),
@@ -40,17 +40,15 @@ export function useReportSharing(
       )
       if (!accepted) throw new Error('Sharing response was superseded')
       model.store.setState(accepted)
+      return result
     } catch {
       if (request === sequence.current)
-        setError(
-          'Unable to confirm sharing status. Retry before sending a link.',
-        )
+        setError('Couldn’t update this public link. Try again.')
     } finally {
       if (request === sequence.current) setBusy(false)
     }
   }
   useEffect(() => {
-    void act({ type: 'Status' })
     return () => {
       sequence.current++
     }

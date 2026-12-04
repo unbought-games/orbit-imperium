@@ -254,9 +254,8 @@ async function reportsFixture(
       for (const report of reports) {
         const row = headers.find((r) => r.id === report)!
         if (envelope.command.action.type === 'ArchiveReport') {
-          expect(envelope.command.action.revoke_share).toBe(!!row.shared)
+          expect(envelope.command.action.revoke_share).toBe(false)
           row.hidden = true
-          row.shared = false
         } else row.hidden = envelope.command.action.hidden
       }
       revision++
@@ -505,7 +504,7 @@ test.describe('report touch actions', () => {
       }
 
       // Touch and desktop selection share the tablet row. The phone retains
-      // the additional detail confirmation and post-navigation padding tap.
+      // the detail actions and post-navigation padding tap.
       if (width >= 768) return
       // Shared reports can only be unstarred from their detail page.
       await withReportResponse(page, id(70), () =>
@@ -534,21 +533,7 @@ test.describe('report touch actions', () => {
         exact: true,
       })
       await expect(star).toHaveAttribute('aria-pressed', 'true')
-      await star.tap()
-      const dialog = page.getByRole('dialog', {
-        name: 'Unstar this shared report?',
-      })
-      await expect(dialog).toBeVisible()
-      await diagnosticScreenshot(page, {
-        path: `test-results/report-actions-confirm-${width}x900.png`,
-      })
-      await dialog.getByRole('button', { name: 'Keep starred' }).tap()
-      await expect(dialog).toBeHidden()
-      expect(fixture.headers[0].starred).toBe(true)
-      await star.tap()
-      await dialog
-        .getByRole('button', { name: 'Unstar report', exact: true })
-        .tap()
+      await withFixtureResponse(page, matchesWorldAction('SetReportStarred'), () => star.tap())
       await expect.poll(() => fixture.headers[0].starred).toBe(false)
       await page.getByRole('link', { name: 'Back to reports' }).tap()
       await expect(remove).toBeEnabled()
