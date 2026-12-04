@@ -69,6 +69,17 @@ fn observation(key: &str, value: &Value, report: &SharedReport) -> String {
             }
         }
         Value::Object(fields) => {
+            if key == "origin" {
+                for (field, label) in [("Fleet", "Fleet"), ("Stationed", "Garrison")] {
+                    if let Some(number) = value[field]
+                        .as_str()
+                        .and_then(|id| id.strip_prefix("participant-"))
+                        .and_then(|suffix| suffix.parse::<usize>().ok())
+                    {
+                        return format!("{label} {number}");
+                    }
+                }
+            }
             if let Some(at) = address(value) {
                 return at;
             }

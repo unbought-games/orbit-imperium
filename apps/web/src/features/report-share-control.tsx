@@ -1,5 +1,5 @@
 import { ReportActionLabel } from './report-reader-actions'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { createPortal, flushSync } from 'react-dom'
 import { Share2, X } from 'lucide-react'
 import type { Coordinator } from '../client-model/coordinator'
@@ -23,12 +23,6 @@ export function ReportShareControl({
   const opener = useRef<HTMLButtonElement>(null)
   const close = useRef<HTMLButtonElement>(null)
   const titleId = useId()
-  useEffect(() => {
-    if (open) {
-      dialog.current?.showModal()
-      close.current?.focus()
-    }
-  }, [open])
   const { status, busy, error, act } = useReportSharing(
     model,
     runtime.status === 'authenticated' ? runtime.session.csrf : undefined,
@@ -53,7 +47,11 @@ export function ReportShareControl({
   async function share() {
     setConfirmed(false)
     setFeedback('')
-    setOpen(true)
+    if (!dialog.current?.open) {
+      flushSync(() => setOpen(true))
+      dialog.current?.showModal()
+      close.current?.focus()
+    }
     const pending = act({ type: 'Create' })
     const copied = copyPendingReportLink(
       pending.then((result) =>

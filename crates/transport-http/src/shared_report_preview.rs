@@ -269,6 +269,27 @@ mod tests {
         }
     }
     #[test]
+    fn printed_combat_distinguishes_fleet_and_garrison_origins_from_their_owners() {
+        let report = project_shared_report(
+            ReportId::default(),
+            1,
+            &json!({
+                "kind":"Combat", "participants":[
+                    {"owner":"alice","origin":{"Fleet":"alpha"},"side":"Attacker"},
+                    {"owner":"bob","origin":{"Stationed":"home"},"side":"Defender"}
+                ]
+            }),
+            &Default::default(),
+            Default::default(),
+        )
+        .unwrap();
+        let html = printed::body(&Preview::from_report(&report), Some(&report));
+        assert!(html.contains("<dt>Origin</dt><dd>Fleet "));
+        assert!(html.contains("<dt>Origin</dt><dd>Garrison "));
+        assert!(html.contains("<dt>Owner</dt><dd>Player "));
+        assert!(!html.contains("participant-"));
+    }
+    #[test]
     fn printed_espionage_observation_is_readable_and_escapes_script_boundaries() {
         let mut source: serde_json::Value = serde_json::from_str(include_str!(
             "../../../contracts/fixtures/espionage-expanded.json"
