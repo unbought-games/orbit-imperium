@@ -17,7 +17,7 @@ A player credential acts for one player in one universe. The universe policy and
 
 ## Enforcement
 
-The verifier assigns browser cookies and native player tokens to the player policy. Verified bot tokens use the programmatic policy and retain their existing participation limits. A future player key will carry its own grant, player and universe. Its transport can pass the same decoded operation to the application policy evaluator. No client-supplied mode, transport name or HTTP method determines the credential’s authority.
+The verifier assigns browser cookies and native player tokens to the player policy. Verified bot tokens use the programmatic policy and retain their existing participation limits. Player API keys carry a read-only grant and authenticate as one empire. The V1 adapter passes the decoded operation to the same application policy evaluator. No client-supplied mode, transport name or HTTP method determines the credential’s authority.
 
 A denied gameplay operation returns HTTP 403 before admission. The updates stream checks the policy at subscription and again before each batch. The initial game snapshot checks the permissions for the data it includes. Account, service and first-party routes use their own authorization. Account-owned ship artwork requires a first-party session. Universe-less catalog and media requests check each active membership of a player session, or the single membership of a programmatic credential. The alliance-specific catalog uses the stored alliance universe. [Operator settings](../operations/universe-configuration.md#player-and-programmatic-access)
 

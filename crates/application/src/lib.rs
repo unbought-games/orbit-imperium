@@ -1,3 +1,5 @@
+mod api_keys;
+pub use api_keys::*;
 mod cosmetic_catalog;
 pub mod diagnostics;
 pub mod player_permissions;

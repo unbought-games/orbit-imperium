@@ -29,7 +29,16 @@ pub const UNIVERSE_SETTINGS: Access = Access::Requires(&[read("universe.settings
 pub const EMPIRE_UPDATES: Access =
     Access::Requires(&[read("empire.updates"), read("commands.receipt")]);
 
+pub const KEY_LIST: Access = Access::Requires(&[read("api_keys.list")]);
+pub const KEY_CREATE: Access = Access::AccountRequires(&[write("api_keys.create")]);
+pub const KEY_RENAME: Access = Access::AccountRequires(&[write("api_keys.rename")]);
+pub const KEY_REVOKE: Access = Access::AccountRequires(&[write("api_keys.revoke")]);
+
 routes! {
+    "GET" "/v1/universes/{universe}/api-keys" => KEY_LIST,
+    "POST" "/v1/universes/{universe}/api-keys" => KEY_CREATE,
+    "PATCH" "/v1/universes/{universe}/api-keys/{key}" => KEY_RENAME,
+    "DELETE" "/v1/universes/{universe}/api-keys/{key}" => KEY_REVOKE,
     "GET" "/v1/alliance-presentation/catalog" => ALLIANCE_MEDIA_CATALOG,
     "GET" "/v1/alliance-presentation/symbols/{id}" => Access::Public,
     "GET" "/v1/analytics" => Access::Telemetry,

@@ -21,6 +21,7 @@ pub use insignias::Customization;
 mod alliance_images;
 mod alliance_media;
 mod alliances;
+mod api_keys;
 mod bootstrap;
 mod bootstrap_html;
 mod bots;
@@ -293,6 +294,14 @@ where
         .route(
             "/v1/session",
             post(login::<S>).get(session::<S>).delete(logout::<S>),
+        )
+        .route(
+            "/v1/universes/{id}/api-keys",
+            get(api_keys::list::<S>).post(api_keys::create::<S>),
+        )
+        .route(
+            "/v1/universes/{id}/api-keys/{key}",
+            axum::routing::patch(api_keys::rename::<S>).delete(api_keys::revoke::<S>),
         )
         .route("/v1/universes/{id}/bot-status", get(bots::status::<S>))
         .route("/v1/universes/{id}/bot-retire", post(bots::retire::<S>))

@@ -1309,3 +1309,6 @@ async fn alliance_media_reservations_charge_once_and_respect_machine_policy() {
         matches!(store.alliance_media(b,alliance,MediaOperation::Authorize{media_id:id}).await,Err(StoreError::BotDenied(d)) if d.code==BotDenialCode::BotsDisabled)
     );
 }
+
+#[path = "bots/player_api_keys.rs"]
+mod player_api_keys;

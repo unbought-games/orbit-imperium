@@ -188,6 +188,34 @@ impl IdentityStore for PgStore {
         self.read_equipped_insignias(u, p).await
     }
 
+    async fn create_player_key(
+        &self,
+        p: Principal,
+        name: &str,
+        digest: &str,
+    ) -> Result<PlayerApiKey, StoreError> {
+        crate::api_keys::create_player_key(self, p, name, digest).await
+    }
+    async fn list_player_keys(&self, p: Principal) -> Result<Vec<PlayerApiKey>, StoreError> {
+        crate::api_keys::list_player_keys(self, p).await
+    }
+    async fn rename_player_key(
+        &self,
+        p: Principal,
+        id: uuid::Uuid,
+        name: &str,
+    ) -> Result<PlayerApiKey, StoreError> {
+        crate::api_keys::rename_player_key(self, p, id, name).await
+    }
+    async fn revoke_player_key(&self, p: Principal, id: uuid::Uuid) -> Result<(), StoreError> {
+        crate::api_keys::revoke_player_key(self, p, id).await
+    }
+    async fn authenticate_player_key(
+        &self,
+        digest: &str,
+    ) -> Result<Option<AuthenticatedPlayerKey>, StoreError> {
+        crate::api_keys::authenticate_player_key(self, digest).await
+    }
     async fn authenticate_machine(
         &self,
         digest: &str,

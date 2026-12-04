@@ -68,6 +68,18 @@ pub(super) async fn authenticate_gameplay<S: IdentityStore>(
             .and_then(|v| v.strip_prefix("Bearer "))
             .filter(|v| !v.is_empty() && v.len() <= 256)
             .ok_or(ServiceError::Unauthenticated)?;
+        if bearer.starts_with(PLAYER_KEY_PREFIX) {
+            let key = s
+                .updates
+                .authenticate_player_key(&token_digest(bearer))
+                .await
+                .map_err(ServiceError::from)?
+                .ok_or(ServiceError::Unauthenticated)?;
+            return Ok(VerifiedSession {
+                session: key.session,
+                kind: CredentialKind::Delegated(key.grant),
+            });
+        }
         let session = s
             .updates
             .authenticate_machine(&token_digest(bearer))

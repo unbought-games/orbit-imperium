@@ -8,6 +8,7 @@ import {
   Shield,
   HeartHandshake,
   LogOut,
+  KeyRound,
   Trash2,
   Trophy,
 } from 'lucide-react'
@@ -85,6 +86,7 @@ export function SettingsNavigation({
       <ContextNavigationGroup label="Account">
         {destination('shared-reports', Share2)}
         {destination('session', LogOut)}
+        {destination('api-keys', KeyRound)}
         {destination('deletion', Trash2)}
       </ContextNavigationGroup>
     </ContextNavigation>

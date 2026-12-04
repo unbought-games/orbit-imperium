@@ -134,6 +134,41 @@ pub trait IdentityStore: Send + Sync {
         async { Ok(Default::default()) }
     }
 
+    fn create_player_key(
+        &self,
+        _p: Principal,
+        _name: &str,
+        _digest: &str,
+    ) -> impl Future<Output = Result<PlayerApiKey, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn list_player_keys(
+        &self,
+        _p: Principal,
+    ) -> impl Future<Output = Result<Vec<PlayerApiKey>, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn rename_player_key(
+        &self,
+        _p: Principal,
+        _id: uuid::Uuid,
+        _name: &str,
+    ) -> impl Future<Output = Result<PlayerApiKey, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn revoke_player_key(
+        &self,
+        _p: Principal,
+        _id: uuid::Uuid,
+    ) -> impl Future<Output = Result<(), StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
+    fn authenticate_player_key(
+        &self,
+        _digest: &str,
+    ) -> impl Future<Output = Result<Option<AuthenticatedPlayerKey>, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
     fn authenticate_machine(
         &self,
         _digest: &str,

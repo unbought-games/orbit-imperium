@@ -135,7 +135,7 @@ Set `policy.player_access` in the exported universe document. The following exam
 
 Each mode supplies a default for catalog permissions. Choose `disabled`, `read_only` or `read_write`. A permission ID mapped to `true` or `false` overrides that default for its credential class. Every permission required by a compound operation must pass. Unknown permission IDs fail config validation. [Permission IDs and effects](../architecture/player-api-permissions.md)
 
-Omitting a class or setting it to `null` restores its defaults. Player sessions have read/write gameplay access. Existing operator-issued bot tokens retain their supported gameplay writes under the universe’s bot policy. Delegated credentials default to reads and can only exercise permissions in their own grant. An explicit programmatic policy applies to both. API key issuance and MCP are future integrations.
+Omitting a class or setting it to `null` restores its defaults. Player sessions have read/write gameplay access. Existing operator-issued bot tokens retain their supported gameplay writes under the universe’s bot policy. Delegated credentials default to reads and can only exercise permissions in their own grant. An explicit programmatic policy applies to both. Players manage read-only API keys in Settings → API keys. [Using a player API key](player-api-keys.md)
 
 Apply the document using the export/diff/apply workflow above. Each request reads the policy with the authenticated membership. An in-flight request may finish under the policy it already read. Finish upgrading API processes before relying on restrictions.
 

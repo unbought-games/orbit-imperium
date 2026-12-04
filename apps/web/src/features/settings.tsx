@@ -1,3 +1,4 @@
+import { PlayerApiKeys } from './player-api-keys'
 import { SettingsBackLink } from '../shell/settings-back-link'
 import { SharedReportSettings } from './shared-report-settings'
 import { GalaxyProbeSettings } from './galaxy-probe-settings'
@@ -50,6 +51,9 @@ export function SettingsScreen() {
       </SettingsPane>
       <SettingsPane section="session" selected={selected}>
         <SessionSettings />
+      </SettingsPane>
+      <SettingsPane section="api-keys" selected={selected}>
+        <PlayerApiKeys />
       </SettingsPane>
       <SettingsPane section="deletion" selected={selected}>
         <EmpireDeletion heading={null} />
