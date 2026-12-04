@@ -248,8 +248,9 @@ cases! { arrival(ArrivalAction) {
 cases! { insignia(InsigniaAction) {
     "Load": InsigniaAction::Load => Access::Projection(&[read("insignia.view")]),
     "Equip": InsigniaAction::Equip { .. } => Access::Projection(&[write("insignia.equip")]),
-    "Save": InsigniaAction::Save { .. } => Access::Account,
-    "Delete": InsigniaAction::Delete { .. } => Access::Account,
+    // Editing the selected design refreshes it, and deleting it clears the selection.
+    "Save": InsigniaAction::Save { .. } => Access::AccountRequires(&[write("insignia.equip")]),
+    "Delete": InsigniaAction::Delete { .. } => Access::AccountRequires(&[write("insignia.equip")]),
 } }
 
 cases! { ship_appearance(ShipAppearanceAction) {
@@ -258,7 +259,8 @@ cases! { ship_appearance(ShipAppearanceAction) {
     "Reset": ShipAppearanceAction::Reset { .. } => Access::Projection(&[write("ship_appearance.reset")]),
     "Cancel": ShipAppearanceAction::Cancel { .. } => Access::Projection(&[write("ship_appearance.cancel")]),
     "Retry": ShipAppearanceAction::Retry { .. } => Access::Projection(&[write("ship_appearance.retry")]),
-    "Save": ShipAppearanceAction::Save { .. } => Access::Account,
+    "Save(equip=false)": ShipAppearanceAction::Save { equip: false, .. } => Access::Account,
+    "Save(equip=true)": ShipAppearanceAction::Save { equip: true, .. } => Access::AccountRequires(&[write("ship_appearance.equip")]),
 } }
 
 cases! { preferences(PlayerPreferencesRequest) {

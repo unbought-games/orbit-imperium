@@ -663,7 +663,7 @@ pub(crate) fn progression_projection(
     })
 }
 
-fn progression_batch_requests(
+pub fn progression_batch_requests(
     requests: Vec<QuoteRequestDto3>,
 ) -> Result<Vec<QuoteRequest>, ServiceError> {
     if requests.is_empty() || requests.len() > 128 {

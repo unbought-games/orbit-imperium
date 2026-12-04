@@ -4,6 +4,17 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use uuid::Uuid;
 
+pub enum ArchiveResource {
+    Profile(Uuid),
+    History(Uuid),
+}
+
+pub struct ArchiveScope {
+    pub universe: UniverseId,
+    pub player: PlayerId,
+    pub policy: player_permissions::PlayerAccessPolicy,
+}
+
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HistoryQuery {

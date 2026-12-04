@@ -190,6 +190,7 @@ impl IdentityStore for GatedStore {
     async fn enroll_oidc(&self, _: AccountId, policy: SignupPolicy) -> Result<(), StoreError> {
         self.entered.send("enroll").unwrap();
         self.memberships.lock().unwrap().push(Membership {
+            player_access: Default::default(),
             universe_name: "Andromeda".into(),
             universe: policy.universe,
             player: uuid::Uuid::new_v4().into(),

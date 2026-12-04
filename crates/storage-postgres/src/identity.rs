@@ -6,7 +6,7 @@ async fn memberships(
     account: AccountId,
 ) -> Result<Vec<Membership>, StoreError> {
     sqlx::query(
-        "SELECT universe,player,u.name FROM universe_memberships m JOIN universes u ON u.id=m.universe WHERE account=$1 ORDER BY universe",
+        "SELECT m.universe,m.player,u.name,COALESCE(p.player_access,'{}') AS player_access FROM universe_memberships m JOIN universes u ON u.id=m.universe LEFT JOIN universe_policies_v2 p ON p.universe=m.universe WHERE m.account=$1 ORDER BY m.universe",
     )
     .bind(account.0)
     .fetch_all(&mut *connection)
@@ -15,6 +15,7 @@ async fn memberships(
     .into_iter()
     .map(|r| {
         Ok(Membership {
+            player_access: r.try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>("player_access").map_err(db_error)?.0,
             universe_name: r.try_get("name").map_err(db_error)?,
             universe: r
                 .try_get::<uuid::Uuid, _>("universe")
@@ -31,6 +32,19 @@ async fn memberships(
 impl IdentityStore for PgStore {
     async fn capture_community_history(&self, account: AccountId) -> Result<(), StoreError> {
         self.community_capture_history(account).await
+    }
+    async fn alliance_universe(
+        &self,
+        alliance: uuid::Uuid,
+    ) -> Result<Option<UniverseId>, StoreError> {
+        Ok(
+            sqlx::query_scalar("SELECT universe FROM alliances WHERE id=$1")
+                .bind(alliance)
+                .fetch_optional(self.read_pool()?)
+                .await
+                .map_err(db_error)?
+                .map(UniverseId),
+        )
     }
     async fn alliance_cosmetic_grants(
         &self,
@@ -61,6 +75,36 @@ impl IdentityStore for PgStore {
     ) -> Result<(), StoreError> {
         self.write_empire_profile(account, player, command, Some(access))
             .await
+    }
+
+    async fn archive_scope(&self, resource: ArchiveResource) -> Result<ArchiveScope, StoreError> {
+        let (predicate, id) = match resource {
+            ArchiveResource::Profile(id) => ("e.player = $1", id),
+            ArchiveResource::History(id) => (
+                "e.player = (SELECT player FROM empire_history WHERE id=$1)",
+                id,
+            ),
+        };
+        let row = sqlx::query(&format!(
+            "SELECT e.universe,e.player,COALESCE(p.player_access,'{{}}') AS player_access
+             FROM empire_profiles e LEFT JOIN universe_policies_v2 p ON p.universe=e.universe
+             WHERE {predicate}"
+        ))
+        .bind(id)
+        .fetch_optional(self.read_pool()?)
+        .await
+        .map_err(db_error)?
+        .ok_or(StoreError::NotFound)?;
+        Ok(ArchiveScope {
+            universe: UniverseId(row.try_get("universe").map_err(db_error)?),
+            player: PlayerId(row.try_get("player").map_err(db_error)?),
+            policy: row
+                .try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
+                    "player_access",
+                )
+                .map_err(db_error)?
+                .0,
+        })
     }
 
     async fn empire_profile(

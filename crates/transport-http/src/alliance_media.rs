@@ -26,7 +26,10 @@ pub(super) async fn manage<S: GameStore + IdentityStore>(
     Path(id): Path<Uuid>,
     ApiJson(q): ApiJson<AllianceMediaRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::alliance_media::classify(&q.action),
+    )?;
     let universe = UniverseId(id);
     bound_api::path_binding(universe, q.context.binding)?;
     s.game
@@ -65,7 +68,9 @@ pub(super) async fn upload<S: GameStore + IdentityStore>(
     Query(q): Query<UploadQuery>,
     request: Request,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(u), operation::ALLIANCE_MEDIA_UPLOAD)?;
     let universe = UniverseId(u);
     let principal = bound_api::principal(&session, universe)?;
     s.game
@@ -186,7 +191,14 @@ pub(super) async fn image<S: GameStore + IdentityStore>(
     if let Some(response) = super::alliances::public_budget(&s, &h, peer, universe).await {
         return Ok(response);
     }
-    let account = authenticate(&s, &h, false).await.ok().map(|s| s.account);
+    let account = match authenticate_gameplay(&s, &h, false).await {
+        Ok(v) if v.session.memberships.iter().any(|m| m.universe == universe) => {
+            v.require(universe, operation::ALLIANCE_MEDIA_VIEW)?;
+            Some(v.session.account)
+        }
+        Ok(_) | Err(Problem(ServiceError::Unauthenticated)) => None,
+        Err(error) => return Err(error),
+    };
     let media = s.game.alliance_media_read(universe, id, account).await?;
     let receipt = media.receipt.ok_or(ServiceError::InvariantFailure)?;
     let assets = &customization(&s)?.assets;
@@ -236,12 +248,47 @@ pub(super) async fn image<S: GameStore + IdentityStore>(
 pub(super) struct CollectiveQuery {
     alliance: Option<Uuid>,
 }
+async fn authorize_catalog<S: IdentityStore>(
+    s: &HttpState<S>,
+    verified: &player_access::VerifiedSession,
+    alliance: Option<Uuid>,
+) -> Result<(), Problem> {
+    let access = operation::ALLIANCE_MEDIA_CATALOG;
+    let Some(id) = alliance else {
+        return verified.require_global(access);
+    };
+    let universe = s
+        .updates
+        .alliance_universe(id)
+        .await
+        .map_err(ServiceError::from)?;
+    match universe {
+        Some(u) if verified.session.memberships.iter().any(|m| m.universe == u) => {
+            verified.require(u, access)
+        }
+        _ if !matches!(verified.kind, permissions::CredentialKind::Player) => {
+            Err(ServiceError::NotFound.into())
+        }
+        Some(u) => {
+            let policy = s
+                .updates
+                .universe_policy(u)
+                .await
+                .map_err(ServiceError::from)?
+                .unwrap_or_default();
+            Ok(policy.player_access.authorize(&verified.kind, access)?)
+        }
+        None => verified.require_global(access),
+    }
+}
+
 pub(super) async fn catalog<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     h: HeaderMap,
     axum::extract::Query(query): axum::extract::Query<CollectiveQuery>,
 ) -> Result<Response, Problem> {
-    authenticate(&s, &h, false).await?;
+    let verified = authenticate_gameplay(&s, &h, false).await?;
+    authorize_catalog(&s, &verified, query.alliance).await?;
     let c = customization(&s)?;
     let grants = if let Some(alliance) = query.alliance {
         s.updates

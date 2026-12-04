@@ -38,6 +38,9 @@ pub struct Credentials {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Membership {
+    /// Loaded by the credential verifier with this membership on each request.
+    #[serde(skip)]
+    pub player_access: crate::player_permissions::PlayerAccessPolicy,
     pub universe: UniverseId,
     pub universe_name: String,
     pub player: PlayerId,

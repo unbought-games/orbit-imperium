@@ -1,6 +1,6 @@
 # Player API permission catalog
 
-Orbit's application crate classifies gameplay operations for the external `/v1` API. Every permission has a stable ID, such as `reports.detail` or `fleet.espionage`, and a read or write effect. The catalog describes the authority a future player credential would need. Authentication, admission and visibility continue to use the existing game rules. Credential issuance and policy enforcement are separate work. [Application catalog](../../crates/application/src/player_permissions/mod.rs) · [OpenAPI contract](../../contracts/openapi.json)
+Orbit's application crate classifies gameplay operations for the external `/v1` API. Every permission has a stable ID, such as `reports.detail` or `fleet.espionage`, and a read or write effect. Orbit checks the decoded operation against the authenticated credential and the selected universe’s live policy before dispatch. The existing binding, visibility, alliance role, admission and bot participation checks still apply. [Application catalog](../../crates/application/src/player_permissions/mod.rs) · [OpenAPI contract](../../contracts/openapi.json)
 
 ## Reading the contract
 
@@ -10,9 +10,16 @@ Every OpenAPI operation has an `x-player-access` extension. The root `x-player-p
 - `cases` selects a group by the decoded operation. For example, follow the gameplay command through World, LaunchFleet, and its mission to find `fleet.espionage`. The interactive and machine command envelopes use the same classifier for the validated gameplay command.
 - `each` applies a classifier to every item in a validated bulk request. The full request requires the union of those permissions.
 - `projection` identifies a player operation that needs an empire-scoped response or resource lookup before delegation. `public_or_player` distinguishes public output from an authorized player's view. `public_or_account` identifies a public view with account-only enrichment.
+- `account_requires` combines account authority with the listed gameplay permissions. Saving a design and equipping it in the same request requires the equip permission.
 - `public`, `first_party`, `account`, `service`, and `telemetry` describe surfaces outside delegated gameplay. `unsupported` denotes a request combination unavailable for the operation.
 
-A player credential acts for one player in one universe. Future policy should intersect the credential's grant with the universe's allowed operations and continue to apply ownership, recipient visibility, alliance roles, and existing participation limits. A read can consume a machine observation allowance. A phalanx scan is a write because ordering it takes a gameplay action. The same player's existing reports are reads.
+A player credential acts for one player in one universe. The universe policy and a delegated credential’s grant must both permit every required operation. HTTP and MCP use the same programmatic policy. A read can consume a machine observation allowance. A phalanx scan is a write because ordering it takes a gameplay action. The same player's existing reports are reads.
+
+## Enforcement
+
+The verifier assigns browser cookies and native player tokens to the player policy. Verified bot tokens use the programmatic policy and retain their existing participation limits. A future player key will carry its own grant, player and universe. Its transport can pass the same decoded operation to the application policy evaluator. No client-supplied mode, transport name or HTTP method determines the credential’s authority.
+
+A denied gameplay operation returns HTTP 403 before admission. The updates stream checks the policy at subscription and again before each batch. The initial game snapshot checks the permissions for the data it includes. Account, service and first-party routes use their own authorization. Account-owned ship artwork requires a first-party session. Universe-less catalog and media requests check each active membership of a player session, or the single membership of a programmatic credential. The alliance-specific catalog uses the stored alliance universe. [Operator settings](../operations/universe-configuration.md#player-and-programmatic-access)
 
 ## Maintaining the catalog
 
@@ -113,7 +120,7 @@ A tip or dispute can attach private report evidence to a submission. Require `pr
 | Same | Write | SetRecruitment, SetAppearance, Complete → `arrival.set_recruitment`, `arrival.set_appearance`, `arrival.complete` |
 | GET `/v1/empire-profiles/{player}`, GET `/v1/history/{id}` | Read | Public projection is available under current visibility rules. Owner-enriched profile or event → `profile.view` or `profile.history`, restricted to the credential's bound empire. |
 | POST `/v1/empire-profiles/{player}` | Write | Identity, Visibility, Select, Publish → `profile.identity`, `profile.visibility`, `profile.select_event`, `profile.publish_event`. Resolve the path player before applying the universe policy. |
-| POST `insignias` | Mixed | Load → `insignia.view` for an empire-scoped projection. Equip → `insignia.equip` (write). Save and Delete edit the account design library and require account authority. |
+| POST `insignias` | Mixed | Load → `insignia.view` for an empire-scoped projection. Equip → `insignia.equip` (write). Save and Delete require account authority and `insignia.equip` because editing or removing a selected design updates the equipped insignia. |
 | POST `ship-appearances` | Mixed | Load → `ship_appearance.view` for an empire-scoped projection. Equip, Reset, Cancel, Retry → writes `ship_appearance.equip`, `ship_appearance.reset`, `ship_appearance.cancel`, `ship_appearance.retry`. Save edits the account library. |
 | GET `/v1/media/ship-appearances/{id}/{index}` | Read | `ship_appearance.artwork` once the artifact is verified for the bound player and universe. The current lookup checks account ownership. |
 | GET `/v1/media/insignias/{symbol}/{version}` | Read | Bundled public media use ordinary public delivery. For authenticated catalog delivery use `insignia.media` with the existing installation and access checks. |

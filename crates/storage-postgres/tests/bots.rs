@@ -299,13 +299,138 @@ async fn rolling_budget_replay_sleep_retirement_and_concurrency() {
         1
     );
 }
+fn bot_http_router(store: PgStore) -> axum::Router {
+    use orbit_transport_http::{HttpConfig, router};
+    router(
+        store,
+        HttpConfig {
+            account_url: None,
+            origin: "https://game.test".into(),
+            assets: "missing".into(),
+            signup: None,
+            signup_per_minute: 5,
+            legacy_signup_enabled: true,
+            login_per_minute: 30,
+            wake: None,
+            observer: None,
+        },
+    )
+}
+
+#[tokio::test]
+async fn live_operation_policy_separates_browser_and_machine_credentials_before_writing() {
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+    };
+    use player_permissions::{AccessMode, PermissionRules};
+    use serde_json::json;
+    use tower::ServiceExt;
+
+    let (store, _, u) = setup(10).await;
+    let login = SessionService::new(store.clone())
+        .signup(
+            "permission-player",
+            "test-password",
+            SignupPolicy {
+                universe: u,
+                max_players: 99,
+            },
+            None,
+        )
+        .await
+        .unwrap();
+    let binding = store
+        .current_binding(login.session.account, u)
+        .await
+        .unwrap()
+        .0;
+    store.mark_bot(u, binding.player, 0).await.unwrap();
+    let token = store.issue_bot_token(u, binding.player).await.unwrap();
+    let app = bot_http_router(store.clone());
+    let preferences = |bearer: Option<&str>, count: Option<&str>| {
+        let mut body = json!({"context":context(binding)});
+        if let Some(count) = count {
+            body["preferences"] = json!({"galaxy_probe_count":count});
+        }
+        let mut req = Request::post(format!("/v1/universes/{u}/player-preferences"))
+            .header("content-type", "application/json")
+            .header("cookie", format!("orbit_session={}", login.token))
+            .header("origin", "https://game.test")
+            .header("x-csrf-token", &login.session.csrf);
+        if let Some(token) = bearer {
+            req = req.header("authorization", format!("Bearer {token}"));
+        }
+        app.clone()
+            .oneshot(req.body(Body::from(body.to_string())).unwrap())
+    };
+    assert_eq!(
+        preferences(None, Some("3")).await.unwrap().status(),
+        StatusCode::OK
+    );
+    let mut config = store.universe_config(u).await.unwrap();
+    let mut player = PermissionRules::new(AccessMode::ReadWrite);
+    player.overrides.insert("preferences.save".into(), false);
+    config.policy.player_access.player = Some(player);
+    store.apply_universe_config(&config).await.unwrap();
+    assert_eq!(
+        preferences(None, Some("9")).await.unwrap().status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        preferences(None, None).await.unwrap().status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        store
+            .player_preferences(binding, None)
+            .await
+            .unwrap()
+            .galaxy_probe_count,
+        "3"
+    );
+    assert_eq!(
+        preferences(Some(&token), Some("5")).await.unwrap().status(),
+        StatusCode::OK
+    );
+
+    let mut config = store.universe_config(u).await.unwrap();
+    config.policy.player_access.player = None;
+    config.policy.player_access.programmatic = Some(PermissionRules::new(AccessMode::ReadOnly));
+    store.apply_universe_config(&config).await.unwrap();
+    assert_eq!(
+        preferences(Some(&token), Some("8")).await.unwrap().status(),
+        StatusCode::FORBIDDEN
+    );
+    assert_eq!(
+        preferences(Some(&token), None).await.unwrap().status(),
+        StatusCode::OK
+    );
+    assert_eq!(
+        preferences(Some("invalid"), Some("8"))
+            .await
+            .unwrap()
+            .status(),
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        store
+            .player_preferences(binding, None)
+            .await
+            .unwrap()
+            .galaxy_probe_count,
+        "5"
+    );
+    assert_eq!(
+        preferences(None, Some("8")).await.unwrap().status(),
+        StatusCode::OK
+    );
+}
+
 #[tokio::test]
 async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
     use http_body_util::BodyExt;
-    use orbit_transport_http::{
-        HttpConfig, router,
-        test_http::{Body, Request},
-    };
+    use orbit_transport_http::test_http::{Body, Request};
     use tower::ServiceExt;
     let (store, _, u) = setup(2).await;
     let human = SessionService::new(store.clone())
@@ -327,20 +452,7 @@ async fn bearer_http_scope_csrf_and_marked_cookie_enforcement() {
         .0;
     store.mark_bot(u, b.player, 0).await.unwrap();
     let token = store.issue_bot_token(u, b.player).await.unwrap();
-    let app = router(
-        store.clone(),
-        HttpConfig {
-            account_url: None,
-            origin: "https://game.test".into(),
-            assets: "missing".into(),
-            signup: None,
-            signup_per_minute: 5,
-            legacy_signup_enabled: true,
-            login_per_minute: 30,
-            wake: None,
-            observer: None,
-        },
-    );
+    let app = bot_http_router(store.clone());
     let response = app
         .clone()
         .oneshot(

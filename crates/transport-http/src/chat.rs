@@ -23,8 +23,10 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ChatQueryRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(u, permissions::chat_query::classify(&q.query))?;
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
     Ok(no_store_json(
@@ -37,8 +39,10 @@ pub(super) async fn command<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ChatCommandRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
     let u = UniverseId(id);
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(u, permissions::chat_action::classify(&q.action))?;
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
     Ok(no_store_json(

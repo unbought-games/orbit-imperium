@@ -1,13 +1,45 @@
 use super::*;
 use axum::extract::Query;
+use permissions::{Access, CredentialKind};
+use player_access::VerifiedSession;
+
+// Archived empires can outlive membership. Resolve the resource before attaching
+// an account identity so a delegated credential cannot expose another empire.
+async fn archive_account<S: IdentityStore>(
+    s: &HttpState<S>,
+    viewer: Option<VerifiedSession>,
+    resource: ArchiveResource,
+    access: Access,
+) -> Result<Option<AccountId>, Problem> {
+    let Some(v) = viewer else { return Ok(None) };
+    let scope = s
+        .updates
+        .archive_scope(resource)
+        .await
+        .map_err(ServiceError::from)?;
+    if !matches!(v.kind, CredentialKind::Player)
+        && !v
+            .session
+            .memberships
+            .iter()
+            .any(|m| m.universe == scope.universe && m.player == scope.player)
+    {
+        return match access {
+            Access::PublicOrPlayer(_) => Ok(None),
+            _ => Err(ServiceError::NotFound.into()),
+        };
+    }
+    scope.policy.authorize(&v.kind, access)?;
+    Ok(Some(v.session.account))
+}
 
 async fn viewer<S: IdentityStore>(
     s: &HttpState<S>,
     h: &HeaderMap,
-) -> Result<Option<AccountId>, Problem> {
+) -> Result<Option<VerifiedSession>, Problem> {
     if token(h).is_some() || h.contains_key(header::AUTHORIZATION) {
-        match authenticate(s, h, false).await {
-            Ok(session) => Ok(Some(session.account)),
+        match authenticate_gameplay(s, h, false).await {
+            Ok(session) => Ok(Some(session)),
             // Public archives remain public after a browser session expires.
             // Invalid explicit machine credentials must never become anonymous.
             Err(Problem(ServiceError::Unauthenticated))
@@ -45,9 +77,16 @@ pub(super) async fn profile<S: GameStore + IdentityStore>(
     if let Some(r) = budget(&s, &h, peer).await? {
         return Ok(r);
     }
+    let account = archive_account(
+        &s,
+        viewer(&s, &h).await?,
+        ArchiveResource::Profile(player),
+        operation::PROFILE_VIEW,
+    )
+    .await?;
     let mut p = s
         .updates
-        .empire_profile(viewer(&s, &h).await?, player, q)
+        .empire_profile(account, player, q)
         .await
         .map_err(ServiceError::from)?;
     p.display = super::player_profiles::archive_display(&s, &p).await?;
@@ -65,7 +104,13 @@ pub(super) async fn overview<S: GameStore + IdentityStore>(
     }
     let mut overview = s
         .updates
-        .orbit_profile(viewer(&s, &h).await?, Some(id))
+        .orbit_profile(
+            viewer(&s, &h)
+                .await?
+                .filter(|v| matches!(v.kind, CredentialKind::Player))
+                .map(|v| v.session.account),
+            Some(id),
+        )
         .await
         .map_err(ServiceError::from)?;
     for p in &mut overview.empires {
@@ -97,12 +142,19 @@ pub(super) async fn detail<S: GameStore + IdentityStore>(
     if let Some(r) = budget(&s, &h, peer).await? {
         return Ok(r);
     }
-    Ok(bound_api::no_store_json(
-        s.updates
-            .history_detail(viewer(&s, &h).await?, id, false)
-            .await
-            .map_err(ServiceError::from)?,
-    ))
+    let account = archive_account(
+        &s,
+        viewer(&s, &h).await?,
+        ArchiveResource::History(id),
+        operation::PROFILE_HISTORY,
+    )
+    .await?;
+    let detail = s
+        .updates
+        .history_detail(account, id, false)
+        .await
+        .map_err(ServiceError::from)?;
+    Ok(bound_api::no_store_json(detail))
 }
 pub(super) async fn publication<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -126,7 +178,15 @@ pub(super) async fn edit<S: GameStore + IdentityStore>(
     Path(player): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ProfileCommand>,
 ) -> Result<Response, Problem> {
-    let account = authenticate(&s, &h, true).await?.account;
+    let verified = authenticate_gameplay(&s, &h, true).await?;
+    let account = archive_account(
+        &s,
+        Some(verified),
+        ArchiveResource::Profile(player),
+        permissions::profile_action::classify(&q.action),
+    )
+    .await?
+    .ok_or(ServiceError::Unauthenticated)?;
     q.validate()?;
     if matches!(q.action, ProfileAction::Identity { .. }) {
         let p = s

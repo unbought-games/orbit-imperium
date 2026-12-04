@@ -27,6 +27,7 @@ fn creation_defaults_and_capacity_are_derived() {
     assert_eq!(
         d.policy,
         UniversePolicy {
+            player_access: Default::default(),
             bots: Default::default(),
             signup_enabled: true,
             max_players: None,
@@ -64,8 +65,11 @@ fn complete_documents_require_every_field_including_nullable_ceiling() {
                 .as_object_mut()
                 .unwrap()
                 .remove(field);
-            assert!(
-                serde_json::from_value::<UniverseConfigDocument>(missing).is_err(),
+            // Documents exported before player permission enforcement retain legacy defaults.
+            let optional = container == "/policy" && field == "player_access";
+            assert_eq!(
+                serde_json::from_value::<UniverseConfigDocument>(missing).is_ok(),
+                optional,
                 "missing {container}/{field}"
             );
             if container == "/policy" && field == "max_players" {

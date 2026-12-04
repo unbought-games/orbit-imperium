@@ -109,13 +109,26 @@ impl<S: GameStore> GameService<S> {
         let Some(membership) = membership else {
             return Ok(None);
         };
+        use player_permissions::{CredentialKind, routes};
+        for access in [
+            routes::EMPIRE_BINDING,
+            routes::EMPIRE_OVERVIEW,
+            routes::UNIVERSE_SETTINGS,
+        ] {
+            membership
+                .player_access
+                .authorize(&CredentialKind::Player, access)?;
+        }
         let p = Principal {
             account: session.account,
             player: membership.player,
             universe: membership.universe,
         };
         for _ in 0..3 {
-            match self.initial_game_attempt(p, request_id).await {
+            match self
+                .initial_game_attempt(p, request_id, &membership.player_access)
+                .await
+            {
                 Err(ServiceError::EpochChanged) => continue,
                 other => return other.map(Some),
             }
@@ -126,6 +139,7 @@ impl<S: GameStore> GameService<S> {
         &self,
         p: Principal,
         request_id: Uuid,
+        policy: &player_permissions::PlayerAccessPolicy,
     ) -> Result<InitialGameSnapshot, ServiceError> {
         let (b, sampled_at) = self.store.current_binding(p.account, p.universe).await?;
         if b.account != p.account || b.player != p.player || b.universe != p.universe {
@@ -156,6 +170,10 @@ impl<S: GameStore> GameService<S> {
                 (InitialGameView::V3(read), None)
             }
             4 => {
+                policy.authorize(
+                    &player_permissions::CredentialKind::Player,
+                    player_permissions::world_query::classify(&WorldQueryKind::Tutorial),
+                )?;
                 let tutorial = tutorial_view(
                     facts.world.as_ref().ok_or(ServiceError::InvariantFailure)?,
                     &facts.rules,

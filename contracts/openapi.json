@@ -31928,7 +31928,11 @@
         }
       },
       "insignia": {
-        "Delete": "account",
+        "Delete": {
+          "account_requires": [
+            "insignia.equip"
+          ]
+        },
         "Equip": {
           "projection": [
             "insignia.equip"
@@ -31939,7 +31943,11 @@
             "insignia.view"
           ]
         },
-        "Save": "account"
+        "Save": {
+          "account_requires": [
+            "insignia.equip"
+          ]
+        }
       },
       "manufacture": {
         "Defense": {
@@ -32261,7 +32269,12 @@
             "ship_appearance.retry"
           ]
         },
-        "Save": "account"
+        "Save(equip=false)": "account",
+        "Save(equip=true)": {
+          "account_requires": [
+            "ship_appearance.equip"
+          ]
+        }
       },
       "social_action": {
         "AcceptFriend": {

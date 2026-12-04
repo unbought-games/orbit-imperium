@@ -266,7 +266,10 @@ pub(super) async fn handle<S: GameStore + IdentityStore>(
     Path(universe): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<InsigniaRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &headers, true).await?;
+    let session = authenticate_gameplay(&s, &headers, true).await?.authorize(
+        UniverseId(universe),
+        permissions::insignia::classify(&q.action),
+    )?;
     bound_api::path_binding(UniverseId(universe), q.context.binding)?;
     let principal = bound_api::principal(&session, UniverseId(universe))?;
     let b = q.context.binding;
@@ -468,7 +471,9 @@ pub(super) async fn media<S: IdentityStore>(
     let bundled = c.catalog.bundled(&symbol);
     if !bundled
         && !super::ship_appearances::renderer_media_authorized(&headers)
-        && let Err(error) = authenticate(&s, &headers, false).await
+        && let Err(error) = authenticate_gameplay(&s, &headers, false)
+            .await
+            .and_then(|v| v.require_global(operation::INSIGNIA_MEDIA))
     {
         let mut response = error.into_response();
         response.headers_mut().insert(

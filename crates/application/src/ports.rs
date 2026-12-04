@@ -6,6 +6,12 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send {
         async { Ok(()) }
     }
+    fn alliance_universe(
+        &self,
+        _alliance: uuid::Uuid,
+    ) -> impl std::future::Future<Output = Result<Option<UniverseId>, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
     fn alliance_cosmetic_grants(
         &self,
         _alliance: uuid::Uuid,
@@ -38,6 +44,12 @@ pub trait IdentityStore: Send + Sync {
         async { Err(StoreError::NotFound) }
     }
 
+    fn archive_scope(
+        &self,
+        _resource: ArchiveResource,
+    ) -> impl std::future::Future<Output = Result<ArchiveScope, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
     fn empire_profile(
         &self,
         _viewer: Option<AccountId>,

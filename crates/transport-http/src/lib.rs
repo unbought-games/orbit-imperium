@@ -25,6 +25,10 @@ mod bootstrap;
 mod bootstrap_html;
 mod bots;
 mod bound_api;
+mod player_access;
+use permissions::routes as operation;
+use player_access::authenticate_gameplay;
+use player_permissions as permissions;
 mod home_seo;
 mod hosted_auth;
 mod invitation_identity;
@@ -560,45 +564,10 @@ async fn authenticate<S: IdentityStore>(
     h: &HeaderMap,
     mutation: bool,
 ) -> Result<AuthenticatedSession, Problem> {
-    let _timing = request_observation::AuthenticationTimer::new();
-    if let Some(value) = h.get(header::AUTHORIZATION) {
-        if native_auth::bearer(h).is_some() {
-            return native_auth::authenticate(s, h).await;
-        }
-        let bearer = value
-            .to_str()
-            .ok()
-            .and_then(|v| v.strip_prefix("Bearer "))
-            .filter(|v| !v.is_empty() && v.len() <= 256)
-            .ok_or(ServiceError::Unauthenticated)?;
-        return s
-            .updates
-            .authenticate_machine(&token_digest(bearer))
-            .await
-            .map_err(ServiceError::from)?
-            .ok_or(ServiceError::Unauthenticated.into());
-    }
-    if let Some(rp) = &s.oidc {
-        s.updates
-            .revalidate_oidc(
-                &token_digest(token(h).ok_or(ServiceError::Unauthenticated)?),
-                rp,
-            )
-            .await
-            .map_err(oidc::session_error)?;
-    }
-    let session = s
-        .sessions
-        .authenticate(token(h).ok_or(ServiceError::Unauthenticated)?)
-        .await?;
-    if mutation {
-        origin(s, h)?;
-        if h.get("x-csrf-token").and_then(|v| v.to_str().ok()) != Some(session.csrf.as_str()) {
-            return Err(ServiceError::Forbidden.into());
-        }
-    }
-    Ok(session)
+    let verified = authenticate_gameplay(s, h, mutation).await?;
+    verified.into_player_session()
 }
+
 fn cookie<S>(s: &HttpState<S>, value: &str, age: u32) -> String {
     s.config.session_cookie("orbit_session", value, age)
 }

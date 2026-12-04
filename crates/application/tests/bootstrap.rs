@@ -231,6 +231,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
             csrf: "secret".into(),
             expires_at: 999999,
             memberships: vec![Membership {
+                player_access: Default::default(),
                 universe,
                 player,
                 universe_name: "Andromeda".into(),
@@ -456,5 +457,32 @@ fn planet_temperature_comes_from_body_state_without_colony_metadata() {
                 }
             }
         }
+    });
+}
+
+#[test]
+fn bootstrap_enforces_the_selected_memberships_game_permissions() {
+    use orbit_application::player_permissions::{AccessMode, PermissionRules};
+    futures::executor::block_on(async {
+        let (s, mut session) = setup(4);
+        let mut restricted = session.memberships[0].clone();
+        restricted.universe = UniverseId(Uuid::from_u128(71));
+        restricted.universe_name = "Restricted".into();
+        let mut rules = PermissionRules::new(AccessMode::ReadWrite);
+        rules.overrides.insert("empire.overview".into(), false);
+        restricted.player_access.player = Some(rules);
+        session.memberships.insert(0, restricted);
+        let game = GameService::new(s.clone());
+        assert!(matches!(
+            game.initial_game(&session, Uuid::nil()).await,
+            Err(ServiceError::Forbidden)
+        ));
+        assert_eq!(*s.state.lock().unwrap(), (0, 0));
+        assert!(
+            game.initial_game_for(&session, Uuid::nil(), Some("andromeda"))
+                .await
+                .unwrap()
+                .is_some()
+        );
     });
 }

@@ -300,13 +300,19 @@ impl PgStore {
         &self,
         digest: &str,
     ) -> Result<Option<AuthenticatedSession>, StoreError> {
-        let row=sqlx::query("SELECT t.account,t.player,t.universe,u.name FROM bot_tokens t JOIN universe_memberships m ON (m.universe,m.player,m.account)=(t.universe,t.player,t.account) JOIN universes u ON u.id=t.universe WHERE digest=$1 AND revoked_at IS NULL").bind(digest).fetch_optional(self.read_pool()?).await.map_err(db_error)?;
+        let row=sqlx::query("SELECT t.account,t.player,t.universe,u.name, p.player_access FROM bot_tokens t JOIN universe_memberships m ON (m.universe,m.player,m.account)=(t.universe,t.player,t.account) JOIN universes u ON u.id=t.universe JOIN universe_policies_v2 p ON p.universe=t.universe WHERE digest=$1 AND revoked_at IS NULL").bind(digest).fetch_optional(self.read_pool()?).await.map_err(db_error)?;
         row.map(|r| {
             Ok(AuthenticatedSession {
                 account: AccountId(r.try_get("account").map_err(db_error)?),
                 csrf: String::new(),
                 expires_at: i64::MAX,
                 memberships: vec![Membership {
+                    player_access: r
+                        .try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
+                            "player_access",
+                        )
+                        .map_err(db_error)?
+                        .0,
                     universe: UniverseId(r.try_get("universe").map_err(db_error)?),
                     player: PlayerId(r.try_get("player").map_err(db_error)?),
                     universe_name: r.try_get("name").map_err(db_error)?,

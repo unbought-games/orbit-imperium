@@ -3,7 +3,9 @@
 use serde::Serialize;
 
 mod operations;
-mod routes;
+mod policy;
+pub use policy::*;
+pub mod routes;
 pub use operations::*;
 pub use routes::ROUTES;
 
@@ -42,6 +44,7 @@ pub enum Access {
     Requires(&'static [Permission]),
     Projection(&'static [Permission]),
     PublicOrPlayer(&'static [Permission]),
+    AccountRequires(&'static [Permission]),
     PublicOrAccount,
     Public,
     FirstParty,
@@ -51,6 +54,18 @@ pub enum Access {
     Unsupported,
     Cases(&'static str),
     Each(&'static str),
+}
+
+impl Access {
+    fn requirements(self) -> Option<(&'static str, &'static [Permission])> {
+        match self {
+            Self::Requires(p) => Some(("requires", p)),
+            Self::PublicOrPlayer(p) => Some(("public_or_player", p)),
+            Self::Projection(p) => Some(("projection", p)),
+            Self::AccountRequires(p) => Some(("account_requires", p)),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -67,11 +82,8 @@ pub fn contract() -> serde_json::Value {
 
     let mut effects = BTreeMap::new();
     let mut describe = |access| {
-        let (kind, permissions) = match access {
-            Access::Requires(p) => ("requires", p),
-            Access::PublicOrPlayer(p) => ("public_or_player", p),
-            Access::Projection(p) => ("projection", p),
-            other => return json!(other),
+        let Some((kind, permissions)) = Access::requirements(access) else {
+            return json!(access);
         };
         for permission in permissions {
             if let Some(previous) = effects.insert(permission.id, permission.effect) {
