@@ -170,19 +170,22 @@ impl<S: GameStore> GameService<S> {
                 (InitialGameView::V3(read), None)
             }
             4 => {
-                policy.authorize(
+                let tutorial = match policy.authorize(
                     &player_permissions::CredentialKind::Player,
                     player_permissions::world_query::classify(&WorldQueryKind::Tutorial),
-                )?;
-                let tutorial = tutorial_view(
-                    facts.world.as_ref().ok_or(ServiceError::InvariantFailure)?,
-                    &facts.rules,
-                    p.player,
-                    facts.at,
-                )?;
+                ) {
+                    Ok(()) => Some(tutorial_view(
+                        facts.world.as_ref().ok_or(ServiceError::InvariantFailure)?,
+                        &facts.rules,
+                        p.player,
+                        facts.at,
+                    )?),
+                    Err(ServiceError::Forbidden) => None,
+                    Err(error) => return Err(error),
+                };
                 let mut read = self.project_world_snapshot(p, c, facts).await?;
                 read.facts.progression.sampled_at = read.progress.sampled_at;
-                (InitialGameView::V4(Box::new(read)), Some(tutorial))
+                (InitialGameView::V4(Box::new(read)), tutorial)
             }
             _ => return Err(ServiceError::UnsupportedProtocol),
         };

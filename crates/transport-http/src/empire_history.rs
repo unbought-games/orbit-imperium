@@ -29,8 +29,11 @@ async fn archive_account<S: IdentityStore>(
             _ => Err(ServiceError::NotFound.into()),
         };
     }
-    scope.policy.authorize(&v.kind, access)?;
-    Ok(Some(v.session.account))
+    match scope.policy.authorize(&v.kind, access) {
+        Ok(()) => Ok(Some(v.session.account)),
+        Err(ServiceError::Forbidden) if matches!(access, Access::PublicOrPlayer(_)) => Ok(None),
+        Err(error) => Err(error.into()),
+    }
 }
 
 async fn viewer<S: IdentityStore>(
