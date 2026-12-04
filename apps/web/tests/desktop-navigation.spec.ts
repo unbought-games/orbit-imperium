@@ -320,6 +320,7 @@ test('mobile settings menu opens isolated sections and returns through back, his
     'Help & community',
     'Shared reports',
     'Account & session',
+    'API keys',
     'Empire deletion',
   ])
   for (const link of await menu.getByRole('link').all())
