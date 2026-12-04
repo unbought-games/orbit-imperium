@@ -327,6 +327,7 @@ fn snapshot() -> ViewerSnapshot {
                     research.owner,
                     PlayerPolicy {
                         gameplay_ban_until: None,
+                        gameplay_ban_reason: None,
                         player: research.owner,
                         last_presence_at: 0,
                         vacation: VacationState::default(),

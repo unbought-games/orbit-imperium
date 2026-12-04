@@ -17,7 +17,7 @@ test('playground and handwritten multi-user batches conform to the published sch
         { op: 'set', user: 'alice', planet: '1:50:8', ships: { CRUISER: 10 } },
         { op: 'set', user: 'bob', research: { astrophysics: 15 } },
         {
-          op: 'ban', user: 'alice', duration: '1d', force_vacation: true,
+          op: 'ban', user: 'alice', duration: '1d', reason: 'Conduct violation', operator_notes: 'Reviewed', force_vacation: true,
           planet: '1:50:8', production: { metal_mine: 20 },
         },
         { op: 'unban', user: 'bob' },
@@ -35,4 +35,17 @@ test('playground and handwritten multi-user batches conform to the published sch
     check({ version: 1, edits: [{ op: 'set', unknown: true }] }),
     false,
   )
+})
+
+test('only bans accept moderation text and each ban requires a nonblank reason', () => {
+  const ban = { op: 'ban', user: 'alice', duration: '1h' }
+  for (const edit of [
+    ban,
+    { ...ban, reason: ' \n ' },
+    { ...ban, operator_notes: 'Private notes alone' },
+    { op: 'unban', user: 'alice', reason: 'Old reason' },
+    { op: 'set', user: 'alice', operator_notes: 'Private note' },
+  ]) {
+    assert.equal(check({ version: 1, edits: [edit] }), false)
+  }
 })

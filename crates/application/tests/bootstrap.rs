@@ -164,6 +164,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
                     player,
                     PlayerPolicy {
                         gameplay_ban_until: None,
+                        gameplay_ban_reason: None,
                         player,
                         last_presence_at: 0,
                         vacation: VacationState::default(),

@@ -31,6 +31,36 @@
         "required": [
           "op"
         ],
+        "if": {
+          "properties": {
+            "op": {
+              "pattern": "^[bB][aA][nN]$"
+            }
+          }
+        },
+        "then": {
+          "required": [
+            "user",
+            "duration",
+            "reason"
+          ]
+        },
+        "else": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "reason"
+                ]
+              },
+              {
+                "required": [
+                  "operator_notes"
+                ]
+              }
+            ]
+          }
+        },
         "additionalProperties": false,
         "properties": {
           "user": {
@@ -82,6 +112,13 @@
           },
           "force_vacation": {
             "type": "boolean"
+          },
+          "reason": {
+            "type": "string",
+            "pattern": "\\S"
+          },
+          "operator_notes": {
+            "type": "string"
           },
           "duration": {
             "type": "string"

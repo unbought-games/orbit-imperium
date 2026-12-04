@@ -28,6 +28,14 @@ pub(super) fn catalog_values<'de, D: serde::Deserializer<'de>>(
     d.deserialize_map(Values)
 }
 impl WorldEdit {
+    pub fn ban_reason(&self) -> EditResult<&str> {
+        self.reason
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| "ban requires a nonblank player-facing reason".into())
+    }
+
     pub fn check_shape(&self) -> EditResult<()> {
         let op = self.op.to_ascii_lowercase();
         let fields: &[&str] = match op.as_str() {
@@ -53,6 +61,8 @@ impl WorldEdit {
             "ban" => &[
                 "user",
                 "duration",
+                "reason",
+                "operator_notes",
                 "force_vacation",
                 "planet",
                 "all_planets",

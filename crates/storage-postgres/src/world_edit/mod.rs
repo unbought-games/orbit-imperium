@@ -309,8 +309,25 @@ impl PgStore {
         }
         crate::commit::persist_changes(tx, input, &facts, rules, &change, None).await?;
         crate::updates::append_updates(tx, input, None, &change.affected_viewers).await?;
-        Ok(
-            json!({"op":e.op,"user":e.user,"planet":e.planet,"affected_players":change.affected_viewers.len(),"events":change.events.iter().map(|e|json!({"id":e.id,"at":e.at})).collect::<Vec<_>>()}),
-        )
+        let mut result = json!({"op":e.op,"user":e.user,"planet":e.planet,"affected_players":change.affected_viewers.len(),"events":change.events.iter().map(|e|json!({"id":e.id,"at":e.at})).collect::<Vec<_>>()});
+        if matches!(op.as_str(), "ban" | "unban") {
+            let player = owner.ok_or("moderation requires user")?;
+            // On a lift, retain the deadline that was cleared.
+            let state = if op == "ban" { &next } else { &facts };
+            let policy = state
+                .world
+                .as_ref()
+                .and_then(|w| w.records.policies.get(&player))
+                .ok_or("missing player policy")?;
+            result["moderation"] = json!({
+                "player": player,
+                "sequence": input.sequence,
+                "until": policy.gameplay_ban_until,
+                "reason": policy.gameplay_ban_reason,
+                "operator_notes": e.operator_notes,
+                "force_vacation": e.force_vacation,
+            });
+        }
+        Ok(result)
     }
 }

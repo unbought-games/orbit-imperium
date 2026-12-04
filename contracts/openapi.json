@@ -23416,6 +23416,12 @@
       "VacationView4": {
         "type": "object",
         "properties": {
+          "gameplay_ban_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "gameplay_ban_until": {
             "type": [
               "integer",
