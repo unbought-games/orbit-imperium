@@ -18,6 +18,7 @@ import { MailProblem } from '../social/mail-problem'
 import type { HudChat } from './use-hud-chat'
 import { roomKey, type ChatRoom } from './use-chat'
 import { ChatDraftLinkHint, chatSnippet } from './chat-text'
+import { chatAudienceOptions } from './chat-navigation'
 import { ChatHistory } from './chat-history'
 import { useGameSession } from '../../shell/session-context'
 import styles from './chat.module.css'
@@ -151,21 +152,6 @@ export function ChatPanel({
     target?.focus({ preventScroll: true })
   })
   const rooms = chat.rooms
-  const options = (['Alliance', 'Global', 'Direct'] as const)
-    .filter(
-      (kind) =>
-        kind === 'Direct' || rooms.some((row) => row.room.type === kind),
-    )
-    .map((kind) => {
-      const unread = rooms.reduce(
-        (n, row) => n + (row.room.type === kind ? row.unread : 0),
-        0,
-      )
-      return {
-        value: kind,
-        label: unread ? `${kind} · ${unread > 99 ? '99+' : unread}` : kind,
-      }
-    })
   const audience = selected?.label ?? ''
   const hint =
     room?.type === 'Global' ? 'Message Global' : `Message ${audience}`
@@ -190,7 +176,7 @@ export function ChatPanel({
           label="Chat audience"
           value={value}
           onChange={changeTab}
-          options={options}
+          options={chatAudienceOptions(rooms)}
         />
       </div>
       {chat.problem && (

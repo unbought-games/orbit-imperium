@@ -1,5 +1,5 @@
 import { atom } from 'jotai'
-import { roomKey, type ChatRoom } from './chat-api'
+import { roomKey, type ChatRoom, type ChatRoomSummary } from './chat-api'
 
 export type ChatDestination = { room: ChatRoom; label: string } | 'direct'
 type NamedRoom = Exclude<ChatDestination, 'direct'>
@@ -30,4 +30,27 @@ export function chatDestination(
     rooms.find((row) => row.room.type === 'Global') ??
     'direct'
   )
+}
+
+export function chatAudienceOptions(
+  rooms: ReadonlyArray<Pick<ChatRoomSummary, 'room' | 'unread'>>,
+) {
+  return (['Global', 'Alliance', 'Direct'] as const)
+    .filter(
+      (kind) =>
+        kind === 'Direct' || rooms.some((row) => row.room.type === kind),
+    )
+    .map((kind) => {
+      const unread = rooms.reduce(
+        (n, row) => n + (row.room.type === kind ? row.unread : 0),
+        0,
+      )
+      const label = kind === 'Direct' ? 'Direct\u00a0Messages' : kind
+      return {
+        value: kind,
+        label: unread
+          ? `${label} ·\u00a0${unread > 99 ? '99+' : unread}`
+          : label,
+      }
+    })
 }

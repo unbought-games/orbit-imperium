@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest'
-import { chatDestination, type ChatDestination } from './chat-navigation'
+import {
+  chatAudienceOptions,
+  chatDestination,
+  type ChatDestination,
+} from './chat-navigation'
 
 const global: ChatDestination = { room: { type: 'Global' }, label: 'Global' }
 const alliance: ChatDestination = {
@@ -22,4 +26,22 @@ it('opens an unsolicited direct conversation before it exists in the recipient l
     label: 'Mira',
   }
   expect(chatDestination([global], peer)).toEqual(peer)
+})
+
+it('keeps Global first when Alliance is added and groups private unread counts under Direct Messages', () => {
+  const open = { room: global.room, unread: 0 }
+  const mine = { room: alliance.room, unread: 0 }
+  const directs = ['Mira', 'Vega'].map((player) => ({
+    room: { type: 'Direct' as const, player },
+    unread: 2,
+  }))
+  expect(chatAudienceOptions([open])).toEqual([
+    { value: 'Global', label: 'Global' },
+    { value: 'Direct', label: 'Direct\u00a0Messages' },
+  ])
+  expect(chatAudienceOptions([mine, ...directs, open])).toEqual([
+    { value: 'Global', label: 'Global' },
+    { value: 'Alliance', label: 'Alliance' },
+    { value: 'Direct', label: 'Direct\u00a0Messages ·\u00a04' },
+  ])
 })

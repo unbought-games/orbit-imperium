@@ -60,6 +60,18 @@ button.preview {
 .tabs {
   max-width: 100%;
   flex: none;
+  overflow-wrap: normal;
+}
+@media (max-width: 420px) {
+  .tabs {
+    --segment-padding-inline: var(--space-1);
+  }
+}
+@media (max-width: 375px) {
+  .tabs {
+    font-size: var(--font-size-xs);
+    font-weight: 650;
+  }
 }
 .history,
 .directList {
