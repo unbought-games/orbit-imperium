@@ -360,14 +360,14 @@ async fn action(
     State(s): State<Arc<Integration>>,
     h: HeaderMap,
     Json(mut body): Json<ActionRequest>,
-) -> Result<impl axum::response::IntoResponse, StatusCode> {
+) -> axum::response::Result<impl axum::response::IntoResponse> {
     let _permit = s
         .permits
         .try_acquire()
         .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     let (session, identity) = s.session(&h, true).await?;
     if body.contract_version != 1 || body.request_id.is_empty() || body.request_id.len() > 200 {
-        return Err(StatusCode::BAD_REQUEST);
+        return Err(StatusCode::BAD_REQUEST.into());
     }
     validate_invitation_game(&body.action)?;
     if body.action["type"] == "apply_invitation" {
@@ -375,10 +375,9 @@ async fn action(
             .as_str()
             .ok_or(StatusCode::BAD_REQUEST)?;
         s.store
-            .game_invitation_destination(code, &s.issuer)
+            .authorize_invitation_application(session.account, code, &s.issuer)
             .await
-            .map_err(store_status)?
-            .ok_or(StatusCode::NOT_FOUND)?;
+            .map_err(action_problem)?;
     }
     let creating = s.bind_created(&session, &mut body).await?;
     if body.action["type"] == "create_invitation" && body.action["kind"] != "personal" {
@@ -396,7 +395,7 @@ async fn action(
             result["results"][0]["status"].as_str(),
             Some("accepted" | "duplicate")
         ) {
-            return Err(StatusCode::CONFLICT);
+            return Err(StatusCode::CONFLICT.into());
         }
     }
     s.observations.invalidate(&identity.subject);
@@ -453,6 +452,15 @@ fn session_status(error: orbit_application::StoreError) -> StatusCode {
         _ => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
+fn action_problem(error: orbit_application::StoreError) -> axum::response::ErrorResponse {
+    if let orbit_application::StoreError::GameRejected(reason) = error {
+        orbit_transport_http::Problem::from(orbit_application::ServiceError::GameRejected(reason))
+            .into()
+    } else {
+        store_status(error).into()
+    }
+}
+
 fn store_status(error: orbit_application::StoreError) -> StatusCode {
     match error {
         orbit_application::StoreError::Conflict => StatusCode::CONFLICT,

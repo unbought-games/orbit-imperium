@@ -20,6 +20,7 @@ export function DirectReader({
   backLabel,
   drafts,
   compose,
+  banned = false,
 }: {
   controller: SocialController
   state: ReturnType<SocialController['store']['getState']>
@@ -29,6 +30,7 @@ export function DirectReader({
   backLabel: string
   drafts: ReturnType<typeof useMessageDrafts>
   compose: boolean
+  banned?: boolean
 }) {
   const inlineActions = useDesktopNavigation()
   const contact = history.contact!
@@ -62,6 +64,7 @@ export function DirectReader({
         actions={
           <ThreadActions
             inline={inlineActions}
+            contactsDisabled={banned}
             contact={contact}
             self={self}
             run={(a) => controller.run(a)}
@@ -107,7 +110,11 @@ export function DirectReader({
         )}
         {!latest && <p className={styles.start}>Start your conversation.</p>}
       </div>
-      {contact.blocked ? (
+      {banned ? (
+        <p className={styles.notice}>
+          Messaging is paused during your gameplay ban.
+        </p>
+      ) : contact.blocked ? (
         <p className={styles.notice}>
           This player is blocked. Unblock them to send messages.
         </p>

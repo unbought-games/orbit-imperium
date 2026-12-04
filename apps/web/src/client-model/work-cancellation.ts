@@ -1,7 +1,7 @@
 import type { GameState } from './game-store'
 import { buildingProgress } from './building-progress'
 import { researchProgress } from './research-progress'
-import { currentServerTime } from './game-projection'
+import { activeGameplayBanUntil, currentServerTime } from './game-projection'
 
 export type CancellationKind = 'CancelConstruction' | 'CancelResearch'
 
@@ -36,7 +36,10 @@ export function workCancellation(
       : null
   return {
     canCancel:
-      !!operationId && work?.operationId === operationId && !!work.canCancel,
+      activeGameplayBanUntil(state) === null &&
+      !!operationId &&
+      work?.operationId === operationId &&
+      !!work.canCancel,
     elapsedMs,
     requiresConfirmation: elapsedMs === null || elapsedMs >= 30_000,
   }

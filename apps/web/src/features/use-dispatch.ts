@@ -17,6 +17,7 @@ import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
 import type { Command } from '../client-model/commands'
 import {
+  activeGameplayBanUntil,
   canSubmitQuote,
   currentServerTime,
   projectGameView,
@@ -109,9 +110,10 @@ export function useDispatch({
         : '',
     ),
     [busy, setBusy] = useState(false)
+  const banUntil = useStore(model.store, activeGameplayBanUntil)
   const reviewPanel = useFleetReview(
     model,
-    view.viewer_revision,
+    JSON.stringify([view.viewer_revision, banUntil]),
     initialReview?.terms,
     !checkingReview,
   )
@@ -220,7 +222,7 @@ export function useDispatch({
     coordinatesValid && !targetProblem && timingShips.length > 0
   const timing = useDispatchTiming(
     model,
-    timingReady
+    timingReady && banUntil === null
       ? {
           site: siteSelection,
           kind: targetKind === 'moon' ? 'Moon' : 'Planet',

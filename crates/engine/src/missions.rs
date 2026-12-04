@@ -874,6 +874,7 @@ pub(crate) fn resolve(
                         | WorldAction::SetReportStarred { .. }
                 }
             ) {
+                p.require_gameplay(i.at)?;
                 if p.vacation.is_active()
                     && !matches!(
                         command,

@@ -271,6 +271,13 @@ impl PgStore {
                 Err(StoreError::Conflict)
             };
         }
+        crate::binding::require_account_gameplay(
+            &mut tx,
+            account,
+            UniverseId(profile.universe),
+            Epoch(profile.epoch),
+        )
+        .await?;
         if profile.revision != q.expected_revision {
             return Err(StoreError::Conflict);
         }

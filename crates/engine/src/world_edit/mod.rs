@@ -57,6 +57,16 @@ pub struct WorldEdit {
     pub activity: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vacation: Option<bool>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub force_vacation: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration: Option<String>,
+    #[serde(
+        default,
+        deserialize_with = "document::catalog_values",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub production: BTreeMap<String, i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub from: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -217,16 +227,17 @@ pub fn edit_world(
         state
             .bodies
             .values()
-            .filter(|b| b.owner == p)
+            .filter(|b| b.owner == p && (edit.production.is_empty() || b.kind == BodyKind::Planet))
             .map(|b| b.id)
             .collect()
     } else {
         vec![]
     };
     match op.as_str() {
-        "set" | "give" => {
+        "set" | "give" | "ban" | "unban" => {
             if ids.is_empty()
                 && (!edit.resources.is_empty()
+                    || !edit.production.is_empty()
                     || !edit.buildings.is_empty()
                     || !edit.ships.is_empty()
                     || !edit.defenses.is_empty()
@@ -237,7 +248,15 @@ pub fn edit_world(
                     "planet edits require coordinates or explicit all_planets with user".into(),
                 );
             }
-            if edit.vacation.is_some() {
+            let force_entry = edit.force_vacation
+                && !next
+                    .world
+                    .as_ref()
+                    .and_then(|w| owner.and_then(|p| w.records.policies.get(&p)))
+                    .ok_or("forced vacation requires an empire")?
+                    .vacation
+                    .is_active();
+            if edit.vacation.is_some() || force_entry {
                 let player = owner.ok_or("vacation requires user")?;
                 for b in next.bodies.values_mut().filter(|b| b.owner == player) {
                     b.checkpoint = settle_production(state, &state.bodies[&b.id], input.at, rules)
@@ -258,7 +277,11 @@ pub fn edit_world(
                     op == "give",
                 )?;
             }
-            if edit.activity.is_some() || edit.vacation.is_some() {
+            if edit.activity.is_some()
+                || edit.vacation.is_some()
+                || force_entry
+                || matches!(op.as_str(), "ban" | "unban")
+            {
                 let p = owner.ok_or("player policy requires user")?;
                 let policy = next
                     .world
@@ -270,6 +293,25 @@ pub fn edit_world(
                     .ok_or("missing player policy")?;
                 // This is a raw operator override, not a foreground ExitVacation.
                 // Only explicit activity/presence_age edits reset the source age.
+                if op == "ban" {
+                    let duration =
+                        duration_ms(edit.duration.as_deref().ok_or("ban requires duration")?)?;
+                    policy.gameplay_ban_until = Some(
+                        input
+                            .at
+                            .checked_add(duration)
+                            .filter(|at| *at <= MAX_WIRE_MS)
+                            .ok_or("ban end outside supported time range")?,
+                    );
+                } else if op == "unban" {
+                    policy.gameplay_ban_until = None;
+                }
+                if force_entry {
+                    policy.vacation = VacationState::Forced {
+                        entered_at: input.at,
+                        policy_hash: policy.policy_hash.clone(),
+                    };
+                }
                 if let Some(v) = edit.vacation {
                     policy.vacation = if v {
                         VacationState::Active {
@@ -376,7 +418,10 @@ pub fn edit_world(
         policy.revision += 1;
     }
     if let Some(player) = owner
-        && (edit.vacation.is_some() || edit.activity.is_some() || edit.presence_age_ms.is_some())
+        && (edit.vacation.is_some()
+            || edit.force_vacation
+            || edit.activity.is_some()
+            || edit.presence_age_ms.is_some())
     {
         let policy = next
             .world
@@ -446,6 +491,12 @@ pub fn edit_world(
         .bodies
         .values()
         .filter(|b| state.bodies.get(&b.id) != Some(*b))
+        .cloned()
+        .collect();
+    change.production_settings = next
+        .production_settings
+        .values()
+        .filter(|p| state.production_settings.get(&p.body) != Some(*p))
         .cloned()
         .collect();
     change.research = next

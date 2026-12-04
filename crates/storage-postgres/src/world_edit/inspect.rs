@@ -8,6 +8,7 @@ impl PgStore {
         planet: Option<&str>,
     ) -> Result<Value> {
         let mut tx = crate::snapshots::begin(self, &self.pool).await?;
+        let at = now(&mut tx).await?;
         let rules = crate::facts::rules(&mut tx, u).await?;
         let epoch = Epoch(
             sqlx::query_scalar("SELECT epoch FROM universes WHERE id=$1")
@@ -41,12 +42,20 @@ impl PgStore {
                     "planet": coordinate_label(b.coordinates), "name": b.name, "user": names.get(&b.owner),
                     "fields": body_field_capacity(b, &rules)?, "base_fields": b.fields,
                     "resources": b.checkpoint.amounts.values().map(|n| n / SCALE), "buildings": b.levels,
+                    "production": state.production_settings.get(&b.id).map(|record| &record.settings),
                     "ships": state.inventories.iter().filter(|x| x.body == b.id)
                         .map(|x| json!({"item": x.item, "count": x.count})).collect::<Vec<_>>()
                 }))
             }).collect::<Result<Vec<_>>>()?;
+        let players: Vec<_> = state.research.values().filter(|r| owner.is_none_or(|p| r.owner == p)).map(|r| {
+            let policy = state.world.as_ref().and_then(|w| w.records.policies.get(&r.owner));
+            json!({
+                "user": names.get(&r.owner), "research": r.levels, "policy": policy,
+                "active_ban_until": policy.and_then(|p| p.gameplay_ban_until.filter(|end| at < *end)),
+            })
+        }).collect();
         Ok(
-            json!({"universe":u,"planets":bodies,"players":state.research.values().filter(|r|owner.is_none_or(|p|r.owner==p)).map(|r|json!({"user":names.get(&r.owner),"research":r.levels,"policy":state.world.as_ref().and_then(|w|w.records.policies.get(&r.owner))})).collect::<Vec<_>>(),"catalog":rules.artifact.catalog,"queues":{"buildings":state.constructions,"research":state.research_operations,"manufacturing":state.manufacturing_batches}}),
+            json!({"universe":u,"planets":bodies,"players":players,"catalog":rules.artifact.catalog,"queues":{"buildings":state.constructions,"research":state.research_operations,"manufacturing":state.manufacturing_batches}}),
         )
     }
 }

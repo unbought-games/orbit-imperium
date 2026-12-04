@@ -20,7 +20,13 @@ export function CircularRecipient({ choose }: { choose: () => void }) {
     </button>
   ) : null
 }
-export function CircularDraft({ sent }: { sent: () => void }) {
+export function CircularDraft({
+  sent,
+  banned,
+}: {
+  sent: () => void
+  banned?: boolean
+}) {
   const { controller, drafts } = useMailSession()
   const { model } = useGameScreen()
   const { alliance, pending, busy, error } = useStore(controller.store)
@@ -67,7 +73,7 @@ export function CircularDraft({ sent }: { sent: () => void }) {
         target={target}
         body={drafts.get(target)}
         setBody={(value) => drafts.set(target, value)}
-        busy={busy || !!pending}
+        busy={!!banned || busy || !!pending}
         run={send}
       />
       {((attempted.current && error) || (canRetry && !busy)) && (

@@ -55,6 +55,7 @@ pub(crate) fn resolve(
         .policies
         .get(&actor)
         .ok_or(GameError::PolicyUnavailable)?;
+    actor_policy.require_gameplay(i.at)?;
     let target_policy = w
         .records
         .policies

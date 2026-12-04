@@ -36,6 +36,31 @@ export function currentServerTime(state: GameState) {
     : 0
 }
 
+export function activeGameplayBanUntil(state: GameState) {
+  const until =
+    state.view?.protocol === 4 ? state.view.vacation?.gameplay_ban_until : null
+  return until != null && currentServerTime(state) < until ? until : null
+}
+
+export function gameplayBanBlocks(state: GameState, command: Command) {
+  return activeGameplayBanUntil(state) !== null && !observationCommand(command)
+}
+
+function observationCommand(command: Command) {
+  return (
+    command.type === 'World' &&
+    [
+      'RecordForegroundPresence',
+      'MarkReportRead',
+      'MarkReportsRead',
+      'ArchiveReport',
+      'SetReportHidden',
+      'SetReportsHidden',
+      'SetReportStarred',
+    ].includes(command.action.type)
+  )
+}
+
 /** Time until confirmed work needs a new authoritative snapshot. */
 export function nextWorkDelay(state: GameState) {
   const view = state.view
@@ -53,7 +78,10 @@ export function nextWorkDelay(state: GameState) {
       ),
     )
   }
-  if (view.protocol === 4)
+  if (view.protocol === 4) {
+    const until = view.vacation?.gameplay_ban_until
+    // Server-derived permissions from a pre-expiry snapshot need one new sample.
+    if (until != null && view.sampled_at < until) deadlines.push(until)
     deadlines.push(
       ...(view.depots ?? []).flatMap((d) =>
         d.next_budget_release_at === null ? [] : [d.next_budget_release_at],
@@ -64,6 +92,7 @@ export function nextWorkDelay(state: GameState) {
         .filter((f) => f.leg === 'Holding')
         .map((f) => f.due_at),
     )
+  }
   return Math.min(...deadlines) - currentServerTime(state)
 }
 
@@ -263,21 +292,16 @@ export function canSubmitIntent(
   const view = projectGameView(state),
     cost = state.view ? payment(command, intent, state.view, state) : null
   if (!view) return false
+  if (gameplayBanBlocks(state, command)) return false
   if (
     view.protocol === 4 &&
     view.vacation?.active &&
+    !observationCommand(command) &&
     !(
       command.type === 'World' &&
       [
         'ExitVacation',
-        'RecordForegroundPresence',
         'RenamePlanet',
-        'MarkReportRead',
-        'MarkReportsRead',
-        'ArchiveReport',
-        'SetReportHidden',
-        'SetReportsHidden',
-        'SetReportStarred',
         'RequestEmpireDeletion',
         'CancelEmpireDeletion',
       ].includes(command.action.type)

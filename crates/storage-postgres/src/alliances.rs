@@ -55,6 +55,7 @@ impl PgStore {
                 .map_err(db_error)?
                 .0);
         }
+        crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
         crate::bots::charge(&mut tx, b, "alliance", q.command_id, true).await?;
         let at = now(&mut tx).await?;
         let gaining_leadership = match &q.action {

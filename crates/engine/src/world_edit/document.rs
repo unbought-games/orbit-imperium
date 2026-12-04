@@ -46,8 +46,19 @@ impl WorldEdit {
                 "valuation",
                 "activity",
                 "vacation",
+                "force_vacation",
+                "production",
                 "presence_age_ms",
             ],
+            "ban" => &[
+                "user",
+                "duration",
+                "force_vacation",
+                "planet",
+                "all_planets",
+                "production",
+            ],
+            "unban" => &["user"],
             "add-player" | "add-bot" => &["user", "name", "password", "planet", "from", "preset"],
             "add-planet" => &["user", "planet", "name", "colony"],
             "attack" | "spy" | "transport" => &[
@@ -85,11 +96,34 @@ impl WorldEdit {
         let value = serde_json::to_value(self).map_err(|e| e.to_string())?;
         for (key, value) in value.as_object().unwrap() {
             if key != "op"
-                && value != &serde_json::Value::Bool(false)
+                && !(key == "returning" && value == &serde_json::Value::Bool(false))
                 && !fields.contains(&key.as_str())
             {
                 return Err(format!("{key} is not supported by {op}"));
             }
+        }
+        if matches!(op.as_str(), "ban" | "unban")
+            && self
+                .user
+                .as_deref()
+                .is_none_or(|user| user.trim().is_empty())
+        {
+            return Err("ban and unban require an empire username".into());
+        }
+        if op == "ban" {
+            duration_ms(self.duration.as_deref().ok_or("ban requires duration")?)?;
+            if (self.planet.is_some() || self.all_planets) && self.production.is_empty() {
+                return Err("planet selection requires a production setting".into());
+            }
+        }
+        if self.force_vacation && self.vacation.is_some() {
+            return Err("force_vacation cannot be combined with vacation".into());
+        }
+        if op == "give" && (self.force_vacation || !self.production.is_empty()) {
+            return Err("production and forced vacation require set or ban".into());
+        }
+        if !self.production.is_empty() && self.planet.is_none() && !self.all_planets {
+            return Err("production requires planet or all_planets".into());
         }
         if !self.returning && self.return_reason.is_some() {
             return Err("return_reason requires a returning mission".into());

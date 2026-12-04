@@ -42,6 +42,7 @@ export type GameState = {
   receivedAt: number
   now: number
   message: string
+  messageDetails: string | null
   stale: boolean
   ready: boolean
   accessLost: boolean
@@ -78,6 +79,7 @@ export function createGameStore() {
     receivedAt: 0,
     now: 0,
     message: '',
+    messageDetails: null,
     stale: false,
     ready: false,
     accessLost: false,

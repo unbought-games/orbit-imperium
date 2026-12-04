@@ -8,7 +8,7 @@ impl Integration {
         &self,
         session: &orbit_application::AuthenticatedSession,
         request: &mut ActionRequest,
-    ) -> Result<bool, StatusCode> {
+    ) -> axum::response::Result<bool> {
         if request.action["type"] != "create_invitation" {
             return Ok(false);
         }
@@ -22,7 +22,7 @@ impl Integration {
             None
         } else {
             if request.action["alliance"]["universe_id"] != universe.to_string() {
-                return Err(StatusCode::BAD_REQUEST);
+                return Err(StatusCode::BAD_REQUEST.into());
             }
             Some(
                 serde_json::from_value(request.action["alliance"]["alliance_id"].clone())
@@ -40,11 +40,11 @@ impl Integration {
                 alliance,
             )
             .await
-            .map_err(store_status)?;
+            .map_err(action_problem)?;
         if kind != "personal"
             && request.action["alliance"]["epoch_id"] != bound.epoch_id.to_string()
         {
-            return Err(StatusCode::CONFLICT);
+            return Err(StatusCode::CONFLICT.into());
         }
         request
             .action

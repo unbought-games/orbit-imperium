@@ -1,4 +1,6 @@
 import { currentDispatchRead, startDispatchObservation } from './dispatch-reads'
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../client-model/game-projection'
 import { useEffect, useState } from 'react'
 import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
@@ -18,7 +20,8 @@ export function useDispatchDestination(
 ) {
   const galaxy = coordinates?.galaxy
   const system = coordinates?.system
-  const revision = view.viewer_revision
+  const banUntil = useStore(model.store, activeGameplayBanUntil)
+  const revision = JSON.stringify([view.viewer_revision, banUntil])
   const [read, setRead] = useState<{
     model: Coordinator
     key: string

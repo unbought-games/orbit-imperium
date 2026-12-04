@@ -35,3 +35,35 @@ A command generates an operation ID. Supply `--operation-id UUID` when retrying 
 See [scenario authoring](../../scenarios/README.md) for JSON batches, save/load semantics, credentials, and exported source facts. Existing worlds keep their active rules; use `orbit rules` explicitly to change retained-world rules. The playground uses the current bundled standard rules when created or reset.
 
 `dev-seed` and the old binary `dev-reset` commands are retired. Historical foundation fixtures are available only through test-support commands, not through development startup.
+
+## Timed empire bans
+
+Upgrade the serving processes, workers, and operator CLI together before applying the first ban. Existing empires start with no ban.
+
+Select the universe and the empire's username. Durations use real-time units such as `30m`, `12h`, or `1d`. A new ban sets the deadline from the time it is applied. Reuse the operation ID when retrying the same request.
+
+```sh
+./orbit world ban vega --universe "$UNIVERSE_ID" --duration 1d
+./orbit world ban vega --universe "$UNIVERSE_ID" --duration 1d --force-vacation --planet 1:50:8 metal_mine=20
+./orbit world show --universe "$UNIVERSE_ID" --user vega
+./orbit world unban vega --universe "$UNIVERSE_ID"
+```
+
+The ban prevents the empire from issuing game orders. Fleets, construction, research, and manufacturing already underway continue. The player can sign in, see the universe, read and archive reports, and play their other empires. A ban by itself leaves the empire open to new attacks.
+
+Add `--force-vacation` to start vacation immediately, including when fleets or queues are active. Normal vacation protection and production rules then apply. When the ban expires or is lifted early, the empire stays in vacation until the player leaves. A player may leave forced vacation immediately after regaining control. If the empire already had an ordinary vacation, it keeps its original minimum stay.
+
+To change saved production percentages in the same operation, select `--planet G:S:P` or `--all-planets` and supply the desired settings. Use `metal_mine`, `crystal_mine`, `deuterium_synthesizer`, `solar_plant`, `fusion_reactor`, or `solar_satellite`, in increments of ten from 0 through 100, subject to the universe's enabled producers. Each change settles accrued resources first. The new percentages take effect immediately on an active planet. During vacation they stay saved and take effect when the player leaves. For different percentages on multiple planets, submit one atomic batch using `world scenario apply`.
+
+```json
+{
+  "version": 1,
+  "edits": [
+    {"op":"ban","user":"vega","duration":"1d","force_vacation":true},
+    {"op":"set","user":"vega","planet":"1:50:8","production":{"metal_mine":20}},
+    {"op":"set","user":"vega","planet":"1:51:8","production":{"crystal_mine":30}}
+  ]
+}
+```
+
+In the output of `show`, `players[].active_ban_until` is the exclusive end in Unix milliseconds, or `null` when the empire can play. The operator can lift the ban early with `unban`.

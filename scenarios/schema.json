@@ -80,6 +80,21 @@
           "vacation": {
             "type": "boolean"
           },
+          "force_vacation": {
+            "type": "boolean"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "production": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "multipleOf": 10
+            }
+          },
           "presence_age_ms": {
             "type": "integer",
             "minimum": 0

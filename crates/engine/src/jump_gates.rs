@@ -90,6 +90,7 @@ pub fn quote_jump(
         .policies
         .get(&owner)
         .ok_or(GameError::PolicyUnavailable)?;
+    policy.require_gameplay(at)?;
     if policy.vacation.is_active() {
         return Err(GameError::ActorVacation);
     }

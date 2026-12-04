@@ -5,6 +5,7 @@ import {
 } from '../../client-model/commands'
 import type { Coordinator } from '../../client-model/coordinator'
 import {
+  activeGameplayBanUntil,
   canSubmitQuote,
   manufacturingPending,
   projectGameView,
@@ -54,6 +55,7 @@ export function manufacturingOrderAvailable(
     !busy &&
     model.ready &&
     !model.stale &&
+    activeGameplayBanUntil(model.store.getState()) === null &&
     !manufacturingPending(model.store.getState(), body)
   )
 }

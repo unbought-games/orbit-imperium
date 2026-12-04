@@ -1296,3 +1296,102 @@ async fn deliberate_reprice_updates_live_scores_for_ships_at_home_and_in_flight(
     assert_eq!(fleet().await.unwrap(), before);
     assert_eq!(store.backfill_ranking_scores(universe, 1).await.unwrap(), 0);
 }
+
+#[tokio::test]
+async fn timed_ban_retries_preserve_deadline_and_lift_preserves_vacation_and_production() {
+    let (store, _) = fresh().await;
+    let u = world(&store).await;
+    let start = 1_790_000_000_000i64;
+    let op = Uuid::new_v4();
+    let patch = document(
+        json!([{"op":"ban","user":"user","duration":"1h","force_vacation":true,
+        "planet":"1:50:8","production":{"metal_mine":20}}]),
+    );
+    let receipt = store
+        .apply_world_scenario(u, &patch, ScenarioMode::Patch, op)
+        .await
+        .unwrap();
+    store.set_test_time(start + 1_000).await.unwrap();
+    assert_eq!(
+        store
+            .apply_world_scenario(u, &patch, ScenarioMode::Patch, op)
+            .await
+            .unwrap(),
+        receipt
+    );
+    let before = store
+        .inspect_world(u, Some("user"), Some("1:50:8"))
+        .await
+        .unwrap();
+    assert_eq!(before["players"][0]["active_ban_until"], start + 3_600_000);
+    assert_eq!(
+        before["players"][0]["policy"]["vacation"]["forced_at"],
+        start
+    );
+    assert_eq!(before["planets"][0]["production"]["metal_mine"], 20);
+    assert_eq!(before["planets"][0]["production"]["crystal_mine"], 100);
+    let untouched = store
+        .inspect_world(u, Some("user"), Some("1:51:8"))
+        .await
+        .unwrap();
+    assert_eq!(untouched["planets"][0]["production"]["metal_mine"], 100);
+
+    // A malformed production change must also roll back the requested ban extension.
+    let invalid = document(
+        json!([{"op":"ban","user":"user","duration":"7d","planet":"1:50:8",
+        "production":{"crystal_mine":111}}]),
+    );
+    assert!(
+        store
+            .apply_world_scenario(u, &invalid, ScenarioMode::Patch, Uuid::new_v4())
+            .await
+            .is_err()
+    );
+    let saved = store.export_world_scenario(u).await.unwrap();
+    assert!(
+        saved
+            .edits
+            .iter()
+            .any(|e| e.op == "ban" && e.duration.as_deref() == Some("3599000ms"))
+    );
+    store
+        .apply_world_scenario(u, &saved, ScenarioMode::Replace, Uuid::new_v4())
+        .await
+        .unwrap();
+    let restored = store
+        .inspect_world(u, Some("user"), Some("1:50:8"))
+        .await
+        .unwrap();
+    assert_eq!(
+        restored["players"][0]["active_ban_until"],
+        start + 3_600_000
+    );
+    assert_eq!(
+        restored["players"][0]["policy"]["vacation"]["forced_at"],
+        start + 1_000
+    );
+    assert_eq!(restored["planets"][0]["production"]["metal_mine"], 20);
+
+    store
+        .apply_world_scenario(
+            u,
+            &document(json!([{"op":"unban","user":"user"}])),
+            ScenarioMode::Patch,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    let lifted = store
+        .inspect_world(u, Some("user"), Some("1:50:8"))
+        .await
+        .unwrap();
+    assert!(lifted["players"][0]["active_ban_until"].is_null());
+    assert_eq!(
+        lifted["players"][0]["policy"]["vacation"],
+        restored["players"][0]["policy"]["vacation"]
+    );
+    assert_eq!(
+        lifted["planets"][0]["production"],
+        restored["planets"][0]["production"]
+    );
+}

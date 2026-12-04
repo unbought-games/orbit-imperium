@@ -152,6 +152,21 @@ impl PgStore {
                 .map_err(db_error)?
                 .0);
         }
+        if !matches!(
+            q.action,
+            SocialAction::Read { .. }
+                | SocialAction::Hide { .. }
+                | SocialAction::Restore { .. }
+                | SocialAction::ReadApplication { .. }
+                | SocialAction::ReadPressNotice { .. }
+                | SocialAction::HidePressNotice { .. }
+                | SocialAction::RestorePressNotice { .. }
+                | SocialAction::ReadCircular { .. }
+                | SocialAction::HideCircular { .. }
+                | SocialAction::RestoreCircular { .. }
+        ) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
         let at = now(&mut tx).await?;
         let message = commands::apply(&mut tx, b, &q.action, at).await?;

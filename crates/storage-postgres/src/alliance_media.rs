@@ -58,6 +58,9 @@ impl PgStore {
             .await
             .map_err(db_error)?;
         crate::binding::check_read(&mut tx, b).await?;
+        if !matches!(action, MediaOperation::User(AllianceMediaAction::List)) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         crate::bots::observe(&mut tx, b).await?;
         let state =
             crate::alliances::persistence::load(&mut tx, b.universe, b.epoch, alliance).await?;

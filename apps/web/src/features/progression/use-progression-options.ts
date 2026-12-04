@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import { canonical } from '../../client-model/commands'
 import {
   currentInspection,
@@ -23,7 +25,8 @@ function useServerProgressionOptions(
   const [response, setResponse] = useState<ProgressionInspection | null>(null)
   const [attempt, setAttempt] = useState(0)
   const requestKey = canonical(request)
-  const key = canonical([requestKey, context, attempt])
+  const banUntil = useStore(model.store, activeGameplayBanUntil)
+  const key = canonical([requestKey, context, banUntil, attempt])
   useEffect(() => {
     const captured = JSON.parse(requestKey) as ProgressionRequest | null
     if (!captured) return

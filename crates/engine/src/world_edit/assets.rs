@@ -45,6 +45,35 @@ pub(super) fn edit_body(
 ) -> EditResult<()> {
     let mut b = s.bodies[&id].clone();
     b.checkpoint = settle_production(s, &b, i.at, r).map_err(error)?;
+    if !e.production.is_empty() {
+        let record = s
+            .production_settings
+            .get_mut(&id)
+            .ok_or("missing production settings")?;
+        let mut settings = record.settings.clone();
+        for (key, percent) in &e.production {
+            let field = match key.as_str() {
+                "metal_mine" => &mut settings.metal_mine,
+                "crystal_mine" => &mut settings.crystal_mine,
+                "deuterium_synthesizer" => &mut settings.deuterium_synthesizer,
+                "solar_plant" => &mut settings.solar_plant,
+                "fusion_reactor" => &mut settings.fusion_reactor,
+                "solar_satellite" => &mut settings.solar_satellite,
+                _ => return Err(format!("unknown production setting {key}")),
+            };
+            *field = u32::try_from(*percent).map_err(error)?;
+        }
+        settings
+            .validate(r)
+            .map_err(|err| format!("invalid production settings: {err}"))?;
+        if settings != record.settings {
+            record.settings = settings;
+            record.revision = record
+                .revision
+                .checked_add(1)
+                .ok_or("production revision overflow")?;
+        }
+    }
     if let Some(stock) = e.stock {
         if stock.values().iter().any(|n| *n < 0) {
             return Err("negative stock".into());

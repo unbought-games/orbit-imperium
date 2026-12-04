@@ -215,6 +215,9 @@ pub fn validate_completed_assets(s: &GameState) -> Result<(), InvariantError> {
             || policy.revision < 0
             || !(0..=MAX_WIRE_MS).contains(&policy.last_presence_at)
             || policy
+                .gameplay_ban_until
+                .is_some_and(|at| !(0..=MAX_WIRE_MS).contains(&at))
+            || policy
                 .deletion_requested_at
                 .is_some_and(|at| !(0..=MAX_WIRE_MS).contains(&at))
             || policy

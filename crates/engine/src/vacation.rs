@@ -12,6 +12,11 @@ pub const VACATION_MINIMUM_MS: i64 = 172_800_000;
 #[serde(untagged)]
 pub enum VacationState {
     Legacy(bool),
+    Forced {
+        #[serde(rename = "forced_at")]
+        entered_at: Timestamp,
+        policy_hash: Hash,
+    },
     Active {
         entered_at: Timestamp,
         policy_hash: Hash,
@@ -28,11 +33,14 @@ impl VacationState {
     }
     pub fn entered_at(&self) -> Option<Timestamp> {
         match self {
-            Self::Active { entered_at, .. } => Some(*entered_at),
+            Self::Active { entered_at, .. } | Self::Forced { entered_at, .. } => Some(*entered_at),
             _ => None,
         }
     }
     pub fn earliest_exit_at(&self) -> Result<Option<Timestamp>, GameError> {
+        if let Self::Forced { entered_at, .. } = self {
+            return Ok(Some(*entered_at));
+        }
         self.entered_at()
             .map(|at| {
                 at.checked_add(VACATION_MINIMUM_MS)
@@ -58,6 +66,8 @@ pub struct VacationBlocker {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VacationView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gameplay_ban_until: Option<Timestamp>,
     pub active: bool,
     pub entered_at: Option<Timestamp>,
     pub earliest_exit_at: Option<Timestamp>,
@@ -143,6 +153,7 @@ pub fn vacation_view(s: &GameState, player: PlayerId) -> Result<VacationView, Ga
         }
     }
     Ok(VacationView {
+        gameplay_ban_until: policy.gameplay_ban_until,
         active: policy.vacation.is_active(),
         entered_at: policy.vacation.entered_at(),
         earliest_exit_at: policy.vacation.earliest_exit_at()?,

@@ -1,3 +1,5 @@
+import { ErrorDetails } from './error-details'
+import { gameplayBanReport } from '../client-model/gameplay-ban'
 import { FailedDispatch } from '../features/failed-dispatch'
 import { connectionStatus } from '../client-model/connection-status'
 import { ConnectionNotice } from './connection-notice'
@@ -70,6 +72,9 @@ export function ActionStatus({ model }: { model: Coordinator }) {
             {state.message && (
               <div role="group" aria-label="Current action error">
                 <p role="alert">{state.message}</p>
+                {state.messageDetails && (
+                  <ErrorDetails report={state.messageDetails} />
+                )}
                 <Button onClick={() => model.dismissMessage()}>
                   Dismiss message
                 </Button>
@@ -136,6 +141,14 @@ function OrderError({
         </strong>{' '}
         · {actionMessage(attempt)}
       </p>
+      {attempt.receipt?.status === 'Rejected' &&
+        attempt.receipt.code === 'ActorBanned' && (
+          <ErrorDetails
+            report={gameplayBanReport(
+              actionLabel(attempt.envelope.command, state.view?.bodies),
+            )}
+          />
+        )}
       <div className={styles.orderActions}>
         {attempt.status === 'rejected' && (
           <FailedDispatch model={model} attempt={attempt} />

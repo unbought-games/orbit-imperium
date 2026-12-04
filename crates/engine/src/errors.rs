@@ -39,6 +39,8 @@ pub enum GameError {
     VacationBlocked,
     #[error("VacationMinimum")]
     VacationMinimum,
+    #[error("ActorBanned")]
+    ActorBanned,
     #[error("ActorVacation")]
     ActorVacation,
     #[error("ActorDraining")]

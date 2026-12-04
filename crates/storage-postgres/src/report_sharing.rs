@@ -40,6 +40,9 @@ impl PgStore {
                 if row.try_get::<String,_>("intent_hash").map_err(db_error)?!=intent {return Err(StoreError::Conflict);}
                 return Ok(row.try_get::<sqlx::types::Json<ReportShareStatus>,_>("response").map_err(db_error)?.0);
         }
+        if !matches!(action, ReportShareAction::Status) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         crate::bots::charge(
             &mut tx,
             b,
