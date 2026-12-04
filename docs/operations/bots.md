@@ -173,6 +173,8 @@ its category and recovery contract before being exposed to bots.
 | Reports/list/detail | `POST reports`, `POST reports/{report}` | 0; awake only; ordinary recipient visibility and page limits |
 | Share report/revoke publication | `POST reports/{report}/share` | 1 per mutation; `context.request_id` binds payload and retained result |
 | Share status | same path, `type=Status` | 0; awake only |
+| Live chat rooms and history | `POST chat/query` | 0 while awake, subject to membership and player blocks |
+| Chat send and read acknowledgement | `POST chat/commands` | 1 per admitted mutation, with the existing social command identity and replay rules |
 | Rankings | `POST rankings` | 0; awake only |
 | Player profiles/Bot labels | `POST /v1/universes/{universe}/player-profiles` | 0; awake only; Galaxy source uses the same charged/replayed tactical query |
 | Alliance directory, details, members, applications, board | `POST alliances/query` | 0; awake only; ordinary permission/page limits |

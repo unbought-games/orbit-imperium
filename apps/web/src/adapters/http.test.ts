@@ -26,6 +26,7 @@ it('uses the bootstrapped protocol on the first subsequent request', async () =>
           'Content-Type': 'application/json',
           'X-CSRF-Token': 'csrf',
           'X-Orbit-View-Metadata': '1',
+          'X-Orbit-Live-Chat': '1',
         },
       }),
     ])
@@ -87,6 +88,7 @@ it('requests snapshot metadata and a minimum revision while accepting an older r
     expect.objectContaining({
       headers: expect.objectContaining({
         'X-Orbit-View-Metadata': '1',
+        'X-Orbit-Live-Chat': '1',
         'X-Orbit-Minimum-Revision': '12',
       }),
     }),
@@ -109,6 +111,7 @@ it.each(['bootstrap', 'loginBootstrap', 'signupBootstrap'] as const)(
       expect.objectContaining({
         headers: expect.objectContaining({
           'X-Orbit-View-Metadata': '1',
+          'X-Orbit-Live-Chat': '1',
           'X-Orbit-Debris-Settings': '1',
         }),
       }),

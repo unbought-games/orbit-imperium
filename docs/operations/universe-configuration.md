@@ -21,6 +21,18 @@ Browser URLs use the name: `Andromeda` becomes `/u/andromeda/...` and `My Univer
 
 Renaming is allowed after players join. On the next page load or session refresh, the new name appears throughout the UI. Previous name-based links and old UUID-based browser links are unavailable; there are **no redirects or saved aliases**. Share the new address after a rename. Deploy the matching frontend and backend together because session membership metadata now includes the name.
 
+## Global chat
+
+Global chat is enabled by default in each protocol-4 universe. Change its availability while the server is running:
+
+```sh
+orbit universe global-chat --universe "$ORBIT_UNIVERSE_ID" --enabled false
+```
+
+Use `--enabled true` to reopen Global. Connected players receive the change through the live update stream. Alliance and Direct conversations remain available. Reopening Global restores its recent scrollback.
+
+Players can read the most recent 50 visible messages in Global and 100 in Alliance or each Direct conversation. Alliance history starts at the current join. These limits apply to reads. The server retains older messages in PostgreSQL, with no automatic expiry configured.
+
 ## Fresh installation
 
 Provision the database and supply `DATABASE_URL` privately. Build the frontend and the final binary:

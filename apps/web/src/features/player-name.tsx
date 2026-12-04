@@ -24,6 +24,7 @@ export function PlayerName({
   showInsignia = true,
   showBotLabel,
   interactive = true,
+  openDossier = false,
   triggerRef,
   truncate = false,
 }: {
@@ -37,6 +38,7 @@ export function PlayerName({
   showBotLabel?: boolean
   triggerRef?: Ref<HTMLElement>
   interactive?: boolean
+  openDossier?: boolean
 }) {
   const defaultBotLabel = useContext(PlayerBotLabels)
   const profile = usePlayerDisplay(player)
@@ -86,6 +88,7 @@ export function PlayerName({
   )
   return interactive ? (
     <PlayerProfile
+      openDossier={openDossier}
       triggerRef={triggerRef}
       truncate={truncate}
       player={player}

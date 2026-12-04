@@ -166,6 +166,16 @@ cases! { alliance_media(AllianceMediaAction) {
     "Delete": AllianceMediaAction::Delete { .. } => Access::Requires(&[write("alliance_media.delete")]),
 } }
 
+cases! { chat_query(ChatQuery) {
+    "Rooms": ChatQuery::Rooms => Access::Requires(&[read("chat.rooms")]),
+    "History": ChatQuery::History { .. } => Access::Requires(&[read("chat.history")]),
+} }
+
+cases! { chat_action(ChatAction) {
+    "Send": ChatAction::Send { .. } => Access::Requires(&[write("chat.send")]),
+    "Read": ChatAction::Read { .. } => Access::Requires(&[write("chat.mark_read")]),
+} }
+
 cases! { social_query(SocialQuery) {
     "UnreadSummary": SocialQuery::UnreadSummary { .. } => Access::Requires(&[read("social.unread_summary")]),
     "PressNotices": SocialQuery::PressNotices { .. } => Access::Requires(&[read("press.inbox")]),
@@ -282,6 +292,8 @@ pub const GROUPS: &[(&str, CaseTable)] = &[
     ("alliance_query", alliance_query::CASES),
     ("alliance_action", alliance_action::CASES),
     ("alliance_media", alliance_media::CASES),
+    ("chat_query", chat_query::CASES),
+    ("chat_action", chat_action::CASES),
     ("social_query", social_query::CASES),
     ("social_action", social_action::CASES),
     ("press_query", press_query::CASES),

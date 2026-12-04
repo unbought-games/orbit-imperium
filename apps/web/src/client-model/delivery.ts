@@ -15,6 +15,7 @@ type Options = {
   platform: ClientPlatform
   updates?: GameUpdatesPort
   onUpdate(update: GameUpdate): Promise<void>
+  onConnect?(): void
   reconcile(): Promise<void>
   hasPending(): boolean
   needsSnapshot?(): boolean
@@ -106,6 +107,7 @@ export function startGameDelivery(options: Options): DeliveryController {
         onConnect: () => {
           if (!active()) return
           connected = true
+          options.onConnect?.()
           retry = 1000
           // A resumed stream may only send keepalives. Reconcile immediately,
           // without waiting for a new event or resetting an earlier poll.

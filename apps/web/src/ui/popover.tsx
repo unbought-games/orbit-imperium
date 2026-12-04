@@ -30,8 +30,10 @@ export function Popover({
   placement = 'bottom',
   triggerRef,
   triggerDescription,
+  activation = 'preview',
 }: {
   label: string
+  activation?: 'preview' | 'press'
   trigger: ReactNode
   children: ReactNode
   className?: string
@@ -79,7 +81,7 @@ export function Popover({
         id={id}
         ref={referenceRef}
         nativeButton={!link}
-        openOnHover
+        openOnHover={activation === 'preview'}
         delay={150}
         className={className}
         aria-label={
@@ -101,6 +103,7 @@ export function Popover({
         render={link ?? button ?? <Button variant="ghost" type="button" />}
         onFocus={(event) => {
           if (
+            activation === 'preview' &&
             !suppressRestoredFocus.current &&
             event.currentTarget.matches(':focus-visible') &&
             !(
@@ -114,7 +117,7 @@ export function Popover({
           suppressRestoredFocus.current = false
         }}
         onKeyUp={(event) => {
-          if (event.key === 'Tab') changeOpen(true)
+          if (activation === 'preview' && event.key === 'Tab') changeOpen(true)
         }}
         onClick={(event) => {
           // A link still navigates, including modified clicks. Only suppress the
@@ -134,7 +137,7 @@ export function Popover({
         <AnchoredPopover.Content
           ref={popupRef}
           id={popupId}
-          initialFocus={false}
+          initialFocus={activation === 'press' ? true : false}
           aria-label={label}
           role={link ? 'tooltip' : 'dialog'}
           portalProps={{
@@ -152,7 +155,7 @@ export function Popover({
               !event.shiftKey &&
               !event.altKey &&
               event.target instanceof Element &&
-              event.target.closest('a[href]')
+              event.target.closest('a[href], [data-close-popover]')
             )
               changeOpen(false)
           }}

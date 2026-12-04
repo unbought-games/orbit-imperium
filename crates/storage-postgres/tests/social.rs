@@ -1,3 +1,5 @@
+#[path = "social/live_http.rs"]
+mod live_http;
 use axum::{
     Router,
     body::Body,
@@ -1146,3 +1148,6 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
         counts(0, 0, 0)
     );
 }
+
+#[path = "social/live_chat.rs"]
+mod live_chat;

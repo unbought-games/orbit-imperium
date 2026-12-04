@@ -162,6 +162,12 @@ impl GameStore for PgStore {
     async fn press_command(&self, q: PressCommandRequest) -> Result<PressReceipt, StoreError> {
         self.commit_press(q).await
     }
+    async fn chat_query(&self, q: ChatQueryRequest) -> Result<ChatView, StoreError> {
+        self.read_chat(q).await
+    }
+    async fn chat_command(&self, q: ChatCommandRequest) -> Result<ChatCommandResult, StoreError> {
+        self.commit_chat(q).await
+    }
     async fn social_query(&self, q: SocialQueryRequest) -> Result<SocialView, StoreError> {
         self.read_social(q).await
     }

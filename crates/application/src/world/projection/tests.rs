@@ -280,6 +280,7 @@ fn world_capabilities_preserve_existing_positions_and_profile_compatibility() {
             "Espionage",
             "Harvest",
             "Reports",
+            "LiveChat",
         ];
         if attack {
             names.push("Attack");

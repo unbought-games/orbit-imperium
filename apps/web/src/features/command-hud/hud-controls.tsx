@@ -86,6 +86,7 @@ export function CommandOrb({
   address = 'Commander',
   triggerProps,
   showCaption = true,
+  chatPreview,
 }: {
   hud: Pick<
     CommandHudState,
@@ -94,6 +95,7 @@ export function CommandOrb({
   address?: string
   triggerProps?: ComponentPropsWithRef<'button'>
   showCaption?: boolean
+  chatPreview?: ReactNode
 }) {
   const [pressed, setPressed] = useState(false)
   const appearance = orbAppearance(hud.state, hud.recent)
@@ -190,6 +192,7 @@ export function CommandOrb({
           </span>
         )}
       </button>
+      {chatPreview}
       <span
         className={styles.slotBadge}
         aria-label={`Fleet slots: ${used} used of ${total}`}

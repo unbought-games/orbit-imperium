@@ -91,6 +91,8 @@ The prefix in the last column applies to every suffix on that row. For example, 
 | POST `alliances/media` | Read | List | `alliance_media.list` |
 | Same, then PUT `alliances/{alliance}/media/{media}/content` | Write | Begin and upload the reserved object's bytes | Both require `alliance_media.upload` |
 | POST `alliances/media` | Write | Delete | `alliance_media.delete` |
+| POST `chat/query` | Read | Rooms (includes the latest visible message), History | `chat.rooms`, `chat.history` |
+| POST `chat/commands` | Write | Send, Read | `chat.send`, `chat.mark_read` |
 | POST `social/query` | Read | UnreadSummary, Conversations, ArchivedConversations, Messages, Circulars, ArchivedCirculars, Contacts | `social` + `unread_summary`, `conversations`, `archived_conversations`, `messages`, `circulars`, `archived_circulars`, `contacts` |
 | Same | Read | PressNotices | `press.inbox`. The summary grants unread counts only, including the optional press count. Circulars can include the recipient's application notices. |
 | POST `social/commands` | Write | Send, Read, Hide, Restore | `social` + `send`, `mark_read`, `hide`, `restore`. Read advances the message read state. |

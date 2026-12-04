@@ -292,6 +292,7 @@ fn world_capabilities(
         "Espionage",
         "Harvest",
         "Reports",
+        "LiveChat",
     ] {
         if let Some(capability) = capabilities.iter_mut().find(|c| c.capability == name) {
             capability.enabled = true;
