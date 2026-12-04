@@ -112,6 +112,7 @@ struct AllianceDirectory: View {
         .onChange(of: version) { _, _ in Task { await load() } }
         .sheet(isPresented: $filters) {
             AllianceFilters(draft: search) { value in search = value; filters = false }
+                .environment(\.pageColonyPicker, nil)
                 .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
     }

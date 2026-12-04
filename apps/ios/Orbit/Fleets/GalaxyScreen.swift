@@ -266,5 +266,6 @@ extension View {
     func fleetList() -> some View {
         self.scrollContentBackground(.hidden).background(OrbitPalette.background)
             .scrollDismissesKeyboard(.interactively)
+            .gamePageHeader()
     }
 }

@@ -48,7 +48,7 @@ private struct MoreDestinations: View {
             .listRowBackground(OrbitPalette.panel)
         }
         .scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .navigationTitle("Menu")
+        .gamePageHeader().navigationTitle("Menu")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -68,7 +68,7 @@ private struct AccountScreen: View {
             .listRowBackground(OrbitPalette.panel)
         }
         .scrollContentBackground(.hidden).background(OrbitPalette.background)
-        .navigationTitle("Account")
+        .gamePageHeader().navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -83,6 +83,7 @@ private extension EnvironmentValues {
 
 struct GameShell: View {
     @EnvironmentObject private var game: GameStore
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.fitsOrbitMenuTab) private var fitsMenuTab
     @State private var selection = GameDestination.empire
     @State private var compactDestinations: [GameDestination: GameDestination] = [:]
@@ -91,25 +92,26 @@ struct GameShell: View {
     @State private var showingBodies = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            if placesHeaderAboveTabs { colonyHeader }
-            tabs
-        }
-        .onChange(of: compactDestinations) { _, _ in Task { await game.renewIfActive() } }
-        .onChange(of: menuPath) { _, _ in Task { await game.renewIfActive() } }
-        .onChange(of: selection) { _, _ in Task { await game.renewIfActive() } }
-        .onChange(of: fitsMenuTab) { _, fits in
-            if !fits && selection == .menu {
-                compactDestinations[.empire] = menuPath.last ?? .menu
-                selection = .empire
+        tabs
+            .environment(\.pageColonyPicker, usesPageHeader ? $showingBodies : nil)
+            .onChange(of: compactDestinations) { _, _ in Task { await game.renewIfActive() } }
+            .onChange(of: menuPath) { _, _ in Task { await game.renewIfActive() } }
+            .onChange(of: selection) { _, _ in Task { await game.renewIfActive() } }
+            .onChange(of: fitsMenuTab) { _, fits in
+                if !fits && selection == .menu {
+                    compactDestinations[.empire] = menuPath.last ?? .menu
+                    selection = .empire
+                }
             }
-        }
-        .sheet(isPresented: $showingBodies) { bodiesSheet }
+            .sheet(isPresented: $showingBodies) { bodiesSheet }
     }
 
-    // iPadOS floats its tab strip at the top. Give it a separate row so it can
-    // never cover a long colony name or the pending-order controls.
-    private var placesHeaderAboveTabs: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var usesPageHeader: Bool {
+        if #available(iOS 18, *) {
+            return UIDevice.current.userInterfaceIdiom == .pad && horizontalSizeClass == .regular
+        }
+        return false
+    }
 
     private var tabs: some View {
         TabView(selection: $selection) {
@@ -148,70 +150,22 @@ struct GameShell: View {
 
     private func page<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
-            if !placesHeaderAboveTabs { colonyHeader }
-            content()
-        }
-    }
-
-    private var colonyHeader: some View {
-        VStack(spacing: 0) {
-            colonyBar
-            Divider()
-            if game.pendingCommand {
-                HStack {
-                    ProgressView().controlSize(.small)
-                    Text(game.pendingStatus).font(.footnote)
-                    Spacer()
-                    Button("Check now") { Task { await game.reconcile() } }
-                        .font(.footnote).frame(minHeight: 44).disabled(game.isSubmitting)
-                }.padding(.horizontal, 16).background(OrbitPalette.panel)
-            }
-        }
-        .background(OrbitPalette.background)
-        .accessibilityElement(children: .contain)
-    }
-
-    private var colonyBar: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Button { showingBodies = true } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: game.selectedBody["kind"] == "Moon" ? "moon" : "globe")
-                            .foregroundStyle(OrbitPalette.gold)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(ColonyLabel.name(game.selectedBody)).font(.headline).lineLimit(2)
-                            Text(verbatim: ColonyLabel.coordinates(game.selectedBody))
-                                .font(.caption.monospacedDigit()).foregroundStyle(OrbitPalette.muted)
-                        }
-                        Image(systemName: "chevron.down").font(.caption)
-                    }.frame(minHeight: 44)
-                }
-                .buttonStyle(.plain).accessibilityLabel("Choose colony, \(ColonyLabel.name(game.selectedBody)), \(ColonyLabel.coordinates(game.selectedBody))")
-                Spacer(minLength: 8)
-                if !fitsMenuTab {
-                    Menu {
-                        ForEach(GameDestination.secondary) { item in
-                            Button(item.rawValue, systemImage: item.symbol) {
-                                compactDestinations[selection] = item
+            if !usesPageHeader {
+                ColonyHeader(chooseColony: { showingBodies = true }) {
+                    if !fitsMenuTab {
+                        Menu {
+                            ForEach(GameDestination.secondary) { item in
+                                Button(item.rawValue, systemImage: item.symbol) {
+                                    compactDestinations[selection] = item
+                                }
                             }
+                        } label: {
+                            Text("Menu").frame(minWidth: 44, minHeight: 44)
                         }
-                    } label: {
-                        Text("Menu").frame(minWidth: 44, minHeight: 44)
                     }
                 }
             }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) { resourceAmounts }
-                ScrollView(.horizontal) { HStack(spacing: 12) { resourceAmounts } }.scrollIndicators(.hidden)
-            }.font(.subheadline).padding(.bottom, 6)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-    }
-
-    @ViewBuilder private var resourceAmounts: some View {
-        ForEach(["metal", "crystal", "deuterium"], id: \.self) { key in
-            ResourceAmount(resource: key, amount: ColonyLabel.balance(game.selectedBody["amounts"][key]))
+            content()
         }
     }
 

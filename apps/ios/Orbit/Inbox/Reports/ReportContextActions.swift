@@ -123,7 +123,7 @@ private struct ReportFleetDraft: View {
             } else if failure {
                 List { Button("Check destination again") { generation += 1 }.listRowBackground(OrbitPalette.panel) }
                     .fleetList().navigationTitle("Prepare fleet")
-            } else { ProgressView("Checking destination").navigationTitle("Prepare fleet") }
+            } else { ProgressView("Checking destination").frame(maxWidth: .infinity, maxHeight: .infinity).gamePageHeader().navigationTitle("Prepare fleet") }
         }
         .navigationBarTitleDisplayMode(.inline)
         .task(id: generation) { if draft == nil { await load() } }

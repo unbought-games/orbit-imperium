@@ -29,7 +29,7 @@ struct AlliancePublicPage: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OrbitPalette.background)
         .allianceKeyboard()
-        .navigationTitle("Public page").navigationBarTitleDisplayMode(.inline)
+        .gamePageHeader().navigationTitle("Public page").navigationBarTitleDisplayMode(.inline)
         .task(id: "\(allianceID ?? "")-\(invitation ?? "")-\(attempt)-\(model.detail["revision"].intValue ?? 0)") {
             do {
                 let next = try await AllianceAPI.publicPage(id: allianceID, invitation: invitation, game: game)
