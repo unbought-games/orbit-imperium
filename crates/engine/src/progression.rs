@@ -388,12 +388,17 @@ pub fn inspect_progression(
         return Ok(out);
     }
     validate_progression_collections(s, b)?;
-    if s.world
+    if let Some(policy) = s
+        .world
         .as_ref()
         .and_then(|w| w.records.policies.get(&b.owner))
-        .is_some_and(|p| p.vacation.is_active())
     {
-        out.blockers.push(block(GameError::ActorVacation));
+        if let Err(error) = policy.require_gameplay(at) {
+            out.blockers.push(block(error));
+        }
+        if policy.vacation.is_active() {
+            out.blockers.push(block(GameError::ActorVacation));
+        }
     }
     let Some(entry) = r
         .artifact

@@ -23,6 +23,7 @@ import { colonizationStatus } from '../client-model/colonization'
 import { FleetSlots } from './fleet-slots'
 import {
   currentServerTime,
+  activeGameplayBanUntil,
   occupiedFleetSlots,
 } from '../client-model/game-projection'
 import { galaxyFlights } from '../client-model/galaxy-fleets'
@@ -56,6 +57,7 @@ export function Galaxy({
     probeCount ?? '1',
     preferenceReason,
   )
+  const banUntil = activeGameplayBanUntil(espionage.state)
   const tutorial = useTutorial()
   const [harvestSelection, setHarvestSelection] = useState<{
     field: string
@@ -118,7 +120,15 @@ export function Galaxy({
     return () => {
       current = false
     }
-  }, [model, galaxy, system, valid, model.view?.viewer_revision, retry])
+  }, [
+    model,
+    galaxy,
+    system,
+    valid,
+    model.view?.viewer_revision,
+    banUntil,
+    retry,
+  ])
   // A response for a previous system must never supply actionable rows.
   const data =
     valid && result.data?.galaxy === galaxy && result.data.system === system
@@ -287,6 +297,7 @@ export function Galaxy({
                       {position && data ? (
                         <GalaxyPosition
                           position={position}
+                          readOnly={banUntil !== null}
                           scanAction={
                             scansEnabled &&
                             position.body?.kind === 'Planet' &&

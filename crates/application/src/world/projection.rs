@@ -54,6 +54,11 @@ pub(super) fn world_projection(
     progression.as_of_ms = snapshot.at;
     progression.sampled_at = snapshot.at;
     progression.capabilities = world_capabilities(progression.capabilities, &snapshot.rules);
+    let viewer_policy = world
+        .records
+        .policies
+        .get(&viewer)
+        .ok_or(ServiceError::InvariantFailure)?;
     let holdings = world
         .records
         .fleets
@@ -69,7 +74,8 @@ pub(super) fn world_projection(
             {
                 return None;
             }
-            let eligible = can_hold(state, fleet.owner, viewer).is_ok()
+            let eligible = viewer_policy.require_gameplay(snapshot.at).is_ok()
+                && can_hold(state, fleet.owner, viewer).is_ok()
                 && [viewer, fleet.owner].iter().all(|p| {
                     world.records.policies.get(p).is_some_and(|p| {
                         !p.deletion_pending(snapshot.at) && !p.vacation.is_active()
@@ -125,11 +131,7 @@ pub(super) fn world_projection(
             })
             .collect(),
         vacation: vacation_view(state, viewer).map_err(|_| ServiceError::InvariantFailure)?,
-        empire_deletion: world
-            .records
-            .policies
-            .get(&viewer)
-            .ok_or(ServiceError::InvariantFailure)?
+        empire_deletion: viewer_policy
             .deletion_status(snapshot.at)
             .map_err(ServiceError::GameRejected)?,
         leads_alliance: world

@@ -1,4 +1,6 @@
 import { CircularRecipient, CircularDraft } from './compose-circular'
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import { useRef, useState } from 'react'
 import { PlayerPicker } from './player-picker'
 import { Dialog } from '@base-ui/react/dialog'
@@ -18,6 +20,10 @@ export function ComposeMessage({
   onCircular: () => void
 }) {
   const { model, view } = useGameScreen()
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
   const [circular, setCircular] = useState(false)
   const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -30,6 +36,7 @@ export function ComposeMessage({
       }}
     >
       <Dialog.Trigger
+        disabled={banned}
         aria-label="Compose"
         title="Compose"
         render={
@@ -72,6 +79,7 @@ export function ComposeMessage({
           </div>
           {circular ? (
             <CircularDraft
+              banned={banned}
               sent={() => {
                 setOpen(false)
                 onCircular()

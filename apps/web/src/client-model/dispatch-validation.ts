@@ -1,3 +1,4 @@
+import { gameplayBanMessage } from './gameplay-ban'
 import type { components } from '../contracts'
 import { positionAstrophysics } from './colonization'
 type S = components['schemas']
@@ -147,6 +148,7 @@ const messages: Partial<Record<S['GameError4'], string>> = {
     'Beginner protection prevents this mission between these players. Choose another target. Protection depends on both players’ strength and activity; review checks it again.',
   TargetVacation:
     'This player is in vacation mode. Choose another target or try again after they return.',
+  ActorBanned: gameplayBanMessage,
   ActorVacation:
     'You are in vacation mode. Leave vacation mode before sending a fleet.',
   ActorDraining: 'Your account is being removed and cannot send new fleets.',

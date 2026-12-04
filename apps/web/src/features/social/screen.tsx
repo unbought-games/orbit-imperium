@@ -1,3 +1,5 @@
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import { useEffect, useRef, useState } from 'react'
 import { InboxNotice } from '../newspaper/inbox'
 import { usePress } from '../newspaper/data'
@@ -189,7 +191,11 @@ function SocialWorkspace({
   search: MessagesSearch
   go: (search: MessagesSearch) => void
 }) {
-  const { view } = useGameScreen()
+  const { view, model } = useGameScreen()
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
   const { controller, state, drafts } = useSocial(search.player)
   useEffect(() => {
     if (!search.player)
@@ -231,6 +237,7 @@ function SocialWorkspace({
   return (
     <MessagesView
       key={composeRequest}
+      banned={banned}
       drafts={drafts}
       controller={controller}
       state={state}

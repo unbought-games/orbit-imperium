@@ -26,6 +26,7 @@ export function ThreadActions({
   self,
   run,
   busy,
+  contactsDisabled = false,
   hide,
   label = 'Conversation options',
   inline = false,
@@ -34,6 +35,7 @@ export function ThreadActions({
   self: string
   run: (a: SocialAction) => Promise<boolean>
   busy: boolean
+  contactsDisabled?: boolean
   hide?: () => Promise<void>
   label?: string
   inline?: boolean
@@ -42,23 +44,31 @@ export function ThreadActions({
     ...contactOptions(contact, self).map(({ label, action }) => ({
       label,
       Icon: icons[action.type],
+      disabled: busy || contactsDisabled,
       perform: () => run(action),
     })),
     ...(hide
-      ? [{ label: 'Hide conversation', Icon: EyeOff, perform: hide }]
+      ? [
+          {
+            label: 'Hide conversation',
+            Icon: EyeOff,
+            perform: hide,
+            disabled: busy,
+          },
+        ]
       : []),
   ]
   if (inline)
     return (
       <div className={styles.inlineActions} role="group" aria-label={label}>
-        {items.map(({ label, Icon, perform }) => (
+        {items.map(({ label, Icon, perform, disabled }) => (
           <Button
             key={label}
             variant="ghost"
             size="icon-large"
             aria-label={label}
             title={label}
-            disabled={busy}
+            disabled={disabled}
             onClick={() => void perform()}
           >
             <Icon size={16} aria-hidden="true" />
@@ -83,14 +93,14 @@ export function ThreadActions({
           className={styles.positioner}
         >
           <Menu.Popup className={styles.menu} aria-label={label}>
-            {items.map(({ label, Icon, perform }, index) => (
+            {items.map(({ label, Icon, perform, disabled }, index) => (
               <Fragment key={label}>
                 {hide && index === items.length - 1 && (
                   <Menu.Separator className={styles.separator} />
                 )}
                 <Menu.Item
                   className={styles.menuItem}
-                  disabled={busy}
+                  disabled={disabled}
                   onClick={() => void perform()}
                 >
                   <Icon size={16} aria-hidden="true" />

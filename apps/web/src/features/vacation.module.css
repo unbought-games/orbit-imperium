@@ -21,3 +21,19 @@
   border-inline-start: 2px solid var(--accent);
   padding-inline-start: var(--space-4);
 }
+.banNotice {
+  border-inline-start: 2px solid var(--warning);
+  background: color-mix(in srgb, var(--warning) 6%, var(--surface-page));
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.banNotice p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.banNotice p:first-child {
+  color: var(--text);
+}
+.banNotice strong {
+  color: var(--warning);
+}

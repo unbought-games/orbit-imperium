@@ -1,16 +1,22 @@
 # Vacation mode
 
 Vacation belongs to one empire in one universe. Settings provides the entry
-review, current blockers and earliest exit time. Players may leave manually after
+review, current blockers and earliest exit time. Players who enter vacation themselves may leave manually after
 48 real-time hours; universe speed never shortens that minimum. There is no
 maximum stay, automatic exit, fee or additional exit cooldown.
 
-Entry requires all owned outbound, returning and holding fleets and missiles to
+Voluntary entry requires all owned outbound, returning and holding fleets and missiles to
 finish, all construction/research/manufacturing (including paid future batches)
 to finish or be canceled through their ordinary controls, and foreign fleets
 currently holding at owned bodies to depart. Nothing is automatically recalled,
 refunded or paused. The preview is advisory; the engine rechecks complete source
 facts in canonical order at commitment.
+
+An operator can also force vacation when applying a timed empire ban, even with
+fleets and orders underway. Those commitments resolve on schedule. The player
+stays in vacation after the ban lifts and can leave immediately. An ordinary
+vacation already underway keeps its original earliest exit time.
+See [timed empire bans](../operations/world-management.md#timed-empire-bans).
 
 Already-launched foreign missions do not block entry or lose authorization.
 Attacks can still loot stored resources. An allied hold already inbound may arrive

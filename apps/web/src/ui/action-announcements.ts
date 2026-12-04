@@ -1,3 +1,4 @@
+import { gameplayBanMessage } from '../client-model/gameplay-ban'
 import type { Attempt, BoundView, Command } from '../client-model/commands'
 import { dispatchFailure } from '../client-model/dispatch-validation'
 import { label } from './format'
@@ -63,6 +64,7 @@ export function actionMessage(a: Attempt): string {
     }
   }
   if (a.status === 'rejected' && a.receipt?.status === 'Rejected') {
+    if (a.receipt.code === 'ActorBanned') return gameplayBanMessage
     if (a.receipt.code === 'ReauthenticationRequired')
       return 'Sign out and sign in again, then retry this action within five minutes.'
     if (a.receipt.code === 'AllianceLeader')

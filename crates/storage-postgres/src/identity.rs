@@ -154,8 +154,7 @@ impl IdentityStore for PgStore {
         self.read_bot_status(p).await
     }
     async fn retire_bot(&self, p: Principal, reason: &str) -> Result<(), StoreError> {
-        self.read_bot_status(p).await?;
-        self.retire_bot_player(p.universe, p.player, reason).await
+        self.retire_own_bot(p, reason).await
     }
 
     async fn player_identities(

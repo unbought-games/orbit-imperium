@@ -322,11 +322,31 @@ impl PgStore {
         reason: &str,
     ) -> Result<(), StoreError> {
         let mut tx = self.begin_tx(self.admission_pool()?).await?;
-        lock_bot(&mut tx, u, player)
-            .await?
-            .ok_or(StoreError::NotFound)?;
-        retire(&mut tx, u, player, reason, None).await?;
+        Self::retire_locked(&mut tx, u, player, reason).await?;
         tx.commit().await.map_err(db_error)
+    }
+    pub(crate) async fn retire_own_bot(
+        &self,
+        p: Principal,
+        reason: &str,
+    ) -> Result<(), StoreError> {
+        let mut tx = self.begin_tx(self.admission_pool()?).await?;
+        let binding = crate::binding::current_read(&mut tx, p.account, p.universe).await?;
+        if binding.player != p.player {
+            return Err(StoreError::NotFound);
+        }
+        crate::binding::require_gameplay(&mut tx, p.universe, p.player).await?;
+        Self::retire_locked(&mut tx, p.universe, p.player, reason).await?;
+        tx.commit().await.map_err(db_error)
+    }
+    async fn retire_locked(
+        tx: &mut Tx<'_>,
+        u: UniverseId,
+        player: PlayerId,
+        reason: &str,
+    ) -> Result<(), StoreError> {
+        lock_bot(tx, u, player).await?.ok_or(StoreError::NotFound)?;
+        retire(tx, u, player, reason, None).await
     }
     pub(crate) async fn read_bot_status(&self, p: Principal) -> Result<BotStatus, StoreError> {
         let mut tx = crate::snapshots::begin(self, self.read_pool()?).await?;

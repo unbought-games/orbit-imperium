@@ -430,7 +430,7 @@ where
         ))
 }
 
-struct Problem(ServiceError);
+pub struct Problem(ServiceError);
 
 fn snapshot_response<T: serde::Serialize>(
     headers: &HeaderMap,

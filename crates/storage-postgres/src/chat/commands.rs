@@ -136,6 +136,9 @@ impl PgStore {
             }
             return Ok(result);
         }
+        if !matches!(q.action, ChatAction::Read { .. }) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
         match q.action {
             ChatAction::Send { room, body } => {

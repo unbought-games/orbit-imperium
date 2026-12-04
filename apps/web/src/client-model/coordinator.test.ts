@@ -2247,3 +2247,29 @@ it('a Reset alone reconciles the original pending receipt and refreshes without 
   expect(c.view?.viewer_revision).toBe('2')
   expect(sent).toEqual([commandId])
 })
+
+it('refuses gameplay locally even for unquoted commands while the empire is banned', async () => {
+  const { readyFixture } = await import('../test-support/bootstrap')
+  const { session, snapshot } = readyFixture(4)
+  if (snapshot.view.protocol !== 4) throw Error('fixture')
+  snapshot.view.vacation = {
+    active: false,
+    entered_at: null,
+    earliest_exit_at: null,
+    blockers: [],
+    gameplay_ban_until: snapshot.view.sampled_at + 1000,
+  }
+  const { c, sent } = setup()
+  await c.initialize(session, snapshot)
+  expect(
+    await c.send({
+      type: 'World',
+      action: { type: 'RenamePlanet', body: id(5), name: 'Saturn' },
+    }),
+  ).toBeUndefined()
+  expect(sent).toEqual([])
+  expect(c.message).toContain('gameplay ban')
+  expect(c.store.getState().messageDetails).toContain('RenamePlanet')
+  c.dismissMessage()
+  expect(c.store.getState().messageDetails).toBeNull()
+})

@@ -311,6 +311,9 @@ pub fn quote_depot_supply(
             .policies
             .get(&player)
             .ok_or(GameError::PolicyUnavailable)?;
+        if player == owner {
+            policy.require_gameplay(at)?;
+        }
         if policy.deletion_pending(at) {
             return Err(if player == owner {
                 GameError::ActorDraining

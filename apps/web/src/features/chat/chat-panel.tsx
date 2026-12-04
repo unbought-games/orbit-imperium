@@ -1,3 +1,6 @@
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
+import { gameplayBanMessage } from '../../client-model/gameplay-ban'
 import { useState, useRef, useLayoutEffect } from 'react'
 import { PlayerPicker } from '../social/player-picker'
 import {
@@ -142,6 +145,10 @@ export function ChatPanel({
   const room = selected?.room
   const value = room?.type ?? 'Direct'
   const active = room && chat.room && roomKey(chat.room) === roomKey(room)
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
   const composer = useRef<HTMLTextAreaElement>(null)
   const peer = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => {
@@ -164,6 +171,7 @@ export function ChatPanel({
   }
   const tooLong = Array.from(chat.draft).length > 1000
   const canSend =
+    !banned &&
     active &&
     !chat.sending &&
     !chat.loading &&
@@ -181,7 +189,11 @@ export function ChatPanel({
       </div>
       {chat.problem && (
         <MailProblem
-          message={problemCopy[chat.problem.operation]}
+          message={
+            chat.problem.detail === 'ActorBanned'
+              ? gameplayBanMessage
+              : problemCopy[chat.problem.operation]
+          }
           site={`chat.${chat.problem.operation}`}
           operation={`Chat ${chat.problem.operation}`}
           condition={chat.problem.detail}
@@ -227,7 +239,7 @@ export function ChatPanel({
               if (canSend) void chat.send()
             }}
           >
-            {active && (
+            {active && !banned && (
               <ChatDraftLinkHint
                 text={chat.draft}
                 model={model}
@@ -250,9 +262,11 @@ export function ChatPanel({
                 ref={composer}
                 aria-label={hint}
                 rows={1}
-                placeholder={hint}
+                placeholder={
+                  banned ? 'Messaging paused during gameplay ban' : hint
+                }
                 value={active ? chat.draft : ''}
-                disabled={!active}
+                disabled={!active || banned}
                 onChange={(event) => chat.setDraft(event.target.value)}
                 onKeyDown={(event) => {
                   if (

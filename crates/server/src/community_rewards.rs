@@ -360,14 +360,14 @@ async fn action(
     State(s): State<Arc<Integration>>,
     h: HeaderMap,
     Json(mut body): Json<ActionRequest>,
-) -> Result<impl axum::response::IntoResponse, StatusCode> {
+) -> Result<impl axum::response::IntoResponse, ActionError> {
     let _permit = s
         .permits
         .try_acquire()
         .map_err(|_| StatusCode::TOO_MANY_REQUESTS)?;
     let (session, identity) = s.session(&h, true).await?;
     if body.contract_version != 1 || body.request_id.is_empty() || body.request_id.len() > 200 {
-        return Err(StatusCode::BAD_REQUEST);
+        return Err(StatusCode::BAD_REQUEST.into());
     }
     validate_invitation_game(&body.action)?;
     if body.action["type"] == "apply_invitation" {
@@ -375,10 +375,8 @@ async fn action(
             .as_str()
             .ok_or(StatusCode::BAD_REQUEST)?;
         s.store
-            .game_invitation_destination(code, &s.issuer)
-            .await
-            .map_err(store_status)?
-            .ok_or(StatusCode::NOT_FOUND)?;
+            .authorize_invitation_application(session.account, code, &s.issuer)
+            .await?;
     }
     let creating = s.bind_created(&session, &mut body).await?;
     if body.action["type"] == "create_invitation" && body.action["kind"] != "personal" {
@@ -396,7 +394,7 @@ async fn action(
             result["results"][0]["status"].as_str(),
             Some("accepted" | "duplicate")
         ) {
-            return Err(StatusCode::CONFLICT);
+            return Err(StatusCode::CONFLICT.into());
         }
     }
     s.observations.invalidate(&identity.subject);
@@ -453,6 +451,38 @@ fn session_status(error: orbit_application::StoreError) -> StatusCode {
         _ => StatusCode::SERVICE_UNAVAILABLE,
     }
 }
+enum ActionError {
+    Status(StatusCode),
+    Rejected(orbit_engine::GameError),
+}
+
+impl From<StatusCode> for ActionError {
+    fn from(status: StatusCode) -> Self {
+        Self::Status(status)
+    }
+}
+
+impl From<orbit_application::StoreError> for ActionError {
+    fn from(error: orbit_application::StoreError) -> Self {
+        match error {
+            orbit_application::StoreError::GameRejected(reason) => Self::Rejected(reason),
+            other => Self::Status(store_status(other)),
+        }
+    }
+}
+
+impl axum::response::IntoResponse for ActionError {
+    fn into_response(self) -> axum::response::Response {
+        match self {
+            Self::Status(status) => status.into_response(),
+            Self::Rejected(reason) => orbit_transport_http::Problem::from(
+                orbit_application::ServiceError::GameRejected(reason),
+            )
+            .into_response(),
+        }
+    }
+}
+
 fn store_status(error: orbit_application::StoreError) -> StatusCode {
     match error {
         orbit_application::StoreError::Conflict => StatusCode::CONFLICT,

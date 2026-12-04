@@ -37,6 +37,7 @@ fn fixture() -> (GameState, Ruleset, PlayerId, BodyId) {
             policies: BTreeMap::from([(
                 p,
                 PlayerPolicy {
+                    gameplay_ban_until: None,
                     player: p,
                     last_presence_at: 0,
                     vacation: VacationState::default(),

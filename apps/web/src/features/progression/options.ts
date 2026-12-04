@@ -87,6 +87,7 @@ export function progressionContext(view: ProgressionProps['view']) {
     binding: view.binding,
     profile: view.profile_hash,
     speed: view.speed,
+    vacation: view.protocol === 4 && !!view.vacation?.active,
     // Explicit quote inputs exclude names, artwork/colony metadata and sampled
     // balances. Keep climate and energy inputs for server benefit projections.
     bodies: view.bodies.map((body) => ({
