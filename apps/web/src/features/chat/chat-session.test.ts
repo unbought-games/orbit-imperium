@@ -139,3 +139,46 @@ it('retains the open transcript during an outage and drops it when history acces
   })
   f.session.stop()
 })
+
+it('keeps the room-list error actionable after access loss closes the open room', async () => {
+  const f = setup()
+  f.session.start()
+  f.session.select(global)
+  await vi.waitFor(() =>
+    expect(f.session.store.getState().messages).toEqual([message(1)]),
+  )
+  f.query.mockRejectedValueOnce(new HttpError(401, 'Unauthorized'))
+  await f.session.refresh()
+  f.session.select(null)
+  expect(f.session.store.getState()).toMatchObject({
+    rooms: [],
+    messages: [],
+    preview: null,
+    problem: { operation: 'rooms' },
+  })
+  f.session.retry()
+  await vi.waitFor(() => expect(f.session.store.getState().problem).toBeNull())
+  expect(f.session.store.getState().rooms).toHaveLength(1)
+  f.session.stop()
+})
+
+it('keeps a new Global preview when the open Direct history is denied', async () => {
+  const f = setup()
+  f.session.start()
+  f.session.select(direct)
+  await vi.waitFor(() =>
+    expect(f.session.store.getState().messages).toEqual([message(1)]),
+  )
+  f.setLatest(2)
+  f.query.mockImplementation(async (room) => {
+    if (room) throw new HttpError(404, 'NotFound')
+    return f.result(null)
+  })
+  await f.session.refresh(true)
+  expect(f.session.store.getState()).toMatchObject({
+    messages: [],
+    problem: { operation: 'history' },
+    preview: { room: global, message: message(2) },
+  })
+  f.session.stop()
+})

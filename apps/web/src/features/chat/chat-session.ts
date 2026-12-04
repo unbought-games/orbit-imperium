@@ -66,7 +66,8 @@ export function createChatSession(
       messages: [],
       draft: room ? (drafts.get(roomKey(room)) ?? '') : '',
       loading: !!room,
-      problem: null,
+      // A room-list failure still needs Retry after navigation to the list.
+      problem: state().problem?.operation === 'rooms' ? state().problem : null,
     })
     if (room) void refresh()
   }
@@ -161,12 +162,20 @@ export function createChatSession(
               error instanceof HttpError &&
               ([401, 403, 404].includes(error.status) ||
                 error.code === 'EpochChanged')
+            const { preview, room } = state()
+            const deniedPreview =
+              operation === 'rooms' ||
+              (preview && room && roomKey(preview.room) === roomKey(room))
             store.setState({
               loading: false,
-              ...(lostAccess ? { messages: [], preview: null } : {}),
+              problem: {
+                operation,
+                detail: error instanceof Error ? error.message : String(error),
+              },
+              ...(lostAccess ? { messages: [] } : {}),
+              ...(lostAccess && deniedPreview ? { preview: null } : {}),
               ...(lostAccess && operation === 'rooms' ? { rooms: [] } : {}),
             })
-            problem(operation, error)
           }
         }
       }
@@ -261,7 +270,12 @@ export function createChatSession(
       pendingRefresh = false
       liveRefresh = false
       select(null)
-      store.setState({ sending: false, preview: null, rooms: [] })
+      store.setState({
+        sending: false,
+        preview: null,
+        rooms: [],
+        problem: null,
+      })
     },
   }
 }
