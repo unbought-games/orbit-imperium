@@ -7626,7 +7626,10 @@
             "NativePlayer": []
           }
         ],
-        "description": "Read the current room list or recent authorized room history."
+        "description": "Read the current room list or recent authorized room history.",
+        "x-player-access": {
+          "cases": "chat_query"
+        }
       }
     },
     "/v1/universes/{universe}/chat/commands": {
@@ -7783,7 +7786,10 @@
             "NativePlayer": []
           }
         ],
-        "description": "Send a message or mark a room read through a delivered message sequence."
+        "description": "Send a message or mark a room read through a delivered message sequence.",
+        "x-player-access": {
+          "cases": "chat_action"
+        }
       }
     }
   },
@@ -31556,6 +31562,10 @@
       "body.rename": "write",
       "bot.retire": "write",
       "bot.status": "read",
+      "chat.history": "read",
+      "chat.mark_read": "write",
+      "chat.rooms": "read",
+      "chat.send": "write",
       "colony.abandon": "write",
       "colony.abandon_quote": "read",
       "combat.simulate": "read",
@@ -31840,6 +31850,30 @@
         "SetRecruitment": {
           "requires": [
             "arrival.set_recruitment"
+          ]
+        }
+      },
+      "chat_action": {
+        "Read": {
+          "requires": [
+            "chat.mark_read"
+          ]
+        },
+        "Send": {
+          "requires": [
+            "chat.send"
+          ]
+        }
+      },
+      "chat_query": {
+        "History": {
+          "requires": [
+            "chat.history"
+          ]
+        },
+        "Rooms": {
+          "requires": [
+            "chat.rooms"
           ]
         }
       },

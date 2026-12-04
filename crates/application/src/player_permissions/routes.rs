@@ -74,6 +74,8 @@ routes! {
     "POST" "/v1/universes/{universe}/bot-retire" => Access::Requires(&[write("bot.retire")]),
     "GET" "/v1/universes/{universe}/bot-status" => Access::Requires(&[read("bot.status")]),
     "POST" "/v1/universes/{universe}/catalog" => Access::Requires(&[read("universe.catalog")]),
+    "POST" "/v1/universes/{universe}/chat/commands" => Access::Cases("chat_action"),
+    "POST" "/v1/universes/{universe}/chat/query" => Access::Cases("chat_query"),
     "POST" "/v1/universes/{universe}/combat-simulation" => Access::Requires(&[read("combat.simulate")]),
     "POST" "/v1/universes/{universe}/commands" => Access::Cases("command"),
     "GET" "/v1/universes/{universe}/commands/{command_id}" => Access::Requires(&[read("commands.receipt")]),
