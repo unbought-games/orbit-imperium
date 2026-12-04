@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { ReaderLink, type ReaderContext } from './author-link'
 import { PressLink } from './controls'
-import { editionPath, type Clipping, type Edition } from './model'
+import { editionPath, type Clipping, type EditionSummary } from './model'
 import styles from './newspaper.module.css'
 
 export function StorySection({
@@ -11,7 +11,7 @@ export function StorySection({
   ...reader
 }: ReaderContext & {
   story: Clipping
-  edition?: Edition
+  edition?: EditionSummary
   inArticle?: boolean
 }) {
   const backLabel = edition

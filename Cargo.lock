@@ -1988,6 +1988,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "syn 2.0.119",
  "thiserror 2.0.17",
  "tracing",
  "unbought-auth",
@@ -2089,6 +2090,7 @@ version = "0.8.0"
 dependencies = [
  "axum",
  "base64 0.22.1",
+ "chrono",
  "gif",
  "hex",
  "image",

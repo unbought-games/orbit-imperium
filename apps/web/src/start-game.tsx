@@ -78,7 +78,14 @@ export async function startGame() {
     const { PublicClipping } = await import(
       './features/newspaper/public-clipping'
     )
-    root.render(<PublicClipping universe={clipping[1]} id={clipping[2]} />)
+    const printed = document.getElementById('printed-clipping')?.textContent
+    root.render(
+      <PublicClipping
+        universe={clipping[1]}
+        id={clipping[2]}
+        initial={printed ? JSON.parse(printed) : undefined}
+      />,
+    )
     return
   }
   const empireProfile = matchPublicRoute('empire', location.pathname)
