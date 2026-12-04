@@ -391,6 +391,10 @@ where
             get(shared_report_preview::page::<S>),
         )
         .route(
+            "/reports/shared/{token}/preview.png",
+            get(shared_report_preview::image::<S>),
+        )
+        .route(
             "/v1/shared-reports/{token}",
             get(gameplay::shared_report::<S>),
         )

@@ -4,7 +4,7 @@ use axum::extract::Query;
 use std::sync::LazyLock;
 
 // Rendering is CPU work. Bound concurrent work without creating an unbounded queue.
-static RENDERS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(2)));
+pub(super) static RENDERS: LazyLock<Arc<Semaphore>> = LazyLock::new(|| Arc::new(Semaphore::new(2)));
 #[derive(Default, Deserialize)]
 pub(super) struct Options {
     target: Option<String>,

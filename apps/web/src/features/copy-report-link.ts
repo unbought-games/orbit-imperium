@@ -20,3 +20,25 @@ export async function copyReportLink(input: HTMLInputElement) {
     return false
   }
 }
+
+/** Start the clipboard write during the gesture. Some browsers require that
+ * activation even though the public URL is only known after the server replies.
+ */
+export async function copyPendingReportLink(url: Promise<string | undefined>) {
+  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined')
+    return false
+  const contents = url.then((value) => {
+    if (!value) throw new Error('No confirmed public link')
+    return new Blob([value], { type: 'text/plain' })
+  })
+  // A browser may reject the write before it consumes the promised blob.
+  void contents.catch(() => {})
+  try {
+    await navigator.clipboard.write([
+      new ClipboardItem({ 'text/plain': contents }),
+    ])
+    return true
+  } catch {
+    return false
+  }
+}

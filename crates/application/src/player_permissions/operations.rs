@@ -65,8 +65,7 @@ cases! { world_action(WorldAction) {
     "SetReportStarred": WorldAction::SetReportStarred { .. } => Access::Requires(&[write("reports.set_starred")]),
     "SetReportsHidden": WorldAction::SetReportsHidden { .. } => Access::Requires(&[write("reports.set_hidden")]),
     "SetReportHidden": WorldAction::SetReportHidden { .. } => Access::Requires(&[write("reports.set_hidden")]),
-    "ArchiveReport(revoke_share=false)": WorldAction::ArchiveReport { revoke_share: false, .. } => Access::Requires(&[write("reports.set_hidden")]),
-    "ArchiveReport(revoke_share=true)": WorldAction::ArchiveReport { revoke_share: true, .. } => Access::Requires(&[write("reports.set_hidden"), write("reports.revoke_share")]),
+    "ArchiveReport": WorldAction::ArchiveReport { .. } => Access::Requires(&[write("reports.set_hidden")]),
 } nested {
     "LaunchFleet.intent.mission": WorldAction::LaunchFleet { intent, .. } => mission(&intent.mission),
 } }

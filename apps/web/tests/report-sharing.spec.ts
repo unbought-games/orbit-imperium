@@ -4,18 +4,20 @@ import {
   installGameFixture,
   binding,
   id,
+  body,
   fixtureReportPath,
   fixtureReportContext,
   matchesFixtureGameplay,
 } from './fixtures/game'
 import type { Page } from '@playwright/test'
+import { fixtureRoutePath } from './fixtures/navigation'
 import { reportPath } from './fixtures/report-path'
 import {
   withFixtureResponse,
   withFixtureResponseStatus,
   withReportListResponse,
   withReportResponse,
-  withSharedReportResponse,
+  withBootstrapResponse,
 } from './fixtures/responses'
 
 const reportId = id(70)
@@ -56,24 +58,28 @@ test('public report is readable without game initialization', async ({
     if (observesOrbitApi(new URL(request.url()))) requests.push(request.url())
   })
   let revoked = false
-  await page.route(`*://*/v1/shared-reports/${token}`, (route) => {
-    if (route.request().method() !== 'GET') return route.fallback()
-    return route.fulfill(
-      revoked ? { status: 404, json: { code: 'NotFound' } } : { json: shared },
-    )
-  })
-  await page.route(`**/reports/shared/${token}`, async (route) => {
+  const documentPath = `/reports/shared/${token}`
+  await page.route('**' + documentPath, async (route) => {
     const response = await route.fetch()
+    const initial =
+      '<script id="printed-report" type="application/json">' +
+      JSON.stringify(revoked ? null : shared) +
+      '</script>'
     await route.fulfill({
       response,
-      body: (await response.text()).replace(
-        '<title>Orbit Imperium</title>',
-        '<title>Shared espionage report · Orbit Imperium</title>',
-      ),
+      status: revoked ? 404 : 200,
+      body: (await response.text())
+        .replace(
+          '<title>Orbit Imperium</title>',
+          '<title>Shared espionage report · Orbit Imperium</title>',
+        )
+        .replace('</body>', initial + '</body>'),
     })
   })
-  await withSharedReportResponse(page, token, () =>
-    page.goto(`/reports/shared/${token}`),
+  await withFixtureResponse(
+    page,
+    (r) => new URL(r.url()).pathname === documentPath,
+    () => page.goto(documentPath),
   )
   await expect(
     page.getByRole('heading', { name: 'Shared report', exact: true }),
@@ -81,12 +87,13 @@ test('public report is readable without game initialization', async ({
   await expect(page).toHaveTitle('Shared espionage report · Orbit Imperium')
   await expect(page.getByText('Player 1', { exact: true })).toBeVisible()
   await expect(
-    page.getByRole('heading', {name: /^(Stationed ships|Defenses|Buildings|Research)$/}),
+    page.getByRole('heading', {
+      name: /^(Stationed ships|Defenses|Buildings|Research)$/,
+    }),
   ).toHaveCount(0)
   await expect(page.getByText('100', { exact: true })).toBeVisible()
   await expect(page.locator('a[href^="/alliances/"]')).toHaveCount(0)
-  expect(requests).toHaveLength(1)
-  expect(requests[0]).toContain(`/v1/shared-reports/${token}`)
+  expect(requests).toEqual([])
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(
@@ -96,13 +103,12 @@ test('public report is readable without game initialization', async ({
   revoked = true
   await withFixtureResponseStatus(
     page,
-    (response) =>
-      new URL(response.url()).pathname === `/v1/shared-reports/${token}`,
+    (response) => new URL(response.url()).pathname === documentPath,
     () => page.reload(),
     404,
   )
   await expect(page.getByRole('alert')).toContainText(
-    'stopped sharing, or the report is no longer available',
+    'This public link is unavailable',
   )
   await expect(
     page.getByRole('button', { name: 'Retry', exact: true }),
@@ -110,11 +116,11 @@ test('public report is readable without game initialization', async ({
   await expect(
     page.getByRole('heading', { name: 'Resources', exact: true }),
   ).toHaveCount(0)
-  expect(requests).toHaveLength(2)
+  expect(requests).toEqual([])
 })
 
 async function openSharingDetail(page: Page) {
-  const active = true
+  let active = true
   let hidden = false
   let starred = true
   let revision = 1
@@ -162,7 +168,10 @@ async function openSharingDetail(page: Page) {
       expect(context.binding).toEqual(binding)
       expect(route.request().headers()['x-csrf-token']).toBeTruthy()
       actions.push(action.type)
-      if (action.type !== 'Status') return route.fallback()
+      if (action.type === 'Revoke') {
+        active = false
+        revision++
+      } else if (action.type !== 'Create') return route.fallback()
       await route.fulfill({
         json: {
           token: active ? token : null,
@@ -234,7 +243,7 @@ async function openSharingDetail(page: Page) {
 
 test.describe('touch sharing controls', () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } })
-  test('list archiving keeps a shared link available after confirmed unstar and reload', async ({
+  test('list archiving keeps a shared link available after unstar and reload', async ({
     page,
   }) => {
     const fixture = await openSharingDetail(page)
@@ -243,24 +252,13 @@ test.describe('touch sharing controls', () => {
       name: 'Unstar report',
       exact: true,
     })
-    await unstar.tap()
-    const confirm = page.getByRole('dialog', {
-      name: 'Unstar this shared report?',
-    })
-    await confirm.getByRole('button', { name: 'Keep starred' }).tap()
-    await expect(unstar).toHaveAttribute('aria-pressed', 'true')
-    expect(fixture.starCommands).toEqual([])
-    await unstar.tap()
     await withFixtureResponse(
       page,
       (r) =>
         new URL(r.url()).pathname.endsWith('/commands') &&
         r.request().postDataJSON().gameplay?.command.action.type ===
           'SetReportStarred',
-      () =>
-        confirm
-          .getByRole('button', { name: 'Unstar report', exact: true })
-          .tap(),
+      () => unstar.tap(),
     )
     expect(fixture.starCommands).toEqual([false])
     await expect(
@@ -268,8 +266,20 @@ test.describe('touch sharing controls', () => {
     ).toBeVisible()
     await page.route('*://*/v1/**/reports', (route) => {
       const query = route.request().postDataJSON()
+      if (query.filter?.shared_only) {
+        expect(route.request().method()).toBe('POST')
+        expect(new URL(route.request().url()).pathname).toBe(
+          `/v1/universes/${binding.universe}/reports`,
+        )
+        expect(query.context.binding).toEqual(binding)
+        expect(query.include_hidden).toBe(true)
+        expect(query.filter.hidden ?? null).toBeNull()
+      }
       const items =
-        !query.filter?.unread_only && !fixture.hidden
+        !query.filter?.unread_only &&
+        (query.filter?.shared_only
+          ? fixture.active && query.include_hidden
+          : !fixture.hidden)
           ? [
               {
                 id: reportId,
@@ -326,12 +336,49 @@ test.describe('touch sharing controls', () => {
     await expect(
       page.getByRole('button', { name: 'Move to inbox', exact: true }),
     ).toBeEnabled()
-    await page
-      .getByRole('button', { name: 'Share report', exact: true })
-      .click()
+    await withFixtureResponse(
+      page,
+      (r) =>
+        new URL(r.url()).pathname.endsWith('/share') &&
+        r.request().postDataJSON().action.type === 'Create',
+      () =>
+        page.getByRole('button', { name: 'Share report', exact: true }).click(),
+    )
     await expect(page.getByRole('textbox', { name: 'Share link' })).toHaveValue(
       new RegExp(`/reports/shared/${token}$`),
     )
-    expect(fixture.actions).toEqual(['Status'])
+    await withBootstrapResponse(page, () =>
+      page.goto(fixtureRoutePath('Andromeda', 'settings', body.id)),
+    )
+    await withFixtureResponse(
+      page,
+      (r) =>
+        new URL(r.url()).pathname.endsWith('/reports') &&
+        r.request().postDataJSON()?.filter?.shared_only === true,
+      () =>
+        page.getByRole('link', { name: 'Shared reports', exact: true }).tap(),
+    )
+    const unshare = page.getByRole('button', { name: 'Unshare', exact: true })
+    await unshare.tap()
+    const confirm = page.getByRole('dialog', { name: 'Unshare this report?' })
+    await confirm.getByRole('button', { name: 'Keep sharing' }).tap()
+    await expect(unshare).toBeFocused()
+    expect(fixture.actions).toEqual(['Create'])
+    await unshare.tap()
+    await withFixtureResponse(
+      page,
+      (r) =>
+        new URL(r.url()).pathname.endsWith('/share') &&
+        r.request().postDataJSON().action.type === 'Revoke',
+      () =>
+        confirm
+          .getByRole('button', { name: 'Unshare report', exact: true })
+          .tap(),
+    )
+    await expect(
+      page.getByRole('heading', { name: 'No shared reports' }),
+    ).toBeVisible()
+    expect(fixture.actions).toEqual(['Create', 'Revoke'])
+    expect(fixture.hidden).toBe(true)
   })
 })

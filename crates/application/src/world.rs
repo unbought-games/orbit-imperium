@@ -292,6 +292,8 @@ pub struct ReportFilter4 {
     pub hidden: Option<bool>,
     pub unread_only: bool,
     pub starred_only: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub shared_only: bool,
     pub sort: ReportSort4,
 }
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]

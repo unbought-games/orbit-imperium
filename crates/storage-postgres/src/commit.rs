@@ -130,10 +130,7 @@ impl PgStore {
         {
             crate::scope_references::lock_fleet_dependencies(&mut tx, owner, action, true).await?;
         }
-        // Sharing changes recipient protection outside the command stream. Hold
-        // its row lock through fact revalidation and persistence, so no share can
-        // slip between those steps and have its star overwritten by old facts.
-        // Other recipients retain independent access to their own preferences.
+        // Serialize report preferences and publication for a recipient during revalidation.
         if let Actor::Player(recipient) = i.actor
             && let Input::Command(Command::World { action }) = &i.payload
         {

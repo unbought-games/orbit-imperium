@@ -21,7 +21,7 @@ pub(super) fn escape(s: &str) -> String {
         .replace('"', "&quot;")
         .replace('\'', "&#39;")
 }
-fn bounded(s: &str, max: usize) -> String {
+pub(super) fn bounded(s: &str, max: usize) -> String {
     let mut graphemes = s.graphemes(true);
     let prefix: String = graphemes.by_ref().take(max).collect();
     if graphemes.next().is_some() {
@@ -54,7 +54,7 @@ pub(super) fn size(
         max
     })
 }
-fn asset(root: &Path, name: &str, mime: &str) -> Result<String, String> {
+pub(super) fn asset(root: &Path, name: &str, mime: &str) -> Result<String, String> {
     let bytes = std::fs::read(root.join(name)).map_err(|e| e.to_string())?;
     Ok(format!("data:{mime};base64,{}", STANDARD.encode(bytes)))
 }
@@ -213,16 +213,19 @@ impl Card {
     pub fn render(&self, assets: &str) -> Result<Vec<u8>, String> {
         let options = render_options();
         let svg = self.svg(assets, &options)?;
-        let tree = resvg::usvg::Tree::from_str(&svg, &options).map_err(|e| e.to_string())?;
-        let mut pixels =
-            resvg::tiny_skia::Pixmap::new(1200, 630).ok_or("Unable to allocate preview")?;
-        resvg::render(
-            &tree,
-            resvg::tiny_skia::Transform::identity(),
-            &mut pixels.as_mut(),
-        );
-        pixels.encode_png().map_err(|e| e.to_string())
+        png(&svg, &options)
     }
+}
+pub(super) fn png(svg: &str, options: &resvg::usvg::Options<'_>) -> Result<Vec<u8>, String> {
+    let tree = resvg::usvg::Tree::from_str(svg, options).map_err(|e| e.to_string())?;
+    let mut pixels =
+        resvg::tiny_skia::Pixmap::new(1200, 630).ok_or("Unable to allocate preview")?;
+    resvg::render(
+        &tree,
+        resvg::tiny_skia::Transform::identity(),
+        &mut pixels.as_mut(),
+    );
+    pixels.encode_png().map_err(|e| e.to_string())
 }
 #[cfg(test)]
 mod tests {
