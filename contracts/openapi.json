@@ -15721,7 +15721,7 @@
             ]
           },
           "kind": {
-            "description": "Exact, case-sensitive report kind, for example Espionage or Combat. Omit or use null for all kinds.",
+            "description": "Report kind, for example espionage or combat. Capitalization is ignored. Omit or use null for all kinds.",
             "oneOf": [
               {
                 "type": "string"

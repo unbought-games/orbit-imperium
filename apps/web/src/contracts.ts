@@ -6828,7 +6828,7 @@ export interface components {
         ReportsQuery4: {
             context: components["schemas"]["QueryContext"];
             cursor: string | null;
-            /** @description Exact, case-sensitive report kind, for example Espionage or Combat. Omit or use null for all kinds. */
+            /** @description Report kind, for example espionage or combat. Capitalization is ignored. Omit or use null for all kinds. */
             kind: string | null;
             limit: number;
             include_hidden: boolean;
