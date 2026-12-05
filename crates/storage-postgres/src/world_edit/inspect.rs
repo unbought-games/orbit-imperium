@@ -1,6 +1,27 @@
 use super::*;
 use std::collections::BTreeMap;
 impl PgStore {
+    /// Operator-only history from the same transaction that applied each decision.
+    pub async fn ban_history(&self, u: UniverseId, user: &str) -> Result<Value> {
+        let mut tx = crate::snapshots::begin(self, &self.pool).await?;
+        let player = players::resolve(&mut tx, u, user).await?;
+        let events: Vec<Value> = sqlx::query_scalar(
+            "SELECT jsonb_build_object('operation_id', r.operation_id, 'applied_at', r.applied_at,
+                        'op', lower(edit->>'op'), 'until', edit->'moderation'->'until',
+                        'reason', edit->'moderation'->'reason', 'operator_notes', edit->'moderation'->'operator_notes',
+                        'force_vacation', edit->'moderation'->'force_vacation')
+               FROM world_edit_receipts r
+               CROSS JOIN LATERAL jsonb_array_elements(r.result->'edits') WITH ORDINALITY AS entries(edit, idx)
+              WHERE r.universe=$1 AND lower(edit->>'op') IN ('ban', 'unban')
+                AND (edit->'moderation'->>'player'=$2 OR
+                     (NOT (edit ? 'moderation') AND lower(trim(edit->>'user'))=$3))
+              ORDER BY r.applied_at, (edit->'moderation'->>'sequence')::bigint NULLS FIRST, r.operation_id, idx"
+        )
+        .bind(u.0).bind(player.to_string()).bind(user.trim().to_lowercase())
+        .fetch_all(&mut *tx).await?;
+        Ok(json!({"universe": u, "player": player, "history": events}))
+    }
+
     pub async fn inspect_world(
         &self,
         u: UniverseId,

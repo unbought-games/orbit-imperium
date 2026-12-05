@@ -13,7 +13,8 @@ Direct database world management. Uses DATABASE_URL; normal production builds su
   set|give research USER ITEM=LEVEL...
   set ships|building|resources --user USER --all-planets ITEM=VALUE...
   set player USER [--activity active|inactive7|inactive28] [--vacation true|false]
-  ban USER --duration 1d [--force-vacation] [--planet G:S:P|--all-planets PRODUCER=PERCENT...]
+  ban USER --duration 1d --reason TEXT [--operator-notes TEXT] [--force-vacation] [--planet G:S:P|--all-planets PRODUCER=PERCENT...]
+  ban-history USER                     Inspect decisions and lifts in this universe
   unban USER
   set production G:S:P PRODUCER=PERCENT... [--user USER]
   add player --user USER --password PASSWORD [--planet G:S:P]
@@ -50,6 +51,7 @@ pub enum Action {
         document: Box<WorldScenario>,
         mode: ScenarioMode,
     },
+    BanHistory(String),
     Save(PathBuf),
 }
 fn path(name: &str) -> PathBuf {
@@ -98,6 +100,7 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
                 .map_err(|_| "--universe must be UUID".to_string())
         })
         .transpose()?;
+    let retry = flags.contains_key("operation-id");
     let operation = flags
         .remove("operation-id")
         .map(|v| Uuid::parse_str(&v).map_err(|_| "--operation-id must be UUID".to_string()))
@@ -119,6 +122,11 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
             user: flags.remove("user"),
             planet: words.pop(),
         }
+    } else if verb == "ban-history" {
+        if words.len() != 1 {
+            return Err("ban-history requires an empire username".into());
+        }
+        Action::BanHistory(words.remove(0))
     } else if verb == "scenario" {
         if words.len() != 2 {
             return Err("scenario requires apply|load|save and NAME_OR_FILE".into());
@@ -169,6 +177,8 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
             password: flags.remove("password"),
             preset: flags.remove("preset"),
             duration: flags.remove("duration"),
+            reason: flags.remove("reason"),
+            operator_notes: flags.remove("operator-notes"),
             force_vacation: flags.remove("force-vacation").is_some(),
             activity: flags.remove("activity"),
             vacation: flags
@@ -305,6 +315,12 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
                 return Err("scenario requires version 1 and at least one edit".into());
             }
             for (index, edit) in document.edits.iter().enumerate() {
+                // A receipt from an older CLI can legitimately predate recorded reasons.
+                // Storage checks the reason on every new ban after looking up the receipt.
+                if edit.op.eq_ignore_ascii_case("ban") && !retry {
+                    edit.ban_reason()
+                        .map_err(|e| format!("edits[{index}]: {e}"))?;
+                }
                 edit.check_shape()
                     .map_err(|e| format!("edits[{index}]: {e}"))?;
             }
@@ -350,6 +366,10 @@ pub async fn run(store: &PgStore, c: WorldCliCommand) -> Result<(), String> {
             println!("{HELP}");
             return Ok(());
         }
+        Action::BanHistory(user) => store
+            .ban_history(u, &user)
+            .await
+            .map_err(|e| e.to_string())?,
         Action::Show { user, planet } => store
             .inspect_world(u, user.as_deref(), planet.as_deref())
             .await

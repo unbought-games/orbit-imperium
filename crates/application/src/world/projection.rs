@@ -130,7 +130,8 @@ pub(super) fn world_projection(
                 parent: loss.parent,
             })
             .collect(),
-        vacation: vacation_view(state, viewer).map_err(|_| ServiceError::InvariantFailure)?,
+        vacation: vacation_view(state, viewer, snapshot.at)
+            .map_err(|_| ServiceError::InvariantFailure)?,
         empire_deletion: viewer_policy
             .deletion_status(snapshot.at)
             .map_err(ServiceError::GameRejected)?,

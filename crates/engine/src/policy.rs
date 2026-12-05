@@ -26,6 +26,8 @@ pub struct PlayerPolicy {
     /// Exclusive deadline in Unix milliseconds. Only restricts this actor.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gameplay_ban_until: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gameplay_ban_reason: Option<Box<str>>,
     /// Explicit player intent. Automatic pending deletion is derived from presence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletion_requested_at: Option<Timestamp>,

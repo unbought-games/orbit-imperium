@@ -148,6 +148,13 @@ impl PgStore {
                     op: "ban".into(),
                     user: Some(m.name.clone()),
                     duration: Some(format!("{}ms", until - at)),
+                    reason: Some(
+                        policy
+                            .gameplay_ban_reason
+                            .as_deref()
+                            .unwrap_or("No reason was recorded for the original ban.")
+                            .to_owned(),
+                    ),
                     ..Default::default()
                 });
             }

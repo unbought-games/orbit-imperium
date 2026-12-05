@@ -88,6 +88,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
             body.owner,
             PlayerPolicy {
                 gameplay_ban_until: None,
+                gameplay_ban_reason: None,
                 deletion_requested_at: None,
                 player: body.owner,
                 last_presence_at: 0,

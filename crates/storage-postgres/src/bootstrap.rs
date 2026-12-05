@@ -489,6 +489,7 @@ pub(crate) async fn insert_member(
     if fleets {
         let policy = PlayerPolicy {
             gameplay_ban_until: None,
+            gameplay_ban_reason: None,
             deletion_requested_at: None,
             player: PlayerId(member.player),
             last_presence_at: at,

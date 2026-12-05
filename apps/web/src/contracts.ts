@@ -8649,6 +8649,7 @@ export interface components {
             asset_url: string;
         };
         VacationView4: {
+            gameplay_ban_reason?: string | null;
             gameplay_ban_until?: number | null;
             active: boolean;
             entered_at: number | null;
