@@ -110,58 +110,6 @@ private struct DevelopmentAreaLinks: View {
     }
 }
 
-struct EmpireScreen: View {
-    @EnvironmentObject private var game: GameStore
-    private var snapshot: DevelopmentSnapshot { .init(view: game.overview, body: game.selectedBody) }
-
-    var body: some View {
-        DevelopPage(title: "Empire") {
-            if snapshot.body != .null {
-                colony
-                NavigationLink { ResourcesScreen() } label: {
-                    HStack {
-                        Label("Develop resources", systemImage: "hammer.fill")
-                        Spacer()
-                        Image(systemName: "arrow.right")
-                    }.font(.headline).padding(16)
-                    .foregroundStyle(OrbitPalette.background)
-                    .background(OrbitPalette.gold, in: RoundedRectangle(cornerRadius: 12))
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("empire-resources")
-                ProductionSummary(snapshot: snapshot)
-                DevelopmentQueue(scope: nil, showIdle: true)
-            } else { ProgressView("Loading empire…") }
-        }
-    }
-
-    private var colony: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Spacer(minLength: 64)
-            let planet = snapshot.body
-            Text(ColonyLabel.name(planet))
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
-                .accessibilityAddTraits(.isHeader)
-            let location = ColonyLabel.coordinates(planet)
-            let home = game.overview["homeworld_id"] == planet["id"]
-            Text([home ? "Homeworld" : planet["kind"].stringValue, location].compactMap { $0 }.joined(separator: " · "))
-                .font(.subheadline).monospacedDigit()
-        }
-        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            GeometryReader { geometry in
-                AsyncImage(url: game.baseURL.appendingPathComponent("art/planet-overview.jpg")) { image in
-                    image.resizable().scaledToFill()
-                } placeholder: { OrbitPalette.panel }
-                .frame(width: geometry.size.width, height: geometry.size.height)
-            }
-            .overlay(LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom))
-        }
-        .foregroundStyle(.white)
-        .clipShape(RoundedRectangle(cornerRadius: 14))
-    }
-}
-
 struct DevelopmentCatalog: View {
     @EnvironmentObject private var game: GameStore
     let area: DevelopmentArea

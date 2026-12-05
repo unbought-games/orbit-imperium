@@ -7,6 +7,7 @@ struct AllianceScreen: View {
     var applicationID: String? = nil
     var allianceID: String? = nil
     var invitation: String? = nil
+    var openDirectory = false
 
     var body: some View {
         Group {
@@ -15,6 +16,8 @@ struct AllianceScreen: View {
                     AllianceApplicationDestination(model: model, applicationID: applicationID)
                 } else if allianceID != nil || invitation != nil {
                     AlliancePublicPage(model: model, allianceID: allianceID, invitation: invitation)
+                } else if openDirectory && model.detail == .null {
+                    AllianceDirectory(model: model)
                 } else {
                     AllianceHallScreen(model: model)
                 }

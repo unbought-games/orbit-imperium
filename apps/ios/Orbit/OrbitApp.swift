@@ -8,6 +8,9 @@ struct OrbitApp: App {
     var body: some Scene {
         WindowGroup {
             OrbitRoot().environmentObject(game).preferredColorScheme(.dark).tint(OrbitPalette.ice)
+                .task(id: scenePhase == .active ? game.player : nil) {
+                    if scenePhase == .active, let player = game.player { await game.observeUpdates(for: player) }
+                }
                 .task(id: scenePhase) {
                     guard scenePhase == .active else { return }
                     await game.activate()

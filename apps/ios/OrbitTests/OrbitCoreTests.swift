@@ -54,6 +54,30 @@ final class OrbitCoreTests: XCTestCase {
         XCTAssertEqual(body(for: ["type": "World", "action": ["type": "RecallMission", "fleet": "fleet"]]), "departure-moon")
     }
 
+    func testPressLeadOpensPublishedIssueAndUsesServingDateForOlderRehearsals() throws {
+        let id = "12345678-0000-4000-8000-000000000001"
+        let universe = try PlayerBinding(binding).universe
+        let entry: JSONValue = ["id": .string(id), "number": 17, "masthead": "The Record", "headline": "Trade routes open", "published_at": 172800000]
+        let served = Date(timeIntervalSince1970: 90000)
+        let old = try XCTUnwrap(EmpirePressEdition(entry, universe: universe, servedAt: served))
+        XCTAssertTrue(old.rehearsal)
+        XCTAssertEqual(old.url.path, "/newspaper/\(universe)/editions/\(id)")
+        XCTAssertFalse(try XCTUnwrap(EmpirePressEdition(entry.replacingAdminField("rehearsal", false), universe: universe, servedAt: served)).rehearsal)
+        XCTAssertFalse(CommunityCommand.newspaper.accepts(["command_id": .string(id), "ok": true]))
+        XCTAssertTrue(CommunityCommand.newspaper.accepts(["command_id": .string(id), "id": .string(id)]))
+    }
+
+    func testRecoveredEmpireRenameReusesOriginalRevisionAndArchiveWireFormat() throws {
+        let player = try PlayerBinding(binding)
+        let action: JSONValue = ["type": "Identity", "identity": ["name": "Northern Reach", "tagline": "Still here", "title_id": "commander"]]
+        let order = SavedOrder(community: .profile, action: action, expectedRevision: 12, binding: player, now: Date())
+        let restored = try JSONDecoder().decode(SavedOrder.self, from: JSONEncoder().encode(order))
+        XCTAssertEqual(restored.binding, player.json)
+        XCTAssertEqual(restored.wirePayload, ["command_id": .string(order.id), "expected_revision": 12, "action": action])
+        XCTAssertTrue(CommunityCommand.profile.accepts(["ok": true]))
+        XCTAssertFalse(CommunityCommand.profile.accepts(["command_id": .string(order.id)]))
+    }
+
     func testCommunityReplayRetainsOptimisticRevisionAndExactEnvelope() throws {
         let player = try PlayerBinding(binding)
         let order = SavedOrder(community: .alliances, action: ["type": "PublishPost", "body": "Original draft"],

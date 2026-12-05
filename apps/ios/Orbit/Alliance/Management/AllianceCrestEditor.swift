@@ -6,16 +6,11 @@ struct AdminIdentityFields: View {
     private var identity: Binding<JSONValue> { $editor.draft.adminField("identity") }
     private var crest: JSONValue { identity.wrappedValue["crest"] }
     private var recipe: JSONValue { crest["recipe"] }
-    private var symbols: [JSONValue] { editor.catalog["symbols"].arrayValue }
-    private var dyes: [JSONValue] { editor.catalog["dyes"].arrayValue }
-    private var layers: [JSONValue] { recipe["layers"].arrayValue }
-    private var layered: Bool { recipe.objectValue["layers"] != nil }
-    private let groups = ["stripes", "center", "accents"]
     var body: some View {
         Section("Alliance style") {
             AdminTextField(label: "Motto", text: identity.adminField("motto").adminString, limit: 160)
-            color("Primary color", value: identity.adminField("primary").adminString, theme: true)
-            color("Secondary color", value: identity.adminField("secondary").adminString, theme: true)
+            CrestColorField(title: "Primary color", value: identity.adminField("primary").adminString, dyes: editor.catalog["dyes"].arrayValue, theme: true)
+            CrestColorField(title: "Secondary color", value: identity.adminField("secondary").adminString, dyes: editor.catalog["dyes"].arrayValue, theme: true)
         }
         Section("Crest") {
             HStack {
@@ -28,33 +23,69 @@ struct AdminIdentityFields: View {
             if crest["kind"] == "upload" {
                 AdminMenu(label: "Crest image", selection: Binding { crest.allianceText("media_id") } set: { setUpload($0) },
                           options: editor.ready.map { ($0.allianceText("id"), $0.allianceText("filename")) })
-            } else if !layered {
-                AdminMenu(label: "Symbol", selection: recipeBinding("symbol"),
-                          options: symbols.filter { ($0["group"].stringValue ?? "legacy") == "legacy" }.map { ($0.allianceText("id"), $0.allianceText("name")) })
-                color("Symbol color", value: recipeBinding("foreground"))
-                color("Background", value: recipeBinding("background"))
-                treatments
-                Button("Build a layered emblem") {
-                    let center = symbols.first { $0["group"] == "center" }
-                    let layer: [JSONValue] = center.map { [["symbol": $0["id"], "color": recipe["foreground"]]] } ?? []
-                    setRecipe(recipe.replacingAdminField("version", dyes.isEmpty ? 2 : 3).replacingAdminField("symbol", "compass").replacingAdminField("layers", .array(layer)))
-                }
             } else {
-                AdminMenu(label: "Background shape", selection: recipeBinding("shape", fallback: "shield"),
-                          options: [("shield", "Shield"), ("circle", "Circle"), ("rounded_square", "Rounded square"), ("diamond", "Diamond"), ("hexagon", "Hexagon")])
-                ForEach(groups, id: \.self) { group in groupEditor(group) }
-                color("Background", value: recipeBinding("background"))
-                treatments
-                Button("Shuffle emblem") { shuffle() }
-                Button("Clear elements") { setRecipe(recipe.replacingAdminField("layers", [])) }
+                CrestRecipeFields(recipe: Binding(get: { recipe }, set: setRecipe), catalog: editor.catalog)
             }
         }
         AdminImagePlacement(label: "Alliance banner", value: identity.adminField("banner"), editor: editor)
     }
+    private func setUpload(_ id: String) { identity.adminField("crest").wrappedValue = ["kind": "upload", "media_id": .string(id)] }
+    private func setRecipe(_ next: JSONValue) { identity.adminField("crest").wrappedValue = ["kind": "composition", "recipe": next] }
+    static func appearance(identity: JSONValue, catalog: JSONValue) -> JSONValue {
+        let crest = identity["crest"], recipe = crest["recipe"]
+        guard crest["kind"] == "composition" else { return identity }
+        func color(_ raw: JSONValue) -> JSONValue {
+            guard let id = raw.stringValue, id.hasPrefix("dye:") else { return raw }
+            return catalog["dyes"].arrayValue.first { $0.allianceText("id") == String(id.dropFirst(4)) }?["color"] ?? raw
+        }
+        func asset(_ symbol: JSONValue) -> JSONValue { catalog["symbols"].arrayValue.first { $0["id"] == symbol }?["asset_url"] ?? .null }
+        func treatment(_ key: String) -> JSONValue { catalog["treatments"].arrayValue.first { $0["id"] == recipe[key] } ?? .null }
+        var appearance: JSONValue = ["recipe": recipe, "asset_url": asset(recipe["symbol"]),
+            "rendering": ["foreground": color(recipe["foreground"]), "background": color(recipe["background"]),
+                          "finish": treatment("finish"), "effect": treatment("effect")]]
+        if case .array(let layers) = recipe["layers"] {
+            appearance = appearance.replacingAdminField("layers", .array(layers.map {
+                ["symbol": $0["symbol"], "asset_url": asset($0["symbol"]), "color": color($0["color"])]
+            }))
+        }
+        return identity.replacingAdminField("crest", crest.replacingAdminField("appearance", appearance))
+    }
+}
+
+struct CrestRecipeFields: View {
+    @Binding var recipe: JSONValue
+    let catalog: JSONValue
+    private var symbols: [JSONValue] { catalog["symbols"].arrayValue }
+    private var dyes: [JSONValue] { catalog["dyes"].arrayValue }
+    private var layers: [JSONValue] { recipe["layers"].arrayValue }
+    private var layered: Bool { recipe.objectValue["layers"] != nil }
+    private let groups = ["stripes", "center", "accents"]
+    var body: some View {
+        if !layered {
+            AdminMenu(label: "Symbol", selection: recipeBinding("symbol"),
+                      options: symbols.filter { ($0["group"].stringValue ?? "legacy") == "legacy" }.map { ($0.allianceText("id"), $0.allianceText("name")) })
+            color("Symbol color", value: recipeBinding("foreground"))
+            color("Background", value: recipeBinding("background"))
+            treatments
+            Button("Build a layered emblem") {
+                let center = symbols.first { $0["group"] == "center" }
+                let layer: [JSONValue] = center.map { [["symbol": $0["id"], "color": recipe["foreground"]]] } ?? []
+                setRecipe(recipe.replacingAdminField("version", dyes.isEmpty ? 2 : 3).replacingAdminField("symbol", "compass").replacingAdminField("layers", .array(layer)))
+            }
+        } else {
+            AdminMenu(label: "Background shape", selection: recipeBinding("shape", fallback: "shield"),
+                      options: [("shield", "Shield"), ("circle", "Circle"), ("rounded_square", "Rounded square"), ("diamond", "Diamond"), ("hexagon", "Hexagon")])
+            ForEach(groups, id: \.self) { group in groupEditor(group) }
+            color("Background", value: recipeBinding("background"))
+            treatments
+            Button("Shuffle emblem") { shuffle() }
+            Button("Clear elements") { setRecipe(recipe.replacingAdminField("layers", [])) }
+        }
+    }
     @ViewBuilder private var treatments: some View {
-        let catalog = editor.catalog["treatments"].arrayValue
+        let treatments = catalog["treatments"].arrayValue
         ForEach(["finish", "effect"], id: \.self) { family in
-            let items = catalog.filter { ($0["family"] == "finish") == (family == "finish") && $0["surfaces"].arrayValue.contains("emblem") }
+            let items = treatments.filter { ($0["family"] == "finish") == (family == "finish") && $0["surfaces"].arrayValue.contains("emblem") }
             if !items.isEmpty {
                 AdminMenu(label: family.capitalized, selection: recipeBinding(family),
                           options: [("", "None")] + items.map { ($0.allianceText("id"), $0.allianceText("name")) })
@@ -88,8 +119,7 @@ struct AdminIdentityFields: View {
             }
         }
     }
-    private func setUpload(_ id: String) { identity.adminField("crest").wrappedValue = ["kind": "upload", "media_id": .string(id)] }
-    private func setRecipe(_ next: JSONValue) { identity.adminField("crest").wrappedValue = ["kind": "composition", "recipe": next] }
+    private func setRecipe(_ next: JSONValue) { recipe = next }
     private func updateLayers(_ next: [JSONValue]) {
         setRecipe(recipe.replacingAdminField("layers", .array(groups.flatMap { group in next.filter { groupOf($0["symbol"]) == group } }))
             .replacingAdminField("version", dyes.isEmpty && recipe["version"] != 3 ? 2 : 3))
@@ -109,19 +139,29 @@ struct AdminIdentityFields: View {
             setRecipe(next)
         }
     }
-    @ViewBuilder private func color(_ title: String, value: Binding<String>, theme: Bool = false) -> some View {
+    private func color(_ title: String, value: Binding<String>) -> some View {
+        CrestColorField(title: title, value: value, dyes: dyes)
+    }
+}
+
+private struct CrestColorField: View {
+    let title: String
+    @Binding var value: String
+    let dyes: [JSONValue]
+    var theme = false
+    var body: some View {
         if dyes.isEmpty {
-            ColorPicker(title, selection: Binding { Self.colorFromHex(value.wrappedValue) } set: { color in
+            ColorPicker(title, selection: Binding { Self.colorFromHex(value) } set: { color in
                 var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
                 if UIColor(color).getRed(&r, green: &g, blue: &b, alpha: &a) {
-                    value.wrappedValue = String(format: "#%02x%02x%02x", Int((255*r).rounded()), Int((255*g).rounded()), Int((255*b).rounded()))
+                    value = String(format: "#%02x%02x%02x", Int((255*r).rounded()), Int((255*g).rounded()), Int((255*b).rounded()))
                 }
             }, supportsOpacity: false)
         } else {
             let choices = dyes.filter { !theme || $0["access"] == "free" }
-            let raw = value.wrappedValue
+            let raw = value
             let current = raw.hasPrefix("dye:") ? dyes.first { $0.allianceText("id") == String(raw.dropFirst(4)) }?.allianceText("color") : raw
-            Picker(selection: value) {
+            Picker(selection: $value) {
                 if !choices.contains(where: { theme ? $0.allianceText("color") == raw : "dye:" + $0.allianceText("id") == raw }) {
                     Text(current?.uppercased() ?? "Saved dye unavailable").tag(raw)
                 }
@@ -142,24 +182,5 @@ struct AdminIdentityFields: View {
     private static func colorFromHex(_ value: String) -> Color {
         guard value.hasPrefix("#"), let rgb = Int(value.dropFirst(), radix: 16) else { return OrbitPalette.gold }
         return Color(red: Double((rgb >> 16) & 255)/255, green: Double((rgb >> 8) & 255)/255, blue: Double(rgb & 255)/255)
-    }
-    static func appearance(identity: JSONValue, catalog: JSONValue) -> JSONValue {
-        let crest = identity["crest"], recipe = crest["recipe"]
-        guard crest["kind"] == "composition" else { return identity }
-        func color(_ raw: JSONValue) -> JSONValue {
-            guard let id = raw.stringValue, id.hasPrefix("dye:") else { return raw }
-            return catalog["dyes"].arrayValue.first { $0.allianceText("id") == String(id.dropFirst(4)) }?["color"] ?? raw
-        }
-        func asset(_ symbol: JSONValue) -> JSONValue { catalog["symbols"].arrayValue.first { $0["id"] == symbol }?["asset_url"] ?? .null }
-        func treatment(_ key: String) -> JSONValue { catalog["treatments"].arrayValue.first { $0["id"] == recipe[key] } ?? .null }
-        var appearance: JSONValue = ["recipe": recipe, "asset_url": asset(recipe["symbol"]),
-            "rendering": ["foreground": color(recipe["foreground"]), "background": color(recipe["background"]),
-                          "finish": treatment("finish"), "effect": treatment("effect")]]
-        if case .array(let layers) = recipe["layers"] {
-            appearance = appearance.replacingAdminField("layers", .array(layers.map {
-                ["symbol": $0["symbol"], "asset_url": asset($0["symbol"]), "color": color($0["color"])]
-            }))
-        }
-        return identity.replacingAdminField("crest", crest.replacingAdminField("appearance", appearance))
     }
 }
