@@ -19,6 +19,21 @@ final class EmpireLiveTests: XCTestCase {
         XCTAssertEqual(later[2].worlds, 0)
     }
 
+    @MainActor
+    func testUpdateWaitsForTheAdvertisedRevisionBeforeAcknowledgment() async throws {
+        let event = EmpireUpdate(cursor: "next", minimumRevision: 12, reset: false)
+        var installed: UInt64 = 10
+        var reads: [String?] = []
+        var waits = 0
+        try await event.synchronize(revision: { installed }, reload: { minimum in
+            reads.append(minimum)
+            installed += 1
+        }, waitForReplica: { waits += 1 })
+        XCTAssertEqual(reads, ["12", "12"])
+        XCTAssertEqual(waits, 1)
+        XCTAssertEqual(installed, 12)
+    }
+
     func testCompleteBoundStreamFrameTriggersRefreshAndForeignFrameIsRejected() throws {
         let binding = try PlayerBinding(["account": .string(UUID().uuidString), "universe": .string(UUID().uuidString),
                                          "epoch": .string(UUID().uuidString), "player": .string(UUID().uuidString)])

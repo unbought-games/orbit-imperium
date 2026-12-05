@@ -4,6 +4,19 @@ struct EmpireUpdate {
     let cursor: String?
     let minimumRevision: UInt64?
     let reset: Bool
+
+    /// A successful read can still come from a replica behind the event watermark.
+    @MainActor
+    func synchronize(revision: () -> UInt64, reload: (String?) async throws -> Void,
+                     waitForReplica: () async throws -> Void = { try await Task.sleep(for: .seconds(1)) }) async throws {
+        if reset { try await reload(nil) }
+        guard let minimumRevision else { return }
+        while revision() < minimumRevision {
+            try Task.checkCancellation()
+            try await reload(String(minimumRevision))
+            if revision() < minimumRevision { try await waitForReplica() }
+        }
+    }
 }
 
 /// Orbit sends UTF-8 event-stream frames. Keep incomplete frames across chunks

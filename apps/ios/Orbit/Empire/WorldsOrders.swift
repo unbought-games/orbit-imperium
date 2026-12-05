@@ -14,7 +14,9 @@ struct WorldOrders: View {
             < ($1["first_start_at"].intValue ?? 0, $1["accepted_at"].intValue ?? 0, $1["id"].stringValue ?? "")
         }
     }
-    private var pending: JSONValue { game.pendingCommand ? game.saved?.payload["command"] ?? .null : .null }
+    private var pendingType: String? {
+        game.pendingCommand ? game.saved?.gameplayCommandType(on: colony["id"]) : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -35,19 +37,19 @@ struct WorldOrders: View {
                             .frame(minWidth: 44, minHeight: 44).disabled(game.isSubmitting || game.pendingCommand)
                             .accessibilityLabel("Cancel construction of \(DevelopFormat.label(asset))")
                     }
-                } else if pending["body"] == colony["id"], ["StartUpgrade", "StartDemolition"].contains(pending["type"].stringValue ?? "") {
+                } else if pendingType == "StartUpgrade" || pendingType == "StartDemolition" {
                     Label("Checking construction order", systemImage: "clock")
                 } else { Text("No construction in progress.").foregroundStyle(OrbitPalette.muted) }
             }
             orderSection("Shipyard & defense", destinations: [.shipyard, .defense]) {
-                if batches.isEmpty && !(pending["body"] == colony["id"] && pending["type"] == "StartManufacture") {
+                if batches.isEmpty && pendingType != "StartManufacture" {
                     Text("No ships or defenses in production.").foregroundStyle(OrbitPalette.muted)
                 } else {
                     let queue = batches
                     ForEach(queue.indices, id: \.self) { index in
                         WorldBatch(batch: queue[index], queueDue: index == 0 && queue.count > 1 ? queue.last?["final_due_at"].intValue : nil)
                     }
-                    if pending["type"] == "StartManufacture", pending["body"] == colony["id"] {
+                    if pendingType == "StartManufacture" {
                         Label("Checking manufacturing order", systemImage: "clock")
                     }
                 }

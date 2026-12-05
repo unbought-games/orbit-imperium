@@ -60,7 +60,7 @@ final class GameStore: ObservableObject {
         issue = .describe(error, operation: operation)
     }
 
-    private func clearRecovered(_ previous: OrbitFailure?, operations: String...) {
+    func clearRecovered(_ previous: OrbitFailure?, operations: String...) {
         guard let previous, issue?.id == previous.id else { return }
         if operations.contains(where: { previous.detail.hasPrefix($0 + "\n") }) { issue = nil }
     }
@@ -294,11 +294,10 @@ final class GameStore: ObservableObject {
                         try Task.checkCancellation()
                         guard let event = try parser.consume(byte, binding: binding) else { continue }
                         guard player == binding else { return }
-                        if event.reset {
-                            try await reloadView()
-                        } else if let minimum = event.minimumRevision, minimum > (UInt64(revision) ?? 0) {
-                            try await reloadView(minimum: String(minimum))
-                        }
+                        try await event.synchronize(revision: { UInt64(self.revision) ?? 0 }, reload: { minimum in
+                            guard self.player == binding else { throw CancellationError() }
+                            try await self.reloadView(minimum: minimum)
+                        })
                         cursor = event.cursor
                         delay = 1
                     }

@@ -11,6 +11,7 @@ struct EmpireEmblemEditor: View {
     @State private var confirmDelete = false
     @State private var message = ""
     @State private var catalogVersion = "4"
+    @State private var reload = 0
 
     @Environment(\.scenePhase) private var phase
     private var library: JSONValue { snapshot?["library"] ?? .null }
@@ -41,7 +42,7 @@ struct EmpireEmblemEditor: View {
     var body: some View {
         Form {
             if problem {
-                Section { Button("Reload emblem library") { Task { await perform(["type": "Load"]) } } }
+                Section { Button("Reload emblem library") { reload += 1 } }
                     .listRowBackground(OrbitPalette.panel)
             }
             if snapshot != nil {
@@ -103,14 +104,13 @@ struct EmpireEmblemEditor: View {
         }
         .disabled(busy)
         .fleetList().navigationTitle("Empire emblem").navigationBarTitleDisplayMode(.inline)
-        .task(id: phase) {
+        .task(id: "\(phase == .active)/\(reload)") {
             guard phase == .active else { return }
-            await perform(["type": "Load"])
-            while !Task.isCancelled, !problem {
-                let expires = snapshot?["expires_at"].intValue.map(Double.init) ?? 0
-                let delay = min(30, max(1, expires - game.serverNow.timeIntervalSince1970))
-                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            while !Task.isCancelled {
                 await perform(["type": "Load"])
+                let expires = snapshot?["expires_at"].intValue.map(Double.init) ?? 0
+                let delay = problem ? 30 : min(30, max(1, expires - game.serverNow.timeIntervalSince1970))
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
             }
         }
     }
@@ -161,6 +161,8 @@ struct EmpireEmblemEditor: View {
 
     private func perform(_ action: JSONValue) async {
         guard !busy else { return }
+        let previous = game.issue
+        let operation = "Empire emblem · \(action.allianceText("type"))"
         busy = true
         defer { busy = false }
         do {
@@ -174,6 +176,7 @@ struct EmpireEmblemEditor: View {
             guard case .array = result["catalog"], case .array = result["library"]["designs"] else {
                 throw OrbitFailure.invalid("ios.empire.emblem.library", "Insignia response omitted catalog or saved designs")
             }
+            game.clearRecovered(previous, operations: operation)
             snapshot = result
             problem = false
             guard action["type"] != "Load" else {
@@ -197,7 +200,7 @@ struct EmpireEmblemEditor: View {
         } catch {
             guard !Task.isCancelled else { return }
             problem = true
-            game.report(error, operation: "Empire emblem · \(action.allianceText("type"))")
+            game.report(error, operation: operation)
         }
     }
 }

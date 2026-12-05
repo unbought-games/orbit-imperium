@@ -119,6 +119,12 @@ struct SavedOrder: Codable, Equatable {
                                    "command": ["type": "World", "action": gesture]]
         payload = ["presence": presence, "gameplay": gameplay]
     }
+    func gameplayCommandType(on body: JSONValue) -> String? {
+        let command = payload["gameplay"]["command"]
+        guard community == nil, body != .null, command["body"] == body else { return nil }
+        return command["type"].stringValue
+    }
+
     var wirePayload: JSONValue {
         // The archive endpoint binds the player in its path. Keep context only in the local journal.
         community == .profile ? .object(payload.objectValue.filter { $0.key != "context" }) : payload

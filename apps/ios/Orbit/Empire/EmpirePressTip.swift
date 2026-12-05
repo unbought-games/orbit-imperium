@@ -1,5 +1,20 @@
 import SwiftUI
 
+enum PressTipDelivery: Equatable {
+    case editing
+    case awaiting(action: JSONValue, afterRevision: Int)
+    case delivered(anonymous: Bool)
+
+    mutating func reconcile(pending: Bool, revision: Int, confirmed: JSONValue?) {
+        guard !pending, case let .awaiting(action, baseline) = self else { return }
+        if revision > baseline && confirmed == action {
+            self = .delivered(anonymous: action["anonymous"] == true)
+        } else {
+            self = .editing
+        }
+    }
+}
+
 struct EmpirePressTip: View {
     @EnvironmentObject private var game: GameStore
     let edition: EmpirePressEdition?
@@ -10,22 +25,21 @@ struct EmpirePressTip: View {
     @State private var previewKey = ""
     @State private var failed = false
     @State private var retry = 0
-    @State private var attempted: JSONValue?
-    @State private var delivered = false
+    @State private var delivery = PressTipDelivery.editing
     @State private var opened: EmpirePressEdition?
 
     private var key: String { "\(reportID ?? "")/\(anonymous)" }
     private var ready: Bool {
-        !game.pendingCommand && !game.isSubmitting && !copy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        delivery == .editing && !game.pendingCommand && !game.isSubmitting && !copy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
             copy.utf16.count <= 4000 && (reportID == nil || (preview != nil && previewKey == key))
     }
 
     var body: some View {
         Form {
-            if delivered {
+            if case .delivered(let signedAnonymously) = delivery {
                 Section {
                     Label("Tip delivered", systemImage: "checkmark.circle.fill").foregroundStyle(OrbitPalette.gold)
-                    Text("The newsroom received your \(anonymous ? "anonymous" : "signed") submission.")
+                    Text("The newsroom received your \(signedAnonymously ? "anonymous" : "signed") submission.")
                     if let edition { Button("Read the paper") { opened = edition } }
                 }.listRowBackground(OrbitPalette.panel)
             } else {
@@ -66,24 +80,30 @@ struct EmpirePressTip: View {
                     }
                 }.listRowBackground(OrbitPalette.panel)
                 Section {
-                    Button { Task { await send() } } label: {
-                        Label(game.pendingCommand && game.saved?.community == .newspaper ? "Checking delivery…" : "Send tip", systemImage: "paperplane")
+                    Button(action: send) {
+                        Label(delivery != .editing ? "Checking delivery…" : "Send tip", systemImage: "paperplane")
                     }.disabled(!ready)
                 }.listRowBackground(OrbitPalette.panel)
             }
         }
+        .disabled(isAwaitingDelivery)
         .fleetList().navigationTitle("Tip the paper").navigationBarTitleDisplayMode(.inline)
         .sheet(item: $opened) { EmpireEditionReader(url: $0.url).ignoresSafeArea() }
         .onAppear {
             // Reopen the submitted draft if the app was interrupted while waiting for a receipt.
-            if attempted == nil, let previous = game.saved, previous.community == .newspaper {
+            if delivery == .editing, let previous = game.saved, previous.community == .newspaper {
                 let action = previous.payload["action"]
                 copy = action.allianceText("body"); anonymous = action["anonymous"] == true
-                reportID = action["report"].stringValue; attempted = action
+                reportID = action["report"].stringValue
+                delivery = .awaiting(action: action, afterRevision: game.communityRevision)
+            } else if isAwaitingDelivery && !game.isSubmitting {
+                delivery.reconcile(pending: game.pendingCommand, revision: game.communityRevision, confirmed: game.lastCommunityAction)
             }
         }
-        .onChange(of: game.communityRevision) { _, _ in
-            if let attempted, game.lastCommunityAction == attempted, action == attempted { delivered = true }
+        .onChange(of: game.pendingCommand) { _, pending in
+            // The store checks the command ID, clears the journal and publishes the accepted
+            // action in one main-actor turn. A rejection clears the journal without a new receipt.
+            delivery.reconcile(pending: pending, revision: game.communityRevision, confirmed: game.lastCommunityAction)
         }
         .task(id: "\(key)/\(retry)") { await loadPreview() }
     }
@@ -93,12 +113,27 @@ struct EmpirePressTip: View {
          "report": reportID.map(JSONValue.string) ?? .null, "share_appearance": .bool(reportID != nil && !anonymous)]
     }
 
-    private func send() async {
+    private var isAwaitingDelivery: Bool {
+        if case .awaiting = delivery { return true }
+        return false
+    }
+
+    private func send() {
         guard ready else { return }
         let submitted = action
-        attempted = submitted
-        do { try await game.sendPressTip(submitted); if action == submitted { delivered = true } }
-        catch { game.report(error, operation: "Deliver Empire tip to the newsroom") }
+        delivery = .awaiting(action: submitted, afterRevision: game.communityRevision)
+        Task {
+            do {
+                try await game.sendPressTip(submitted)
+                delivery = .delivered(anonymous: submitted["anonymous"] == true)
+            } catch {
+                // Uncertain submissions stay frozen while the saved command is replayed.
+                // A definitive failure unlocks the original fields for correction.
+                delivery.reconcile(pending: game.saved?.payload["action"] == submitted,
+                                   revision: game.communityRevision, confirmed: game.lastCommunityAction)
+                game.report(error, operation: "Deliver Empire tip to the newsroom")
+            }
+        }
     }
 
     private func loadPreview() async {
