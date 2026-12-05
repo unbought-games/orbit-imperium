@@ -52,5 +52,11 @@
     "revision": "v1",
     "name": "Orbit Base",
     "target": "Bomber"
+  },
+  {
+    "id": "orbit-base-small-cargo",
+    "revision": "v1",
+    "name": "Orbit Base",
+    "target": "SmallCargo"
   }
 ]
