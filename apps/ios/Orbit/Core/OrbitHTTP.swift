@@ -53,6 +53,22 @@ struct OrbitHTTP {
         return URLSession(configuration: c, delegate: OrbitRedirectPolicy(), delegateQueue: nil)
     }()
 
+    func updates(for binding: PlayerBinding, token: String, after cursor: String?) async throws -> URLSession.AsyncBytes {
+        var url = URLComponents(url: OrbitServer.origin, resolvingAgainstBaseURL: false)!
+        url.path = binding.base + "/updates"
+        url.queryItems = [URLQueryItem(name: "epoch", value: binding.epoch)]
+        var request = URLRequest(url: url.url!)
+        request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue(cursor, forHTTPHeaderField: "Last-Event-ID")
+        let (stream, response) = try await Self.session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200, http.mimeType == "text/event-stream" else {
+            stream.task.cancel()
+            throw OrbitFailure.invalid("ios.updates.stream", "Expected a successful event-stream response")
+        }
+        return stream
+    }
+
     func request(_ path: String, method: String = "GET", token: String? = nil, body: JSONValue? = nil,
                  query: [URLQueryItem] = [], headers: [String: String] = [:]) async throws -> JSONValue {
         let payload = try body.map { try JSONEncoder().encode($0) }

@@ -2,6 +2,20 @@ import XCTest
 @testable import Orbit
 
 final class InboxReportReaderTests: XCTestCase {
+    func testProjectedParticipantIsReadableWithoutOpeningAPlayerDossier() {
+        let report = ReportObservation(payload: .null)
+        guard case let .value(title, name) = report.identity("Defender", "participant-2") else {
+            return XCTFail("A report-local participant must be plain text")
+        }
+        XCTAssertEqual(title, "Defender")
+        XCTAssertEqual(name, "Participant 2 (identity hidden)")
+        let id = UUID().uuidString.lowercased()
+        guard case let .identity(_, _, linked, _) = report.identity("Defender", .string(id)) else {
+            return XCTFail("A real player in an owned report retains its dossier")
+        }
+        XCTAssertEqual(linked, id)
+    }
+
     func testDossierUsesAccountUsernameWhenEmpireNameIsBlank() {
         let blank = DossierName(display: ["username":"orionvale","identity":["name":"  "]], fallback: "Player 1005d51f")
         XCTAssertEqual(blank.primary, "orionvale")
