@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { requestExample } from './examples.mjs'
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -121,4 +123,33 @@ test('report and bulk pages contain readable field definitions, executable examp
     JSON.parse(readFileSync(join(root, 'public/openapi.json'))),
     reference,
   )
+})
+
+test('overlapping readable operations cannot overwrite the same reference page', () => {
+  const changes = structuredClone(source)
+  const path = base + 'reports'
+  changes.paths[path].get = structuredClone(changes.paths[path].post)
+  assert.throws(
+    () => playerContract(changes),
+    /Duplicate reference page player\/reports for POST .* and GET /,
+  )
+})
+
+test('global GET and POST examples resolve the host and universe in Bash', () => {
+  const route = '/v1/history/{universe}/{id}'
+  for (const method of ['get', 'post']) {
+    const [, example] = requestExample(method, route, 'history', false)
+    const script = [
+      'set -eu',
+      'ORBIT_UNIVERSE_API=https://game.example/v1/universes/local',
+      'ORBIT_API_KEY=example EVENT_ID=event',
+      'orbit_context() { echo "{}"; }',
+      'curl() { printf "%s\\n" "${!#}"; }',
+      example,
+    ].join('\n')
+    assert.equal(
+      execFileSync('bash', ['-c', script], { encoding: 'utf8' }).trim(),
+      'https://game.example/v1/history/local/event',
+    )
+  }
 })

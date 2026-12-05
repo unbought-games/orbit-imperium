@@ -157,9 +157,14 @@ export function requestExample(method, path, slug, publicFeed) {
         '"',
     ]
   }
+  const scoped = path.startsWith(universePrefix)
+  const target = scoped ? path.slice(universePrefix.length) : undefined
+  let url = scoped
+    ? '$ORBIT_UNIVERSE_API/' + target
+    : '${ORBIT_UNIVERSE_API%/v1/universes/*}' +
+      path.replaceAll('{universe}', '${ORBIT_UNIVERSE_API##*/}')
   if (method === 'post') {
     const body = exampleBodies[slug] ?? '$context'
-    const target = path.slice(universePrefix.length)
     let options = ''
     if (body.includes('$body')) {
       instructions += 'Set `BODY_ID` to an owned body UUID. '
@@ -179,11 +184,18 @@ export function requestExample(method, path, slug, publicFeed) {
           " \\\n  '" +
           body +
           "'"
-    return [instructions, command + ' | orbit_post "' + target + '"']
+    if (scoped)
+      return [instructions, command + ' | orbit_post "' + target + '"']
+    return [
+      instructions,
+      command +
+        ' | curl --fail-with-body --silent --show-error --data-binary @- -H "Content-Type: application/json" -H "Authorization: Bearer $ORBIT_API_KEY" "' +
+        url +
+        '"',
+    ]
   }
-  let url = path.startsWith(universePrefix)
-    ? '$ORBIT_UNIVERSE_API/' + path.slice(universePrefix.length)
-    : '${ORBIT_UNIVERSE_API%/v1/universes/*}' + path
+  if (method !== 'get')
+    throw new Error('Missing request example for ' + method + ' ' + path)
   if (slug === 'binding') url += '?request_id=$(uuidgen)'
   if (['command-receipt', 'updates'].includes(slug))
     url += '?epoch=$(jq -r .epoch <<<"$binding")'

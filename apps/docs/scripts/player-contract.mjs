@@ -113,6 +113,7 @@ function copyReachableComponents(document, paths) {
 export function playerContract(input) {
   const document = structuredClone(input)
   const paths = {}
+  const pageOwners = new Map()
   for (const [path, item] of Object.entries(document.paths)) {
     for (const [method, operation] of Object.entries(item)) {
       const publicFeed = method === 'get' && feeds.has(path)
@@ -126,6 +127,18 @@ export function playerContract(input) {
       const access = operation['x-player-access']
       const scope = projectAccess(document, access)
       const slug = slugFor(path)
+      const page = (publicFeed ? 'public/' : 'player/') + slug
+      const owner = method.toUpperCase() + ' ' + path
+      if (pageOwners.has(page))
+        throw new Error(
+          'Duplicate reference page ' +
+            page +
+            ' for ' +
+            pageOwners.get(page) +
+            ' and ' +
+            owner,
+        )
+      pageOwners.set(page, owner)
       const [title, summary] = operations[slug] ?? [
         operation.summary,
         operation.description,
