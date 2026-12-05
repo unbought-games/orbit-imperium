@@ -1511,6 +1511,7 @@
     },
     "/v1/universes/{universe}/reports": {
       "post": {
+        "summary": "List visible reports for this empire, newest first by default.",
         "parameters": [
           {
             "name": "universe",
@@ -1706,6 +1707,7 @@
     },
     "/v1/universes/{universe}/reports/{report}": {
       "post": {
+        "summary": "Read one report by the ID returned in the report list.",
         "parameters": [
           {
             "name": "universe",
@@ -15719,6 +15721,7 @@
             ]
           },
           "kind": {
+            "description": "Exact, case-sensitive report kind, for example Espionage or Combat. Omit or use null for all kinds.",
             "oneOf": [
               {
                 "type": "string"

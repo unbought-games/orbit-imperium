@@ -484,3 +484,8 @@ test-request-metrics:
 	cargo nextest run -p orbit-transport-http -E 'test(request_observation::) | test(command_metrics_)'
 	cargo nextest run -p orbit-application --lib -E 'test(request_observation::)'
 	cargo nextest run -p orbit-server --bin orbit -E 'test(request_metrics::) | test(metrics::)'
+
+.PHONY: test-gameplay-mcp
+MCP_PYTHON ?= tools/gameplay-mcp/.venv/bin/python
+test-gameplay-mcp:
+	$(MCP_PYTHON) -m unittest discover -s tools/gameplay-mcp -p 'test_*.py'
