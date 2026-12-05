@@ -7,6 +7,14 @@ import { validateManifest } from '../../packages/ship-appearance/validation.mjs'
 import { compileDecalResponse } from '../ship-livery/emblem-authoring.mjs'
 
 const ships = {
+  'small-cargo': {
+    directory: 'small-cargo-tug',
+    target: 'SmallCargo',
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
+    emblemMaterial: 'accent',
+  },
   dreadnought: {
     directory: 'dreadnought-split-citadel',
     target: 'Dreadnought',
@@ -58,8 +66,14 @@ const ships = {
 const ship = process.argv[2] ?? 'light-fighter'
 if (!Object.hasOwn(ships, ship))
   throw Error('Choose one of ' + Object.keys(ships).join(', '))
-const { directory, target, revision, emblemMaterial, exactDrawing } =
-  ships[ship]
+const {
+  directory,
+  target,
+  revision,
+  emblemMaterial,
+  exactDrawing,
+  drawing = 'livery.svg',
+} = ships[ship]
 const sourceDirectory = 'art/orbit-base/ships/v1/' + directory
 const study = new URL('../../' + sourceDirectory + '/', import.meta.url)
 const id = 'orbit-base-' + ship
@@ -69,8 +83,8 @@ const out = new URL(
 )
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const read = (name) => readFile(new URL(name, study))
-const [master, svg, slotBytes, calibration] = await Promise.all(
-  ['master.png', 'livery.svg', 'emblem-slots.json', 'paint.json'].map(read),
+const [master, drawingBytes, slotBytes, calibration] = await Promise.all(
+  ['master.png', drawing, 'emblem-slots.json', 'paint.json'].map(read),
 )
 const { masterSha256, width, height, reference, backgroundAlphaFloor } =
   JSON.parse(calibration)
@@ -87,7 +101,7 @@ async function rgba(bytes) {
   return data
 }
 const source = await rgba(master),
-  guide = await rgba(svg)
+  guide = await rgba(drawingBytes)
 // Some generated cutouts contain a faint matte across the empty canvas.
 // Keep antialiasing adjacent to silhouette pixels, clearing isolated haze.
 if (backgroundAlphaFloor !== undefined) {
@@ -208,7 +222,7 @@ const manifest = validateManifest({
     inputs: Object.fromEntries(
       [
         ['master.png', master],
-        ['livery.svg', svg],
+        [drawing, drawingBytes],
         ['emblem-slots.json', slotBytes],
         ['paint.json', calibration],
       ].map(([file, bytes]) => [file, digest(bytes)]),

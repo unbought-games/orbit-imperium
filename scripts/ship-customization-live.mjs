@@ -318,6 +318,7 @@ try {
       matches,
       'Saved and preview pixels differ at the hull, accent or protected sample',
     )
+    return { data, width: info.width }
   }
   async function readySnapshot(target) {
     let snapshot
@@ -358,6 +359,10 @@ try {
         'free-' + accent.toLowerCase(),
       ],
     )
+    assert.deepEqual(design.recipe.emblem, {
+      treatment: 'full',
+      placement: 'paired',
+    })
     savedDesigns[target] = [design.id, design.revision]
   }
   async function imageReady(image, artwork) {
@@ -581,6 +586,19 @@ try {
         [686, 747],
       ],
     ],
+    [
+      'SmallCargo',
+      'small-cargo',
+      'Small Cargo',
+      'v1',
+      'Blue',
+      'Ivory',
+      [
+        [300, 701],
+        [803, 560],
+        [228, 450],
+      ],
+    ],
   ]) {
     const path = `/u/${slugOfUniverse}/b/${body}/shipyard/${slug}`
     const editor = page.getByRole('dialog', { name, exact: true })
@@ -618,7 +636,47 @@ try {
     const equipment = readyState.equipment.find((row) => row.target === target)
     await expect(editor.locator('li[aria-current="step"]')).toHaveText('Saved')
     shipArtifacts[target] = equipment.artwork.id
-    await comparePreview(editor, equipment.artwork, points)
+    const native = await comparePreview(editor, equipment.artwork, points)
+    if (target === 'SmallCargo') {
+      // Compare interiors of the side and lid marks. Browser and native SVG
+      // rasterizers may disagree on individual edge pixels.
+      const panels = [
+        { x: 940, y: 542, size: 20 },
+        { x: 745, y: 454, size: 10 },
+      ]
+      const readMarks = () =>
+        editor.locator('canvas').evaluate((canvas, panels) => {
+          const ctx = canvas.getContext('2d')
+          return panels.map(({ x, y, size }) =>
+            Array.from(ctx.getImageData(x, y, size, size).data),
+          )
+        }, panels)
+      const marked = await readMarks()
+      const toggle = editor.getByRole('switch', { name: 'Show empire emblem' })
+      await toggle.click()
+      await expect.poll(readMarks).not.toEqual(marked)
+      const bare = await readMarks()
+      await toggle.click()
+      await expect.poll(readMarks).toEqual(marked)
+      for (const [index, { x, y, size }] of panels.entries()) {
+        let markedError = 0
+        let bareError = 0
+        for (let row = 0; row < size; row++) {
+          const start = 4 * ((y + row) * native.width + x)
+          for (let i = 0; i < 4 * size; i++) {
+            const offset = row * 4 * size + i
+            markedError += Math.abs(
+              native.data[start + i] - marked[index][offset],
+            )
+            bareError += Math.abs(native.data[start + i] - bare[index][offset])
+          }
+        }
+        assert.ok(
+          markedError < bareError,
+          `Saved cargo panel at ${x},${y} must carry its emblem`,
+        )
+      }
+    }
     await editor.screenshot({
       path: join(output, `${slug}-hangar-1440x1000.png`),
     })
@@ -779,8 +837,9 @@ try {
     'Dreadnought',
     'HeavyFighter',
     'LightFighter',
+    'SmallCargo',
   ])
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 8)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 9)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,
