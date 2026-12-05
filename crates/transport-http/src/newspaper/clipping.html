@@ -1,0 +1,25 @@
+<main class="publicPage">
+  <a class="brand" href="/">Orbit Imperium</a>
+  <div class="sheet">
+    <header class="publicationCredit">
+      <h2>{masthead}</h2>
+      <small>Edition No. {number} · <time datetime="{iso_date}">{date} UTC</time>{rehearsal}</small>
+    </header>
+    <article class="article">
+      <div class="storySection">
+        <a class="editionBack" href="{base}/editions/{edition}" aria-label="Back to edition No. {number}">←</a>
+        <a class="sectionLink" href="{base}/sections?name={section_query}">{section}</a>
+      </div>
+      <h1>{headline}</h1>
+      {dek}
+      <p class="byline">By {author}</p>
+      {corrections}
+      {photo}
+      <div class="copy">{paragraphs}</div>
+      {original}
+      <footer class="articleActions">
+        <a class="articleAction" href="/u/{u}/newspaper?section=article&amp;clipping={id}&amp;edition={edition}#reader-feedback">Give feedback in game</a>
+      </footer>
+    </article>
+  </div>
+</main>

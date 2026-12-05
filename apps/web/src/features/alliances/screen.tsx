@@ -1,3 +1,9 @@
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
+import {
+  gameplayBanMessage,
+  gameplayBanReport,
+} from '../../client-model/gameplay-ban'
+import { ErrorDetails } from '../../ui/error-details'
 import { InvitationLinks } from '../rewards/invitations'
 import presentationStyles from './presentation.module.css'
 import { PresentationPreview } from './presentation-preview'
@@ -165,7 +171,11 @@ function AllianceWorkspace({
       ? selected
       : undefined,
   )
-  const busy = state.busy || state.loading || !!state.pending
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
+  const busy = banned || state.busy || state.loading || !!state.pending
   const complete = (action: Parameters<Run>[0]) => {
     if (
       (action.type === 'Accept' || action.type === 'Reject') &&
@@ -363,7 +373,18 @@ function AllianceWorkspace({
           >
             {state.error && (
               <div>
-                <p role="alert">{state.error}</p>
+                <p role="alert">
+                  {state.error === 'ActorBanned'
+                    ? gameplayBanMessage
+                    : state.error}
+                </p>
+                {state.error === 'ActorBanned' && (
+                  <ErrorDetails
+                    report={gameplayBanReport(
+                      state.failure?.operation ?? 'Alliance action',
+                    )}
+                  />
+                )}
                 {!state.view && !state.pending && (
                   <Button
                     variant="secondary"

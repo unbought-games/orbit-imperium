@@ -8,6 +8,7 @@ import { Link } from '../ui/link'
 import { Section } from '../ui/section'
 import { Heading, Text } from '../ui/typography'
 import { bodyName, coordinates } from '../ui/format'
+import { BanDeadline } from './gameplay-ban-notice'
 import { useVacation } from './use-vacation'
 import styles from './vacation.module.css'
 
@@ -80,24 +81,42 @@ export function VacationSettingsView({
           </Text>
           <Text>
             New missions to your planets are blocked. Already-launched attacks
-            still arrive. You can read reports and send messages.
+            still arrive.{' '}
+            {!action.banned && 'You can read reports and send messages.'}
           </Text>
           <Text>
             Inactivity cleanup is suspended. A deletion you requested keeps its
             scheduled date.
           </Text>
-          {vacation.earliest_exit_at !== null && (
-            <Text>
-              You can leave from{' '}
-              <time
-                dateTime={new Date(vacation.earliest_exit_at).toISOString()}
-              >
-                {new Date(vacation.earliest_exit_at).toLocaleString()}
-              </time>
+          {!action.banned &&
+            !action.canExit &&
+            vacation.earliest_exit_at !== null && (
+              <Text>
+                You can leave from{' '}
+                <time
+                  dateTime={new Date(vacation.earliest_exit_at).toISOString()}
+                >
+                  {new Date(vacation.earliest_exit_at).toLocaleString()}
+                </time>
+                .
+              </Text>
+            )}
+          {action.banned && vacation.gameplay_ban_until != null && (
+            <Text id="vacation-ban-deadline">
+              Your gameplay ban is active. You can leave vacation mode from{' '}
+              <BanDeadline
+                at={Math.max(
+                  vacation.gameplay_ban_until,
+                  vacation.earliest_exit_at ?? 0,
+                )}
+              />
               .
             </Text>
           )}
           <Button
+            aria-describedby={
+              action.banned ? 'vacation-ban-deadline' : undefined
+            }
             disabled={!action.ready || action.pending || !action.canExit}
             onClick={() => void action.submit(false)}
           >

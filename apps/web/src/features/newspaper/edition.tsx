@@ -1,4 +1,5 @@
-import { useCallback } from 'react'
+import { useCallback, useRef } from 'react'
+import { useLocation } from '@tanstack/react-router'
 import { ArrowUpRight } from 'lucide-react'
 import {
   readEdition,
@@ -253,6 +254,10 @@ export function Reader({ edition }: { edition?: string }) {
   )
 }
 export function ArticleReader({ id }: { id: string }) {
+  const feedback = useRef<HTMLElement>(null)
+  const openFeedback = useLocation({
+    select: (location) => location.hash === 'reader-feedback',
+  })
   const { view } = useGameScreen()
   const u = view.binding.universe
   const story = useRead(
@@ -273,7 +278,12 @@ export function ArticleReader({ id }: { id: string }) {
           retry={issue.refresh}
         />
       ) : null}
-      <LoadingRegion loading={story.loading && !clip} label="Opening clipping">
+      <LoadingRegion
+        loading={story.loading && !clip}
+        label="Opening clipping"
+        initialFocusRef={openFeedback ? feedback : undefined}
+        initialFocusScroll="center"
+      >
         {story.error ? (
           <PressProblem
             operation="Read clipping"
@@ -291,7 +301,7 @@ export function ArticleReader({ id }: { id: string }) {
                 Read the original clipping
               </PressLink>
             )}
-            <ReaderFeedback key={id} story={clip} universe={u}>
+            <ReaderFeedback ref={feedback} key={id} story={clip} universe={u}>
               <PressLink
                 className={styles.articleAction}
                 search={{ section: 'tip', clipping: id }}

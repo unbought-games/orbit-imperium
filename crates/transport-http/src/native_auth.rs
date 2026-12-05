@@ -179,6 +179,7 @@ pub(super) async fn player_digest<S: IdentityStore>(
 pub(super) async fn authenticate<S: IdentityStore>(
     s: &HttpState<S>,
     h: &HeaderMap,
+    purpose: SessionRead,
 ) -> Result<AuthenticatedSession, Problem> {
     let rp = s.oidc.as_ref().ok_or(ServiceError::Unauthenticated)?;
     let digest = digest(s, h).await?;
@@ -187,7 +188,7 @@ pub(super) async fn authenticate<S: IdentityStore>(
         .await
         .map_err(oidc::session_error)?;
     s.updates
-        .lookup_session(&digest)
+        .lookup_session_for(&digest, purpose)
         .await
         .map_err(ServiceError::from)?
         .ok_or(ServiceError::Unauthenticated.into())
@@ -220,7 +221,7 @@ async fn logout_all<S: IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     h: HeaderMap,
 ) -> Result<StatusCode, Problem> {
-    let session = authenticate(&s, &h).await?;
+    let session = authenticate(&s, &h, SessionRead::Identity).await?;
     s.updates
         .revoke_native_devices(session.account)
         .await

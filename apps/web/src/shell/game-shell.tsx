@@ -9,6 +9,8 @@ import { GameShellFrame } from './game-shell-frame'
 import { ArrivalScene } from '../features/arrival/arrival-scene'
 import { TutorialExperienceAction } from '../features/tutorial/experience-action'
 import { ConnectionScreen } from '../features/connection-screen'
+import { GameplayBanNotice } from '../features/gameplay-ban-notice'
+import { activeGameplayBanUntil } from '../client-model/game-projection'
 import { VacationNotice } from '../features/vacation'
 import { EmpireDeletionNotice } from '../features/empire-deletion'
 import { ErrorBannerProvider, ErrorBannerSlot } from '../ui/error-banner'
@@ -45,14 +47,19 @@ import { ArrowLeft } from 'lucide-react'
 import { developmentActivity, developmentBlockers } from './navigation-activity'
 export function GameShell() {
   const { model, view, logout } = useGameSession()
-  const needsTutorial = view.protocol === 4 && !view.arrival_pending
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
+  const showArrival = view.protocol === 4 && view.arrival_pending && !banned
+  const needsTutorial = view.protocol === 4 && !showArrival
   const hasTutorial = useStore(model.store, (state) => !!state.tutorial.data)
   const tutorialError = useStore(model.store, (state) => state.tutorial.error)
   useEffect(() => {
     if (needsTutorial) void model.tutorial.ensure()
   }, [model, needsTutorial, view.viewer_revision])
 
-  if (view.protocol === 4 && view.arrival_pending) return <ArrivalScene />
+  if (showArrival) return <ArrivalScene />
   if (needsTutorial && !hasTutorial)
     return (
       <ConnectionScreen
@@ -77,6 +84,7 @@ function GameShellContent() {
       ? accountConfig.config.account_url
       : undefined
   const { commands, view, model, logout, universeName } = useGameSession()
+  const banUntil = useStore(model.store, activeGameplayBanUntil)
   const unreadMail = useStore(model.store, hasUnreadMail)
   const dispatchSession = useDispatchSession()
   const navigate = useNavigate()
@@ -352,6 +360,13 @@ function GameShellContent() {
           tabIndex={-1}
           className={styles['work-area']}
         >
+          {banUntil !== null && (
+            <GameplayBanNotice
+              until={banUntil}
+              onVacation={view.protocol === 4 && !!view.vacation?.active}
+              universeName={universeName}
+            />
+          )}
           <ErrorBannerSlot model={model} />
           {showMoonLoss && (
             <Text role="status">
@@ -416,11 +431,13 @@ function GameShellContent() {
                   Dispatch Fleet
                 </ButtonLink>
               )}
-              <VacationNotice
-                vacation={view.protocol === 4 ? view.vacation : undefined}
-                body={body?.id}
-                universeName={universeName}
-              />
+              {banUntil === null && (
+                <VacationNotice
+                  vacation={view.protocol === 4 ? view.vacation : undefined}
+                  body={body?.id}
+                  universeName={universeName}
+                />
+              )}
               {/* Mount once at the canonical route, avoiding duplicate reads during redirects. */}
               {!canonicalizing && (
                 <SocialSession key={bindingKey(view.binding)} model={model}>

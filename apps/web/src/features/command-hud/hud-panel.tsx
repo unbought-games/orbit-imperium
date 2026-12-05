@@ -1,14 +1,23 @@
+import { ChatPanel } from '../chat/chat-panel'
+import type { HudChat } from '../chat/use-hud-chat'
 import { ErrorBannerSlot } from '../../ui/error-banner'
 import { connectionStatus } from '../../client-model/connection-status'
 import type { DispatchDraft } from '../missions'
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+  type CSSProperties,
+} from 'react'
 import { AnimatePresence, motion, useIsPresent } from 'motion/react'
-import { ArrowLeft, Radio, Shield, X } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Radio, Shield, X } from 'lucide-react'
 import type { Coordinator } from '../../client-model/coordinator'
 import { currentServerTime } from '../../client-model/game-projection'
 import { Button, ButtonLink } from '../../ui/button'
+import { containSheetFocus } from '../../ui/action-sheet-focus'
 import { lockSheetDocument } from '../../ui/action-sheet-effects'
 import { ResourceSummary } from '../../ui/number-value'
+import { useVisualViewport } from '../../ui/use-visual-viewport'
 import { useReducedMotion } from '../../ui/use-reduced-motion'
 import { routeTarget } from '../../shell/route-target'
 import { IncomingFleet } from '../incoming-fleet'
@@ -26,6 +35,7 @@ type HudPanelProps = {
   body?: string
   onDraft: (draft: DispatchDraft) => void
   headingAction?: ReactNode
+  chatPanel?: HudChat
 }
 export function HudPanel(props: HudPanelProps) {
   return (
@@ -41,17 +51,19 @@ function OpenHudPanel({
   body,
   onDraft,
   headingAction,
+  chatPanel,
 }: HudPanelProps) {
   const connection = connectionStatus(hud.state)
+  const viewport = useVisualViewport()
   const present = useIsPresent()
   const reducedMotion = useReducedMotion()
   const ref = useRef<HTMLDialogElement>(null)
   const title = useRef<HTMLHeadingElement>(null)
   const inboxScroll = useRef(0)
   const selected = hud.selection
-  const selectionKey =
-    selected && selected !== 'inbox' ? noticeKey(selected) : selected
-  const detail = selected === 'inbox' ? null : selected
+  const chatting = selected === 'chat'
+  const detail = selected && typeof selected === 'object' ? selected : null
+  const selectionKey = detail ? noticeKey(detail) : selected
   const close = () => hud.select(null)
   useLayoutEffect(() => {
     const dialog = ref.current
@@ -70,13 +82,12 @@ function OpenHudPanel({
       ref.current.scrollTop = selectionKey === 'inbox' ? inboxScroll.current : 0
     title.current?.focus({ preventScroll: true })
   }, [selectionKey])
-  const content =
-    selected && selected !== 'inbox' ? noticeContent(hud.state, selected) : null
+  const content = detail ? noticeContent(hud.state, detail) : null
   const threats = incomingThreats(hud.state)
   const view = hud.state.view
   const fleet =
-    selected && selected !== 'inbox' && selected.kind === 'incoming'
-      ? threats.find((f) => incomingKey(f) === selected.id)
+    detail?.kind === 'incoming'
+      ? threats.find((f) => incomingKey(f) === detail.id)
       : null
   return (
     <motion.dialog
@@ -90,13 +101,33 @@ function OpenHudPanel({
         duration: reducedMotion ? 0 : present ? 0.6 : 0.4,
         ease: present ? [0.16, 1, 0.3, 1] : [0.4, 0, 1, 1],
       }}
+      data-chat={chatting || undefined}
+      style={
+        chatting
+          ? ({
+              '--chat-viewport-height': `${viewport.height}px`,
+              '--chat-viewport-bottom': `${Math.max(0, window.innerHeight - viewport.height - viewport.top)}px`,
+            } as CSSProperties)
+          : undefined
+      }
       data-tone={content?.tone ?? 'champagne'}
       aria-labelledby="command-hud-title"
       onCancel={(event) => {
+        if (event.target !== event.currentTarget) return
         event.preventDefault()
         close()
       }}
-      onClose={close}
+      onClose={(event) => {
+        if (event.target === event.currentTarget) close()
+      }}
+      onKeyDown={
+        chatting
+          ? (event) => {
+              if (event.currentTarget.contains(event.target as Node))
+                containSheetFocus(event)
+            }
+          : undefined
+      }
       onClick={(event) => {
         if (event.target === event.currentTarget) close()
       }}
@@ -111,7 +142,7 @@ function OpenHudPanel({
               onClick={() => hud.select('inbox')}
             >
               <ArrowLeft size={16} aria-hidden="true" />
-              Back to list
+              {chatting ? 'Command uplink' : 'Back to list'}
             </Button>
           ) : (
             <span className={styles.eyebrow}>
@@ -127,13 +158,31 @@ function OpenHudPanel({
           <h2 id="command-hud-title" ref={title} tabIndex={-1}>
             {selected === 'inbox'
               ? 'Command uplink'
-              : (content?.title ?? 'Intelligence')}
+              : chatting
+                ? 'Chat'
+                : (content?.title ?? 'Intelligence')}
           </h2>
-          {headingAction && (
-            <div className={styles.headingAction}>{headingAction}</div>
+          {!chatting && (
+            <div className={styles.headingAction}>
+              {headingAction}
+              {chatPanel && selected === 'inbox' && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="small"
+                  onClick={() => chatPanel.open()}
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  Chat
+                  {chatPanel.unread > 0
+                    ? ` (${chatPanel.unread > 99 ? '99+' : chatPanel.unread})`
+                    : ''}
+                </Button>
+              )}
+            </div>
           )}
         </div>
-        {!connection && !hud.state.stale && (
+        {!chatting && !connection && !hud.state.stale && (
           <div className={styles.signal}>
             <span />
             <span />
@@ -145,7 +194,10 @@ function OpenHudPanel({
         )}
         <ErrorBannerSlot model={model} surface="dialog" />
         <div className={styles.panelContent}>
-          {selected && (
+          {chatting && chatPanel && (
+            <ChatPanel panel={chatPanel} model={model} />
+          )}
+          {selected && !chatting && (
             <HudInbox
               hud={hud}
               model={model}
@@ -234,12 +286,14 @@ function OpenHudPanel({
             </>
           ) : null}
         </div>
-        <footer className={styles.dialogFooter}>
-          <span>ORBIT / COMMAND NETWORK</span>
-          <span>
-            ENCRYPTED <Shield size={10} />
-          </span>
-        </footer>
+        {!chatting && (
+          <footer className={styles.dialogFooter}>
+            <span>ORBIT / COMMAND NETWORK</span>
+            <span>
+              ENCRYPTED <Shield size={10} />
+            </span>
+          </footer>
+        )}
       </div>
     </motion.dialog>
   )

@@ -121,7 +121,10 @@ pub(super) async fn handle<S: GameStore + IdentityStore>(
     Path(universe): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<ShipAppearanceRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &headers, true).await?;
+    let session = authenticate_gameplay(&s, &headers, true).await?.authorize(
+        UniverseId(universe),
+        permissions::ship_appearance::classify(&q.action),
+    )?;
     let b = q.context.binding;
     bound_api::path_binding(UniverseId(universe), b)?;
     let p = bound_api::principal(&session, b.universe)?;
@@ -162,7 +165,9 @@ pub(super) async fn media<S: IdentityStore>(
     headers: HeaderMap,
     Path((id, index)): Path<(uuid::Uuid, usize)>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &headers, false).await?;
+    let verified = authenticate_gameplay(&s, &headers, false).await?;
+    verified.require_global(operation::SHIP_APPEARANCE_ARTWORK)?;
+    let session = verified.session;
     let variants = s
         .updates
         .ship_artifact(session.account, id)

@@ -16,6 +16,11 @@ test('playground and handwritten multi-user batches conform to the published sch
       edits: [
         { op: 'set', user: 'alice', planet: '1:50:8', ships: { CRUISER: 10 } },
         { op: 'set', user: 'bob', research: { astrophysics: 15 } },
+        {
+          op: 'ban', user: 'alice', duration: '1d', force_vacation: true,
+          planet: '1:50:8', production: { metal_mine: 20 },
+        },
+        { op: 'unban', user: 'bob' },
         { op: 'set', user: 'alice', planet: '1:50:8', missiles: { InterplanetaryMissile: 10 } },
         { op: 'queue', user: 'alice', planet: '1:50:8', missiles: { AntiBallisticMissile: 2 } },
       ],

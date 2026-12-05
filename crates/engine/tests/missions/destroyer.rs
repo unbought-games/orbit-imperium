@@ -114,7 +114,7 @@ fn manufactured_destroyer_flies_fights_and_returns_after_new_production_is_disab
         1_584_000,
         14000,
         1000,
-        2000,
+        2500, // 2,000 base at Hyperspace Technology 5
     );
 }
 
@@ -127,7 +127,7 @@ fn manufactured_dreadnought_flies_fights_and_returns_after_new_production_is_dis
         99_692_000,
         310,
         1,
-        1_000_000,
+        1_300_000, // 1,000,000 base at Hyperspace Technology 6
     );
 }
 

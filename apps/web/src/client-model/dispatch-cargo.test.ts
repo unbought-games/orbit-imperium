@@ -70,6 +70,24 @@ it('totals exact catalog capacities for the selected ships and rejects a partial
   ]
   const catalog = [entry('SmallCargo', '7'), entry('Recycler', '13')]
   expect(selectedFleetCapacity(catalog, fleet)).toBe(63050394783186977n)
+  const smallCargo = entry('SmallCargo', '5000')
+  const researched = {
+    ...smallCargo,
+    ship_statistics: {
+      ...smallCargo.ship_statistics,
+      propulsion: {
+        ...smallCargo.ship_statistics.propulsion,
+        cargo_percent_per_level: 5,
+      },
+    },
+  }
+  const single = [{ ...fleet[0], count: '1' }]
+  expect(
+    selectedFleetCapacity([researched], single, [
+      { research: 'HyperspaceTechnology', level: 8 },
+    ]),
+  ).toBe(7000n)
+  expect(selectedFleetCapacity([researched], single, [])).toBeNull()
   expect(selectedFleetCapacity(catalog.slice(0, 1), fleet)).toBeNull()
 })
 

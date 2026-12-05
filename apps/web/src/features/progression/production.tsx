@@ -1,3 +1,5 @@
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import { ErrorBannerMessage } from '../../ui/error-banner'
 import { NumberValue, ResourceQuantity } from '../../ui/number-value'
 import { Button } from '../../ui/button'
@@ -14,6 +16,10 @@ export function Production({
   const production = view.progression.production.find(
     (x) => x.body === body.id,
   )!
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
   const autosave = useProductionAutosave(model, body.id)
   const rows = [
     ['metal_mine', 'MetalMine'],
@@ -124,7 +130,8 @@ export function Production({
                     <div className={styles.slider}>
                       <input
                         disabled={
-                          view.protocol === 4 && !!view.vacation?.active
+                          banned ||
+                          (view.protocol === 4 && !!view.vacation?.active)
                         }
                         type="range"
                         min={0}

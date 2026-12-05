@@ -11,9 +11,11 @@ import { SettingsNavigation } from './settings-navigation'
 it('marks only the current real settings path active, without a second default identity selection', async () => {
   for (const [section, label] of [
     ['identity', 'Empire identity'],
+    ['shared-reports', 'Shared reports'],
     ['game', 'Game settings'],
     ['support', 'Help &amp; community'],
     ['session', 'Account &amp; session'],
+    ['api-keys', 'API keys'],
     ['deletion', 'Empire deletion'],
   ]) {
     const router = createAppRouter({

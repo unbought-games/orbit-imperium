@@ -9,6 +9,7 @@ import { createGameStore, type GameState } from './game-store'
 import { buildingProgress } from './building-progress'
 import { researchProgress } from './research-progress'
 import {
+  activeGameplayBanUntil,
   currentServerTime,
   nextWorkDelay,
   pendingConstruction,
@@ -1981,4 +1982,46 @@ it('pending jumps reserve only source ships, lock both gates and leave fuel and 
   expect(canSubmitQuote(s, command, quote)).toBe(false)
   s.now += 1000
   expect(canSubmitQuote(s, command, quote)).toBe(true)
+})
+
+it('keeps reports writable while blocking empire orders until the exclusive server-time deadline', () => {
+  const s = state()
+  const view = snapshot()
+  view.vacation = {
+    active: false,
+    entered_at: null,
+    earliest_exit_at: null,
+    blockers: [],
+    gameplay_ban_until: 1001,
+  }
+  s.view = view
+  const intent = { submittedAt: 1000, baseRevision: '1' }
+  const rename: Command = {
+    type: 'World',
+    action: { type: 'RenamePlanet', body: 'body', name: 'Colony' },
+  }
+  expect(nextWorkDelay(s)).toBe(1)
+  expect(activeGameplayBanUntil(s)).toBe(1001)
+  expect(canSubmitIntent(s, rename, intent)).toBe(false)
+  expect(
+    canSubmitIntent(
+      s,
+      {
+        type: 'World',
+        action: {
+          type: 'ArchiveReport',
+          report: 'report',
+          revoke_share: false,
+        },
+      },
+      intent,
+    ),
+  ).toBe(true)
+  s.now++
+  expect(nextWorkDelay(s)).toBe(0)
+  expect(activeGameplayBanUntil(s)).toBeNull()
+  expect(canSubmitIntent(s, rename, intent)).toBe(true)
+  view.sampled_at = 1001
+  s.receivedAt = s.now
+  expect(nextWorkDelay(s)).toBe(Infinity)
 })

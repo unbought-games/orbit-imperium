@@ -111,10 +111,11 @@ pub fn body_production_rates(
         return Ok(crate::vacation::vacation_rates(body, rules)?);
     }
     let settings = effective_production_settings(state, body)?;
-    Ok(production_rates_with_settings(
+    Ok(crate::economy::mine_production_rates(
         body,
         &settings,
         solar_satellite_count(state, body, rules)?,
+        crate::economy::plasma_level(state, body, rules)?,
         rules,
     )?)
 }

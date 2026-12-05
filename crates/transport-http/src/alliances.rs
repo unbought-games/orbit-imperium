@@ -8,7 +8,10 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<AllianceQueryRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::alliance_query::classify(&q.query),
+    )?;
     let u = UniverseId(id);
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
@@ -48,7 +51,10 @@ pub(super) async fn command<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<AllianceCommandRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+        UniverseId(id),
+        permissions::alliance_action::classify(&q.action),
+    )?;
     let u = UniverseId(id);
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;

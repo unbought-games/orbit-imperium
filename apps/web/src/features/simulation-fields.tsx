@@ -29,7 +29,7 @@ export function SimulationFields(props: Props) {
       {(['Technologies', 'Ships', 'Defenses'] as const).map((group) => {
         const members = props.fields.filter((f) =>
           group === 'Technologies'
-            ? f.technology !== undefined
+            ? !f.item
             : f.item?.kind === (group === 'Ships' ? 'Ship' : 'Defense'),
         )
         return members.length ? (
@@ -196,7 +196,7 @@ function SimulationFieldInput({
   )
   return (
     <div
-      className={`${styles.field} ${outcomes !== undefined ? styles.fieldWithOutcome : ''} ${field.technology !== undefined ? styles.technologyField : ''} ${value && value !== '0' ? styles.nonzero : ''}`}
+      className={`${styles.field} ${outcomes !== undefined ? styles.fieldWithOutcome : ''} ${!field.item ? styles.technologyField : ''} ${value && value !== '0' ? styles.nonzero : ''}`}
     >
       <div>
         <label htmlFor={`simulation-${field.key}`} title={source}>

@@ -1,3 +1,5 @@
+#[path = "social/live_http.rs"]
+mod live_http;
 use axum::{
     Router,
     body::Body,
@@ -232,6 +234,80 @@ impl Fixture {
         .unwrap()
     }
 }
+#[tokio::test]
+async fn bans_reject_new_social_orders_but_preserve_reading_and_committed_receipts() {
+    let f = Fixture::new().await;
+    let actor = f.bindings[0];
+    let peer = f.bindings[1].player;
+    let sent = f.social_request(
+        0,
+        SocialAction::Send {
+            player: peer,
+            body: "Before ban".into(),
+        },
+    );
+    let original = f.store.social_command(sent.clone()).await.unwrap();
+    sqlx::query("UPDATE player_policies SET data=jsonb_set(data,'{gameplay_ban_until}', '2000') WHERE universe=$1 AND id=$2")
+        .bind(actor.universe.0).bind(actor.player.0).execute(&f.pool).await.unwrap();
+
+    assert_eq!(
+        f.store.social_command(sent).await.unwrap().message,
+        original.message
+    );
+    let reply = f.social_request(
+        0,
+        SocialAction::Send {
+            player: peer,
+            body: "After ban".into(),
+        },
+    );
+    assert!(matches!(
+        f.store.social_command(reply.clone()).await,
+        Err(StoreError::GameRejected(GameError::ActorBanned))
+    ));
+    assert!(matches!(
+        f.store
+            .alliance_command(f.request(
+                0,
+                AllianceAction::Create {
+                    name: "Banned Alliance".into(),
+                    tag: "BAN".into()
+                },
+                None
+            ))
+            .await,
+        Err(StoreError::GameRejected(GameError::ActorBanned))
+    ));
+    let incoming = f.send(1, 0, "While banned").await;
+    f.social(
+        0,
+        SocialAction::Read {
+            player: peer,
+            message: incoming,
+        },
+    )
+    .await;
+    let messages = f.query(0, f.messages(1, None, None, 10)).await.messages;
+    assert_eq!(messages.len(), 2);
+    assert!(messages.iter().all(|message| message.body != "After ban"));
+
+    f.store.set_test_time(2000).await.unwrap();
+    let delivered = f
+        .store
+        .social_command(reply)
+        .await
+        .unwrap()
+        .message
+        .unwrap();
+    assert!(
+        f.query(1, f.messages(0, None, None, 10))
+            .await
+            .messages
+            .iter()
+            .any(|message| message.id == delivered)
+    );
+}
+
 #[tokio::test]
 async fn history_pages_retry_identity_privacy_and_retention() {
     let f = Fixture::new().await;
@@ -1146,3 +1222,6 @@ async fn unread_summary_counts_visible_peer_threads_and_delivered_notices_withou
         counts(0, 0, 0)
     );
 }
+
+#[path = "social/live_chat.rs"]
+mod live_chat;

@@ -117,7 +117,7 @@ impl PgStore {
         // player's reports, or build previews for rows outside the requested page.
         let sql = format!("WITH recipients AS MATERIALIZED (
             SELECT report,recipient,created_revision,read,hidden,starred FROM mission_report_recipients
-            WHERE recipient=$2 AND created_revision<=$3 AND ($5::boolean IS NULL OR hidden=$5) {} {}
+            WHERE recipient=$2 AND created_revision<=$3 AND ($5::boolean IS NULL OR hidden=$5) {} {} {}
         ), candidates AS (
             SELECT r.id,r.kind,r.at_ms,p.created_revision,p.read,p.hidden,p.starred,{} AS value
             FROM recipients p JOIN mission_reports r ON r.id=p.report
@@ -127,7 +127,7 @@ impl PgStore {
             SELECT * FROM candidates WHERE ($6::bigint IS NULL OR {continuation})
             ORDER BY {order} LIMIT $8
         ) SELECT page.*,page.value::text AS cursor_value,
-            EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=page.id AND s.recipient=$2 AND s.epoch=(SELECT epoch FROM universes WHERE id=$1)) AS shared,
+            EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=page.id AND s.recipient=$2) AS shared,
             COALESCE(ai.identities,'{{}}'::jsonb) AS alliance_identities,
             r.data->'payloads'->($2::uuid::text) AS preview_payload
         FROM page JOIN mission_reports r ON r.id=page.id
@@ -135,6 +135,7 @@ impl PgStore {
         ORDER BY {}",
             if q.filter.unread_only { "AND NOT read" } else { "" },
             if q.filter.starred_only { "AND starred" } else { "" },
+            if q.filter.shared_only { "AND EXISTS (SELECT 1 FROM mission_report_shares s WHERE s.report=mission_report_recipients.report AND s.recipient=$2)" } else { "" },
             metric(q.filter.sort), order.split(',').map(|v| format!("page.{v}")).collect::<Vec<_>>().join(","));
         let mut query = sqlx::query(&sql)
             .bind(b.universe.0)

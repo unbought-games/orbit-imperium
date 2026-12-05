@@ -60,6 +60,120 @@ async fn universe(store: &PgStore) -> SignupPolicy {
     }
 }
 #[tokio::test]
+async fn invitation_creation_application_and_preferences_follow_the_acting_empire_ban() {
+    let url = std::env::var("TEST_DATABASE_URL").unwrap();
+    let store = PgStore::connect(&url).await.unwrap();
+    store.migrate().await.unwrap();
+    let first = universe(&store).await;
+    let second = universe(&store).await;
+    let (owner, _) = account(&store).await;
+    store.enroll_oidc(owner.account, first).await.unwrap();
+    store.enroll_oidc(owner.account, second).await.unwrap();
+    let (one, _) = store
+        .current_binding(owner.account, first.universe)
+        .await
+        .unwrap();
+    let (two, _) = store
+        .current_binding(owner.account, second.universe)
+        .await
+        .unwrap();
+    let prior = store
+        .reserve_game_invitation(
+            owner.account,
+            ISSUER,
+            "before",
+            first.universe,
+            "personal",
+            None,
+        )
+        .await
+        .unwrap();
+    let code = format!("inv_{}", Uuid::new_v4().simple());
+    store
+        .finish_game_invitation(owner.account, ISSUER, "before", &code)
+        .await
+        .unwrap();
+
+    let pool = sqlx::PgPool::connect(&url).await.unwrap();
+    sqlx::query("UPDATE player_policies SET data=jsonb_set(data,'{gameplay_ban_until}', '8300000000000000') WHERE universe=$1 AND id=$2")
+        .bind(one.universe.0).bind(one.player.0).execute(&pool).await.unwrap();
+    let setting = PlayerPreferences {
+        galaxy_probe_count: "9".into(),
+    };
+    assert!(matches!(
+        store.player_preferences(one, Some(setting.clone())).await,
+        Err(StoreError::GameRejected(GameError::ActorBanned))
+    ));
+    assert_eq!(
+        store
+            .player_preferences(one, None)
+            .await
+            .unwrap()
+            .galaxy_probe_count,
+        "1"
+    );
+    assert_eq!(
+        store
+            .player_preferences(two, Some(setting))
+            .await
+            .unwrap()
+            .galaxy_probe_count,
+        "9"
+    );
+    assert!(matches!(
+        store
+            .reserve_game_invitation(
+                owner.account,
+                ISSUER,
+                "new",
+                first.universe,
+                "personal",
+                None
+            )
+            .await,
+        Err(StoreError::GameRejected(GameError::ActorBanned))
+    ));
+    assert_eq!(
+        store
+            .reserve_game_invitation(
+                owner.account,
+                ISSUER,
+                "before",
+                first.universe,
+                "personal",
+                None
+            )
+            .await
+            .unwrap(),
+        prior
+    );
+    // The failed request left no reservation. Its operation ID is free to use in the other universe.
+    store
+        .reserve_game_invitation(
+            owner.account,
+            ISSUER,
+            "new",
+            second.universe,
+            "personal",
+            None,
+        )
+        .await
+        .unwrap();
+
+    assert!(matches!(
+        store
+            .authorize_invitation_application(owner.account, &code, ISSUER)
+            .await,
+        Err(StoreError::GameRejected(GameError::ActorBanned))
+    ));
+    let (visitor, _) = account(&store).await;
+    store
+        .authorize_invitation_application(visitor.account, &code, ISSUER)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
 async fn invitation_issuance_and_http_enrollment_keep_the_bound_world_and_epoch() {
     let url =
         std::env::var("TEST_DATABASE_URL").expect("use make test-db DB_SUITES=game_invitations");

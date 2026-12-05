@@ -12,6 +12,7 @@ import {
   outboundFleetTargets,
   reportHasOutboundFleet,
 } from '../report-outbound-fleets'
+import { useHoveredReportArchiveShortcut } from '../use-report-archive-shortcut'
 import { ReportListRow } from '../report-list-row'
 import { useGameScreen } from '../../shell/screen-context'
 import { Button } from '../../ui/button'
@@ -82,6 +83,13 @@ export function Mailbox({
     selectAllMatching,
     retryMail,
   } = useMailbox(scope, reportsAvailable, active)
+  const archiveList = useHoveredReportArchiveShortcut(
+    active &&
+      showReports &&
+      !archived &&
+      !management.editing &&
+      !management.blocked,
+  )
   const mobile = useMobileLayout()
   const [archiveOpen, setArchiveOpen] = useState(false)
   const archiveAnchor = useRef<HTMLButtonElement>(null)
@@ -334,7 +342,7 @@ export function Mailbox({
             label="Loading your inbox"
           >
             {!!rows.length && (
-              <div className={styles.list}>
+              <div className={styles.list} ref={archiveList}>
                 {shown.map((item) => {
                   const fleetStatusId =
                     item.kind === 'report' &&

@@ -93,6 +93,24 @@ pub(crate) async fn public_destinations(
     Ok(destinations)
 }
 impl GameStore for PgStore {
+    async fn bootstrap_player_policy(
+        &self,
+        p: Principal,
+    ) -> Result<player_permissions::PlayerAccessPolicy, StoreError> {
+        let policy: sqlx::types::Json<player_permissions::PlayerAccessPolicy> = sqlx::query_scalar(
+            "SELECT COALESCE(up.player_access,'{}'::jsonb) FROM universe_memberships m
+             LEFT JOIN universe_policies_v2 up ON up.universe=m.universe
+             WHERE m.account=$1 AND m.universe=$2 AND m.player=$3",
+        )
+        .bind(p.account.0)
+        .bind(p.universe.0)
+        .bind(p.player.0)
+        .fetch_optional(self.read_pool()?)
+        .await
+        .map_err(db_error)?
+        .ok_or(StoreError::NotFound)?;
+        Ok(policy.0)
+    }
     fn newspaper_enabled(&self) -> bool {
         self.newspaper_enabled
     }
@@ -161,6 +179,12 @@ impl GameStore for PgStore {
     }
     async fn press_command(&self, q: PressCommandRequest) -> Result<PressReceipt, StoreError> {
         self.commit_press(q).await
+    }
+    async fn chat_query(&self, q: ChatQueryRequest) -> Result<ChatView, StoreError> {
+        self.read_chat(q).await
+    }
+    async fn chat_command(&self, q: ChatCommandRequest) -> Result<ChatCommandResult, StoreError> {
+        self.commit_chat(q).await
     }
     async fn social_query(&self, q: SocialQueryRequest) -> Result<SocialView, StoreError> {
         self.read_social(q).await

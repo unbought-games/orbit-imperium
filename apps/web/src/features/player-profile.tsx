@@ -21,8 +21,10 @@ export function PlayerProfile({
   children,
   triggerRef,
   truncate = false,
+  openDossier = false,
 }: {
   truncate?: boolean
+  openDossier?: boolean
   player: string
   name: string
   profile?: PlayerDisplay
@@ -39,8 +41,9 @@ export function PlayerProfile({
     <Popover
       label={`${name} profile`}
       trigger={children}
+      activation={openDossier ? 'press' : 'preview'}
       link={
-        /^[0-9a-f-]{36}$/i.test(player) ? (
+        !openDossier && /^[0-9a-f-]{36}$/i.test(player) ? (
           <a
             href={`/profiles/empire/${player}`}
             aria-label={`${name} profile details`}
@@ -91,7 +94,7 @@ export function PlayerProfile({
             <AllianceTag alliance={alliance} /> <span>{alliance.name}</span>
           </div>
         </div>
-      ) : (
+      ) : historical || profile || !openDossier ? (
         <p className={styles.subtitle}>
           {historical
             ? 'No alliance recorded.'
@@ -99,7 +102,7 @@ export function PlayerProfile({
               ? 'Independent empire'
               : 'Public profile unavailable.'}
         </p>
-      )}
+      ) : null}
       {!historical && profile?.marks?.length ? (
         <div aria-label="Contribution honors">
           {profile.marks.map((mark) => (
@@ -112,6 +115,11 @@ export function PlayerProfile({
           Supports Orbit Imperium. Supporter status does not affect gameplay
           strength or protection.
         </p>
+      )}
+      {openDossier && (
+        <a className={styles.fullProfile} href={`/profiles/empire/${player}`}>
+          View empire profile
+        </a>
       )}
       <div className={styles.actions}>
         <MessagePlayerLink player={player} name={name} />

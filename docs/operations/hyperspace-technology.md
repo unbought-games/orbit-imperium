@@ -12,8 +12,9 @@ completed level applies throughout the player's universe. Paid or queued levels
 do not satisfy prerequisites. Existing research/Lab exclusion, exact cancellation
 refunds and completion-at-deadline rules apply.
 
-This is prerequisite research with no per-level cargo, speed, combat, production
-or construction bonus. It unlocks [Hyperspace Drive](hyperspace-drive.md) at level 3
+New standard universes set `world.hyperspace_cargo_percent_per_level` to 5. Each completed level adds 5% of each ship’s base hold, rounded down to whole units per ship. Fuel still occupies space at launch. Each surviving ship keeps its accepted capacity for the mission. The same bonus applies to the Recycler’s collection limit. Existing universes that omit this field retain base cargo capacity across restarts and standard content upgrades.
+
+Hyperspace Technology unlocks [Hyperspace Drive](hyperspace-drive.md) at level 3
 and [Destroyers](destroyer.md) at level 5 with Shipyard 9 and Hyperspace Drive 6
 in the standard bundle. Level 5 also unlocks [Battlecruisers](battlecruiser.md)
 with Shipyard 8, Hyperspace Drive 5 and Laser Technology 12. Higher levels remain researchable within numeric limits. Hyperspace Technology itself does not

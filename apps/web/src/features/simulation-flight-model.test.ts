@@ -48,14 +48,14 @@ it('transfers selected counts, origin, speed and observed moon, without simulate
     fields,
     { 'attacker:Ship:LightFighter': '3', 'attacker:WeaponsTechnology': '100' },
     body,
-    60,
+    65,
   )
   expect(result).toEqual({
     problem: '',
     draft: {
       origin: 'origin',
       ships: { LightFighter: '3' },
-      speed: 60,
+      speed: 65,
       mission: 'Attack',
       coordinates: report.target.coordinates,
       targetKind: 'moon',

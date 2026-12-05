@@ -12,7 +12,7 @@ import {
   pressDate,
   isRehearsalEdition,
   clippingPath,
-  type Edition,
+  type PrintedClipping,
   type EditionSummary,
   type Clipping,
   type PressImage,
@@ -96,11 +96,13 @@ export function ClippingBody({
   universe,
   edition,
   publicReader = false,
+  initialCorrections,
   children,
 }: {
   story: Clipping
   universe: string
-  edition?: Edition
+  edition?: EditionSummary
+  initialCorrections?: PrintedClipping['corrections']
   publicReader?: boolean
   children?: ReactNode
 }) {
@@ -114,12 +116,13 @@ export function ClippingBody({
           publicReader={publicReader}
           inArticle
         />
-        <h2>{story.headline}</h2>
+        {publicReader ? <h1>{story.headline}</h1> : <h2>{story.headline}</h2>}
         {story.dek && <p className={styles.dek}>{story.dek}</p>}
         <Byline story={story} universe={universe} publicReader={publicReader} />
         <PublishedCorrections
           universe={universe}
           clipping={story.id}
+          initial={initialCorrections}
           publicReader={publicReader}
         />
         {story.image && <Photograph image={story.image} />}

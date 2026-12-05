@@ -370,7 +370,7 @@ fn owned_missile_blocks_entry_and_preexisting_attack_still_resolves() {
 }
 
 #[test]
-fn all_work_categories_and_paid_future_batches_block_entry() {
+fn paid_work_blocks_voluntary_vacation_and_completes_during_forced_vacation() {
     for kind in [
         VacationBlockerKind::Construction,
         VacationBlockerKind::Research,
@@ -404,6 +404,7 @@ fn all_work_categories_and_paid_future_batches_block_entry() {
         } else {
             1
         };
+        let mut pending = Vec::new();
         for index in 0..batches {
             let n = 84001 + index;
             for category in ["construction:0", "research:0", "manufacturing:0"] {
@@ -439,7 +440,7 @@ fn all_work_categories_and_paid_future_batches_block_entry() {
                 _ => unreachable!(),
             };
             let result = run(&mut s, &r, p, b, 1000, n, Input::Command(command));
-            apply(&mut s, result);
+            pending.extend(apply(&mut s, result).events);
         }
         assert!(
             vacation_view(&s, p)
@@ -460,5 +461,199 @@ fn all_work_categories_and_paid_future_batches_block_entry() {
                     .any(|b| b.first_start_at > 1000)
             );
         }
+
+        let edit = serde_json::from_value(serde_json::json!({
+            "op": "ban", "user": "vega", "duration": "7d", "force_vacation": true
+        }))
+        .unwrap();
+        let input = common::input(&s, &r, Actor::Scheduler, 1002, 84011, action(true));
+        let changes = world_edit::edit_world(&s, &r, &input, &edit, Some(p)).unwrap();
+        changes.apply_to(&mut s).unwrap();
+        let mut sequence = 84012;
+        while !pending.is_empty() {
+            pending.sort_by_key(|event| std::cmp::Reverse(event.at));
+            let due = pending.pop().unwrap();
+            assert!(vacation_view(&s, p).unwrap().gameplay_ban_until.unwrap() > due.at);
+            let result = run(&mut s, &r, p, b, due.at, sequence, Input::Event(due.event));
+            pending.extend(apply(&mut s, result).events);
+            sequence += 1;
+        }
+        assert!(vacation_view(&s, p).unwrap().active);
+        match kind {
+            VacationBlockerKind::Construction => {
+                assert_eq!(s.bodies[&b].levels[&Building::MetalMine], 1)
+            }
+            VacationBlockerKind::Research => {
+                assert_eq!(s.research[&p].levels[&ResearchId::EnergyTechnology], 1)
+            }
+            VacationBlockerKind::Manufacturing => assert_eq!(
+                s.manufacturing_batches
+                    .values()
+                    .map(|batch| batch.completed_prefix)
+                    .sum::<i64>(),
+                4
+            ),
+            _ => unreachable!(),
+        }
     }
+}
+
+#[test]
+fn ban_only_restricts_the_actor_and_committed_combat_and_inbox_still_work() {
+    let (mut s, r, p, b, t) = raid_fixture();
+    let defender = s.bodies[&t].owner;
+    let mut raid = intent(&s, p, b, t);
+    raid.mission = Mission::Attack;
+    let arrival = launch_raid(&mut s, &r, p, b, raid, 1000, 85001);
+    let until = arrival.at + 1000;
+    s.world
+        .as_mut()
+        .unwrap()
+        .records
+        .policies
+        .get_mut(&p)
+        .unwrap()
+        .gameplay_ban_until = Some(until);
+    assert_eq!(
+        check_mission_eligibility(&s, defender, Some(p), Mission::Attack, 1001, &r),
+        Ok(())
+    );
+    assert_eq!(
+        check_mission_eligibility(&s, p, Some(defender), Mission::Attack, 1001, &r),
+        Err(GameError::ActorBanned)
+    );
+    let fleet = *s
+        .world
+        .as_ref()
+        .unwrap()
+        .records
+        .fleets
+        .keys()
+        .next()
+        .unwrap();
+    let recall = Input::Command(Command::World {
+        action: WorldAction::RecallMission { fleet },
+    });
+    assert_eq!(
+        run(&mut s, &r, p, b, 1001, 85002, recall),
+        TransitionResult::Rejected(GameError::ActorBanned)
+    );
+
+    let combat = run(
+        &mut s,
+        &r,
+        p,
+        b,
+        arrival.at,
+        85003,
+        Input::Event(arrival.event),
+    );
+    apply(&mut s, combat);
+    let report = s
+        .world
+        .as_ref()
+        .unwrap()
+        .records
+        .reports
+        .values()
+        .find(|r| r.kind == "Combat")
+        .unwrap()
+        .id;
+    for (index, action) in [
+        WorldAction::MarkReportRead { report },
+        WorldAction::ArchiveReport {
+            report,
+            revoke_share: false,
+        },
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let result = run(
+            &mut s,
+            &r,
+            p,
+            b,
+            arrival.at + 1,
+            85004 + index as u128,
+            Input::Command(Command::World { action }),
+        );
+        apply(&mut s, result);
+    }
+    assert!(
+        s.world
+            .as_ref()
+            .unwrap()
+            .records
+            .report_states
+            .iter()
+            .any(|row| row.report == report && row.recipient == p && row.hidden && row.read)
+    );
+
+    let rename = Input::Command(Command::World {
+        action: WorldAction::RenamePlanet {
+            body: b,
+            name: "Vega".into(),
+        },
+    });
+    assert_eq!(
+        run(&mut s, &r, p, b, until - 1, 85006, rename.clone()),
+        TransitionResult::Rejected(GameError::ActorBanned)
+    );
+    let result = run(&mut s, &r, p, b, until, 85007, rename);
+    apply(&mut s, result);
+    assert_eq!(s.bodies[&b].name.as_deref(), Some("Vega"));
+}
+
+#[test]
+fn forced_vacation_survives_expiry_until_player_leaves() {
+    let (mut s, r, p, b, t) = raid_fixture();
+    let other = s.bodies[&t].owner;
+    let policy = s
+        .world
+        .as_mut()
+        .unwrap()
+        .records
+        .policies
+        .get_mut(&p)
+        .unwrap();
+    policy.gameplay_ban_until = Some(2000);
+    policy.vacation = VacationState::Forced {
+        entered_at: 1000,
+        policy_hash: r.hash.clone(),
+    };
+    assert_eq!(
+        run(&mut s, &r, p, b, 1999, 86001, action(false)),
+        TransitionResult::Rejected(GameError::ActorBanned)
+    );
+    assert_eq!(
+        check_mission_eligibility(&s, other, Some(p), Mission::Attack, 2000, &r),
+        Err(GameError::TargetVacation)
+    );
+    assert_eq!(vacation_view(&s, p).unwrap().earliest_exit_at, Some(1000));
+    let result = run(&mut s, &r, p, b, 2000, 86002, action(false));
+    apply(&mut s, result);
+    assert_eq!(
+        check_mission_eligibility(&s, other, Some(p), Mission::Attack, 2000, &r),
+        Ok(())
+    );
+}
+
+#[test]
+fn combined_operator_edit_sets_stock_on_moons_and_production_only_on_planets() {
+    let (mut s, r, owner, planet, _) = fixture();
+    let moon = moons::add_moon(&mut s, planet, 85050);
+    let edit = serde_json::from_value(serde_json::json!({
+        "op": "set", "user": "vega", "all_planets": true,
+        "resources": {"metal": 42}, "production": {"metal_mine": 20}
+    }))
+    .unwrap();
+    let lunar_settings = s.production_settings[&moon].clone();
+    let input = common::input(&s, &r, Actor::Scheduler, 1000, 85051, action(false));
+    let changes = world_edit::edit_world(&s, &r, &input, &edit, Some(owner)).unwrap();
+    changes.apply_to(&mut s).unwrap();
+    assert_eq!(s.bodies[&moon].checkpoint.amounts.metal, 42 * SCALE);
+    assert_eq!(s.bodies[&planet].checkpoint.amounts.metal, 42 * SCALE);
+    assert_eq!(s.production_settings[&moon], lunar_settings);
+    assert_eq!(s.production_settings[&planet].settings.metal_mine, 20);
 }

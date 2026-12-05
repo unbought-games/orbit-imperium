@@ -107,6 +107,7 @@ impl PgStore {
             .map_err(db_error)?
             .ok_or(StoreError::NotFound)?;
         crate::binding::check_read(&mut tx, b).await?;
+        crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
         Ok(tx)
     }
 

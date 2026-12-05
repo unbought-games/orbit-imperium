@@ -152,6 +152,9 @@ impl PgStore {
         let mut selection = None;
         let mut force_target = None;
         let is_load = matches!(action, ShipAppearanceAction::Load);
+        if !is_load {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         match action {
             ShipAppearanceAction::Load => {}
             ShipAppearanceAction::Save {

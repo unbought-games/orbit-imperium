@@ -190,6 +190,7 @@ impl IdentityStore for GatedStore {
     async fn enroll_oidc(&self, _: AccountId, policy: SignupPolicy) -> Result<(), StoreError> {
         self.entered.send("enroll").unwrap();
         self.memberships.lock().unwrap().push(Membership {
+            player_access: Some(Default::default()),
             universe_name: "Andromeda".into(),
             universe: policy.universe,
             player: uuid::Uuid::new_v4().into(),
@@ -933,20 +934,25 @@ async fn public_reports_need_no_session_but_sharing_management_requires_auth_ori
         signup: Arc::new(StdMutex::new(None)),
         policy: Arc::new(StdMutex::new(Ok(None))),
     };
-    let app = router(
-        store,
+    let config = HttpConfig {
+        account_url: None,
+        origin: "https://game.test".into(),
+        assets: concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web").into(),
+        login_per_minute: 100,
+        signup: None,
+        signup_per_minute: 100,
+        legacy_signup_enabled: false,
+        wake: None,
+        observer: None,
+    };
+    let image_app = router(
+        store.clone(),
         HttpConfig {
-            account_url: None,
-            origin: "https://game.test".into(),
-            assets: concat!(env!("CARGO_MANIFEST_DIR"), "/../../apps/web").into(),
-            login_per_minute: 100,
-            signup: None,
-            signup_per_minute: 100,
-            legacy_signup_enabled: false,
-            wake: None,
-            observer: None,
+            assets: format!("{}/public", config.assets),
+            ..config.clone()
         },
     );
+    let app = router(store, config);
     for (token, expected, text) in [
         (
             "00000000-0000-0000-0000-000000000000",
@@ -992,6 +998,43 @@ async fn public_reports_need_no_session_but_sharing_management_requires_auth_ori
                 assert!(body.is_empty());
             } else {
                 let html = String::from_utf8(body.to_vec()).unwrap();
+                let initial = html
+                    .split("<script ")
+                    .find_map(|tag| {
+                        let (attrs, rest) = tag.split_once('>')?;
+                        if !attrs.contains(r#"id="printed-report""#)
+                            || !attrs.contains(r#"type="application/json""#)
+                        {
+                            return None;
+                        }
+                        rest.split_once("</script>").map(|(data, _)| data)
+                    })
+                    .expect("interactive reader bootstrap element");
+                let initial: Option<SharedReport> = serde_json::from_str(initial).unwrap();
+                let path = format!("/reports/shared/{token}/preview.png");
+                if expected == StatusCode::OK {
+                    assert_eq!(initial.unwrap().payload["kind"], "ContactLost");
+                    assert!(html.contains(&format!(
+                        r#"property="og:image" content="https://game.test{path}""#
+                    )));
+                } else {
+                    assert!(initial.is_none());
+                    assert!(!html.contains("og:image"));
+                }
+                let image = image_app
+                    .clone()
+                    .oneshot(Request::get(path).body(Body::empty()).unwrap())
+                    .await
+                    .unwrap();
+                assert_eq!(image.status(), expected);
+                if expected == StatusCode::OK {
+                    assert_eq!(image.headers()[header::CONTENT_TYPE], "image/png");
+                    assert_eq!(image.headers()[header::CACHE_CONTROL], "private, no-store");
+                    let data = to_bytes(image.into_body(), 4 * 1024 * 1024).await.unwrap();
+                    let png = image::load_from_memory_with_format(&data, image::ImageFormat::Png)
+                        .unwrap();
+                    assert_eq!((png.width(), png.height()), (1200, 630));
+                }
                 assert!(html.contains(text));
                 assert!(html.contains("og:description"));
                 assert!(!html.contains("Build planets"));

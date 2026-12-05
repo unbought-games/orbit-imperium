@@ -55,6 +55,7 @@ impl PgStore {
                 .map_err(db_error)?
                 .0);
         }
+        crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
         crate::bots::charge(&mut tx, b, "alliance", q.command_id, true).await?;
         let at = now(&mut tx).await?;
         let gaining_leadership = match &q.action {
@@ -153,7 +154,7 @@ impl PgStore {
             .as_ref()
             .and_then(|e| e.joined)
             .or_else(|| previous.is_none().then_some(b.player));
-        history(
+        let chat_viewers = history(
             &mut tx,
             b,
             previous.as_ref(),
@@ -220,6 +221,8 @@ impl PgStore {
             changed_viewers,
         )
         .await?;
+        let chat_viewers: Vec<_> = chat_viewers.into_iter().collect();
+        crate::chat::notify(&mut tx, b.universe, b.epoch, &chat_viewers).await?;
         crate::command_window::check(&mut tx, q.command_id).await?;
         tx.commit().await.map_err(db_error)?;
         Ok(result)

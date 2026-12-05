@@ -519,7 +519,7 @@ fn combat_encounters(
                 _ => None,
             })
             .collect();
-        held.cargo = retain_cargo(held.cargo, payload_capacity(&held.ships, r)?)?;
+        held.cargo = retain_cargo(held.cargo, committed_capacity(&held.ships, &held.terms, r)?)?;
         let loss = visitor_cargo_losses.entry(held.owner).or_default();
         add_cargo_loss(
             loss,
@@ -566,7 +566,7 @@ fn combat_encounters(
                 _ => None,
             })
             .collect();
-        f.cargo = retain_cargo(f.cargo, payload_capacity(&f.ships, r)?)?;
+        f.cargo = retain_cargo(f.cargo, committed_capacity(&f.ships, &f.terms, r)?)?;
         add_cargo_loss(
             cargo_losses.entry(f.owner).or_default(),
             Resources::from_values(std::array::from_fn(|n| {
@@ -582,7 +582,7 @@ fn combat_encounters(
         capacities.push(LootCapacity {
             owner: f.owner,
             origin: BattleOrigin::Fleet(f.id),
-            free_capacity: payload_capacity(&f.ships, r)?
+            free_capacity: committed_capacity(&f.ships, &f.terms, r)?
                 .checked_sub(used)
                 .ok_or(GameError::NumericRange)?,
         });

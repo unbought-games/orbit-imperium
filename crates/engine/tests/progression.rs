@@ -3570,3 +3570,6 @@ mod research_network;
 
 #[path = "progression/graviton.rs"]
 mod graviton;
+
+#[path = "progression/ion_demolition.rs"]
+mod ion_demolition;

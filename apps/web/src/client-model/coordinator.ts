@@ -57,8 +57,10 @@ import {
   supersededReportFailures,
 } from './report-state'
 import { startGameDelivery, type DeliveryController } from './delivery'
+import { gameplayBanMessage, gameplayBanReport } from './gameplay-ban'
 import { createGameStore, type GameState } from './game-store'
 import {
+  gameplayBanBlocks,
   canSubmitQuote,
   commandBody,
   commandParent,
@@ -152,7 +154,7 @@ export class Coordinator {
     return this.store.getState().message
   }
   private set message(message: GameState['message']) {
-    this.store.setState({ message })
+    this.store.setState({ message, messageDetails: null })
   }
   get stale() {
     return this.store.getState().stale
@@ -277,6 +279,8 @@ export class Coordinator {
       platform: this.platform,
       updates: this.updates,
       onUpdate: (update) => this.onUpdate(update, true),
+      onConnect: () =>
+        this.store.setState((s) => ({ chatReconnects: s.chatReconnects + 1 })),
       reconcile: () => this.poll(),
       hasPending: () =>
         [...this.attempts.values()].some(
@@ -356,7 +360,11 @@ export class Coordinator {
     for (const [key, attempt] of this.attempts) {
       if (hasOrderNotice(attempt)) hiddenOrderNotices.add(key)
     }
-    this.store.setState({ hiddenOrderNotices, message: '' })
+    this.store.setState({
+      hiddenOrderNotices,
+      message: '',
+      messageDetails: null,
+    })
     void this.pruneAttempts()
   }
   private current(g: number, b: Binding) {
@@ -1331,6 +1339,15 @@ export class Coordinator {
     }
     this.message = ''
     const state = this.store.getState()
+    if (gameplayBanBlocks(state, command)) {
+      this.store.setState({
+        message: gameplayBanMessage,
+        messageDetails: gameplayBanReport(
+          command.type === 'World' ? command.action.type : command.type,
+        ),
+      })
+      return
+    }
     if (pendingCommand(state, command)) return
     if (quote && (!state.view || !matchesQuote(command, quote, state.view))) {
       this.message = 'This quote no longer matches the action. Review it again.'
@@ -1849,7 +1866,12 @@ export class Coordinator {
       !this.ready
     )
       return
+    if (update.event.type === 'ChatChanged') {
+      this.store.setState((s) => ({ chatUpdates: s.chatUpdates + 1 }))
+      return
+    }
     if (update.event.type === 'Reset') {
+      this.store.setState((s) => ({ chatReconnects: s.chatReconnects + 1 }))
       // Reconcile missed receipts and the view on the recovery path. Keep the
       // stream free to apply later outcomes while that HTTP work is pending.
       const recovery = this.poll()

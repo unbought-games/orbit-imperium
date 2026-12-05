@@ -29,6 +29,10 @@ fn root_bounds(x: Q, bits: usize) -> (Q, Q) {
 fn rounded(x: Q) -> BigInt {
     (x + Q::new(1.into(), 2.into())).to_integer()
 }
+pub fn valid_fleet_speed_percent(percent: i64) -> bool {
+    (10..=100).contains(&percent) && percent % 5 == 0
+}
+
 /// `(speed, fuel coefficient, count)` for each distinct type; output ms and micro-D.
 pub fn exact_flight_arithmetic(
     distance: i64,
@@ -39,8 +43,7 @@ pub fn exact_flight_arithmetic(
     if distance <= 0
         || profiles.is_empty()
         || !(1..=100).contains(&speed)
-        || !(10..=100).contains(&percent)
-        || percent % 10 != 0
+        || !valid_fleet_speed_percent(percent)
         || profiles
             .iter()
             .any(|(v, b, n)| *v <= 0 || *b <= 0 || *n <= 0)

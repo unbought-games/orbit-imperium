@@ -210,7 +210,8 @@ pub(crate) async fn history(
     at: i64,
     source: Uuid,
     kicked: Option<PlayerId>,
-) -> Result<(), StoreError> {
+) -> Result<BTreeSet<Uuid>, StoreError> {
+    let mut chat_viewers = BTreeSet::new();
     if let Some(old) = before {
         for m in &old.members {
             if after
@@ -219,6 +220,7 @@ pub(crate) async fn history(
                 continue;
             }
             if !after.is_some_and(|s| s.is_member(m.player)) {
+                chat_viewers.insert(m.player.0);
                 let kind = if after.is_none() {
                     "AllianceDisbanded"
                 } else if kicked == Some(m.player) {
@@ -247,6 +249,7 @@ pub(crate) async fn history(
             {
                 continue;
             }
+            chat_viewers.insert(m.player.0);
             if !before.is_some_and(|s| s.is_member(m.player)) {
                 crate::empire_history::append(
                     tx,
@@ -262,5 +265,5 @@ pub(crate) async fn history(
             sqlx::query("INSERT INTO alliance_affiliation_history(universe,epoch,player,valid_from,alliance,tag,name) VALUES($1,$2,$3,$4,$5,$6,$7)").bind(b.universe.0).bind(b.epoch.0).bind(m.player.0).bind(at).bind(new.id).bind(&new.tag).bind(&new.name).execute(&mut **tx).await.map_err(db_error)?;
         }
     }
-    Ok(())
+    Ok(chat_viewers)
 }

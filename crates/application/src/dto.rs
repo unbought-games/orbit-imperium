@@ -31,7 +31,7 @@ fn cargo(value: ResourceDto) -> Result<Resources, ServiceError> {
     Ok(r)
 }
 fn speed(value: u32) -> Result<u32, ServiceError> {
-    if !(10..=100).contains(&value) || !value.is_multiple_of(10) {
+    if !orbit_engine::valid_fleet_speed_percent(i64::from(value)) {
         return Err(ServiceError::Malformed);
     }
     Ok(value)
@@ -207,7 +207,7 @@ mod v2_validation_tests {
     fn transport_speed_enum_is_validated_before_quote_or_admission() {
         let body = BodyId(uuid::Uuid::from_u128(1));
         let player = PlayerId(uuid::Uuid::from_u128(2));
-        for speed_percent in [0, 15, 101] {
+        for speed_percent in [0, 5, 14, 96, 101] {
             let ships = vec![ShipRequestDto {
                 owner: player,
                 ship_type: ShipType::SmallCargo,

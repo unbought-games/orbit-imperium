@@ -29,6 +29,8 @@ impl UniverseUpdate {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct UniversePolicy {
+    #[serde(default)]
+    pub player_access: crate::player_permissions::PlayerAccessPolicy,
     pub bots: crate::BotPolicy,
     pub signup_enabled: bool,
     // `Option` alone accepts omission. A complete policy requires explicit null.
@@ -43,6 +45,7 @@ fn required_ceiling<'de, D: Deserializer<'de>>(de: D) -> Result<Option<u32>, D::
 impl Default for UniversePolicy {
     fn default() -> Self {
         Self {
+            player_access: Default::default(),
             bots: Default::default(),
             signup_enabled: true,
             max_players: None,
@@ -55,6 +58,7 @@ impl UniversePolicy {
     pub fn validate(&self, immutable: &UniverseImmutable) -> Result<(), String> {
         immutable.validate()?;
         self.bots.validate()?;
+        self.player_access.validate()?;
         let capacity = immutable.geometric_capacity();
         if self
             .max_players

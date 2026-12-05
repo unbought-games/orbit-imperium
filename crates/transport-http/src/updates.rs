@@ -37,7 +37,9 @@ pub(super) async fn stream<S: GameStore + IdentityStore + UpdateStore + Send + S
     {
         return Err(ServiceError::Forbidden.into());
     }
-    let session = authenticate(&s, &headers, false).await?;
+    let session = authenticate_gameplay(&s, &headers, false)
+        .await?
+        .authorize(UniverseId(id), operation::EMPIRE_UPDATES)?;
     let Query(query) = query.map_err(|_| ServiceError::Malformed)?;
     let principal = bound_api::principal(&session, UniverseId(id))?;
     let binding = Binding {
@@ -94,9 +96,13 @@ async fn deliver<S: GameStore + IdentityStore + UpdateStore + Send + Sync + 'sta
     sender: mpsc::Sender<Result<Event, Infallible>>,
 ) {
     let mut drain = s.drain.clone();
+    let live_chat = chat::requested(&headers);
     loop {
         // Revalidate before publishing every fetched batch, including the first.
-        let Ok(session) = authenticate(&s, &headers, false).await else {
+        let Ok(session) = authenticate_gameplay(&s, &headers, false)
+            .await
+            .and_then(|v| v.authorize(binding.universe, operation::EMPIRE_UPDATES))
+        else {
             return;
         };
         if !bound_api::principal(&session, binding.universe)
@@ -107,7 +113,13 @@ async fn deliver<S: GameStore + IdentityStore + UpdateStore + Send + Sync + 'sta
         let Ok(recheck) = s.updates.update_stream_recheck(binding).await else {
             return;
         };
-        for update in page.items {
+        for mut update in page.items {
+            // Preserve the durable cursor and vocabulary of existing clients.
+            if !live_chat && matches!(update.event, StreamEvent::ChatChanged) {
+                update.event = StreamEvent::Invalidate {
+                    minimum_viewer_revision: "0".into(),
+                };
+            }
             if s.updates.bot_observe(binding).await.is_err() {
                 return;
             }

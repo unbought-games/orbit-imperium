@@ -10,7 +10,7 @@ use uuid::Uuid;
 pub(crate) mod commands;
 mod reads;
 
-async fn lock(tx: &mut Tx<'_>, b: Binding) -> Result<(), StoreError> {
+pub(crate) async fn lock(tx: &mut Tx<'_>, b: Binding) -> Result<(), StoreError> {
     sqlx::query("SELECT id FROM universes WHERE id=$1 FOR SHARE")
         .bind(b.universe.0)
         .fetch_optional(&mut **tx)
@@ -24,17 +24,21 @@ async fn lock(tx: &mut Tx<'_>, b: Binding) -> Result<(), StoreError> {
         .map_err(db_error)?;
     crate::binding::check_read(tx, b).await
 }
-fn pair(b: Binding, player: PlayerId) -> Result<(Uuid, Uuid), StoreError> {
+pub(crate) fn pair(b: Binding, player: PlayerId) -> Result<(Uuid, Uuid), StoreError> {
     if player == b.player {
         return Err(StoreError::Conflict);
     }
     Ok((b.player.0.min(player.0), b.player.0.max(player.0)))
 }
-async fn known_player(tx: &mut Tx<'_>, b: Binding, p: PlayerId) -> Result<String, StoreError> {
+pub(crate) async fn known_player(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    p: PlayerId,
+) -> Result<String, StoreError> {
     sqlx::query_scalar("SELECT a.name FROM universe_memberships m JOIN accounts a ON a.id=m.account WHERE m.universe=$1 AND m.player=$2")
         .bind(b.universe.0).bind(p.0).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)
 }
-async fn blocked(tx: &mut Tx<'_>, b: Binding, p: PlayerId) -> Result<bool, StoreError> {
+pub(crate) async fn blocked(tx: &mut Tx<'_>, b: Binding, p: PlayerId) -> Result<bool, StoreError> {
     sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM player_blocks WHERE universe=$1 AND epoch=$2 AND ((blocker=$3 AND blocked=$4) OR (blocker=$4 AND blocked=$3)))")
         .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(p.0).fetch_one(&mut **tx).await.map_err(db_error)
 }
@@ -99,8 +103,15 @@ async fn invalidate_social(
         | SocialAction::ReadCircular { .. }
         | SocialAction::HideCircular { .. } => {}
     }
-    for player in recipients {
+    for &player in &recipients {
         crate::updates::invalidate_viewer(tx, b.universe, b.epoch, player).await?;
+    }
+    if matches!(
+        action,
+        SocialAction::Block { .. } | SocialAction::Unblock { .. }
+    ) {
+        let players: Vec<_> = recipients.into_iter().map(|p| p.0).collect();
+        crate::chat::notify(tx, b.universe, b.epoch, &players).await?;
     }
     Ok(())
 }
@@ -140,6 +151,21 @@ impl PgStore {
                 .try_get::<sqlx::types::Json<SocialCommandResult>, _>("result")
                 .map_err(db_error)?
                 .0);
+        }
+        if !matches!(
+            q.action,
+            SocialAction::Read { .. }
+                | SocialAction::Hide { .. }
+                | SocialAction::Restore { .. }
+                | SocialAction::ReadApplication { .. }
+                | SocialAction::ReadPressNotice { .. }
+                | SocialAction::HidePressNotice { .. }
+                | SocialAction::RestorePressNotice { .. }
+                | SocialAction::ReadCircular { .. }
+                | SocialAction::HideCircular { .. }
+                | SocialAction::RestoreCircular { .. }
+        ) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
         }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
         let at = now(&mut tx).await?;

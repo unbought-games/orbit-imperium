@@ -78,7 +78,14 @@ export async function startGame() {
     const { PublicClipping } = await import(
       './features/newspaper/public-clipping'
     )
-    root.render(<PublicClipping universe={clipping[1]} id={clipping[2]} />)
+    const printed = document.getElementById('printed-clipping')?.textContent
+    root.render(
+      <PublicClipping
+        universe={clipping[1]}
+        id={clipping[2]}
+        initial={printed ? JSON.parse(printed) : undefined}
+      />,
+    )
     return
   }
   const empireProfile = matchPublicRoute('empire', location.pathname)
@@ -147,7 +154,13 @@ export async function startGame() {
   const shared = /^\/reports\/shared\/([^/]+)\/?$/i.exec(location.pathname)
   if (shared) {
     const { SharedReportPage } = await import('./features/shared-report-page')
-    root.render(<SharedReportPage token={shared[1]} />)
+    const printed = document.getElementById('printed-report')?.textContent
+    root.render(
+      <SharedReportPage
+        token={shared[1]}
+        initial={printed ? JSON.parse(printed) : undefined}
+      />,
+    )
     return
   }
   void startAnalytics()

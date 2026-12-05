@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { DispatchCargoCapacity } from './dispatch-cargo-capacity'
+import { fleetSpeed } from '../client-model/dispatch-timing'
 import { DispatchTiming } from './dispatch-timing'
 import { InputWithAction, FillButton } from '../ui/input-with-action'
 import { NumberInput, RangeInput, Field } from '../ui/form'
@@ -92,9 +93,9 @@ export function DispatchFlightControls({
         <RangeInput
           aria-label="Speed"
           aria-valuetext={`${speed}%`}
-          min={10}
-          max={100}
-          step={10}
+          min={fleetSpeed.min}
+          max={fleetSpeed.max}
+          step={fleetSpeed.step}
           value={speed}
           onChange={(event) => onChange(Number(event.target.value))}
         />

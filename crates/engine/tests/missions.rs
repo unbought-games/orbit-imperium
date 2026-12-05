@@ -87,6 +87,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
         w.policies.insert(
             body.owner,
             PlayerPolicy {
+                gameplay_ban_until: None,
                 deletion_requested_at: None,
                 player: body.owner,
                 last_presence_at: 0,
@@ -3670,3 +3671,6 @@ fn reactor_consumption_between_review_and_departure_loads_every_remaining_whole_
     assert_eq!(departed.cargo.deuterium, 890971 * SCALE);
     assert_eq!(state.bodies[&origin].checkpoint.amounts.deuterium, 639745);
 }
+
+#[path = "missions/hyperspace_cargo.rs"]
+mod hyperspace_cargo;

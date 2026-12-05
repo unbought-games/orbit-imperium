@@ -268,13 +268,14 @@ pub(crate) async fn remove(
     let mut changed_viewers =
         crate::alliances::persistence::withdraw_applications(tx, binding, player, None).await?;
     let mut successor = None;
+    let mut chat_viewers = BTreeSet::new();
     if let Some(id) = alliance {
         let before = crate::alliances::persistence::load(tx, i.universe, i.epoch, id).await?;
         let mut after = before.clone();
         let disbanded = after
             .remove_deleted_member(player, &world.records.policies, i.at, i.id.0)
             .map_err(|_| StoreError::CorruptData)?;
-        crate::alliances::persistence::history(
+        chat_viewers = crate::alliances::persistence::history(
             tx,
             binding,
             Some(&before),
@@ -308,6 +309,8 @@ pub(crate) async fn remove(
         changed_viewers,
     )
     .await?;
+    let chat_viewers: Vec<_> = chat_viewers.into_iter().collect();
+    crate::chat::notify(tx, i.universe, i.epoch, &chat_viewers).await?;
     sqlx::query("DELETE FROM friend_relationships WHERE universe=$1 AND epoch=$2 AND (player_low=$3 OR player_high=$3)")
         .bind(i.universe.0).bind(i.epoch.0).bind(player.0).execute(&mut **tx).await.map_err(db_error)?;
     sqlx::query(

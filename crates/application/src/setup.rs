@@ -36,6 +36,7 @@ impl UniverseSetup {
                     .unwrap_or(immutable.positions_per_system),
             },
             policy: UniversePolicy {
+                player_access: Default::default(),
                 bots: crate::BotPolicy {
                     display: self.bot_display.unwrap_or_default(),
                     ..Default::default()

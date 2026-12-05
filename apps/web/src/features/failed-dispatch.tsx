@@ -28,6 +28,8 @@ export function FailedDispatch({
   )
   if (
     attempt.status !== 'rejected' ||
+    (attempt.receipt?.status === 'Rejected' &&
+      attempt.receipt.code === 'ActorBanned') ||
     command.type !== 'World' ||
     command.action.type !== 'LaunchFleet' ||
     !submitted?.dispatchCoordinates

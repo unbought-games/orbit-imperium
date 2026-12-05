@@ -261,3 +261,22 @@ it('maps deletion controls to account-scoped commands without a planet or paired
     },
   })
 })
+
+it('waits for the ban to end before allowing manual exit from forced vacation', () => {
+  const s = state()
+  s.view.sampled_at = 1000
+  s.view.vacation = {
+    active: true,
+    entered_at: 900,
+    earliest_exit_at: 900,
+    blockers: [],
+    gameplay_ban_until: 1001,
+  }
+  expect(canSubmitVacation(s, false)).toBe(false)
+  expect(deletionState(s).ready).toBe(false)
+  s.now++
+  expect(s.view.vacation.active).toBe(true)
+  expect(canSubmitVacation(s, false)).toBe(true)
+  s.view.vacation.earliest_exit_at = 5000
+  expect(canSubmitVacation(s, false)).toBe(false)
+})

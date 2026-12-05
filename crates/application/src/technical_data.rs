@@ -166,7 +166,15 @@ fn building_data(data: &mut TechnicalData, building: Building, rules: &Ruleset) 
             } else {
                 String::new()
             };
-            data.fact("Mine output per hour", format!("{} × level × {growth}^level × {}{temperature}. Before production settings and energy shortages; excludes planet base income.", r.production[index], rules.speed));
+            let plasma = plasma_mine_bonus_bps(rules)
+                .map(|bps| {
+                    format!(
+                        " × (1 + {}% × completed Plasma level)",
+                        f64::from(bps[index]) / 100.0
+                    )
+                })
+                .unwrap_or_default();
+            data.fact("Mine output per hour", format!("{} × level × {growth}^level × {}{temperature}{plasma}. Before production settings and energy shortages; excludes planet base income.", r.production[index], rules.speed));
             data.fact(
                 "Energy demand at full output",
                 format!(
@@ -270,6 +278,19 @@ fn research_data(data: &mut TechnicalData, research: ResearchId, rules: &Ruleset
         EspionageTechnology => {
             data.fact("Report detail", "Disclosure score = arriving probes + sign(level difference) × level difference². The difference is your completed espionage level minus the target’s. Higher scores reveal more categories.");
             data.fact("Counterespionage", "Higher espionage relative to the target reduces detection risk. Risk also depends on arriving probes, defending ships and a random multiplier; no fixed success percentage is guaranteed.");
+        }
+        PlasmaTechnology if let Some(rates) = plasma_mine_bonus_bps(rules) => {
+            for (label, bps) in ["Metal output", "Crystal output", "Deuterium output"].into_iter().zip(rates) {
+                data.bonus(label, [i64::from(bps), 10_000], None, None);
+            }
+            data.fact("Applies to", "Mines on every planet you own. Each level adds the same share of mine output. Base income is separate.");
+        }
+        IonTechnology if rules.artifact.progression.as_ref().is_some_and(|p| p.ion_demolition()) => {
+            data.fact("Demolition cost", "Each completed Ion level saves 4% of the normal resource cost. Demolition is free from level 25 and takes the usual time.");
+        }
+        HyperspaceTechnology if let Some(percent) = cargo_percent_per_level(rules) => {
+            data.bonus("Base cargo capacity", [i64::from(percent), 100], None,
+                Some("Applies to each ship with a cargo hold, including Recyclers. Each surviving ship keeps the capacity it had at launch.".into()));
         }
         EnergyTechnology | LaserTechnology | IonTechnology | PlasmaTechnology | HyperspaceTechnology => data.fact("Effect", "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."),
     }
@@ -644,9 +665,53 @@ mod tests {
         );
     }
     #[test]
-    fn standard_plasma_projects_no_per_level_bonuses() {
+    fn ion_describes_the_discount_only_in_worlds_that_use_it() {
+        let fresh = standard_signup_rules(UniverseProfile::signup(1, 5).unwrap(), 5).unwrap();
+        let classic = upgrade_standard_rules(&rules()).unwrap();
+        let key = CatalogKey::Research(ResearchId::IonTechnology);
+        assert!(
+            data(&fresh, key)
+                .facts
+                .iter()
+                .any(|f| f.label == "Demolition cost"
+                    && f.value.contains("4%")
+                    && f.value.contains("25"))
+        );
+        assert!(
+            data(&classic, key)
+                .facts
+                .iter()
+                .any(|f| f.value.contains("No additional per-level"))
+        );
+    }
+    #[test]
+    fn plasma_catalog_explains_only_the_active_universes_bonuses() {
         let r = standard_signup_rules(UniverseProfile::signup(1, 100).unwrap(), 5).unwrap();
         let projected = data(&r, CatalogKey::Research(ResearchId::PlasmaTechnology));
+        let fractions: Vec<_> = projected
+            .bonuses
+            .iter()
+            .map(|b| (&*b.label, b.fraction.clone()))
+            .collect();
+        assert_eq!(
+            fractions,
+            vec![
+                ("Metal output", ["100".into(), "10000".into()]),
+                ("Crystal output", ["66".into(), "10000".into()]),
+                ("Deuterium output", ["33".into(), "10000".into()]),
+            ]
+        );
+        assert!(
+            data(&r, CatalogKey::Building(Building::CrystalMine))
+                .facts
+                .iter()
+                .any(|f| f.value.contains("0.66% × completed Plasma level"))
+        );
+        let retained = upgrade_standard_rules(&Ruleset::mvp_raids().unwrap()).unwrap();
+        let projected = data(
+            &retained,
+            CatalogKey::Research(ResearchId::PlasmaTechnology),
+        );
         assert!(projected.bonuses.is_empty());
         assert!(projected.combat.is_none());
         assert!(

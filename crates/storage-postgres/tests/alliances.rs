@@ -1789,11 +1789,11 @@ async fn leadership_changes_invalidate_deletion_guards_without_creating_presence
         .read_updates(f.bindings[0], Some(&cursors[0]), 128)
         .await
         .unwrap();
-    assert_eq!(updates.items.len(), 1);
-    assert!(
-        matches!(&updates.items[0].event,StreamEvent::Invalidate {minimum_viewer_revision} if minimum_viewer_revision=="1")
-    );
-    cursors[0] = updates.items[0].cursor.clone().unwrap();
+    assert!(matches!(updates.items.as_slice(), [
+        GameUpdate { event: StreamEvent::Invalidate { minimum_viewer_revision }, .. },
+        GameUpdate { event: StreamEvent::ChatChanged, .. },
+    ] if minimum_viewer_revision=="1"));
+    cursors[0] = updates.items.last().unwrap().cursor.clone().unwrap();
     f.store.alliance_command(create).await.unwrap();
     assert!(
         f.store
@@ -1823,11 +1823,23 @@ async fn leadership_changes_invalidate_deletion_guards_without_creating_presence
             .read_updates(f.bindings[n], Some(&cursors[n]), 128)
             .await
             .unwrap();
-        assert_eq!(updates.items.len(), 1);
+        // The new leader also joined the room after the saved cursor.
+        let (earlier, leadership) = updates.items.split_at(updates.items.len() - 1);
+        if n == 1 {
+            assert!(matches!(
+                earlier,
+                [GameUpdate {
+                    event: StreamEvent::ChatChanged,
+                    ..
+                }]
+            ));
+        } else {
+            assert!(earlier.is_empty());
+        }
         assert!(
-            matches!(&updates.items[0].event,StreamEvent::Invalidate {minimum_viewer_revision} if minimum_viewer_revision==expected)
+            matches!(leadership, [GameUpdate { event: StreamEvent::Invalidate { minimum_viewer_revision }, .. }] if minimum_viewer_revision==expected)
         );
-        cursors[n] = updates.items[0].cursor.clone().unwrap();
+        cursors[n] = leadership[0].cursor.clone().unwrap();
     }
     let revision = f.detail(1, alliance).await.revision;
     f.command(1, AllianceAction::Disband { alliance }, Some(revision))
@@ -1838,9 +1850,10 @@ async fn leadership_changes_invalidate_deletion_guards_without_creating_presence
         .read_updates(f.bindings[1], Some(&cursors[1]), 128)
         .await
         .unwrap();
-    assert!(
-        matches!(&updates.items[0].event,StreamEvent::Invalidate {minimum_viewer_revision} if minimum_viewer_revision=="2")
-    );
+    assert!(matches!(updates.items.as_slice(), [
+        GameUpdate { event: StreamEvent::Invalidate { minimum_viewer_revision }, .. },
+        GameUpdate { event: StreamEvent::ChatChanged, .. },
+    ] if minimum_viewer_revision=="2"));
     assert!(
         f.store
             .read_updates(f.bindings[2], Some(&cursors[2]), 128)

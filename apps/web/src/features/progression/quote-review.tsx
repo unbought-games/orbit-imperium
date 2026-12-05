@@ -104,6 +104,8 @@ export function ProgressionBlockers({
                   </BlockerValue>{' '}
                   more {b.resource?.toLowerCase()}
                 </>
+              ) : b.code === 'ActorBanned' ? (
+                'Gameplay ban active'
               ) : (
                 label(b.code)
               )}

@@ -22,6 +22,28 @@ fn creation_defaults_to_three_and_bridge_requires_explicit_acknowledgement() {
     assert!(parse_for_mode(&words, |_| None, false).is_err());
 }
 #[test]
+fn global_chat_toggle_requires_an_explicit_universe_and_boolean() {
+    let words = args(&[
+        "orbit",
+        "universe",
+        "global-chat",
+        "--universe",
+        ID,
+        "--enabled",
+        "false",
+    ]);
+    let UniverseCli::GlobalChat { universe, enabled } = parse(&words, |_| None).unwrap() else {
+        panic!()
+    };
+    assert_eq!(universe.to_string(), ID);
+    assert!(!enabled);
+    let mut bad = words;
+    bad.pop();
+    assert!(parse(&bad, |_| None).is_err());
+    bad.push("y".into());
+    assert!(parse(&bad, |_| None).is_err());
+}
+#[test]
 fn explicit_creation_speed_overrides_default() {
     for speed in ["2", "5"] {
         let words = args(&["orbit", "universe", "create", "--speed", speed]);

@@ -1,4 +1,6 @@
+import { PlayerApiKeys } from './player-api-keys'
 import { SettingsBackLink } from '../shell/settings-back-link'
+import { SharedReportSettings } from './shared-report-settings'
 import { GalaxyProbeSettings } from './galaxy-probe-settings'
 import { VacationSettings } from './vacation'
 import { EmpireDeletion } from './empire-deletion'
@@ -44,8 +46,14 @@ export function SettingsScreen() {
         <SupportContacts />
         <UniverseSettings />
       </SettingsPane>
+      <SettingsPane section="shared-reports" selected={selected}>
+        <SharedReportSettings />
+      </SettingsPane>
       <SettingsPane section="session" selected={selected}>
         <SessionSettings />
+      </SettingsPane>
+      <SettingsPane section="api-keys" selected={selected}>
+        <PlayerApiKeys />
       </SettingsPane>
       <SettingsPane section="deletion" selected={selected}>
         <EmpireDeletion heading={null} />

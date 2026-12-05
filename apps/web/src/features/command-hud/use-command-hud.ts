@@ -25,7 +25,9 @@ export function useCommandHud(model: Coordinator) {
     state,
     initialNotificationHistory,
   )
-  const [selection, select] = useState<HudTarget | 'inbox' | null>(null)
+  const [selection, select] = useState<HudTarget | 'inbox' | 'chat' | null>(
+    null,
+  )
   const expanded = useRef(false)
   expanded.current = selection !== null
   const [mailboxError, setMailboxError] = useState('')

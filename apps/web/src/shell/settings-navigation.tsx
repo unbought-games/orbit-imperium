@@ -3,10 +3,12 @@ import {
   ArrowLeft,
   ChevronRight,
   SlidersHorizontal,
+  Share2,
   UserRound,
   Shield,
   HeartHandshake,
   LogOut,
+  KeyRound,
   Trash2,
   Trophy,
 } from 'lucide-react'
@@ -82,7 +84,9 @@ export function SettingsNavigation({
         {destination('support', HeartHandshake)}
       </ContextNavigationGroup>
       <ContextNavigationGroup label="Account">
+        {destination('shared-reports', Share2)}
         {destination('session', LogOut)}
+        {destination('api-keys', KeyRound)}
         {destination('deletion', Trash2)}
       </ContextNavigationGroup>
     </ContextNavigation>

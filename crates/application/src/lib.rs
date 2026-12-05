@@ -1,5 +1,8 @@
+mod api_keys;
+pub use api_keys::*;
 mod cosmetic_catalog;
 pub mod diagnostics;
+pub mod player_permissions;
 mod request_observation;
 pub use cosmetic_catalog::*;
 pub use request_observation::*;
@@ -201,6 +204,8 @@ pub use setup::UniverseSetup;
 mod alliances;
 pub use alliances::*;
 
+mod chat;
+pub use chat::*;
 mod social;
 pub use social::*;
 

@@ -1,3 +1,4 @@
+import { shipCargo } from '../../client-model/ship-cargo'
 import type { components } from '../../contracts'
 type S = components['schemas']
 export type ShipEntry = S['CatalogEntry3']
@@ -60,7 +61,7 @@ export function comparisonStats(
   return {
     stationary: entry.key.id === 'SolarSatellite' && !entry.mobile,
     cost: defense?.cost ?? stats?.cost,
-    cargo: p?.cargo_capacity,
+    cargo: mode === 'current' ? shipCargo(p, research) : p?.cargo_capacity,
     drive,
     speed:
       mode === 'base'

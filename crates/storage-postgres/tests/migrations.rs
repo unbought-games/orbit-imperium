@@ -806,11 +806,7 @@ async fn account_membership_lookup_is_selective() {
         .execute(&pool)
         .await
         .unwrap();
-    let identity = include_str!("../src/identity.rs");
-    let q = identity
-        .split('"')
-        .find(|s| s.starts_with("SELECT universe,player,u.name FROM universe_memberships"))
-        .unwrap();
+    let q = include_str!("../src/identity/memberships.sql");
     let account: uuid::Uuid = sqlx::query_scalar("SELECT md5('a42')::uuid")
         .fetch_one(&pool)
         .await
@@ -1286,4 +1282,42 @@ async fn catalog_upgrade_keeps_stationed_and_flying_counts_and_resumes_paid_work
             .unwrap(),
         0
     );
+}
+
+#[tokio::test]
+async fn lasting_links_upgrade_preserves_active_disclosures_without_republishing_old_epochs() {
+    let (store, pool) = fresh().await;
+    let prior = sqlx::migrate::Migrator {
+        migrations: sqlx::migrate!("./migrations")
+            .iter()
+            .filter(|m| m.version < 77)
+            .cloned()
+            .collect::<Vec<_>>()
+            .into(),
+        ..sqlx::migrate::Migrator::DEFAULT
+    };
+    store.migrate_with_for_test(&prior).await.unwrap();
+    sqlx::raw_sql(r#"
+        INSERT INTO rulesets VALUES('fixture','fixture','{}');
+        INSERT INTO universes(id,epoch,development,speed,started_at,profile_hash)
+            VALUES(gen_random_uuid(),gen_random_uuid(),false,1,0,'fixture');
+        INSERT INTO players(id,universe) SELECT gen_random_uuid(),id FROM universes;
+        INSERT INTO mission_reports(universe,id,event,kind,at_ms,data)
+            SELECT id,gen_random_uuid(),gen_random_uuid(),'Combat',at,'{}' FROM universes, generate_series(1,2) at;
+        INSERT INTO mission_report_recipients(report,recipient,created_revision)
+            SELECT r.id,p.id,1 FROM mission_reports r JOIN players p ON r.universe=p.universe;
+        INSERT INTO mission_report_shares(report,recipient,epoch,token,options,names_at_publication)
+            SELECT p.report,p.recipient, CASE WHEN r.at_ms=1 THEN u.epoch ELSE gen_random_uuid() END,
+                gen_random_uuid(),'{"include_identity":false,"include_coordinates":false}','{}'
+            FROM mission_report_recipients p JOIN mission_reports r ON p.report=r.id JOIN universes u ON r.universe=u.id;
+    "#).execute(&pool).await.unwrap();
+    let active: serde_json::Value = sqlx::query_scalar("SELECT to_jsonb(s) FROM mission_report_shares s JOIN mission_reports r ON r.id=s.report WHERE r.at_ms=1")
+        .fetch_one(&pool).await.unwrap();
+    store.migrate().await.unwrap();
+    let retained: Vec<serde_json::Value> =
+        sqlx::query_scalar("SELECT to_jsonb(s) FROM mission_report_shares s")
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(retained, vec![active]);
 }

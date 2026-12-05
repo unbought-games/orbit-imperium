@@ -139,3 +139,9 @@ export function editionPath(universe: string, edition: string) {
     encodeURIComponent(edition)
   )
 }
+
+export type PrintedClipping = {
+  story: Clipping
+  issue: EditionSummary
+  corrections: S['ClippingCorrection'][]
+}

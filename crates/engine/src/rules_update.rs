@@ -133,17 +133,24 @@ pub fn settle_rules_boundary(
     body: &Body,
     settings: &ProductionSettings,
     satellites: i64,
-    technology: u32,
+    technology: impl Into<ProductionResearch>,
     at: Timestamp,
     current: &Ruleset,
 ) -> Result<ResourceCheckpoint, InvariantError> {
+    let technology = technology.into();
     if fusion_rule(current).is_some() {
         return settle_fusion(body, settings, satellites, technology, at, current);
     }
     crate::economy::settle_rates(
         body,
         at,
-        production_rates_with_settings(body, settings, satellites, current)?,
+        crate::economy::mine_production_rates(
+            body,
+            settings,
+            satellites,
+            technology.plasma,
+            current,
+        )?,
         current,
     )
 }

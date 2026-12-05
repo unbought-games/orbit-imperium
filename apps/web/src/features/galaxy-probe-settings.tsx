@@ -1,3 +1,6 @@
+import { useStore } from 'zustand'
+import { useGameScreen } from '../shell/screen-context'
+import { activeGameplayBanUntil } from '../client-model/game-projection'
 import { useId, useState } from 'react'
 import { usePlayerPreferences } from '../shell/player-preferences-context'
 import { validProbeCount } from '../client-model/player-preferences'
@@ -8,11 +11,16 @@ import { Button } from '../ui/button'
 import styles from './settings.module.css'
 
 export function GalaxyProbeSettings() {
+  const { model } = useGameScreen()
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
   const settings = usePlayerPreferences()
   const [edit, setEdit] = useState<string | null>(null)
   const help = useId()
   const saved = settings.preferences?.galaxy_probe_count
-  const count = edit ?? saved ?? ''
+  const count = (!banned ? edit : null) ?? saved ?? ''
   const invalid = edit !== null && !validProbeCount(count)
   return (
     <Section
@@ -30,6 +38,7 @@ export function GalaxyProbeSettings() {
         onSubmit={(event) => {
           event.preventDefault()
           if (
+            !banned &&
             saved &&
             !settings.busy &&
             !settings.error &&
@@ -45,7 +54,7 @@ export function GalaxyProbeSettings() {
             Probes per spy mission
             <NumberInput
               value={count}
-              disabled={settings.busy || !saved}
+              disabled={banned || settings.busy || !saved}
               aria-describedby={help}
               aria-invalid={invalid}
               onChange={(event) => setEdit(event.target.value)}
@@ -54,6 +63,7 @@ export function GalaxyProbeSettings() {
           <Button
             type="submit"
             disabled={
+              banned ||
               !saved ||
               settings.busy ||
               !!settings.error ||

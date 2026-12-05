@@ -21,6 +21,18 @@ Browser URLs use the name: `Andromeda` becomes `/u/andromeda/...` and `My Univer
 
 Renaming is allowed after players join. On the next page load or session refresh, the new name appears throughout the UI. Previous name-based links and old UUID-based browser links are unavailable; there are **no redirects or saved aliases**. Share the new address after a rename. Deploy the matching frontend and backend together because session membership metadata now includes the name.
 
+## Global chat
+
+Global chat is enabled by default in each protocol-4 universe. Change its availability while the server is running:
+
+```sh
+orbit universe global-chat --universe "$ORBIT_UNIVERSE_ID" --enabled false
+```
+
+Use `--enabled true` to reopen Global. Connected players receive the change through the live update stream. Alliance and Direct conversations remain available. Reopening Global restores its recent scrollback.
+
+Players can read the most recent 50 visible messages in Global and 100 in Alliance or each Direct conversation. Alliance history starts at the current join. These limits apply to reads. The server retains older messages in PostgreSQL, with no automatic expiry configured.
+
 ## Fresh installation
 
 Provision the database and supply `DATABASE_URL` privately. Build the frontend and the final binary:
@@ -101,11 +113,31 @@ target/universe-final/release/orbit universe config diff --universe "$ORBIT_UNIV
 target/universe-final/release/orbit universe config apply --universe "$ORBIT_UNIVERSE_ID" --file universe.json
 ```
 
-The version-1 document includes `universe`, `base_revision`, speed/topology context that is read-only to policy edits and the four admission fields (`signup_enabled`, `max_players`, `signup_per_minute`, `commands_per_minute`) plus the `bots` policy extension. Use `null` for `max_players` to restore geometric capacity. Its numeric ceiling must be 1 through geometric capacity; both rate limits must be integers 1–10000. Missing required fields are errors, not resets; the backward-compatible `bots.display` field defaults to `"visible"` when omitted. Changing this context or using another universe's file is rejected. After a speed activation, re-export policy documents so their speed context matches the current rules. The version-1 `immutable` field name is retained for compatibility; speed changes belong to rules activation.
+The version-1 document includes `universe`, `base_revision`, speed/topology context that is read-only to policy edits and the four admission fields (`signup_enabled`, `max_players`, `signup_per_minute`, `commands_per_minute`) plus the `bots` and `player_access` policy extensions. Use `null` for `max_players` to restore geometric capacity. Its numeric ceiling must be 1 through geometric capacity; both rate limits must be integers 1–10000. Missing required fields are errors, not resets; the backward-compatible `bots.display` field defaults to `"visible"` when omitted. Changing this context or using another universe's file is rejected. After a speed activation, re-export policy documents so their speed context matches the current rules. The version-1 `immutable` field name is retained for compatibility; speed changes belong to rules activation.
 
 A successful effective change advances revision once and records an audit entry. An unchanged retry returns `already_active`, even with an older base revision. A changed stale document conflicts: export again, reconcile the desired policy and review a fresh diff. Do not automatically retry a stale edit. Policy edits preserve gameplay hashes, queues and paid terms.
 
 Registration metadata and new attempts read the current policy. Enrollment rechecks availability/capacity transactionally after hashing; a request that locked the previous policy may finish before closure commits. After closure commits, enrollment cannot commit under the old policy. Signup counters stay local to each API process and are preserved through rate changes. The aggregate signup budget remains ten times the per-source/account limit. Command admission uses each universe's current policy and preserves duplicate receipt recovery. Login remains available when signup is closed.
+
+### Player and programmatic access
+
+Set `policy.player_access` in the exported universe document. The following example lets browser and native players read or write, except for saving preferences. An existing player can load preferences and receives HTTP 403 when saving. Programmatic credentials can read the operations available to their player.
+
+```json
+{
+  "player": {
+    "mode": "read_write",
+    "overrides": { "preferences.save": false }
+  },
+  "programmatic": { "mode": "read_only" }
+}
+```
+
+Each mode supplies a default for catalog permissions. Choose `disabled`, `read_only` or `read_write`. A permission ID mapped to `true` or `false` overrides that default for its credential class. Every permission required by a compound operation must pass. Unknown permission IDs fail config validation. [Permission IDs and effects](../architecture/player-api-permissions.md)
+
+Omitting a class or setting it to `null` restores its defaults. Player sessions have read/write gameplay access. Existing operator-issued bot tokens retain their supported gameplay writes under the universe’s bot policy. Delegated credentials default to reads and can only exercise permissions in their own grant. An explicit programmatic policy applies to both. Players manage read-only API keys in Settings → API keys. [Using a player API key](player-api-keys.md)
+
+Apply the document using the export/diff/apply workflow above. Each request reads the policy with the authenticated membership. An in-flight request may finish under the policy it already read. Finish upgrading API processes before relying on restrictions.
 
 ## Beginner protection multiplier
 

@@ -10,11 +10,20 @@ pub struct ReportShareOptions {
     pub include_identity: bool,
     pub include_coordinates: bool,
 }
+fn public_observation() -> ReportShareOptions {
+    ReportShareOptions {
+        include_identity: true,
+        include_coordinates: true,
+    }
+}
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum ReportShareAction {
     Status,
-    Create { options: ReportShareOptions },
+    Create {
+        #[serde(default = "public_observation")]
+        options: ReportShareOptions,
+    },
     Revoke,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]

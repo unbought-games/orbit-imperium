@@ -90,6 +90,9 @@ impl PgStore {
             .map_err(db_error)?
             .ok_or(StoreError::NotFound)?;
         crate::binding::check_read(&mut tx, b).await?;
+        if !matches!(action, InsigniaAction::Load) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         let grants: Vec<String> = sqlx::query_scalar(
             "SELECT item_id FROM cosmetic_grants WHERE account=$1 AND kind='insignia'",
         )

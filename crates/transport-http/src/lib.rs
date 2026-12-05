@@ -21,10 +21,15 @@ pub use insignias::Customization;
 mod alliance_images;
 mod alliance_media;
 mod alliances;
+mod api_keys;
 mod bootstrap;
 mod bootstrap_html;
 mod bots;
 mod bound_api;
+mod player_access;
+use permissions::routes as operation;
+use player_access::authenticate_gameplay;
+use player_permissions as permissions;
 mod home_seo;
 mod hosted_auth;
 mod invitation_identity;
@@ -35,6 +40,7 @@ pub use invitation_card::InvitationCard;
 mod location_preview;
 mod native_auth;
 pub use native_auth::resolve_player_session_digest;
+mod chat;
 mod oidc;
 mod oidc_enrollment;
 mod password_work;
@@ -289,6 +295,14 @@ where
             "/v1/session",
             post(login::<S>).get(session::<S>).delete(logout::<S>),
         )
+        .route(
+            "/v1/universes/{id}/api-keys",
+            get(api_keys::list::<S>).post(api_keys::create::<S>),
+        )
+        .route(
+            "/v1/universes/{id}/api-keys/{key}",
+            axum::routing::patch(api_keys::rename::<S>).delete(api_keys::revoke::<S>),
+        )
         .route("/v1/universes/{id}/bot-status", get(bots::status::<S>))
         .route("/v1/universes/{id}/bot-retire", post(bots::retire::<S>))
         .route(
@@ -317,6 +331,11 @@ where
         .route("/v1/universes/{id}/presence", post(gameplay::presence::<S>))
         .route("/v1/universes/{id}/world", post(gameplay::query::<S>))
         .route("/v1/universes/{id}/rankings", post(gameplay::rankings::<S>))
+        .route("/v1/universes/{id}/chat/query", post(chat::query::<S>))
+        .route(
+            "/v1/universes/{id}/chat/commands",
+            post(chat::command::<S>).layer(DefaultBodyLimit::max(16 * 1024)),
+        )
         .route("/v1/universes/{id}/social/query", post(social::query::<S>))
         .route(
             "/v1/universes/{id}/social/commands",
@@ -391,6 +410,10 @@ where
             get(shared_report_preview::page::<S>),
         )
         .route(
+            "/reports/shared/{token}/preview.png",
+            get(shared_report_preview::image::<S>),
+        )
+        .route(
             "/v1/shared-reports/{token}",
             get(gameplay::shared_report::<S>),
         )
@@ -420,7 +443,7 @@ where
         ))
 }
 
-struct Problem(ServiceError);
+pub struct Problem(ServiceError);
 
 fn snapshot_response<T: serde::Serialize>(
     headers: &HeaderMap,
@@ -550,45 +573,10 @@ async fn authenticate<S: IdentityStore>(
     h: &HeaderMap,
     mutation: bool,
 ) -> Result<AuthenticatedSession, Problem> {
-    let _timing = request_observation::AuthenticationTimer::new();
-    if let Some(value) = h.get(header::AUTHORIZATION) {
-        if native_auth::bearer(h).is_some() {
-            return native_auth::authenticate(s, h).await;
-        }
-        let bearer = value
-            .to_str()
-            .ok()
-            .and_then(|v| v.strip_prefix("Bearer "))
-            .filter(|v| !v.is_empty() && v.len() <= 256)
-            .ok_or(ServiceError::Unauthenticated)?;
-        return s
-            .updates
-            .authenticate_machine(&token_digest(bearer))
-            .await
-            .map_err(ServiceError::from)?
-            .ok_or(ServiceError::Unauthenticated.into());
-    }
-    if let Some(rp) = &s.oidc {
-        s.updates
-            .revalidate_oidc(
-                &token_digest(token(h).ok_or(ServiceError::Unauthenticated)?),
-                rp,
-            )
-            .await
-            .map_err(oidc::session_error)?;
-    }
-    let session = s
-        .sessions
-        .authenticate(token(h).ok_or(ServiceError::Unauthenticated)?)
-        .await?;
-    if mutation {
-        origin(s, h)?;
-        if h.get("x-csrf-token").and_then(|v| v.to_str().ok()) != Some(session.csrf.as_str()) {
-            return Err(ServiceError::Forbidden.into());
-        }
-    }
-    Ok(session)
+    let verified = player_access::verify_credential(s, h, mutation, SessionRead::Identity).await?;
+    verified.into_player_session()
 }
+
 fn cookie<S>(s: &HttpState<S>, value: &str, age: u32) -> String {
     s.config.session_cookie("orbit_session", value, age)
 }

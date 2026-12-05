@@ -5,7 +5,9 @@ pub(super) async fn status<S: GameStore + IdentityStore>(
     h: HeaderMap,
     Path(id): Path<uuid::Uuid>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, false).await?;
+    let session = authenticate_gameplay(&s, &h, false)
+        .await?
+        .authorize(UniverseId(id), operation::BOT_STATUS)?;
     Ok(no_store_json(
         s.updates
             .bot_status(principal(&session, UniverseId(id))?)
@@ -24,7 +26,9 @@ pub(super) async fn retire<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<Retirement>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::BOT_RETIRE)?;
     s.updates
         .retire_bot(principal(&session, UniverseId(id))?, &q.reason)
         .await
@@ -39,7 +43,9 @@ pub(super) async fn commands<S: GameStore + IdentityStore>(
 ) -> Result<Response, Problem> {
     super::request_observation::action(RequestAction::of_v3(&q.command));
     super::request_observation::correlate(UniverseId(id), q.command_id);
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), permissions::command::classify(&q.domain()?))?;
     let u = UniverseId(id);
     let p = principal(&session, u)?;
     path_binding(u, q.binding)?;
@@ -63,8 +69,8 @@ pub(super) async fn public_access<S: GameStore + IdentityStore>(
     if !bearer && token(h).is_none() {
         return Ok(());
     }
-    let session = match authenticate(s, h, false).await {
-        Ok(session) => session,
+    let session = match authenticate_gameplay(s, h, false).await {
+        Ok(verified) => verified.session,
         Err(Problem(ServiceError::Unauthenticated)) if !bearer => return Ok(()),
         Err(error) => return Err(error),
     };

@@ -124,7 +124,7 @@ for (const [path, operations] of Object.entries(schema.paths)) {
  if (!path.includes('/universes/')) continue;
  for (const method of ['get','post','put','patch','delete']) {
   const operation=operations[method]; if(!operation)continue;
-  assert.ok(['retired','recovery-or-metadata','admission','tactical-or-quote','social-or-status','profile-or-tactical','caller-supplied-simulation','public','free-observation'].includes(operation['x-bot-category']),`${method} ${path} requires an explicit bot accounting classification`);
+  assert.ok(['retired','player-session-only','recovery-or-metadata','admission','tactical-or-quote','social-or-status','profile-or-tactical','caller-supplied-simulation','public','free-observation'].includes(operation['x-bot-category']),`${method} ${path} requires an explicit bot accounting classification`);
  }
 }
 console.log('Every versioned universe operation has a bot accounting classification.');

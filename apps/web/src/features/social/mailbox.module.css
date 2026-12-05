@@ -265,39 +265,38 @@
 .rowEnd {
   position: relative;
   display: grid;
+  grid-auto-flow: column;
+  justify-content: end;
+  gap: 8px;
   align-items: center;
   justify-items: end;
-  grid-template-columns: minmax(3rem, 1fr) auto;
-  column-gap: 8px;
   font-size: 0.75rem;
   line-height: 1.25;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.quickActions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 3px;
-}
 .rowEnd time {
-  grid-area: 1/2;
   pointer-events: none;
 }
 .quickActions {
-  grid-area: 1/1;
-}
-.quickActions {
-  opacity: 0;
-  pointer-events: none;
-}
-.row:focus-within .quickActions,
-.row:hover .quickActions {
-  opacity: 1;
-  pointer-events: auto;
-}
-.quickActions button {
+  position: relative;
   z-index: 2;
+}
+/* A touchscreen can share a device with a hover-capable primary pointer. */
+@media (min-width: 768px) and (hover: hover) and (not (any-pointer: coarse)) {
+  .rowEnd time,
+  .quickActions {
+    grid-area: 1 / 1;
+  }
+  .quickActions {
+    opacity: 0;
+  }
+  .row:is(:hover, :focus-within) .quickActions {
+    opacity: 1;
+  }
+  .row:is(:hover, :focus-within) .rowEnd:has(.quickActions) time {
+    opacity: 0;
+  }
 }
 
 .footer {
@@ -438,8 +437,7 @@
     align-self: start;
     gap: 3px;
   }
-  .row .rowEnd,
-  .row .reportEnd {
+  .row .rowEnd {
     display: flex;
     flex-direction: column;
     position: static;
@@ -451,8 +449,7 @@
     font-size: var(--font-size-xs);
     line-height: 1.4;
   }
-  .rowEnd time,
-  .reportEnd time {
+  .rowEnd time {
     position: absolute;
     grid-area: auto;
     inset-block-start: 5px;
@@ -465,23 +462,11 @@
   .row .rowSubject {
     padding-inline-end: 22px;
   }
-  .row .quickActions {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .row .quickActions > .starAction {
-    display: none;
-  }
   .summaryLine {
     gap: 1px 8px;
   }
   .row .rowLink {
     font-size: 0.97rem;
-  }
-}
-@media (hover: none) and (min-width: 768px) {
-  .quickActions {
-    display: none;
   }
 }
 .backdrop {
@@ -601,15 +586,6 @@
 .shortScope {
   display: none;
 }
-.reportEnd {
-  display: flex;
-  justify-content: flex-end;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-}
-.reportEnd button,
 .rowBody a:not(.rowLink) {
   position: relative;
   z-index: 2;

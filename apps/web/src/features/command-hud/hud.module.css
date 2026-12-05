@@ -1330,3 +1330,34 @@
     max-height: calc(100dvh - 252px - env(safe-area-inset-bottom));
   }
 }
+
+.headingAction {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.dialog[data-chat] {
+  overflow: hidden;
+}
+.dialog[data-chat] .dialogInterior {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  box-sizing: border-box;
+  padding-bottom: var(--space-4);
+}
+.dialog[data-chat] .panelContent {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 767px) {
+  .dialog[data-chat] {
+    bottom: calc(
+      var(--chat-viewport-bottom, 0px) + max(8px, env(safe-area-inset-bottom))
+    );
+    max-height: calc(
+      var(--chat-viewport-height, 100dvh) - 24px - env(safe-area-inset-bottom)
+    );
+  }
+}

@@ -23,6 +23,9 @@ pub enum PlayerLifecycle {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerPolicy {
+    /// Exclusive deadline in Unix milliseconds. Only restricts this actor.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gameplay_ban_until: Option<Timestamp>,
     /// Explicit player intent. Automatic pending deletion is derived from presence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletion_requested_at: Option<Timestamp>,
@@ -32,6 +35,15 @@ pub struct PlayerPolicy {
     pub lifecycle: PlayerLifecycle,
     pub policy_hash: Hash,
     pub revision: i64,
+}
+impl PlayerPolicy {
+    pub fn require_gameplay(&self, at: Timestamp) -> Result<(), GameError> {
+        if self.gameplay_ban_until.is_some_and(|until| at < until) {
+            Err(GameError::ActorBanned)
+        } else {
+            Ok(())
+        }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BodyActivity {
@@ -176,6 +188,7 @@ fn check_action_policy(
         .get(&actor)
         .filter(|_| w.covered_players.contains(&actor))
         .ok_or(GameError::PolicyUnavailable)?;
+    p.require_gameplay(at)?;
     if p.vacation.is_active() {
         return Err(GameError::ActorVacation);
     }

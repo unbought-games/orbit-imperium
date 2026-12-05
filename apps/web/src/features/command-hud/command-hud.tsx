@@ -1,5 +1,7 @@
 import { usePlayerIdentity } from '../../shell/player-profiles-context'
 import { useIdentityTitle } from '../../client-model/use-identity-title'
+import { useHudChat } from '../chat/use-hud-chat'
+import { ChatPreview } from '../chat/chat-preview'
 import { TutorialAdvisor } from '../tutorial/advisor'
 import { BriefingLink } from '../tutorial/briefing-link'
 import { ReleaseAnnouncement } from '../announcements/release-announcement'
@@ -38,6 +40,10 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
   const identity = usePlayerIdentity(view.binding.player)
   const title = useIdentityTitle(identity?.title)
   const hud = useCommandHud(model)
+  const chatEnabled = view.capabilities.some(
+    (c) => c.capability === 'LiveChat' && c.enabled,
+  )
+  const chatPanel = useHudChat(model, hud, chatEnabled)
   const navigate = useNavigate()
   const layer = useRef<HTMLDivElement>(null)
   const href = useLocation({ select: (location) => location.href })
@@ -95,6 +101,22 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
             >
               {(announcementProps, announcing) => (
                 <CommandOrb
+                  chatPreview={
+                    chatEnabled &&
+                    !quietReading &&
+                    !hud.selection && (
+                      <ChatPreview
+                        panel={chatPanel}
+                        universe={universeName}
+                        hideSnippet={
+                          tutorialSpeaking ||
+                          announcing ||
+                          incomingThreats(hud.state).length > 0 ||
+                          hud.toasts.length > 0
+                        }
+                      />
+                    )
+                  }
                   hud={hud}
                   address={title.address}
                   triggerProps={tutorialProps ?? announcementProps}
@@ -108,6 +130,7 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
         </TutorialAdvisor>
       </div>
       <HudPanel
+        chatPanel={chatEnabled ? chatPanel : undefined}
         hud={hud}
         model={model}
         universe={universeName}

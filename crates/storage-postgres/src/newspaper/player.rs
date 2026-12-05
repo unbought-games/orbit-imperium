@@ -288,6 +288,9 @@ impl PgStore {
             });
         }
         crate::command_window::check(&mut tx, q.command_id).await?;
+        if !matches!(q.action, PressAction::ReadNotice { .. }) {
+            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+        }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
         let at = now(&mut tx).await?;
         let id = apply(&mut tx, b, at, q.action).await?;

@@ -13,6 +13,9 @@ Direct database world management. Uses DATABASE_URL; normal production builds su
   set|give research USER ITEM=LEVEL...
   set ships|building|resources --user USER --all-planets ITEM=VALUE...
   set player USER [--activity active|inactive7|inactive28] [--vacation true|false]
+  ban USER --duration 1d [--force-vacation] [--planet G:S:P|--all-planets PRODUCER=PERCENT...]
+  unban USER
+  set production G:S:P PRODUCER=PERCENT... [--user USER]
   add player --user USER --password PASSWORD [--planet G:S:P]
   add planet --owner USER [--planet G:S:P] [--name TEXT]
   add bot --name USER [--planet G:S:P] [--near G:S:P] [--preset weak|strong]
@@ -65,7 +68,10 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
         let a = &args[j];
         if let Some(flag) = a.strip_prefix("--") {
             let flag = flag.to_ascii_lowercase();
-            let value = if matches!(flag.as_str(), "help" | "json" | "replace" | "all-planets") {
+            let value = if matches!(
+                flag.as_str(),
+                "help" | "json" | "replace" | "all-planets" | "force-vacation"
+            ) {
                 String::from("true")
             } else {
                 j += 1;
@@ -162,6 +168,8 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
             name: flags.remove("name"),
             password: flags.remove("password"),
             preset: flags.remove("preset"),
+            duration: flags.remove("duration"),
+            force_vacation: flags.remove("force-vacation").is_some(),
             activity: flags.remove("activity"),
             vacation: flags
                 .remove("vacation")
@@ -193,6 +201,13 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
                     e.planet = Some(words.remove(0));
                 }
                 c
+            }
+            "ban" | "unban" => {
+                if words.is_empty() || words[0].contains('=') || e.user.is_some() {
+                    return Err("specify the empire username after ban or unban".into());
+                }
+                e.user = Some(words.remove(0));
+                "production".into()
             }
             "add" => {
                 if words.len() != 1 {
@@ -250,6 +265,7 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
         let map = match category.as_str() {
             "resources" => &mut e.resources,
             "ships" => &mut e.ships,
+            "production" => &mut e.production,
             "defenses" => &mut e.defenses,
             "missiles" => &mut e.missiles,
             "building" | "buildings" => &mut e.buildings,

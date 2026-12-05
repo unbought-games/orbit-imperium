@@ -38,6 +38,9 @@ pub struct Credentials {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Membership {
+    /// Populated only when a request needs gameplay authorization.
+    #[serde(skip)]
+    pub player_access: Option<crate::player_permissions::PlayerAccessPolicy>,
     pub universe: UniverseId,
     pub universe_name: String,
     pub player: PlayerId,
@@ -53,6 +56,12 @@ pub struct UniverseSummary {
     pub universe: UniverseId,
     pub name: String,
 }
+#[derive(Clone, Copy)]
+pub enum SessionRead {
+    Identity,
+    Gameplay,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AuthenticatedSession {
     pub account: AccountId,
@@ -175,11 +184,18 @@ impl<S: IdentityStore> SessionService<S> {
         Ok(LoginResult { token, session })
     }
     pub async fn authenticate(&self, token: &str) -> Result<AuthenticatedSession, ServiceError> {
+        self.authenticate_for(token, SessionRead::Identity).await
+    }
+    pub async fn authenticate_for(
+        &self,
+        token: &str,
+        purpose: SessionRead,
+    ) -> Result<AuthenticatedSession, ServiceError> {
         if token.len() != 64 {
             return Err(ServiceError::Unauthenticated);
         }
         self.store
-            .lookup_session(&token_digest(token))
+            .lookup_session_for(&token_digest(token), purpose)
             .await?
             .ok_or(ServiceError::Unauthenticated)
     }

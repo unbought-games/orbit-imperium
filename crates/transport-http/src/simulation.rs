@@ -9,7 +9,9 @@ pub(super) async fn simulate<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<SimulationQuery>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &h, true).await?;
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .authorize(UniverseId(id), operation::COMBAT_SIMULATE)?;
     let u = UniverseId(id);
     s.game.require_protocol(session.account, u, 4).await?;
     path_binding(u, q.context.binding)?;

@@ -159,20 +159,22 @@ export function ReportListRow({
       <span className={mail.typeLabel}>
         {report.hidden ? 'Archived' : reportKindLabel(report.kind)}
       </span>
-      <div className={mail.reportEnd}>
+      <div className={mail.rowEnd}>
         <time
           dateTime={new Date(report.observed_at).toISOString()}
           title={exactTime(report.observed_at)}
         >
           {reportAge(report.observed_at, now)}
         </time>
-        <ReportVisibilityButton
-          model={model}
-          report={report.id}
-          hidden={report.hidden}
-          disabled={disabled}
-          compact
-        />
+        <div className={mail.quickActions}>
+          <ReportVisibilityButton
+            model={model}
+            report={report.id}
+            hidden={report.hidden}
+            disabled={disabled}
+            compact
+          />
+        </div>
       </div>
     </article>
   )

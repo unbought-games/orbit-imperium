@@ -87,6 +87,7 @@ export async function readJsonResponse(res: Response): Promise<unknown> {
 const bootstrapHeaders = {
   'X-Orbit-Bootstrap-Tutorial': '1',
   'X-Orbit-View-Metadata': '1',
+  'X-Orbit-Live-Chat': '1',
   'X-Orbit-Debris-Settings': '1',
 }
 
@@ -260,7 +261,10 @@ export function gamePort(csrf: string): GamePort {
             kind: query?.kind ?? null,
             filter: query?.filter,
             limit: query?.limit ?? 50,
-            include_hidden: includeHidden || query?.filter.hidden === true,
+            include_hidden:
+              includeHidden ||
+              query?.filter.hidden === true ||
+              !!query?.filter.shared_only,
           },
           csrf,
           10000,
@@ -317,6 +321,7 @@ export function gamePort(csrf: string): GamePort {
           10000,
           {
             'X-Orbit-View-Metadata': '1',
+            'X-Orbit-Live-Chat': '1',
             ...(minimumViewerRevision
               ? { 'X-Orbit-Minimum-Revision': minimumViewerRevision }
               : {}),

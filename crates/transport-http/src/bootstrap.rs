@@ -245,6 +245,9 @@ pub(super) fn private_response(headers: &HeaderMap, value: impl serde::Serialize
     {
         snapshot.remove("tutorial");
     }
+    if !chat::requested(headers) {
+        chat::omit_legacy_bootstrap_capability(&mut value);
+    }
     if !wants_debris_settings(headers)
         && let Some(settings) = value
             .pointer_mut("/result/game/snapshot/settings")
@@ -436,6 +439,35 @@ mod tests {
                 assert_eq!(metadata["identity_valid_until"], 123);
                 assert_eq!(metadata["refresh_generation"], "opaque-generation");
             }
+        }
+    }
+    #[tokio::test]
+    async fn bootstrap_advertises_chat_only_when_the_client_can_decode_it() {
+        for requested in [false, true] {
+            let mut headers = HeaderMap::new();
+            if requested {
+                headers.insert("x-orbit-live-chat", "1".parse().unwrap());
+            }
+            let response = private_response(
+                &headers,
+                serde_json::json!({
+                    "result":{"game":{"snapshot":{"view":{"protocol":4,"capabilities":[
+                        {"capability":"Reports","enabled":true,"reason":"Available"},
+                        {"capability":"LiveChat","enabled":true,"reason":"Available"}
+                    ]}}}}
+                }),
+            );
+            let bytes = axum::body::to_bytes(response.into_body(), 65536)
+                .await
+                .unwrap();
+            let result: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            let capabilities = result
+                .pointer("/result/game/snapshot/view/capabilities")
+                .unwrap()
+                .as_array()
+                .unwrap();
+            assert_eq!(capabilities[0]["capability"], "Reports");
+            assert_eq!(capabilities.len(), if requested { 2 } else { 1 });
         }
     }
     #[tokio::test]

@@ -38,6 +38,55 @@ pub(crate) async fn check_read(tx: &mut Tx<'_>, binding: Binding) -> Result<(), 
     let actual = current_read(tx, binding.account, binding.universe).await?;
     validate(actual, binding)
 }
+/// Call within a begin_tx transaction: its shared world-edit gate orders this
+/// authorization and the entire write against operator ban changes.
+pub(crate) async fn require_gameplay(
+    tx: &mut Tx<'_>,
+    universe: UniverseId,
+    player: PlayerId,
+) -> Result<(), StoreError> {
+    // Early-protocol universes have no player policies. Existing policies
+    // without a deadline (including pre-ban data) need no clock read.
+    let policy: Option<serde_json::Value> = sqlx::query_scalar(
+        "SELECT data FROM player_policies WHERE universe=$1 AND id=$2 AND data->>'gameplay_ban_until' IS NOT NULL",
+    )
+    .bind(universe.0)
+    .bind(player.0)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    if let Some(data) = policy {
+        let policy: orbit_engine::PlayerPolicy = crate::ordering::decode_supported(data)?;
+        policy
+            .require_gameplay(now(tx).await?)
+            .map_err(StoreError::GameRejected)?;
+    }
+    Ok(())
+}
+
+/// Account-addressed actions such as publishing another player's history may
+/// have no empire in this epoch. Only the actor's own membership can be banned.
+pub(crate) async fn require_account_gameplay(
+    tx: &mut Tx<'_>,
+    account: AccountId,
+    universe: UniverseId,
+    epoch: Epoch,
+) -> Result<(), StoreError> {
+    let player: Option<uuid::Uuid> = sqlx::query_scalar(
+        "SELECT m.player FROM universe_memberships m JOIN universes u ON u.id=m.universe WHERE m.account=$1 AND u.id=$2 AND u.epoch=$3",
+    )
+    .bind(account.0)
+    .bind(universe.0)
+    .bind(epoch.0)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    if let Some(player) = player {
+        require_gameplay(tx, universe, PlayerId(player)).await?;
+    }
+    Ok(())
+}
+
 fn validate(actual: Binding, binding: Binding) -> Result<(), StoreError> {
     if actual.epoch != binding.epoch {
         return Err(StoreError::EpochChanged);

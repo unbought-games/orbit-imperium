@@ -300,13 +300,20 @@ impl PgStore {
         &self,
         digest: &str,
     ) -> Result<Option<AuthenticatedSession>, StoreError> {
-        let row=sqlx::query("SELECT t.account,t.player,t.universe,u.name FROM bot_tokens t JOIN universe_memberships m ON (m.universe,m.player,m.account)=(t.universe,t.player,t.account) JOIN universes u ON u.id=t.universe WHERE digest=$1 AND revoked_at IS NULL").bind(digest).fetch_optional(self.read_pool()?).await.map_err(db_error)?;
+        let row=sqlx::query("SELECT t.account,t.player,t.universe,u.name, p.player_access FROM bot_tokens t JOIN universe_memberships m ON (m.universe,m.player,m.account)=(t.universe,t.player,t.account) JOIN universes u ON u.id=t.universe JOIN universe_policies_v2 p ON p.universe=t.universe WHERE digest=$1 AND revoked_at IS NULL").bind(digest).fetch_optional(self.read_pool()?).await.map_err(db_error)?;
         row.map(|r| {
             Ok(AuthenticatedSession {
                 account: AccountId(r.try_get("account").map_err(db_error)?),
                 csrf: String::new(),
                 expires_at: i64::MAX,
                 memberships: vec![Membership {
+                    player_access: Some(
+                        r.try_get::<sqlx::types::Json<player_permissions::PlayerAccessPolicy>, _>(
+                            "player_access",
+                        )
+                        .map_err(db_error)?
+                        .0,
+                    ),
                     universe: UniverseId(r.try_get("universe").map_err(db_error)?),
                     player: PlayerId(r.try_get("player").map_err(db_error)?),
                     universe_name: r.try_get("name").map_err(db_error)?,
@@ -322,11 +329,31 @@ impl PgStore {
         reason: &str,
     ) -> Result<(), StoreError> {
         let mut tx = self.begin_tx(self.admission_pool()?).await?;
-        lock_bot(&mut tx, u, player)
-            .await?
-            .ok_or(StoreError::NotFound)?;
-        retire(&mut tx, u, player, reason, None).await?;
+        Self::retire_locked(&mut tx, u, player, reason).await?;
         tx.commit().await.map_err(db_error)
+    }
+    pub(crate) async fn retire_own_bot(
+        &self,
+        p: Principal,
+        reason: &str,
+    ) -> Result<(), StoreError> {
+        let mut tx = self.begin_tx(self.admission_pool()?).await?;
+        let binding = crate::binding::current_read(&mut tx, p.account, p.universe).await?;
+        if binding.player != p.player {
+            return Err(StoreError::NotFound);
+        }
+        crate::binding::require_gameplay(&mut tx, p.universe, p.player).await?;
+        Self::retire_locked(&mut tx, p.universe, p.player, reason).await?;
+        tx.commit().await.map_err(db_error)
+    }
+    async fn retire_locked(
+        tx: &mut Tx<'_>,
+        u: UniverseId,
+        player: PlayerId,
+        reason: &str,
+    ) -> Result<(), StoreError> {
+        lock_bot(tx, u, player).await?.ok_or(StoreError::NotFound)?;
+        retire(tx, u, player, reason, None).await
     }
     pub(crate) async fn read_bot_status(&self, p: Principal) -> Result<BotStatus, StoreError> {
         let mut tx = crate::snapshots::begin(self, self.read_pool()?).await?;

@@ -43,6 +43,7 @@ fn fleet(n: u128, owner: PlayerId, target: PlayerId, leg: MissionLeg) -> Mission
             position: 4,
         },
         terms: FleetTermsData {
+            cargo_profile: None,
             group_revision: None,
             holding: None,
             intent,
@@ -279,6 +280,7 @@ fn world_capabilities_preserve_existing_positions_and_profile_compatibility() {
             "Espionage",
             "Harvest",
             "Reports",
+            "LiveChat",
         ];
         if attack {
             names.push("Attack");
@@ -324,6 +326,7 @@ fn snapshot() -> ViewerSnapshot {
                 policies: [(
                     research.owner,
                     PlayerPolicy {
+                        gameplay_ban_until: None,
                         player: research.owner,
                         last_presence_at: 0,
                         vacation: VacationState::default(),

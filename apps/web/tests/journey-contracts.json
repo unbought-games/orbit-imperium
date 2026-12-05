@@ -787,16 +787,16 @@
     "titlePath": [
       "public report is readable without game initialization"
     ],
-    "risk": "An anonymous shared report must read just its public token and render the redacted observation without initializing a private game."
+    "risk": "An anonymous shared report opens its server-provided observation without a second fetch or private game initialization."
   },
   {
     "file": "report-sharing.spec.ts",
     "project": "",
     "titlePath": [
       "touch sharing controls",
-      "list archiving keeps a shared link available after confirmed unstar and reload"
+      "list archiving keeps a shared link available after unstar and reload"
     ],
-    "risk": "After explicitly confirming unstar, archiving from the list must preserve the unlisted link on a fresh archived-detail document without sending revoke."
+    "risk": "After unstarring, archiving from the list must preserve the unlisted link on a fresh archived-detail document until explicitly unshared in Settings."
   },
   {
     "file": "research-network.spec.ts",
@@ -982,6 +982,14 @@
       "iOS installed app keeps scrolling, fixed navigation and menu taps after resizing"
     ],
     "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
+  },
+  {
+    "file": "live-chat.spec.ts",
+    "project": "",
+    "titlePath": [
+      "a player opens a sender dossier in Global and sends a private reply without leaving the shipyard"
+    ],
+    "risk": "On touch devices selecting a speaker must expose direct chat inside the command orb and send to that player without navigating to their public page or posting to Global."
   },
   {
     "file": "mail-inbox.spec.ts",

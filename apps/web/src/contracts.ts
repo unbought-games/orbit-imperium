@@ -41,6 +41,8 @@ export interface paths {
                 header?: {
                     /** @description Set to 1 to include active ship debris rules in returned world settings. */
                     "X-Orbit-Debris-Settings"?: components["parameters"]["DebrisSettings"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path?: never;
                 cookie?: never;
@@ -231,6 +233,8 @@ export interface paths {
                 header?: {
                     "X-Orbit-View-Metadata"?: "1";
                     "X-Orbit-Minimum-Revision"?: components["schemas"]["Decimal"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path: {
                     universe: string;
@@ -1602,6 +1606,8 @@ export interface paths {
                 header?: {
                     /** @description Set to 1 to include active ship debris rules in returned world settings. */
                     "X-Orbit-Debris-Settings"?: components["parameters"]["DebrisSettings"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path?: never;
                 cookie?: never;
@@ -1698,6 +1704,8 @@ export interface paths {
                     "X-Orbit-Auth-Metadata"?: "1";
                     /** @description Set to 1 to include active ship debris rules in returned world settings. */
                     "X-Orbit-Debris-Settings"?: components["parameters"]["DebrisSettings"];
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path?: never;
                 cookie?: never;
@@ -1738,6 +1746,8 @@ export interface paths {
                 };
                 header?: {
                     "Last-Event-ID"?: string;
+                    /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+                    "X-Orbit-Live-Chat"?: components["parameters"]["LiveChat"];
                 };
                 path: {
                     universe: string;
@@ -4770,6 +4780,306 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/universes/{universe}/chat/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the current room list or recent authorized room history. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    universe: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatQueryRequest"];
+                };
+            };
+            responses: {
+                /** @description Bound response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatView"];
+                    };
+                };
+                /** @description Typed service problem */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Access or bot participation denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Typed service problem */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                426: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/universes/{universe}/chat/commands": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Send a message or mark a room read through a delivered message sequence. */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    universe: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ChatCommandRequest"];
+                };
+            };
+            responses: {
+                /** @description Bound response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ChatCommandResult"];
+                    };
+                };
+                /** @description Typed service problem */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Access or bot participation denied */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                    };
+                };
+                /** @description Typed service problem */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                426: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+                /** @description Typed service problem */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/problem+json": components["schemas"]["Problem4"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/universes/{universe}/api-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List key metadata for this empire */
+        get: operations["listPlayerKeys"];
+        put?: never;
+        /** Issue a named read-only key for this empire */
+        post: operations["createPlayerKey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/universes/{universe}/api-keys/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke an empire key */
+        delete: operations["revokePlayerKey"];
+        options?: never;
+        head?: never;
+        /** Rename an empire key */
+        patch: operations["renamePlayerKey"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4886,8 +5196,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
         };
         Quote: {
             profile_hash: string;
@@ -4921,8 +5230,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
             expected_terms_hash: string;
         } | {
             /** @constant */
@@ -5385,8 +5693,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest3"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
             expected_terms_hash: string;
         } | {
             /** @constant */
@@ -5443,8 +5750,7 @@ export interface components {
             target: string;
             ships: components["schemas"]["ShipRequest3"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
         } | {
             /** @constant */
             type: "Demolition";
@@ -5495,7 +5801,7 @@ export interface components {
             paid: components["schemas"]["Resources"];
             duration_ms: number;
             /** @enum {unknown} */
-            formula: "BuildingRedesign2011" | "DemolitionClassic";
+            formula: "BuildingRedesign2011" | "DemolitionClassic" | "DemolitionIon";
             facilities: components["schemas"]["FacilityTerm"][];
             required_energy: components["schemas"]["Decimal"];
             reserve_fields: number;
@@ -5561,7 +5867,7 @@ export interface components {
             progress?: components["schemas"]["SnapshotProgress"];
         };
         /** @enum {unknown} */
-        GameError3: "NumericRange" | "UnavailableContent" | "NotOwned" | "NotFound" | "InsufficientResources" | "ActiveConstruction" | "NoFreeField" | "QuoteChanged" | "OperationNotActive" | "InvalidInput" | "InsufficientShips" | "NoFleetSlot" | "CargoCapacity" | "NotOutbound" | "SettingsChanged" | "PrerequisiteMissing" | "ResearchActive" | "LabLocked" | "YardLocked" | "CapacityReserved" | "QueueCapacity" | "EnergyRequired" | "BodyKindNotAllowed" | "NotDemolishable" | "ModeRestricted" | "InsufficientMissiles" | "OutOfRange" | "SiloBusy" | "AllianceLeader" | "DeletionDue" | "ReauthenticationRequired";
+        GameError3: "NumericRange" | "UnavailableContent" | "NotOwned" | "NotFound" | "InsufficientResources" | "ActiveConstruction" | "NoFreeField" | "QuoteChanged" | "OperationNotActive" | "InvalidInput" | "InsufficientShips" | "NoFleetSlot" | "CargoCapacity" | "NotOutbound" | "SettingsChanged" | "PrerequisiteMissing" | "ResearchActive" | "LabLocked" | "YardLocked" | "CapacityReserved" | "QueueCapacity" | "EnergyRequired" | "BodyKindNotAllowed" | "NotDemolishable" | "ModeRestricted" | "ActorBanned" | "ActorVacation" | "InsufficientMissiles" | "OutOfRange" | "SiloBusy" | "AllianceLeader" | "DeletionDue" | "ReauthenticationRequired";
         ProgressionBlocker: {
             code: components["schemas"]["GameError3"];
             requirement: components["schemas"]["Requirement3"] | null;
@@ -5875,6 +6181,8 @@ export interface components {
             ship_type: components["schemas"]["ShipId3"];
             count: components["schemas"]["Decimal"];
         };
+        /** @enum {integer} */
+        FleetSpeedPercent: 10 | 15 | 20 | 25 | 30 | 35 | 40 | 45 | 50 | 55 | 60 | 65 | 70 | 75 | 80 | 85 | 90 | 95 | 100;
         FleetIntent4: {
             /** Format: uuid */
             origin: string;
@@ -5882,8 +6190,7 @@ export interface components {
             mission: components["schemas"]["Mission4"];
             ships: components["schemas"]["ManifestStack4"][];
             cargo: components["schemas"]["WholeResources"];
-            /** @enum {integer} */
-            speed_percent: 10 | 20 | 30 | 40 | 50 | 60 | 70 | 80 | 90 | 100;
+            speed_percent: components["schemas"]["FleetSpeedPercent"];
             /** @enum {integer} */
             hold_hours?: 0 | 1 | 2 | 4 | 8 | 16 | 32;
             /** Format: uuid */
@@ -5907,6 +6214,12 @@ export interface components {
             holding?: components["schemas"]["HoldingTerms4"];
             group_revision?: number;
             moon_destruction?: components["schemas"]["MoonDestructionOdds4"];
+            cargo_profile?: {
+                per_ship: {
+                    [key: string]: number;
+                };
+                harvest_per_recycler: number;
+            };
         };
         WorldAction4: {
             /** @constant */
@@ -6066,7 +6379,7 @@ export interface components {
             gameplay: components["schemas"]["CommandEnvelopeV4"];
         };
         /** @enum {unknown} */
-        GameError4: "NumericRange" | "UnavailableContent" | "NotOwned" | "NotFound" | "InsufficientResources" | "ActiveConstruction" | "NoFreeField" | "QuoteChanged" | "OperationNotActive" | "InvalidInput" | "InsufficientShips" | "NoFleetSlot" | "CargoCapacity" | "NotOutbound" | "SettingsChanged" | "PrerequisiteMissing" | "ResearchActive" | "LabLocked" | "YardLocked" | "CapacityReserved" | "QueueCapacity" | "EnergyRequired" | "BodyKindNotAllowed" | "NotDemolishable" | "ModeRestricted" | "NoHarvestTarget" | "PolicyUnavailable" | "ActorVacation" | "ActorDraining" | "TargetVacation" | "BeginnerProtected" | "PresenceUnavailable" | "PositionOccupied" | "InsufficientMissiles" | "OutOfRange" | "SiloBusy" | "AbandonmentBlocked" | "HoldingUnavailable" | "DepotBudgetExceeded" | "ExtensionTooSmall" | "AttackGroupClosed" | "AttackGroupFull" | "AttackGroupTooLate" | "AllianceLeader" | "DeletionDue" | "ReauthenticationRequired" | "VacationBlocked" | "VacationMinimum" | "GateCooling";
+        GameError4: "NumericRange" | "UnavailableContent" | "NotOwned" | "NotFound" | "InsufficientResources" | "ActiveConstruction" | "NoFreeField" | "QuoteChanged" | "OperationNotActive" | "InvalidInput" | "InsufficientShips" | "NoFleetSlot" | "CargoCapacity" | "NotOutbound" | "SettingsChanged" | "PrerequisiteMissing" | "ResearchActive" | "LabLocked" | "YardLocked" | "CapacityReserved" | "QueueCapacity" | "EnergyRequired" | "BodyKindNotAllowed" | "NotDemolishable" | "ModeRestricted" | "NoHarvestTarget" | "PolicyUnavailable" | "ActorVacation" | "ActorBanned" | "ActorDraining" | "TargetVacation" | "BeginnerProtected" | "PresenceUnavailable" | "PositionOccupied" | "InsufficientMissiles" | "OutOfRange" | "SiloBusy" | "AbandonmentBlocked" | "HoldingUnavailable" | "DepotBudgetExceeded" | "ExtensionTooSmall" | "AttackGroupClosed" | "AttackGroupFull" | "AttackGroupTooLate" | "AllianceLeader" | "DeletionDue" | "ReauthenticationRequired" | "VacationBlocked" | "VacationMinimum" | "GateCooling";
         BoundReceipt4: {
             /** Format: uuid */
             command_id: string;
@@ -6283,14 +6596,14 @@ export interface components {
         };
         CapabilityState4: {
             /** @enum {unknown} */
-            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon";
+            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "LiveChat";
             /** @constant */
             enabled: true;
             /** @constant */
             reason: "Available";
         } | {
             /** @enum {unknown} */
-            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon";
+            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "LiveChat";
             /** @constant */
             enabled: false;
             /** @constant */
@@ -6862,6 +7175,9 @@ export interface components {
         } | {
             /** @constant */
             type: "Reset";
+        } | {
+            /** @constant */
+            type: "ChatChanged";
         };
         GameUpdate: {
             binding: components["schemas"]["Binding"];
@@ -7237,6 +7553,7 @@ export interface components {
             impulse_upgrade: components["schemas"]["ShipImpulseStatistics3"] | null;
             drive_coefficient?: string[];
             hyperspace_upgrade?: components["schemas"]["ShipImpulseStatistics3"] | null;
+            cargo_percent_per_level?: number;
         };
         ShipImpulseStatistics3: {
             minimum_level: number;
@@ -7283,6 +7600,7 @@ export interface components {
         SimulationSide: {
             technology: number[];
             units: components["schemas"]["SimulationUnit"][];
+            hyperspace_technology?: number;
         };
         SimulationInputs: {
             attacker: components["schemas"]["SimulationSide"];
@@ -7340,7 +7658,7 @@ export interface components {
         } | {
             /** @constant */
             type: "Create";
-            options: components["schemas"]["ReportShareOptions"];
+            options?: components["schemas"]["ReportShareOptions"];
         } | {
             /** @constant */
             type: "Revoke";
@@ -8331,6 +8649,7 @@ export interface components {
             asset_url: string;
         };
         VacationView4: {
+            gameplay_ban_until?: number | null;
             active: boolean;
             entered_at: number | null;
             earliest_exit_at: number | null;
@@ -8562,6 +8881,7 @@ export interface components {
             target_body?: string;
             hidden?: boolean | null;
             unread_only?: boolean;
+            shared_only?: boolean;
             starred_only?: boolean;
             /** @enum {string} */
             sort?: "newest" | "oldest" | "total" | "fleet" | "defenses";
@@ -10126,11 +10446,100 @@ export interface components {
             articles: components["schemas"]["AuthorArticle"][];
             next_before: string | null;
         };
+        ChatRoom: {
+            /** @constant */
+            type: "Global";
+        } | {
+            /** @constant */
+            type: "Alliance";
+            /** Format: uuid */
+            alliance: string;
+        } | {
+            /** @constant */
+            type: "Direct";
+            /** Format: uuid */
+            player: string;
+        };
+        ChatQuery: {
+            /** @constant */
+            type: "Rooms";
+        } | {
+            /** @constant */
+            type: "History";
+            room: components["schemas"]["ChatRoom"];
+        };
+        ChatAction: {
+            /** @constant */
+            type: "Send";
+            room: components["schemas"]["ChatRoom"];
+            body: string;
+        } | {
+            /** @constant */
+            type: "Read";
+            room: components["schemas"]["ChatRoom"];
+            through: components["schemas"]["Decimal"];
+        };
+        ChatQueryRequest: {
+            context: components["schemas"]["QueryContext"];
+            query: components["schemas"]["ChatQuery"];
+        };
+        ChatCommandRequest: {
+            context: components["schemas"]["QueryContext"];
+            command_id: components["schemas"]["CommandSubmissionId"];
+            action: components["schemas"]["ChatAction"];
+        };
+        ChatCommandResult: {
+            /** Format: uuid */
+            command_id: string;
+        };
+        ChatView: {
+            binding: components["schemas"]["Binding"];
+            /** Format: uuid */
+            request_id: string;
+            rooms: components["schemas"]["ChatRoomSummary"][];
+            messages: components["schemas"]["ChatMessage"][];
+        };
+        ChatRoomSummary: {
+            room: components["schemas"]["ChatRoom"];
+            label: string;
+            unread: number;
+            read_through: components["schemas"]["Decimal"];
+            latest: components["schemas"]["ChatMessage"] | null;
+        };
+        ChatMessage: {
+            /** Format: uuid */
+            id: string;
+            sequence: components["schemas"]["PositiveDecimal"];
+            /** Format: uuid */
+            sender: string;
+            sender_name: string;
+            body: string;
+            /** Format: int64 */
+            sent_at: number;
+        };
+        PlayerKeyName: {
+            name: string;
+        };
+        PlayerApiKey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description Unix time in milliseconds. */
+            created_at: number;
+        };
+        PlayerApiKeyList: components["schemas"]["PlayerApiKey"][];
+        IssuedPlayerKey: {
+            key: components["schemas"]["PlayerApiKey"];
+            /** @description Bearer secret shown only at issuance. */
+            secret: string;
+        };
     };
     responses: never;
     parameters: {
         /** @description Set to 1 to include active ship debris rules in returned world settings. */
         DebrisSettings: "1";
+        /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
+        LiveChat: "1";
     };
     requestBodies: never;
     headers: never;
@@ -11747,6 +12156,255 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listPlayerKeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List key metadata for this empire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerApiKeyList"];
+                };
+            };
+            /** @description Malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid credential */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown empire or key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createPlayerKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerKeyName"];
+            };
+        };
+        responses: {
+            /** @description Issue a named read-only key for this empire */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedPlayerKey"];
+                };
+            };
+            /** @description Malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid credential */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown empire or key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Active key limit reached */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    revokePlayerKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid credential */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown empire or key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    renamePlayerKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                universe: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlayerKeyName"];
+            };
+        };
+        responses: {
+            /** @description Rename an empire key */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlayerApiKey"];
+                };
+            };
+            /** @description Malformed input */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid credential */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unknown empire or key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
             };
         };
     };

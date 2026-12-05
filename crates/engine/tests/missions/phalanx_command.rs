@@ -170,3 +170,20 @@ fn scopes_cover_both_endpoints_and_target_policy_without_foreign_viewer_invalida
         ])
     );
 }
+
+#[test]
+fn banned_observer_cannot_buy_a_new_scan() {
+    let (mut s, r, p, moon, target) = setup();
+    s.world
+        .as_mut()
+        .unwrap()
+        .records
+        .policies
+        .get_mut(&p)
+        .unwrap()
+        .gameplay_ban_until = Some(2001);
+    assert_eq!(
+        scan(&mut s, &r, p, moon, target, 90010),
+        TransitionResult::Rejected(GameError::ActorBanned)
+    );
+}

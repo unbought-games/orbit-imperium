@@ -6,7 +6,9 @@ pub(super) async fn handle<S: GameStore + IdentityStore>(
     Path(universe): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<PlayerPreferencesRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate(&s, &headers, true).await?;
+    let session = authenticate_gameplay(&s, &headers, true)
+        .await?
+        .authorize(UniverseId(universe), permissions::preferences::classify(&q))?;
     let b = q.context.binding;
     bound_api::path_binding(UniverseId(universe), b)?;
     let principal = bound_api::principal(&session, UniverseId(universe))?;

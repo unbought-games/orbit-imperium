@@ -14,11 +14,13 @@ export function CircularReader({
   backLabel,
   self,
   reply,
+  banned,
 }: {
   item: SocialView['circulars'][number]
   controller: SocialController
   back: () => void
   backLabel: string
+  banned?: boolean
   self: string
   reply: (player: string) => void
 }) {
@@ -76,7 +78,7 @@ export function CircularReader({
         body={item.body}
         label={`Circular from ${item.sender_name}`}
       />
-      {item.sender !== self && (
+      {!banned && item.sender !== self && (
         <Button
           variant="secondary"
           size="small"

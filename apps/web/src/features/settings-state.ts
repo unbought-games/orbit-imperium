@@ -2,6 +2,7 @@ import type { Command } from '../client-model/commands'
 import type { GameState } from '../client-model/game-store'
 import {
   activeAttempt,
+  activeGameplayBanUntil,
   currentServerTime,
 } from '../client-model/game-projection'
 import { actionMessage } from '../ui/action-announcements'
@@ -16,14 +17,17 @@ export function vacationState(state: GameState) {
           envelope.command.action.type === 'ExitVacation'),
     )
   const vacation = state.view?.protocol === 4 ? state.view.vacation : undefined
+  const banned = activeGameplayBanUntil(state) !== null
   return {
     vacation,
+    banned,
     pending: !!attempt && activeAttempt(attempt, state.view),
     canExit:
+      !banned &&
       !!vacation?.active &&
       (vacation.earliest_exit_at === null ||
         currentServerTime(state) >= vacation.earliest_exit_at),
-    ready: state.ready,
+    ready: state.ready && !banned,
     failed: attempt?.status === 'rejected',
     message: attempt ? actionMessage(attempt) : '',
   }
@@ -41,7 +45,7 @@ export function deletionState(state: GameState, presenceAttempt?: string) {
     )
   return {
     pending: !!attempt && activeAttempt(attempt, state.view),
-    ready: state.ready,
+    ready: state.ready && activeGameplayBanUntil(state) === null,
     failed: attempt?.status === 'rejected',
     message: attempt ? actionMessage(attempt) : '',
   }
@@ -50,6 +54,7 @@ export function deletionState(state: GameState, presenceAttempt?: string) {
 export function canSubmitVacation(state: GameState, enter: boolean) {
   const current = vacationState(state)
   return (
+    !current.banned &&
     !current.pending &&
     !!current.vacation &&
     (enter

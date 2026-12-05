@@ -296,7 +296,7 @@ impl PgStore {
                 continue;
             }
             let current = self.read_policy(&mut tx, u, true).await?;
-            let max_players = if let Some(current) = current {
+            let max_players = if let Some(current) = &current {
                 if machine_sleep.is_none() && !current.policy.signup_enabled {
                     return Err(StoreError::SignupClosed);
                 }
@@ -400,6 +400,7 @@ impl PgStore {
                 csrf,
                 expires_at,
                 memberships: vec![Membership {
+                    player_access: current.map(|c| c.policy.player_access),
                     universe_name,
                     universe: u,
                     player,

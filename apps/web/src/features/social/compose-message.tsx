@@ -1,109 +1,15 @@
 import { CircularRecipient, CircularDraft } from './compose-circular'
-import { useEffect, useRef, useState } from 'react'
+import { useStore } from 'zustand'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
+import { useRef, useState } from 'react'
+import { PlayerPicker } from './player-picker'
 import { Dialog } from '@base-ui/react/dialog'
-import {
-  ArrowLeft,
-  ArrowRight,
-  Search,
-  SquarePen,
-  UserRound,
-  X,
-} from 'lucide-react'
+import { ArrowLeft, SquarePen, X } from 'lucide-react'
 import { Button } from '../../ui/button'
-import { Input } from '../../ui/form'
 import { ErrorBannerSlot } from '../../ui/error-banner'
-import { LoadingRegion } from '../../ui/loading-region'
-import { useRankings } from '../use-rankings'
 import { useGameScreen } from '../../shell/screen-context'
-import { PlayerName } from '../player-name'
-import { MailProblem } from './mail-problem'
 import styles from './mailbox.module.css'
 
-function Recipients({
-  select,
-  input,
-  chooseCircular,
-}: {
-  select: (id: string) => void
-  chooseCircular: () => void
-  input: React.RefObject<HTMLInputElement | null>
-}) {
-  const { model, view } = useGameScreen()
-  useEffect(() => {
-    input.current?.focus()
-  }, [input])
-  const ranking = useRankings(model, view.binding.player)
-  const rows = ranking.window.rows.filter(
-    (p) => p.player !== view.binding.player,
-  )
-  return (
-    <>
-      <label className={styles.search}>
-        <Search size={16} />
-        <Input
-          ref={input}
-          aria-label="Find a recipient"
-          placeholder="Search players by name"
-          value={ranking.search}
-          onChange={(e) => ranking.filter(e.target.value)}
-        />
-      </label>
-      {!ranking.search.trim() && <CircularRecipient choose={chooseCircular} />}
-      <LoadingRegion
-        className={styles.recipientResults}
-        loading={ranking.loading && !ranking.data}
-        label="Loading players"
-      >
-        {rows.map((p) => (
-          <button
-            key={p.player}
-            type="button"
-            className={styles.recipient}
-            onClick={() => select(p.player)}
-          >
-            <UserRound size={16} aria-hidden="true" />
-            <PlayerName
-              player={p.player}
-              fallback={p.username}
-              interactive={false}
-              linkAlliance={false}
-            />
-            <ArrowRight size={16} aria-hidden="true" />
-          </button>
-        ))}
-        {ranking.data && !rows.length && <p>No matching players.</p>}
-        {ranking.window.start > 0 && (
-          <Button
-            variant="ghost"
-            onClick={() =>
-              ranking.browse(Math.max(0, ranking.window.start - 50))
-            }
-          >
-            Previous players
-          </Button>
-        )}
-        {ranking.window.start + ranking.window.rows.length <
-          ranking.window.count && (
-          <Button
-            variant="ghost"
-            onClick={() => ranking.browse(ranking.window.start + 50)}
-          >
-            More players
-          </Button>
-        )}
-      </LoadingRegion>
-      {ranking.error && (
-        <MailProblem
-          message="The player directory couldn’t load. Try again."
-          site="MAIL-RECIPIENTS"
-          operation="Load the recipient directory"
-          condition={ranking.error}
-          retry={ranking.refresh}
-        />
-      )}
-    </>
-  )
-}
 export function ComposeMessage({
   iconOnly = false,
   select,
@@ -113,7 +19,11 @@ export function ComposeMessage({
   select: (id: string) => void
   onCircular: () => void
 }) {
-  const { model } = useGameScreen()
+  const { model, view } = useGameScreen()
+  const banned = useStore(
+    model.store,
+    (state) => activeGameplayBanUntil(state) !== null,
+  )
   const [circular, setCircular] = useState(false)
   const [open, setOpen] = useState(false)
   const input = useRef<HTMLInputElement>(null)
@@ -126,6 +36,7 @@ export function ComposeMessage({
       }}
     >
       <Dialog.Trigger
+        disabled={banned}
         aria-label="Compose"
         title="Compose"
         render={
@@ -168,6 +79,7 @@ export function ComposeMessage({
           </div>
           {circular ? (
             <CircularDraft
+              banned={banned}
               sent={() => {
                 setOpen(false)
                 onCircular()
@@ -175,8 +87,13 @@ export function ComposeMessage({
             />
           ) : (
             <>
-              <Recipients
-                chooseCircular={() => setCircular(true)}
+              <PlayerPicker
+                model={model}
+                self={view.binding.player}
+                errorSite="MAIL-RECIPIENTS"
+                beforeResults={
+                  <CircularRecipient choose={() => setCircular(true)} />
+                }
                 input={input}
                 select={(id) => {
                   setOpen(false)

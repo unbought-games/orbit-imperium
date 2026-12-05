@@ -41,7 +41,7 @@
 .segment {
   position: relative;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--segment-padding-inline, 10px);
   border: 0;
   border-radius: 0;
   background: transparent;

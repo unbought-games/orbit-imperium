@@ -11,6 +11,16 @@ fn binding(row: &sqlx::postgres::PgRow) -> Result<GameInvitationBinding, StoreEr
         player_id: row.try_get("player").map_err(db_error)?,
     })
 }
+async fn destination<'e>(
+    executor: impl sqlx::PgExecutor<'e>,
+    code: &str,
+    issuer: &str,
+) -> Result<Option<GameInvitationBinding>, StoreError> {
+    let row=sqlx::query("SELECT i.universe,i.epoch,i.player,i.kind,i.alliance FROM game_invitations i JOIN universes u ON u.id=i.universe AND u.epoch=i.epoch WHERE i.code=$1 AND i.issuer=$2 AND ((i.kind='alliance_public' AND EXISTS(SELECT 1 FROM alliances a WHERE a.id=i.alliance AND a.universe=i.universe AND a.epoch=i.epoch AND a.invitation IS NOT NULL)) OR (i.kind<>'alliance_public' AND EXISTS(SELECT 1 FROM universe_memberships m WHERE m.universe=i.universe AND m.account=i.account AND m.player=i.player)))")
+            .bind(code).bind(issuer).fetch_optional(executor).await.map_err(db_error)?;
+    row.as_ref().map(binding).transpose()
+}
+
 impl PgStore {
     pub async fn reserve_game_invitation(
         &self,
@@ -25,8 +35,14 @@ impl PgStore {
         let row=sqlx::query("SELECT u.id AS universe,u.epoch,m.player,$4::text AS kind,$5::uuid AS alliance FROM universe_memberships m JOIN universes u ON u.id=m.universe WHERE m.account=$1 AND m.universe=$2 AND EXISTS(SELECT 1 FROM oidc_identity i WHERE i.account=m.account AND i.issuer=$3) AND NOT EXISTS(SELECT 1 FROM bot_participation b WHERE b.account=m.account) FOR SHARE OF u,m")
             .bind(account.0).bind(universe.0).bind(issuer).bind(kind).bind(alliance).fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
         let requested = binding(&row)?;
-        sqlx::query("INSERT INTO game_invitations(issuer,account,operation_id,universe,epoch,player,kind,alliance) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING")
+        let inserted = sqlx::query("INSERT INTO game_invitations(issuer,account,operation_id,universe,epoch,player,kind,alliance) VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT DO NOTHING")
             .bind(issuer).bind(account.0).bind(operation).bind(requested.universe_id).bind(requested.epoch_id).bind(requested.player_id).bind(kind).bind(alliance).execute(&mut *tx).await.map_err(db_error)?;
+        // Preserve retries of an already authorized reservation; a denial rolls
+        // back a new reservation before any request can reach Accounts.
+        if inserted.rows_affected() == 1 {
+            crate::binding::require_gameplay(&mut tx, universe, PlayerId(requested.player_id))
+                .await?;
+        }
         let row=sqlx::query("SELECT universe,epoch,player,kind,alliance FROM game_invitations WHERE issuer=$1 AND account=$2 AND operation_id=$3")
             .bind(issuer).bind(account.0).bind(operation).fetch_one(&mut *tx).await.map_err(db_error)?;
         let stored = binding(&row)?;
@@ -66,9 +82,29 @@ impl PgStore {
         code: &str,
         issuer: &str,
     ) -> Result<Option<GameInvitationBinding>, StoreError> {
-        let row=sqlx::query("SELECT i.universe,i.epoch,i.player,i.kind,i.alliance FROM game_invitations i JOIN universes u ON u.id=i.universe AND u.epoch=i.epoch WHERE i.code=$1 AND i.issuer=$2 AND ((i.kind='alliance_public' AND EXISTS(SELECT 1 FROM alliances a WHERE a.id=i.alliance AND a.universe=i.universe AND a.epoch=i.epoch AND a.invitation IS NOT NULL)) OR (i.kind<>'alliance_public' AND EXISTS(SELECT 1 FROM universe_memberships m WHERE m.universe=i.universe AND m.account=i.account AND m.player=i.player)))")
-            .bind(code).bind(issuer).fetch_optional(self.read_pool()?).await.map_err(db_error)?;
-        row.as_ref().map(binding).transpose()
+        destination(self.read_pool()?, code, issuer).await
+    }
+
+    /// Check the recipient's right to apply this invitation before forwarding
+    /// the action to Accounts. New players may not have a membership yet.
+    pub async fn authorize_invitation_application(
+        &self,
+        account: AccountId,
+        code: &str,
+        issuer: &str,
+    ) -> Result<(), StoreError> {
+        let mut tx = self.begin_tx(self.admission_pool()?).await?;
+        let bound = destination(&mut *tx, code, issuer)
+            .await?
+            .ok_or(StoreError::NotFound)?;
+        crate::binding::require_account_gameplay(
+            &mut tx,
+            account,
+            UniverseId(bound.universe_id),
+            Epoch(bound.epoch_id),
+        )
+        .await?;
+        tx.commit().await.map_err(db_error)
     }
     pub async fn game_invitation_universe(
         &self,

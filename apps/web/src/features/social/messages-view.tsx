@@ -1,3 +1,4 @@
+import { gameplayBanMessage } from '../../client-model/gameplay-ban'
 import { ReaderBack, ReaderHeading } from './mail-letter'
 import { MessageCircle, UsersRound, UserRoundPlus, Ban } from 'lucide-react'
 import { type MessageCategory as Tab } from './mail-folders'
@@ -27,12 +28,14 @@ export function MessagesView({
   tab,
   select,
   compose = false,
+  banned = false,
   circular,
   closeCircular,
   circularBackLabel = 'Back to inbox',
   backLabel = 'Back to conversations',
 }: {
   compose?: boolean
+  banned?: boolean
   circular?: string
   circularBackLabel?: string
   closeCircular?: () => void
@@ -45,7 +48,7 @@ export function MessagesView({
   tab: Tab
   select: (player?: string) => void
 }) {
-  const busy = state.busy || !!state.pending
+  const busy = banned || state.busy || !!state.pending
   const run = controller.run.bind(controller)
   const history = state.history
   const selectedCircular = state.list?.circulars.find(
@@ -59,7 +62,11 @@ export function MessagesView({
     >
       {state.error && (
         <MailProblem
-          message="Messages couldn’t be updated. Try again."
+          message={
+            state.error === 'ActorBanned'
+              ? gameplayBanMessage
+              : 'Messages couldn’t be updated. Try again.'
+          }
           site="MAIL-SOCIAL"
           operation={player ? 'Update conversation' : `Update ${tab}`}
           condition={state.error}
@@ -85,6 +92,7 @@ export function MessagesView({
             drafts={drafts}
             self={self}
             compose={compose}
+            banned={banned}
             back={() => select()}
             backLabel={backLabel}
           />
@@ -107,6 +115,7 @@ export function MessagesView({
             backLabel={circularBackLabel}
             self={self}
             reply={select}
+            banned={banned}
           />
         ) : (
           <>

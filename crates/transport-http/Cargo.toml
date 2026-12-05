@@ -7,6 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+chrono = { version = "=0.4.45", default-features = false, features = ["std"] }
 tracing.workspace = true
 reqwest.workspace = true
 unbought-auth.workspace = true

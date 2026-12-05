@@ -14,6 +14,8 @@ import type { ReportInbox } from './report-inbox'
 import type { SubmittedIntent } from './game-projection'
 
 export type GameState = {
+  chatUpdates: number
+  chatReconnects: number
   tutorial: TutorialRead
   binding: Binding | null
   view: BoundView | null
@@ -40,6 +42,7 @@ export type GameState = {
   receivedAt: number
   now: number
   message: string
+  messageDetails: string | null
   stale: boolean
   ready: boolean
   accessLost: boolean
@@ -55,6 +58,8 @@ export type GameState = {
 // One store per session/coordinator; never share account state across sessions.
 export function createGameStore() {
   return createStore<GameState>()(() => ({
+    chatUpdates: 0,
+    chatReconnects: 0,
     tutorial: emptyTutorial(),
     binding: null,
     view: null,
@@ -74,6 +79,7 @@ export function createGameStore() {
     receivedAt: 0,
     now: 0,
     message: '',
+    messageDetails: null,
     stale: false,
     ready: false,
     accessLost: false,

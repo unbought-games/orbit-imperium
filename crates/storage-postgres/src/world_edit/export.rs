@@ -128,6 +128,8 @@ impl PgStore {
                 planet: Some(coordinate_label(m.homeworld.coordinates)),
                 ..Default::default()
             });
+            let policy = &w.policies[&p];
+            let forced = matches!(policy.vacation, VacationState::Forced { .. });
             edits.push(WorldEdit {
                 op: "set".into(),
                 user: Some(m.name.clone()),
@@ -136,10 +138,19 @@ impl PgStore {
                     .iter()
                     .map(|(k, v)| (format!("{k:?}"), i64::from(*v)))
                     .collect(),
-                vacation: Some(w.policies[&p].vacation.is_active()),
-                presence_age_ms: Some(at.saturating_sub(w.policies[&p].last_presence_at)),
+                vacation: (!forced).then_some(policy.vacation.is_active()),
+                force_vacation: forced,
+                presence_age_ms: Some(at.saturating_sub(policy.last_presence_at)),
                 ..Default::default()
             });
+            if let Some(until) = policy.gameplay_ban_until.filter(|end| *end > at) {
+                edits.push(WorldEdit {
+                    op: "ban".into(),
+                    user: Some(m.name.clone()),
+                    duration: Some(format!("{}ms", until - at)),
+                    ..Default::default()
+                });
+            }
             for b in s.bodies.values().filter(|b| b.owner == p) {
                 if let Some(genesis) = w.colonies.get(&b.id) {
                     edits.push(WorldEdit {
@@ -168,6 +179,12 @@ impl PgStore {
                     stock: Some(settle_production(&s, b, at, &rules)?.amounts),
                     ..Default::default()
                 };
+                if let Some(record) = s.production_settings.get(&b.id)
+                    && record.settings != ProductionSettings::default()
+                {
+                    edit.production =
+                        serde_json::from_value(serde_json::to_value(&record.settings)?)?;
+                }
                 for item in s.inventories.iter().filter(|x| x.body == b.id) {
                     match item.item {
                         ManufacturedItem::Ship(k) => {

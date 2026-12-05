@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub enum StreamEvent {
     Outcome { receipt: BoundReceipt },
     Invalidate { minimum_viewer_revision: String },
+    ChatChanged,
     Reset,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]

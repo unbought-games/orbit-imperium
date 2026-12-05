@@ -17,6 +17,7 @@ import type { components } from '../contracts'
 import type { Coordinator } from '../client-model/coordinator'
 import type { Command } from '../client-model/commands'
 import {
+  activeGameplayBanUntil,
   canSubmitQuote,
   currentServerTime,
   projectGameView,
@@ -109,9 +110,10 @@ export function useDispatch({
         : '',
     ),
     [busy, setBusy] = useState(false)
+  const banUntil = useStore(model.store, activeGameplayBanUntil)
   const reviewPanel = useFleetReview(
     model,
-    view.viewer_revision,
+    JSON.stringify([view.viewer_revision, banUntil]),
     initialReview?.terms,
     !checkingReview,
   )
@@ -193,6 +195,7 @@ export function useDispatch({
           view.catalog,
           body.inventories,
           destination.currentDebris,
+          view.research,
         )
       : null
   // A null selection is an untouched report draft awaiting its first lookup.
@@ -219,7 +222,7 @@ export function useDispatch({
     coordinatesValid && !targetProblem && timingShips.length > 0
   const timing = useDispatchTiming(
     model,
-    timingReady
+    timingReady && banUntil === null
       ? {
           site: siteSelection,
           kind: targetKind === 'moon' ? 'Moon' : 'Planet',
@@ -560,7 +563,7 @@ export function useDispatch({
     cargoCapacity,
     totalCapacity:
       cargoCapacity?.capacity ??
-      selectedFleetCapacity(view.catalog, timingShips),
+      selectedFleetCapacity(view.catalog, timingShips, view.research),
     cargoCapacityMessage: invalidShips
       ? 'Enter valid ship counts to see capacity.'
       : timingShips.length === 0
