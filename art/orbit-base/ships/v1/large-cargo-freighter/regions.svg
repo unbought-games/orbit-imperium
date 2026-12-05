@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024">
+  <rect width="1536" height="1024" fill="red"/>
+  <!-- Five container envelopes. Both pigments are allowed along the rails
+       between boxes; the offline pigment separation resolves their edges. -->
+  <g fill="yellow">
+    <path d="M249 626 502 504 692 535 690 662 473 768 249 739Z"/>
+    <path d="M435 440 667 333 834 352 835 450 625 552 436 512Z"/>
+    <path d="M691 492 910 381 1094 414 1096 522 885 627 692 592Z"/>
+    <path d="M727 298 924 211 1081 237 1081 312 897 413 727 379Z"/>
+    <path d="M955 342 1147 252 1319 277 1319 359 1145 466 955 433Z"/>
+  </g>
+  <path id="bridge-glass" fill="black" d="M120 829 189 847 246 833 250 846 193 861 118 848Z"/>
+</svg>
