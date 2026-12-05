@@ -1,0 +1,56 @@
+---
+title: Read your empire and planets
+description: Export your owned bodies, inspect a planet’s resources, and read its hourly production.
+---
+
+The empire overview returns an observation of your own bodies, research, work queues, and fleets. Use it to build a private dashboard. For an entire universe's occupied planets and public owners, use the [public planet feed](/docs/reference/public/planets).
+
+## List your bodies
+
+Complete [Authentication](/docs/authentication), then run the following in the same Bash session. This saves one overview so your inventory and production queries use the same sample.
+
+```bash
+orbit_context | orbit_post overview > overview.json
+
+jq -r '(["ID","Name","Kind","Coordinates"] | @tsv),
+  (.bodies[] | [.id, (.name // .kind), .kind,
+    (.coordinates | [.galaxy, .system, .position] | join(":"))] | @tsv)' \
+  overview.json
+```
+
+Use the body ID to identify a planet across renames. Planets and moons can share coordinates. At the top of the response, `sampled_at` gives the observation time in Unix milliseconds, and `binding` identifies the empire and epoch.
+
+## Inspect resources and production
+
+The following example selects the first owned planet. You can instead set `body_id` to any ID in the table. These fields use the protocol 4 overview. Resource stocks and hourly rates are decimal strings in millionths of a resource unit. For example, `"12500000"` represents 12.5 units. Preserve the strings or use exact decimal arithmetic when storing them.
+
+```bash
+body_id=$(jq -er 'first(.bodies[] | select(.kind == "Planet") | .id)' overview.json)
+
+jq --arg id "$body_id" '
+  (.bodies[] | select(.id == $id)) as $planet |
+  (.progression.production | map(select(.body == $id)) | first) as $rates |
+  {
+    name: ($planet.name // $planet.kind),
+    coordinates: $planet.coordinates,
+    amounts: $planet.amounts,
+    capacity: $planet.capacity,
+    gross_per_hour: $rates.gross_per_hour,
+    net_deuterium_per_hour: $rates.net_deuterium_per_hour
+  }' overview.json
+```
+
+Production rows carry a `body` ID. Join on that ID even when your empire has just one planet. `gross_per_hour` gives gross output for each resource. For deuterium after fuel consumption, read both `sign` and `magnitude` in `net_deuterium_per_hour`.
+
+## Export a planet inventory
+
+This command produces a CSV with one row per planet and resource amounts in the original wire units. Import the resource columns as text if your spreadsheet would round long integers.
+
+```bash
+jq -r '(["id","name","metal_micro","crystal_micro","deuterium_micro"] | @csv),
+  (.bodies[] | select(.kind == "Planet") |
+    [.id, (.name // .kind), .amounts.metal, .amounts.crystal, .amounts.deuterium]
+    | @csv)' overview.json > planets.csv
+```
+
+[Explore the empire overview endpoint](/docs/reference/player/overview)

@@ -8,7 +8,7 @@ use axum::{
 };
 use orbit_application::{Bootstrap, GameStore, IdentityStore};
 use std::{future::Future, path::PathBuf, pin::Pin, sync::Arc};
-use tower_http::services::ServeDir;
+use tower_http::services::{ServeDir, ServeFile};
 type Prepare = Arc<
     dyn Fn(HeaderMap, Option<String>) -> Pin<Box<dyn Future<Output = Bootstrap> + Send>>
         + Send
@@ -17,6 +17,7 @@ type Prepare = Arc<
 #[derive(Clone)]
 struct StaticAssets {
     files: ServeDir,
+    docs_not_found: ServeFile,
     index: PathBuf,
     homepage: PathBuf,
     homepage_closed: PathBuf,
@@ -41,6 +42,7 @@ pub(super) fn router<S: GameStore + IdentityStore + Send + Sync + 'static>(
 fn router_with(assets: String, origin: String, prepare: Prepare) -> Router {
     Router::new().fallback(serve).with_state(StaticAssets {
         files: ServeDir::new(&assets).append_index_html_on_directories(false),
+        docs_not_found: ServeFile::new(PathBuf::from(&assets).join("docs/404.html")),
         index: PathBuf::from(&assets).join("index.html"),
         homepage: PathBuf::from(&assets).join("homepage.html"),
         homepage_closed: PathBuf::from(assets).join("homepage-closed.html"),
@@ -87,7 +89,9 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
             .into_response();
     }
     let entry = path == "/" || path == "/index.html";
-    let ui = namespace != "assets" && !path.split('/').any(|p| p.contains('.'));
+    let docs = namespace == "docs";
+    let extensionless = !path.split('/').any(|p| p.contains('.'));
+    let ui = !docs && namespace != "assets" && extensionless;
     // A real extensionless public asset keeps its file semantics. Only missing
     // UI paths fall back to the personalized entry document.
     if ui && !entry {
@@ -182,7 +186,23 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
         }
         return response;
     }
-    match assets.files.try_call(request).await {
+    // Fumapress pages are directory indexes. Missing docs paths must stay 404s.
+    let doc_page = docs
+        && extensionless
+        && !matches!(
+            path.split('/').nth(2),
+            Some("api" | "_astro" | "_fumapress")
+        );
+    let mut files = assets.files.append_index_html_on_directories(docs);
+    let result = if doc_page {
+        files
+            .not_found_service(assets.docs_not_found)
+            .try_call(request)
+            .await
+    } else {
+        files.try_call(request).await
+    };
+    match result {
         Ok(response) => response.into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
@@ -213,6 +233,7 @@ mod tests {
         );
         for (path, content_type) in [
             ("/robots.txt", "text/plain; charset=utf-8"),
+            ("/llms.txt", "text/plain; charset=utf-8"),
             ("/sitemap.xml", "application/xml; charset=utf-8"),
         ] {
             for method in [Method::GET, Method::HEAD] {
@@ -249,6 +270,8 @@ mod tests {
                 if path == "/robots.txt" {
                     assert!(body.contains("Allow: /"));
                     assert!(body.contains("Sitemap: https://community.example/sitemap.xml"));
+                } else if path == "/llms.txt" {
+                    assert!(body.contains("(https://community.example/docs/llms.txt)"));
                 } else {
                     assert_eq!(body.matches("<loc>").count(), 1);
                 }
@@ -566,6 +589,10 @@ mod tests {
             "/%61pi/v3/unknown",
             "/health",
             "/health/unknown",
+            "/docs/missing-page",
+            "/%64ocs/missing-page",
+            "/docs/missing-page/",
+            "/docs/missing-page.md",
             "/assets/missing.js",
             "/assets/missing.css",
             "/assets/missing",
@@ -618,6 +645,9 @@ mod tests {
                 "/login",
                 "/u/demo/overview",
                 "/robots.txt",
+                "/docs/",
+                "/docs/guide",
+                "/llms.txt",
                 "/sitemap.xml",
                 "/",
                 "/index.html",
@@ -645,6 +675,105 @@ mod tests {
                         .get(header::CONTENT_TYPE)
                         .and_then(|h| h.to_str().ok()),
                     Some("text/html")
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn docs_serve_static_html_and_markdown_without_bootstrapping_the_game() {
+        let assets = Assets::new();
+        let docs = assets.0.join("docs");
+        std::fs::create_dir_all(docs.join("guides/reports")).unwrap();
+        std::fs::write(docs.join("index.html"), "Docs home").unwrap();
+        std::fs::write(docs.join("guides/reports/index.html"), "Report guide").unwrap();
+        std::fs::write(docs.join("guides/reports.md"), "# Report guide").unwrap();
+        let app = router_with(
+            assets.0.to_string_lossy().into_owned(),
+            "https://community.example".into(),
+            Arc::new(|_, _| panic!("reading the docs must not initialize a game")),
+        );
+        for (path, mime, content) in [
+            ("/docs/", "text/html", "Docs home"),
+            ("/docs/guides/reports/", "text/html", "Report guide"),
+            ("/docs/guides/reports.md", "text/markdown", "# Report guide"),
+        ] {
+            for method in [Method::GET, Method::HEAD] {
+                let response = app
+                    .clone()
+                    .oneshot(
+                        Request::builder()
+                            .method(method.clone())
+                            .uri(path)
+                            .header(header::COOKIE, "orbit_session=private")
+                            .body(Body::empty())
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), StatusCode::OK, "{path}");
+                assert_eq!(response.headers()[header::CONTENT_TYPE], mime);
+                assert_eq!(
+                    to_bytes(response.into_body(), 1024).await.unwrap(),
+                    if method == Method::HEAD { "" } else { content }
+                );
+            }
+        }
+        for (path, canonical) in [
+            ("/docs", "/docs/"),
+            (
+                "/docs/guides/reports?lang=en",
+                "/docs/guides/reports/?lang=en",
+            ),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(Request::get(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
+            assert_eq!(response.headers()[header::LOCATION], canonical);
+        }
+    }
+
+    #[tokio::test]
+    async fn missing_doc_pages_offer_navigation_while_missing_assets_return_empty_404s() {
+        let assets = Assets::new();
+        std::fs::create_dir(assets.0.join("docs")).unwrap();
+        std::fs::write(assets.0.join("docs/404.html"), "Browse API documentation").unwrap();
+        for (path, html) in [
+            ("/docs/old-guide", true),
+            ("/docs/missing.md", false),
+            ("/docs/_astro/missing.js", false),
+            ("/docs/api/missing", false),
+        ] {
+            for method in [Method::GET, Method::HEAD] {
+                let response = assets
+                    .router()
+                    .oneshot(
+                        Request::builder()
+                            .method(method.clone())
+                            .uri(path)
+                            .body(Body::empty())
+                            .unwrap(),
+                    )
+                    .await
+                    .unwrap();
+                assert_eq!(response.status(), StatusCode::NOT_FOUND, "{path}");
+                assert_eq!(
+                    response
+                        .headers()
+                        .get(header::CONTENT_TYPE)
+                        .is_some_and(|v| v == "text/html"),
+                    html
+                );
+                assert_eq!(
+                    to_bytes(response.into_body(), 1024).await.unwrap(),
+                    if html && method == Method::GET {
+                        "Browse API documentation"
+                    } else {
+                        ""
+                    }
                 );
             }
         }

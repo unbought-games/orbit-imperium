@@ -1,0 +1,28 @@
+{
+  "name": "@orbit-imperium/docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prebuild": "node scripts/reference.mjs",
+    "build": "astro build",
+    "predev": "node scripts/reference.mjs",
+    "dev": "astro dev",
+    "postbuild": "node scripts/verify-build.mjs"
+  },
+  "dependencies": {
+    "@astrojs/react": "7.1.9",
+    "@fumadocs/astro": "0.3.2",
+    "@fumapress/astro": "0.1.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/mdx": "2.0.14",
+    "@types/react": "19.1.16",
+    "@types/react-dom": "19.1.9",
+    "astro": "7.4.14",
+    "fumadocs-core": "16.19.11",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.11",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "takumi-js": "2.22.1"
+  }
+}

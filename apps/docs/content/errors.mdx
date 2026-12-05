@@ -1,0 +1,26 @@
+---
+title: Errors and retries
+description: Use the HTTP status and Orbit error code to decide what to fix or when to try again.
+---
+
+Orbit returns errors as JSON with the media type `application/problem+json`. Read the HTTP status and the `code` field together. For example, a report query with a cursor from a different filter can return this body with HTTP 400.
+
+```json
+{"type":"about:blank","status":400,"code":"InvalidCursor"}
+```
+
+| Response | What to do |
+| --- | --- |
+| `400 Malformed` | Check the request body, required fields, and UUIDs against the endpoint's example. |
+| `400 InvalidCursor` | Restart from the first page with `cursor: null`. Keep the binding, report kind, archive selection, and filters the same while paging. |
+| `401 Unauthenticated` | Check the bearer header and confirm the key is still active in the issuing empire. Replace a revoked key. |
+| `403 Forbidden` | Check the universe, the read operation, and the access allowed by universe policy. Repeating the request with the same permissions will give the same result. |
+| `404 NotFound` | Check the universe or resource ID and whether the resource is visible to this player. |
+| `409 EpochChanged` | [Fetch a fresh binding](/docs/reference/player/binding). Start a new archive partition for the new epoch and restart any paginated query. |
+| `426 UnsupportedProtocol` | The universe's gameplay protocol does not support this operation. Check its version against the endpoint requirements. |
+| `429 RateLimited` | Wait at least the number of seconds in the `Retry-After` header before trying again. |
+| `503 Unavailable` | Keep your last good data. Back off before retrying. A public feed may still be waiting for its first scheduled publication after a reset. |
+
+Use `curl -i` to see the response headers and body together. When asking for help, include the HTTP method, path, status, error code, and request ID if the request used one. Remove the bearer header before sharing any transcript.
+
+A public feed can also return `304 Not Modified` after a conditional request. This is a successful cache check with an empty body. Continue using the snapshot you already saved. [Build a universe tracker](/docs/guides/universe-tracker)

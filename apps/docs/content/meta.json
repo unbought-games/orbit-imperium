@@ -1,0 +1,12 @@
+{
+  "title": "Developer docs",
+  "pages": [
+    "index",
+    "---Getting started---",
+    "authentication",
+    "authorization",
+    "errors",
+    "guides",
+    "reference"
+  ]
+}
