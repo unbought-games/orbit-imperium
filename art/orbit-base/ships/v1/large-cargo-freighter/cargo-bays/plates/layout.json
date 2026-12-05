@@ -1,0 +1,54 @@
+{
+  "bays": {
+    "aft-far": {
+      "x": 708,
+      "y": 198,
+      "width": 398,
+      "height": 250
+    },
+    "aft-near": {
+      "x": 944,
+      "y": 237,
+      "width": 392,
+      "height": 255
+    },
+    "mid-far": {
+      "x": 422,
+      "y": 315,
+      "width": 435,
+      "height": 277
+    },
+    "mid-near": {
+      "x": 679,
+      "y": 365,
+      "width": 431,
+      "height": 281
+    },
+    "forward": {
+      "x": 236,
+      "y": 485,
+      "width": 474,
+      "height": 301
+    }
+  },
+  "sprites": {
+    "cable-reel": {
+      "x": 291,
+      "y": 494,
+      "width": 449,
+      "height": 260
+    },
+    "greenhouse": {
+      "x": 304,
+      "y": 557,
+      "width": 323,
+      "height": 208
+    }
+  },
+  "rear": {
+    "x": 378,
+    "y": 202,
+    "width": 966,
+    "height": 434
+  }
+}
