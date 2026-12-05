@@ -1717,6 +1717,15 @@
             }
           },
           {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
             "name": "X-Orbit-View-Metadata",
             "in": "header",
             "required": false,
@@ -3885,6 +3894,16 @@
                       "$ref": "#/components/schemas/Problem"
                     }
                   ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "This player has no bot participation record in this universe.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
                 }
               }
             }
@@ -15406,6 +15425,26 @@
             },
             "required": [
               "type",
+              "context"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "JumpQuote"
+              },
+              "intent": {
+                "$ref": "#/components/schemas/JumpIntent4"
+              },
+              "context": {
+                "$ref": "#/components/schemas/QueryContext"
+              }
+            },
+            "required": [
+              "type",
+              "intent",
               "context"
             ],
             "additionalProperties": false

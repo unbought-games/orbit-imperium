@@ -26,6 +26,10 @@ pub(super) fn decorate(html: String, origin: &str) -> String {
 
 pub(super) fn discovery(path: &str, origin: &str) -> Option<(&'static str, String)> {
     match path {
+        "/llms.txt" => Some((
+            "text/plain; charset=utf-8",
+            format!("# Orbit Imperium\n\n- [API documentation]({origin}/docs/llms.txt)\n"),
+        )),
         "/robots.txt" => Some((
             "text/plain; charset=utf-8",
             format!("User-agent: *\nAllow: /\n\nSitemap: {origin}/sitemap.xml\n"),

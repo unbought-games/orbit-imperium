@@ -42,6 +42,10 @@ Replace the example address with your computer's address. Open the printed URL o
 
 For a separately managed database, use the `orbit` binary with `DATABASE_URL`, `orbit setup`, and `orbit serve`. Make's local lifecycle refuses an ambient `DATABASE_URL` so resetting a playground cannot target a production database.
 
+### Player API documentation
+
+Run `npm run docs:dev` to preview the Fumapress site at the printed server’s `/docs/` path. Edit guides as Markdown in `apps/docs/content/*.mdx` and `apps/docs/content/guides/`. The build regenerates the endpoint reference and its downloadable specification from `contracts/openapi.json`. Run `npm run docs:build` to rebuild the static HTML, search index and Markdown files in `apps/web/dist/docs/`. The full game build includes this step.
+
 ### Ship customization development preview
 
 Run `VITE_SHIP_CUSTOMIZATION=true make dev` to enable the new Shipyard and

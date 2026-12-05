@@ -1,0 +1,94 @@
+---
+title: Build a universe tracker
+description: Download public player standings and planet snapshots, then keep a local history as they change.
+---
+
+Orbit publishes two complete JSON feeds for each universe. Anyone can read them without an account, membership, or API key.
+
+| Feed | Contents | Scheduled refresh |
+| --- | --- | --- |
+| [Players](/docs/reference/public/players) | Current members, names, points, ranks, and alliance affiliations | Every hour at HH:00 UTC |
+| [Planets](/docs/reference/public/planets) | Occupied planets, coordinates, names, and owner IDs | Daily at 00:00 UTC |
+
+## Fetch your first snapshot
+
+Use the game server's origin and the universe UUID. The server operator can provide the UUID. If you already have a player API URL, it is the final segment of that URL. The universe name in a browser URL such as `/u/andromeda/` is a display slug.
+
+```bash
+ORBIT_ORIGIN=https://orbitimperium.com
+read -r -p 'Universe UUID: ' universe
+feed_base="$ORBIT_ORIGIN/v1/public/universes/$universe"
+
+curl --fail-with-body --silent --show-error "$feed_base/players" > players.json
+curl --fail-with-body --silent --show-error "$feed_base/planets" > planets.json
+
+jq -r '.players[:10][] | [.rank, .username, .points] | @tsv' players.json
+```
+
+Each response includes `schema_version`, `universe`, `epoch`, `sampled_at`, and `next_refresh_at`. Times are Unix milliseconds in UTC. `sampled_at` is when the server observed the data. `next_refresh_at` is the next scheduled boundary. If publication is delayed, you can still receive the previous snapshot and its original timestamp.
+
+## Join planets to players
+
+Within the same universe and epoch, match each planet's `owner_player_id` to a player's `player_id`. This example prints a map with the owner name when available. Because the feeds refresh independently, an owner may be missing from the player snapshot. Keep the planet and its owner ID in that case.
+
+```bash
+jq -r --slurpfile roster players.json '
+  . as $map | $roster[0] as $players |
+  if [$map.universe, $map.epoch] != [$players.universe, $players.epoch]
+  then error("Snapshots belong to different universes or epochs")
+  else
+    INDEX($players.players[]; .player_id) as $names |
+    .planets[] |
+    [(.coordinates | [.galaxy, .system, .position] | join(":")),
+     (.name // ""), .owner_player_id, ($names[.owner_player_id].username // "")]
+    | @tsv
+  end' planets.json
+```
+
+Use `planet_id` as a planet's identity. The same coordinates can host a new planet later. The feed includes occupied planets only. For player standings, `points` is a decimal string of **whole points**. Keep the string or parse it with an exact integer type.
+
+## Keep a history
+
+Orbit serves the latest complete edition of each feed. Save the editions you want to compare. Public feeds return an `ETag`. At the next scheduled check, send that value in `If-None-Match`. A `200` supplies an observation to store. A `304` means the copy you saved is current.
+
+The following Bash function uses curl's `--etag-compare` and `--etag-save` options (curl 7.76 or later). It records the new validator only after saving a valid snapshot. Run `save_feed players` hourly and `save_feed planets` daily against the same archive directory.
+
+```bash
+save_feed() (
+  set -euo pipefail
+  local feed=$1
+  case "$feed" in players|planets) ;; *) return 2 ;; esac
+  local dir="universe-history/$universe/$feed"
+  mkdir -p "$dir"
+  local stage
+  stage=$(mktemp -d "$dir/.download.XXXXXX")
+  trap 'rm -rf "$stage"' EXIT
+
+  touch "$dir/etag"
+  local status
+  status=$(curl --silent --show-error --fail-with-body \
+    --etag-compare "$dir/etag" --etag-save "$stage/etag" --output "$stage/body" \
+    --write-out '%{http_code}' "$feed_base/$feed")
+
+  case "$status" in
+    304) printf '%s unchanged\n' "$feed" ;;
+    200)
+      local epoch sampled
+      epoch=$(jq -er '.epoch' "$stage/body")
+      sampled=$(jq -er '.sampled_at' "$stage/body")
+      mkdir -p "$dir/$epoch"
+      mv "$stage/body" "$dir/$epoch/$sampled.json"
+      mv "$stage/etag" "$dir/etag"
+      printf 'Saved %s/%s/%s.json\n' "$dir" "$epoch" "$sampled"
+      ;;
+    *) printf 'Unexpected HTTP %s\n' "$status" >&2; return 1 ;;
+  esac
+)
+
+save_feed players
+save_feed planets
+```
+
+A reset changes the epoch. Keep the old history and start a new series. A new universe or epoch can return `503` until its first successful publication. If the server returns `429`, honor the `Retry-After` header before requesting again. Faster polling cannot produce a fresher sample.
+
+[Player feed reference](/docs/reference/public/players) · [Planet feed reference](/docs/reference/public/planets) · [Errors and retries](/docs/errors)

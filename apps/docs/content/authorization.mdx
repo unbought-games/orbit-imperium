@@ -1,0 +1,26 @@
+---
+title: Authorization
+description: Understand which game data a player key can read and how universe policy affects a request.
+---
+
+A player key acts as the empire that issued it. Orbit checks the key's read-only grant, the universe's current policy for programmatic access, and the ordinary visibility rules for the requested data. A key for one empire cannot gain access to another player's report by using that report's ID.
+
+## What counts as a read?
+
+Orbit classifies the operation inside a request. Many reads use `POST` so their JSON body can carry the binding, filters, and other options.
+
+| Task | Access |
+| --- | --- |
+| List the empire’s reports or read an existing report | Read |
+| Read a saved espionage or phalanx observation | Read |
+| Check a report’s current sharing status | Read |
+| Mark a report as read or create a share link | Write |
+| Launch a probe or order a new phalanx scan | Write |
+
+The reference describes the read variants that player keys can request. On routes with several variants, a different request body can require a different permission. For example, reading existing share status and creating a public share link go through the same endpoint.
+
+## When a read is denied
+
+A universe operator can restrict programmatic reads. A player key may therefore receive `403` for information you can open in the game. Some operations also depend on alliance membership, role, or participation. Check the endpoint's access requirements and the universe you selected before changing the client.
+
+The two [public universe feeds](/docs/guides/universe-tracker) have a separate access model. Everyone receives the same published snapshot. Send these requests without credentials.

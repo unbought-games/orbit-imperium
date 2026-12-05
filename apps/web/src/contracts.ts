@@ -1321,6 +1321,7 @@ export interface paths {
                 };
                 path: {
                     universe: string;
+                    report: string;
                 };
                 cookie?: never;
             };
@@ -6754,6 +6755,11 @@ export interface components {
             /** @constant */
             type: "Tutorial";
             context: components["schemas"]["QueryContext"];
+        } | {
+            /** @constant */
+            type: "JumpQuote";
+            intent: components["schemas"]["JumpIntent4"];
+            context: components["schemas"]["QueryContext"];
         };
         BoundWorld4: {
             /** @constant */
@@ -10839,6 +10845,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description This player has no bot participation record in this universe. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
                 };
             };
         };

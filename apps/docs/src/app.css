@@ -1,0 +1,32 @@
+@import '@fumapress/astro/css/default.css';
+
+:root {
+  --color-fd-primary: #264d70;
+  --color-fd-background: #fbfaf8;
+}
+.dark {
+  --color-fd-primary: #aaceee;
+  --color-fd-background: #101720;
+  --color-fd-card: #17202b;
+  --color-fd-popover: #17202b;
+}
+h1,
+h2,
+h3 {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+/* Keep the Copy button outside the horizontally scrollable code viewport. */
+figure.shiki:has(> div > button) > .fd-scroll-container {
+  margin-inline-end: 3rem;
+}
+@media (pointer: coarse), (max-width: 640px) {
+  figure.shiki > div:has(> button) {
+    top: 2px;
+    right: 2px;
+  }
+  figure.shiki > div > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

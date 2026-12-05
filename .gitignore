@@ -16,3 +16,9 @@ docs/news/history.json
 /apps/web/homepage.html
 
 /data/assets/
+
+# Fumapress builds its reference from the game contract.
+/apps/docs/.astro/
+/apps/docs/node_modules/
+/apps/docs/content/reference/
+/apps/docs/public/openapi.json
