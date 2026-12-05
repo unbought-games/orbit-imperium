@@ -360,13 +360,7 @@ function GameShellContent() {
           tabIndex={-1}
           className={styles['work-area']}
         >
-          {banUntil !== null && (
-            <GameplayBanNotice
-              until={banUntil}
-              onVacation={view.protocol === 4 && !!view.vacation?.active}
-              universeName={universeName}
-            />
-          )}
+          {banUntil !== null && <GameplayBanNotice until={banUntil} />}
           <ErrorBannerSlot model={model} />
           {showMoonLoss && (
             <Text role="status">

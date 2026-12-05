@@ -17,27 +17,12 @@ export function BanDeadline({ at }: { at: number }) {
   )
 }
 
-export function GameplayBanNotice({
-  until,
-  universeName,
-  onVacation,
-}: {
-  until: number
-  universeName: string
-  onVacation: boolean
-}) {
+export function GameplayBanNotice({ until }: { until: number }) {
   return (
     <Section aria-label="Gameplay ban" className={styles.banNotice}>
-      <div role="status">
-        <p>
-          <strong>Gameplay ban in {universeName}</strong>
-          {' · '}Ends <BanDeadline at={until} />
-        </p>
-        <p>
-          You can browse the galaxy and manage your reports.
-          {onVacation && ' Vacation mode stays on after the ban ends.'}
-        </p>
-      </div>
+      <p role="status">
+        You’ve been banned until <BanDeadline at={until} />.
+      </p>
     </Section>
   )
 }
