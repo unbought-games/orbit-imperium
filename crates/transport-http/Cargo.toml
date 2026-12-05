@@ -7,6 +7,8 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+rmcp = { version = "=3.12.1", default-features = false, features = ["server", "transport-streamable-http-server"] }
+tower.workspace = true
 chrono = { version = "=0.4.45", default-features = false, features = ["std"] }
 tracing.workspace = true
 reqwest.workspace = true
@@ -32,4 +34,3 @@ image = { version = "=0.25.10", default-features = false, features = ["png", "jp
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 orbit-engine.workspace = true
-tower.workspace = true

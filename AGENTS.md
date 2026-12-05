@@ -4,6 +4,10 @@
 - React components should be light-weight with no heavy inline logic. Simple value transformations are acceptable. Heavy logic should be extracted into custom hooks and functions and thoroughly tested.
 - Server functions, API routes should be treated the same way - no heavy logic. All logic should be pulled out into functions and either thoroughly tested with unit or integration tests.
 
+# Agent-facing interfaces
+
+When an agent makes a reasonable mistake, treat it as feedback about the interface. Reproduce the task from the agent’s instructions, improve the shared API or tool schema, and try the original task again with a fresh agent. For example, a report filter should accept the capitalization a player would naturally use.
+
 # Cosmetic content and distribution
 
 - Game customization content shipped in this public repository is free content for self-hosted servers and free accounts on official servers. Keep it covered by the applicable repository license; do not bundle paid or supporter-only originals.

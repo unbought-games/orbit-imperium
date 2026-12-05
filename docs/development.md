@@ -9,6 +9,7 @@ The backend is written in Rust with PostgreSQL for persistent game state. A Reac
 - Rust 1.99.0, with rustfmt and Clippy (configured in `rust-toolchain.toml`)
 - Node.js 24.18.0 and npm 11.16.0
 - Make
+- Python 3.11 or newer with venv and pip for MCP contract generation and checks
 - Docker with Docker Compose
 - PostgreSQL 16.10 (provided by Docker Compose)
 

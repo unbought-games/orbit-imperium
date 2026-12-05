@@ -4,7 +4,7 @@ from uuid import UUID
 
 import httpx2
 from fastmcp import Client
-from server import connection, create_server
+from server import CONTRACT, connection, create_server, read_contract
 
 UNIVERSE = "00000000-0000-4000-8000-000000000001"
 REPORT = "00000000-0000-4000-8000-000000000002"
@@ -55,6 +55,33 @@ class GameplayTools(unittest.IsolatedAsyncioTestCase):
             )
             self.assertTrue(denied.is_error)
             self.assertEqual([r.method for r in requests], ["GET", "POST", "GET"])
+
+    def test_new_read_is_mapped_and_missing_path_arguments_are_reported(self):
+        spec = json.loads(CONTRACT.read_text())
+        path = "/v1/universes/{universe}/observations/{report}"
+        op = {
+            "x-player-access": {"requires": ["observations.detail"]},
+            "responses": {
+                "200": {"content": {"application/json": {"schema": {"type": "object"}}}}
+            },
+            "parameters": [],
+        }
+        spec["x-player-permission-catalog"]["effects"]["observations.detail"] = "read"
+        spec["paths"][path] = {"get": op}
+        with self.assertRaisesRegex(ValueError, "Declare all path parameters"):
+            read_contract(spec, UNIVERSE)
+        op["parameters"] = [
+            {
+                "in": "path",
+                "name": "report",
+                "required": True,
+                "schema": {"type": "string", "format": "uuid"},
+            }
+        ]
+        projected = read_contract(spec, UNIVERSE)["paths"][
+            path.replace("{universe}", UNIVERSE)
+        ]
+        self.assertEqual(projected["get"]["operationId"], "observations_detail")
 
     def test_native_token_is_rejected_before_connecting(self):
         with self.assertRaisesRegex(ValueError, "empire API key"):

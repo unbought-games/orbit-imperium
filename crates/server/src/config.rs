@@ -231,6 +231,7 @@ impl RuntimeRole {
     }
 }
 pub struct ServeConfig {
+    pub mcp_enabled: bool,
     pub newspaper: Option<crate::newsroom::PressConfig>,
     pub media_limits: orbit_application::AllianceMediaLimits,
     pub asset_store: Option<orbit_storage_assets::AssetConfig>,
@@ -481,6 +482,11 @@ impl ServeConfig {
             None
         };
         Ok(Self {
+            mcp_enabled: match get("ORBIT_MCP_ENABLED").as_deref() {
+                None | Some("false") => false,
+                Some("true") => true,
+                _ => return Err("ORBIT_MCP_ENABLED must be true or false".into()),
+            },
             newspaper,
             media_limits,
             asset_store,

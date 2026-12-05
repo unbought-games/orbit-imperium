@@ -22,6 +22,8 @@ mod alliance_images;
 mod alliance_media;
 mod alliances;
 mod api_keys;
+mod gameplay_mcp;
+pub use gameplay_mcp::with_gameplay_mcp;
 mod bootstrap;
 mod bootstrap_html;
 mod bots;

@@ -3,6 +3,7 @@
 import asyncio
 import json
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import UUID, uuid4
@@ -64,8 +65,7 @@ def read_tool_name(spec, path, operation):
 
     if is_read(access):
         permission = access["requires"][0]
-        if permission != "bot.status":  # This endpoint requires an identified bot.
-            return permission.replace(".", "_")
+        return permission.replace(".", "_")
     if set(access) == {"cases"}:
         group = catalog["groups"][access["cases"]]
         if group and all(is_read(case) for case in group.values()):
@@ -75,9 +75,12 @@ def read_tool_name(spec, path, operation):
 
 def read_contract(spec, universe):
     paths = {}
+    names = set()
     for path, methods in spec["paths"].items():
         for method, op in methods.items():
-            if method not in {"get", "post"}:
+            if method not in {"get", "post", "patch", "put", "delete"} or op.get(
+                "x-mcp-exclude"
+            ):
                 continue
             name = read_tool_name(spec, path, op)
             if not name:
@@ -99,8 +102,26 @@ def read_contract(spec, universe):
                     param = spec["components"]["parameters"][
                         param["$ref"].rsplit("/", 1)[-1]
                     ]
+                if param["in"] == "cookie" or (
+                    param["in"] == "header" and param.get("required")
+                ):
+                    raise ValueError(
+                        f"Map required transport input on {method.upper()} {path}"
+                    )
                 if param["in"] != "header" and param["name"] != "universe":
                     params.append(param)
+            if {p["name"] for p in params if p["in"] == "path"} != set(
+                re.findall(r"{([^}]+)}", path)
+            ) - {"universe"}:
+                raise ValueError(
+                    f"Declare all path parameters for {method.upper()} {path}"
+                )
+            name = op.get("x-mcp-name", name)
+            if name in names:
+                raise ValueError(
+                    f"Set a distinct x-mcp-name for {method.upper()} {path}"
+                )
+            names.add(name)
             paths.setdefault(path.replace("{universe}", universe), {})[method] = {
                 **op,
                 "operationId": name,
