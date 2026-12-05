@@ -305,7 +305,7 @@ pub fn edit_world(
                 if op == "ban" {
                     let duration =
                         duration_ms(edit.duration.as_deref().ok_or("ban requires duration")?)?;
-                    policy.gameplay_ban_reason = Some(edit.ban_reason()?.to_owned());
+                    policy.gameplay_ban_reason = Some(edit.ban_reason()?.into());
                     policy.gameplay_ban_until = Some(
                         input
                             .at

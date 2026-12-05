@@ -162,9 +162,9 @@ pub fn vacation_view(
         gameplay_ban_until: policy.gameplay_ban_until,
         gameplay_ban_reason: policy
             .gameplay_ban_reason
-            .as_ref()
+            .as_deref()
             .filter(|_| policy.gameplay_ban_until.is_some_and(|end| at < end))
-            .cloned(),
+            .map(str::to_owned),
         active: policy.vacation.is_active(),
         entered_at: policy.vacation.entered_at(),
         earliest_exit_at: policy.vacation.earliest_exit_at()?,
