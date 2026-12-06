@@ -1175,7 +1175,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
+        /**
+         * List visible reports for this empire, newest first by default.
+         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1311,7 +1314,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
+        /**
+         * Read one report by the ID returned in the report list.
+         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -6822,6 +6828,7 @@ export interface components {
         ReportsQuery4: {
             context: components["schemas"]["QueryContext"];
             cursor: string | null;
+            /** @description Report kind, for example espionage or combat. Capitalization is ignored. Omit or use null for all kinds. */
             kind: string | null;
             limit: number;
             include_hidden: boolean;

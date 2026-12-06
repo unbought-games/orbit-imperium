@@ -220,7 +220,7 @@ async fn filtered_pages_are_bounded_ordered_private_and_cursor_scoped() {
             .bind(Uuid::from_u128(report)).execute(&pool).await.unwrap();
     }
     let mut targeted = query.clone();
-    targeted.kind = Some("Espionage".into());
+    targeted.kind = Some("espionage".into());
     targeted.limit = 1;
     targeted.include_hidden = true;
     targeted.filter = ReportFilter4 {
@@ -237,6 +237,7 @@ async fn filtered_pages_are_bounded_ordered_private_and_cursor_scoped() {
     assert!(page.items[0].hidden);
     assert!(page.has_more);
     targeted.cursor = page.next_cursor.clone();
+    targeted.kind = Some("eSPioNAgE".into());
     let older = game
         .reports4(principal, targeted.clone())
         .await

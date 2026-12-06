@@ -33,5 +33,8 @@ for (const [path, item] of Object.entries(spec.paths)) {
   }
 }
 // Mounts outside the documented API (including service callbacks) also have an explicit disposition.
+for (const [route, access] of Object.entries(routes)) {
+  if (acceptsReadOnlyKey(access)) throw new Error('Document key-readable operation in OpenAPI for MCP coverage: ' + route);
+}
 spec['x-player-permission-catalog'] = { effects, groups, additionalRoutes: routes };
 writeFileSync(filename, JSON.stringify(spec, null, 2) + '\n');

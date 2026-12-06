@@ -21,9 +21,15 @@ The verifier assigns browser cookies and native player tokens to the player poli
 
 A denied gameplay operation returns HTTP 403 before admission. The updates stream checks the policy at subscription and again before each batch. The initial game snapshot checks the permissions for the data it includes. Account, service and first-party routes use their own authorization. Account-owned ship artwork requires a first-party session. Universe-less catalog and media requests check each active membership of a player session, or the single membership of a programmatic credential. The alliance-specific catalog uses the stored alliance universe. [Operator settings](../operations/universe-configuration.md#player-and-programmatic-access)
 
+## Hosted gameplay MCP
+
+Orbit accepts an empire API key on Streamable HTTP at `/mcp` when the server enables it. At each request, the key verifier resolves the current empire membership, grant and universe policy. Tool discovery uses those permissions. Tool calls dispatch to the same V1 router in the same process, where the decoded operation and resource visibility are checked again. For a tool covering multiple query variants, discovery requires at least one permitted variant and execution checks the chosen one.
+
+FastMCP generates tool schemas from the published V1 contract. The stdio adapter uses these directly. For hosted MCP, the generator exports the same schemas and their V1 routes into the Orbit binary. The Rust MCP SDK handles HTTP negotiation and JSON-RPC. [Connection and operator settings](../operations/player-api-keys.md#connect-to-hosted-mcp)
+
 ## Maintaining the catalog
 
-Add a method/path disposition to the route table and classify any new typed variants in the exhaustive Rust matches. Run `npm run contracts:permissions` from the repository root to regenerate the OpenAPI extensions. Run `make test-player-permissions` to check the classifications against mounted routes and the published contract. [Route table](../../crates/application/src/player_permissions/routes.rs) · [Typed classifiers](../../crates/application/src/player_permissions/operations.rs)
+Add a method/path disposition to the route table and classify any new typed variants in the exhaustive Rust matches. Run `npm run contracts:permissions` from the repository root to regenerate the OpenAPI extensions. Run `npm run contracts` to regenerate the TypeScript types and hosted MCP catalog. A supported new empire-key read gets a tool automatically. When two routes share a permission, assign a distinct tool name with `x-mcp-name`. For a key-readable operation that needs a different mapping, supply the implementation or record its reason in the operation’s `x-mcp-exclude` field. The contract check rejects missing mappings and stale generated tools. Run `make test-player-permissions` to check the classifications against mounted routes and the published contract. [Route table](../../crates/application/src/player_permissions/routes.rs) · [Typed classifiers](../../crates/application/src/player_permissions/operations.rs)
 
 The tables below use paths relative to `/v1/universes/{universe}/` unless a path starts with a slash. Lists of permission IDs correspond to the operations in the same order.
 

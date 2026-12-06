@@ -9,7 +9,7 @@
   },
   "scripts": {
     "contracts:permissions": "node scripts/player-permission-contract.mjs",
-    "contracts": "openapi-typescript contracts/openapi.json -o apps/web/src/contracts.ts",
+    "contracts": "openapi-typescript contracts/openapi.json -o apps/web/src/contracts.ts && make generate-gameplay-mcp",
     "build": "npm run news:build && npm run routes && tsc --noEmit -p apps/web && node scripts/homepage-template.mjs && vite build --config apps/web/vite.config.ts && node scripts/prerender-homepage.mjs && npm run docs:build",
     "test": "vitest run --config apps/web/vite.config.ts",
     "dev": "node scripts/analytics-routes.mjs && npm run news:build && vite --config apps/web/vite.config.ts",

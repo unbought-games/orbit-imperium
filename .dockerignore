@@ -11,3 +11,5 @@ apps/docs/.astro
 apps/docs/node_modules
 apps/docs/content/reference
 apps/docs/public/openapi.json
+tools/gameplay-mcp/.venv
+tools/gameplay-mcp/__pycache__

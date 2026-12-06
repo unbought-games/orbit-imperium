@@ -1,0 +1,1930 @@
+[
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/alliances/query",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Alliance query",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "activity": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Flexible",
+                          "Weekly",
+                          "Daily"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "beginners": {
+                    "anyOf": [
+                      {
+                        "enum": [
+                          "Welcome",
+                          "Experienced"
+                        ],
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "language": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "offset": {
+                    "maximum": 9007199254740991.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  "recruiting_only": {
+                    "type": "boolean"
+                  },
+                  "search": {
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "Directory",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "search",
+                  "offset"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Mine",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "alliance": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "post_before": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": {
+                    "const": "Detail",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "alliance",
+                  "post_before"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "alliance_query"
+    }
+  },
+  {
+    "context": "none",
+    "method": "GET",
+    "path": "/v1/universes/{universe}/api-keys",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "List key metadata for this empire",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "api_keys_list"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/chat/query",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Chat query",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Rooms"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "room": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "type": {
+                            "const": "Global"
+                          }
+                        },
+                        "required": [
+                          "type"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "alliance": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "Alliance"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "alliance"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "player": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "type": {
+                            "const": "Direct"
+                          }
+                        },
+                        "required": [
+                          "type",
+                          "player"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "type": {
+                    "const": "History"
+                  }
+                },
+                "required": [
+                  "type",
+                  "room"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "chat_query"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/combat-simulation",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Combat simulate",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "inputs": {
+            "additionalProperties": false,
+            "properties": {
+              "attacker": {
+                "additionalProperties": false,
+                "properties": {
+                  "hyperspace_technology": {
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  "technology": {
+                    "items": {
+                      "maximum": 100.0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "units": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "maximum": 20000.0,
+                          "minimum": 0.0,
+                          "type": "integer"
+                        },
+                        "item": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "enum": [
+                                    "SmallCargo",
+                                    "LightFighter",
+                                    "Recycler",
+                                    "EspionageProbe",
+                                    "LargeCargo",
+                                    "HeavyFighter",
+                                    "Cruiser",
+                                    "Battleship",
+                                    "Battlecruiser",
+                                    "Bomber",
+                                    "Destroyer",
+                                    "Dreadnought",
+                                    "ColonyShip",
+                                    "SolarSatellite"
+                                  ]
+                                },
+                                "kind": {
+                                  "const": "Ship"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "enum": [
+                                    "RocketLauncher",
+                                    "SmallShieldDome",
+                                    "LightLaser",
+                                    "HeavyLaser",
+                                    "GaussCannon",
+                                    "IonCannon",
+                                    "PlasmaTurret",
+                                    "LargeShieldDome"
+                                  ]
+                                },
+                                "kind": {
+                                  "const": "Defense"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "enum": [
+                                    "AntiBallisticMissile",
+                                    "InterplanetaryMissile"
+                                  ],
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "const": "Missile"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "technology",
+                  "units"
+                ],
+                "type": "object"
+              },
+              "attacking_allies": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "hyperspace_technology": {
+                      "maximum": 100.0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    "technology": {
+                      "items": {
+                        "maximum": 100.0,
+                        "minimum": 0.0,
+                        "type": "integer"
+                      },
+                      "maxItems": 3,
+                      "minItems": 3,
+                      "type": "array"
+                    },
+                    "units": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "count": {
+                            "maximum": 20000.0,
+                            "minimum": 0.0,
+                            "type": "integer"
+                          },
+                          "item": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "enum": [
+                                      "SmallCargo",
+                                      "LightFighter",
+                                      "Recycler",
+                                      "EspionageProbe",
+                                      "LargeCargo",
+                                      "HeavyFighter",
+                                      "Cruiser",
+                                      "Battleship",
+                                      "Battlecruiser",
+                                      "Bomber",
+                                      "Destroyer",
+                                      "Dreadnought",
+                                      "ColonyShip",
+                                      "SolarSatellite"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "const": "Ship"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "enum": [
+                                      "RocketLauncher",
+                                      "SmallShieldDome",
+                                      "LightLaser",
+                                      "HeavyLaser",
+                                      "GaussCannon",
+                                      "IonCannon",
+                                      "PlasmaTurret",
+                                      "LargeShieldDome"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "const": "Defense"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "enum": [
+                                      "AntiBallisticMissile",
+                                      "InterplanetaryMissile"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "Missile"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "item",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "technology",
+                    "units"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 15,
+                "type": "array"
+              },
+              "defender": {
+                "additionalProperties": false,
+                "properties": {
+                  "hyperspace_technology": {
+                    "maximum": 100.0,
+                    "minimum": 0.0,
+                    "type": "integer"
+                  },
+                  "technology": {
+                    "items": {
+                      "maximum": 100.0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    "maxItems": 3,
+                    "minItems": 3,
+                    "type": "array"
+                  },
+                  "units": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "maximum": 20000.0,
+                          "minimum": 0.0,
+                          "type": "integer"
+                        },
+                        "item": {
+                          "anyOf": [
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "enum": [
+                                    "SmallCargo",
+                                    "LightFighter",
+                                    "Recycler",
+                                    "EspionageProbe",
+                                    "LargeCargo",
+                                    "HeavyFighter",
+                                    "Cruiser",
+                                    "Battleship",
+                                    "Battlecruiser",
+                                    "Bomber",
+                                    "Destroyer",
+                                    "Dreadnought",
+                                    "ColonyShip",
+                                    "SolarSatellite"
+                                  ]
+                                },
+                                "kind": {
+                                  "const": "Ship"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "enum": [
+                                    "RocketLauncher",
+                                    "SmallShieldDome",
+                                    "LightLaser",
+                                    "HeavyLaser",
+                                    "GaussCannon",
+                                    "IonCannon",
+                                    "PlasmaTurret",
+                                    "LargeShieldDome"
+                                  ]
+                                },
+                                "kind": {
+                                  "const": "Defense"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "type": "object"
+                            },
+                            {
+                              "additionalProperties": false,
+                              "properties": {
+                                "id": {
+                                  "enum": [
+                                    "AntiBallisticMissile",
+                                    "InterplanetaryMissile"
+                                  ],
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "const": "Missile"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id"
+                              ],
+                              "type": "object"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "item",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 100,
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "technology",
+                  "units"
+                ],
+                "type": "object"
+              },
+              "defending_allies": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "hyperspace_technology": {
+                      "maximum": 100.0,
+                      "minimum": 0.0,
+                      "type": "integer"
+                    },
+                    "technology": {
+                      "items": {
+                        "maximum": 100.0,
+                        "minimum": 0.0,
+                        "type": "integer"
+                      },
+                      "maxItems": 3,
+                      "minItems": 3,
+                      "type": "array"
+                    },
+                    "units": {
+                      "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "count": {
+                            "maximum": 20000.0,
+                            "minimum": 0.0,
+                            "type": "integer"
+                          },
+                          "item": {
+                            "anyOf": [
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "enum": [
+                                      "SmallCargo",
+                                      "LightFighter",
+                                      "Recycler",
+                                      "EspionageProbe",
+                                      "LargeCargo",
+                                      "HeavyFighter",
+                                      "Cruiser",
+                                      "Battleship",
+                                      "Battlecruiser",
+                                      "Bomber",
+                                      "Destroyer",
+                                      "Dreadnought",
+                                      "ColonyShip",
+                                      "SolarSatellite"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "const": "Ship"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "enum": [
+                                      "RocketLauncher",
+                                      "SmallShieldDome",
+                                      "LightLaser",
+                                      "HeavyLaser",
+                                      "GaussCannon",
+                                      "IonCannon",
+                                      "PlasmaTurret",
+                                      "LargeShieldDome"
+                                    ]
+                                  },
+                                  "kind": {
+                                    "const": "Defense"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "id": {
+                                    "enum": [
+                                      "AntiBallisticMissile",
+                                      "InterplanetaryMissile"
+                                    ],
+                                    "type": "string"
+                                  },
+                                  "kind": {
+                                    "const": "Missile"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "type": "object"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "item",
+                          "count"
+                        ],
+                        "type": "object"
+                      },
+                      "maxItems": 100,
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "technology",
+                    "units"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 16,
+                "type": "array"
+              },
+              "observed_resources": {
+                "additionalProperties": false,
+                "description": "Historical report-observed resources in micro-units. Omission means unknown.",
+                "properties": {
+                  "crystal": {
+                    "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                    "pattern": "^(0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "type": "string"
+                  },
+                  "deuterium": {
+                    "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                    "pattern": "^(0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "type": "string"
+                  },
+                  "metal": {
+                    "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                    "pattern": "^(0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "metal",
+                  "crystal",
+                  "deuterium"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "attacker",
+              "defender"
+            ],
+            "type": "object"
+          }
+        },
+        "required": [
+          "inputs"
+        ],
+        "type": "object"
+      },
+      "name": "combat_simulate"
+    }
+  },
+  {
+    "context": "none",
+    "method": "GET",
+    "path": "/v1/universes/{universe}/commands/{command_id}",
+    "query": [
+      "epoch"
+    ],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Commands receipt",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "command_id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "epoch": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "epoch",
+          "command_id"
+        ],
+        "type": "object"
+      },
+      "name": "commands_receipt"
+    }
+  },
+  {
+    "context": "none",
+    "method": "GET",
+    "path": "/v1/universes/{universe}/binding",
+    "query": [
+      "request_id"
+    ],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Empire binding",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "empire_binding"
+    }
+  },
+  {
+    "context": "flat",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/overview",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Empire overview",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "empire_overview"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/newspaper/query",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Read the press desk",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Desk"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "before": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "type": {
+                    "const": "Inbox"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "anonymous": {
+                    "type": "boolean"
+                  },
+                  "report": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "PreviewReport"
+                  }
+                },
+                "required": [
+                  "type",
+                  "report",
+                  "anonymous"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "clipping": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "ArticleFeedback"
+                  }
+                },
+                "required": [
+                  "type",
+                  "clipping"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "press_query"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/player-profiles",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Current public identities from an authorized game view",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "SelfAccount"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "type": {
+                    "const": "Incoming"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "galaxy": {
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "system": {
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "Galaxy"
+                  }
+                },
+                "required": [
+                  "type",
+                  "galaxy",
+                  "system"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "report": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "Report"
+                  }
+                },
+                "required": [
+                  "type",
+                  "report"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "players": {
+                    "items": {
+                      "format": "uuid",
+                      "type": "string"
+                    },
+                    "maxItems": 50,
+                    "type": "array"
+                  },
+                  "type": {
+                    "const": "Rankings"
+                  }
+                },
+                "required": [
+                  "type",
+                  "players"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "profile_source"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/quotes",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Quote",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "request": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "building": {
+                    "enum": [
+                      "MetalMine",
+                      "CrystalMine",
+                      "DeuteriumSynthesizer",
+                      "SolarPlant",
+                      "MetalStorage",
+                      "CrystalStorage",
+                      "DeuteriumTank",
+                      "RoboticsFactory",
+                      "ResearchLab",
+                      "Shipyard",
+                      "FusionReactor",
+                      "NaniteFactory",
+                      "Terraformer",
+                      "MissileSilo",
+                      "AllianceDepot",
+                      "LunarBase",
+                      "SensorPhalanx",
+                      "JumpGate"
+                    ]
+                  },
+                  "type": {
+                    "const": "Upgrade"
+                  }
+                },
+                "required": [
+                  "type",
+                  "body",
+                  "building"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "cargo": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "crystal": {
+                        "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                        "pattern": "^(0|[1-9][0-9]*000000)$",
+                        "type": "string"
+                      },
+                      "deuterium": {
+                        "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                        "pattern": "^(0|[1-9][0-9]*000000)$",
+                        "type": "string"
+                      },
+                      "metal": {
+                        "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                        "pattern": "^(0|[1-9][0-9]*000000)$",
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "metal",
+                      "crystal",
+                      "deuterium"
+                    ],
+                    "type": "object"
+                  },
+                  "origin": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "ships": {
+                    "items": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "count": {
+                          "pattern": "^([1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)$",
+                          "type": "string"
+                        },
+                        "owner": {
+                          "format": "uuid",
+                          "type": "string"
+                        },
+                        "ship_type": {
+                          "enum": [
+                            "SmallCargo",
+                            "LightFighter",
+                            "Recycler",
+                            "EspionageProbe",
+                            "LargeCargo",
+                            "HeavyFighter",
+                            "Cruiser",
+                            "Battleship",
+                            "Battlecruiser",
+                            "Bomber",
+                            "Destroyer",
+                            "Dreadnought",
+                            "ColonyShip",
+                            "SolarSatellite"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "owner",
+                        "ship_type",
+                        "count"
+                      ],
+                      "type": "object"
+                    },
+                    "maxItems": 64,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "speed_percent": {
+                    "enum": [
+                      10,
+                      15,
+                      20,
+                      25,
+                      30,
+                      35,
+                      40,
+                      45,
+                      50,
+                      55,
+                      60,
+                      65,
+                      70,
+                      75,
+                      80,
+                      85,
+                      90,
+                      95,
+                      100
+                    ],
+                    "type": "integer"
+                  },
+                  "target": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "Transport"
+                  }
+                },
+                "required": [
+                  "type",
+                  "origin",
+                  "target",
+                  "ships",
+                  "cargo",
+                  "speed_percent"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "building": {
+                    "enum": [
+                      "MetalMine",
+                      "CrystalMine",
+                      "DeuteriumSynthesizer",
+                      "SolarPlant",
+                      "MetalStorage",
+                      "CrystalStorage",
+                      "DeuteriumTank",
+                      "RoboticsFactory",
+                      "ResearchLab",
+                      "Shipyard",
+                      "FusionReactor",
+                      "NaniteFactory",
+                      "Terraformer",
+                      "MissileSilo",
+                      "AllianceDepot",
+                      "LunarBase",
+                      "SensorPhalanx",
+                      "JumpGate"
+                    ]
+                  },
+                  "type": {
+                    "const": "Demolition"
+                  }
+                },
+                "required": [
+                  "type",
+                  "body",
+                  "building"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "host": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "research": {
+                    "enum": [
+                      "CombustionDrive",
+                      "ComputerTechnology",
+                      "EnergyTechnology",
+                      "EspionageTechnology",
+                      "WeaponsTechnology",
+                      "ShieldingTechnology",
+                      "ArmourTechnology",
+                      "LaserTechnology",
+                      "IonTechnology",
+                      "PlasmaTechnology",
+                      "HyperspaceTechnology",
+                      "ImpulseDrive",
+                      "HyperspaceDrive",
+                      "Astrophysics",
+                      "IntergalacticResearchNetwork",
+                      "GravitonTechnology"
+                    ]
+                  },
+                  "type": {
+                    "const": "Research"
+                  }
+                },
+                "required": [
+                  "type",
+                  "host",
+                  "research"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "body": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "item": {
+                    "anyOf": [
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "enum": [
+                              "SmallCargo",
+                              "LightFighter",
+                              "Recycler",
+                              "EspionageProbe",
+                              "LargeCargo",
+                              "HeavyFighter",
+                              "Cruiser",
+                              "Battleship",
+                              "Battlecruiser",
+                              "Bomber",
+                              "Destroyer",
+                              "Dreadnought",
+                              "ColonyShip",
+                              "SolarSatellite"
+                            ]
+                          },
+                          "kind": {
+                            "const": "Ship"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "enum": [
+                              "RocketLauncher",
+                              "SmallShieldDome",
+                              "LightLaser",
+                              "HeavyLaser",
+                              "GaussCannon",
+                              "IonCannon",
+                              "PlasmaTurret",
+                              "LargeShieldDome"
+                            ]
+                          },
+                          "kind": {
+                            "const": "Defense"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "type": "object"
+                      },
+                      {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "enum": [
+                              "AntiBallisticMissile",
+                              "InterplanetaryMissile"
+                            ],
+                            "type": "string"
+                          },
+                          "kind": {
+                            "const": "Missile"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id"
+                        ],
+                        "type": "object"
+                      }
+                    ]
+                  },
+                  "quantity": {
+                    "description": "Canonical unsigned decimal integer, at most 9223372036854775807.",
+                    "pattern": "^(0|[1-9][0-9]{0,17}|[1-8][0-9]{18}|9[0-1][0-9]{17}|92[0-1][0-9]{16}|922[0-2][0-9]{15}|9223[0-2][0-9]{14}|92233[0-6][0-9]{13}|922337[0-1][0-9]{12}|92233720[0-2][0-9]{10}|922337203[0-5][0-9]{9}|9223372036[0-7][0-9]{8}|92233720368[0-4][0-9]{7}|922337203685[0-3][0-9]{6}|9223372036854[0-6][0-9]{5}|92233720368547[0-6][0-9]{4}|922337203685477[0-4][0-9]{3}|9223372036854775[0-7][0-9]{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "Manufacture"
+                  }
+                },
+                "required": [
+                  "type",
+                  "body",
+                  "item",
+                  "quantity"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "request"
+        ],
+        "type": "object"
+      },
+      "name": "quote"
+    }
+  },
+  {
+    "context": "flat",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/rankings",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Rankings view",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "rankings_view"
+    }
+  },
+  {
+    "context": "flat",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/reports/{report}",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Read one report by the ID returned in the report list.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "report": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report"
+        ],
+        "type": "object"
+      },
+      "name": "reports_detail"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/reports",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "List visible reports for this empire, newest first by default.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "filter": {
+            "additionalProperties": false,
+            "properties": {
+              "hidden": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "shared_only": {
+                "type": "boolean"
+              },
+              "sort": {
+                "enum": [
+                  "newest",
+                  "oldest",
+                  "total",
+                  "fleet",
+                  "defenses"
+                ],
+                "type": "string"
+              },
+              "starred_only": {
+                "type": "boolean"
+              },
+              "target_body": {
+                "description": "Filter recipient-visible historical target body before pagination.",
+                "format": "uuid",
+                "type": "string"
+              },
+              "unread_only": {
+                "type": "boolean"
+              }
+            },
+            "type": "object"
+          },
+          "include_hidden": {
+            "default": false,
+            "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Report kind, for example espionage or combat. Capitalization is ignored. Omit or use null for all kinds."
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "reports_list"
+    }
+  },
+  {
+    "context": "nested",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/social/query",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Social query",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "Conversations",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "cursor",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "ArchivedConversations",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "cursor",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "after": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "before": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "player": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": {
+                    "const": "Messages",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "player",
+                  "before",
+                  "after",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "include_application_notices": {
+                    "type": "boolean"
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "Circulars",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "cursor",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "ArchivedCirculars",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "cursor",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "kind": {
+                    "enum": [
+                      "Friends",
+                      "Requests",
+                      "Blocks"
+                    ],
+                    "type": "string"
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "Contacts",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type",
+                  "kind",
+                  "cursor",
+                  "limit"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "include_press": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "type": {
+                    "const": "UnreadSummary"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "archived": {
+                    "default": false,
+                    "type": "boolean"
+                  },
+                  "cursor": {
+                    "anyOf": [
+                      {
+                        "format": "uuid",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "limit": {
+                    "maximum": 100.0,
+                    "minimum": 1.0,
+                    "type": "integer"
+                  },
+                  "type": {
+                    "const": "PressNotices",
+                    "type": "string"
+                  },
+                  "unread_only": {
+                    "default": false,
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "type",
+                  "cursor",
+                  "limit"
+                ],
+                "type": "object"
+              }
+            ]
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "type": "object"
+      },
+      "name": "social_query"
+    }
+  },
+  {
+    "context": "flat",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/catalog",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Read active catalog metadata without gameplay observations",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "universe_catalog"
+    }
+  },
+  {
+    "context": "flat",
+    "method": "POST",
+    "path": "/v1/universes/{universe}/settings",
+    "query": [],
+    "tool": {
+      "annotations": {
+        "readOnlyHint": true
+      },
+      "description": "Universe settings",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "universe_settings"
+    }
+  }
+]
