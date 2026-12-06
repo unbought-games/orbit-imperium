@@ -7,6 +7,14 @@ import { validateManifest } from '../../packages/ship-appearance/validation.mjs'
 import { compileDecalResponse } from '../ship-livery/emblem-authoring.mjs'
 
 const ships = {
+  'small-cargo': {
+    directory: 'small-cargo-tug',
+    target: 'SmallCargo',
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
+    emblemMaterial: 'accent',
+  },
   'large-cargo': {
     directory: 'large-cargo-freighter',
     workbenchOnly: true,
