@@ -494,3 +494,46 @@ async fn a_missing_recipient_viewer_head_does_not_cancel_the_edition_or_its_noti
     assert_eq!(headline, "Fleet returns");
     assert!(notified);
 }
+
+#[tokio::test]
+async fn rehearsal_pass_visits_each_original_session_once_and_defers_a_new_commission() {
+    let n = Newsroom::new().await;
+    let mut sessions = n
+        .store
+        .press_rehearsal_sessions(n.u, NOON, OPEN)
+        .await
+        .unwrap();
+    let original = sessions.clone();
+    assert_eq!(original.len(), 4);
+    let mut served = Vec::new();
+    while let Some(turn) = n
+        .store
+        .press_claim_from(n.u, OPEN, Some(NOON), Some(&sessions))
+        .await
+        .unwrap()
+    {
+        assert!(original.contains(&turn.id) && !served.contains(&turn.id));
+        served.push(turn.id);
+        sessions.retain(|id| *id != turn.id);
+        n.tool(
+            &turn,
+            "new-work",
+            "schedule_wake",
+            json!({"at_ms":OPEN,"assignment":"Continue investigating."}),
+            OPEN,
+        )
+        .await;
+        n.store
+            .press_yield(turn.token, &json!([{"press_at":OPEN}]))
+            .await
+            .unwrap();
+    }
+    assert_eq!(served.len(), original.len());
+    let next = n
+        .store
+        .press_rehearsal_sessions(n.u, NOON, OPEN)
+        .await
+        .unwrap();
+    assert!(served.iter().all(|id| next.contains(id)));
+    assert_eq!(next.len(), 2 * original.len());
+}

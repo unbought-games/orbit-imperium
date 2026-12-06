@@ -152,6 +152,39 @@ impl PgStore {
         now: i64,
         only_deadline: Option<i64>,
     ) -> Result<Option<Turn>, StoreError> {
+        self.press_claim_from(universe, now, only_deadline, None)
+            .await
+    }
+
+    /// Freeze rehearsal membership before contacting a model. A session may
+    /// yield or commission another session at the same simulated instant.
+    pub async fn press_rehearsal_sessions(
+        &self,
+        universe: UniverseId,
+        deadline: i64,
+        now: i64,
+    ) -> Result<Vec<Uuid>, StoreError> {
+        sqlx::query_scalar(
+            "SELECT t.id FROM press_turns t JOIN press_production p ON p.id=t.production
+            JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
+            WHERE u.id=$1 AND p.deadline=$2 AND p.deadline>$3 AND NOT p.published AND NOT p.missed
+              AND NOT t.finished AND t.purpose<>'publish' AND t.available_at<=$3",
+        )
+        .bind(universe.0)
+        .bind(deadline)
+        .bind(now)
+        .fetch_all(&self.pool)
+        .await
+        .map_err(db_error)
+    }
+
+    pub async fn press_claim_from(
+        &self,
+        universe: UniverseId,
+        now: i64,
+        only_deadline: Option<i64>,
+        sessions: Option<&[Uuid]>,
+    ) -> Result<Option<Turn>, StoreError> {
         let token = Uuid::new_v4();
         let mut tx = self.worker_pool()?.begin().await.map_err(db_error)?;
         // Lock the staff row as well as the session. The fresh snapshot in the
@@ -160,6 +193,7 @@ impl PgStore {
             FROM press_turns t JOIN press_production p ON p.id=t.production
             JOIN press_staff s ON s.id=t.staff JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
             WHERE p.universe=$1 AND p.deadline>$2 AND ($3::bigint IS NULL OR p.deadline=$3)
+              AND ($4::uuid[] IS NULL OR t.id=ANY($4))
               AND NOT p.published AND NOT p.missed AND NOT t.finished AND t.purpose<>'publish'
               AND s.dismissed_at IS NULL AND t.available_at<=$2
               AND (t.retry_after IS NULL OR t.retry_after<=clock_timestamp()
@@ -170,7 +204,7 @@ impl PgStore {
             ORDER BY t.last_served_at NULLS FIRST,
                 t.available_at,t.cause,t.id
             LIMIT 1 FOR UPDATE OF t,s SKIP LOCKED")
-            .bind(universe.0).bind(now).bind(only_deadline).fetch_optional(&mut *tx).await.map_err(db_error)?;
+            .bind(universe.0).bind(now).bind(only_deadline).bind(sessions).fetch_optional(&mut *tx).await.map_err(db_error)?;
         let id = if let Some((id, staff)) = candidate {
             sqlx::query_scalar("UPDATE press_turns SET lease_token=$2,lease_until=clock_timestamp()+interval '4 minutes',
                 attempts=attempts+1,last_served_at=(extract(epoch FROM clock_timestamp())*1000000)::bigint WHERE id=$1

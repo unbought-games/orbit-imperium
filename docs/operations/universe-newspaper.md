@@ -37,7 +37,8 @@ ORBIT_PRESS_IMAGE_MODEL=gpt-image-2.6-flare
 
 Use a development universe from `./orbit universe list`. Start the newsroom
 before closing time and advance its clock as evidence arrives. Each invocation
-runs the sessions eligible at that instant. Append `--step` to run at most one
+gives each due session one round. Yielded sessions and newly commissioned work
+can run on the next invocation, at the same or a later timestamp. Append `--step` to run at most one
 model round and return control to the replay clock. For example:
 
 ```sh

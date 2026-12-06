@@ -68,7 +68,7 @@ pub async fn run(store: PgStore, config: PressConfig, mut drain: watch::Receiver
                 match store.universes().await {
                     Ok(universes)=>for universe in universes {
                         let now=chrono::Utc::now().timestamp_millis();
-                        match runtime.poll(universe,now,None).await {
+                        match runtime.poll(universe,now).await {
                             Ok((_,Some(turn)))=>{
                                 let runtime=runtime.clone();
                                 active.spawn(async move {
@@ -94,8 +94,7 @@ pub struct RehearsalRun {
     pub failed_rounds: usize,
 }
 
-/// Advance one operator-supplied instant, draining eligible work unless the
-/// operator is advancing the clock between individual model rounds.
+/// Give each due session one opportunity at an operator-supplied instant.
 pub async fn run_at(
     store: PgStore,
     config: PressConfig,
@@ -124,23 +123,38 @@ pub async fn run_at(
     if already_closed && target == today {
         return Ok(receipt);
     }
-    let runtime = agent::Runtime::new(store.clone(), config).await?;
-    loop {
-        let (closed, turn) = runtime.poll(universe, at_ms, Some(target)).await?;
-        if closed {
-            if single_step
-                || store
-                    .press_closed_today(universe, target)
-                    .await
-                    .map_err(|e| e.to_string())?
-            {
-                break;
-            }
-            continue;
+    store
+        .schedule_press_edition(universe, at_ms, true)
+        .await
+        .map_err(|e| e.to_string())?;
+    while store
+        .press_close_due(universe, at_ms)
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        if single_step
+            || store
+                .press_closed_today(universe, target)
+                .await
+                .map_err(|e| e.to_string())?
+        {
+            return Ok(receipt);
         }
-        let Some(turn) = turn else {
+    }
+    let mut sessions = store
+        .press_rehearsal_sessions(universe, target, at_ms)
+        .await
+        .map_err(|e| e.to_string())?;
+    let runtime = agent::Runtime::new(store.clone(), config).await?;
+    while !sessions.is_empty() {
+        let Some(turn) = store
+            .press_claim_from(universe, at_ms, Some(target), Some(&sessions))
+            .await
+            .map_err(|e| e.to_string())?
+        else {
             break;
         };
+        sessions.retain(|id| *id != turn.id);
         match runtime.work(turn, at_ms, true).await {
             Ok(()) => receipt.completed_rounds += 1,
             Err(error) => {

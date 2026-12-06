@@ -5,7 +5,7 @@ use orbit_storage_postgres::PgStore;
 
 pub const HELP: &str = "orbit newspaper run --universe UUID --at RFC3339 [--step]
 
-Run eligible newsroom sessions in a development universe at the specified time.
+Give each due newsroom session one model round in a development universe at the specified time.
 Run before the deadline to report and save the lineup. At 12:00 UTC the press closes the edition.
 An empty lineup records a missed edition. --step runs at most one eligible model round at this instant.";
 

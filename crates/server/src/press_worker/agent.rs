@@ -49,10 +49,9 @@ impl Runtime {
         &self,
         universe: UniverseId,
         now: i64,
-        rehearsal_deadline: Option<i64>,
     ) -> Result<(bool, Option<Turn>), String> {
         self.store
-            .schedule_press_edition(universe, now, rehearsal_deadline.is_some())
+            .press_schedule(universe, now)
             .await
             .map_err(|e| e.to_string())?;
         if self
@@ -65,7 +64,7 @@ impl Runtime {
         }
         let turn = self
             .store
-            .press_claim_for(universe, now, rehearsal_deadline)
+            .press_claim(universe, now)
             .await
             .map_err(|e| e.to_string())?;
         Ok((false, turn))
