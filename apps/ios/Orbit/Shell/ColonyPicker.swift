@@ -3,13 +3,14 @@ import SwiftUI
 struct ColonyPicker: View {
     @EnvironmentObject private var game: GameStore
     @State private var showing = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Button { showing = true } label: {
             HStack(spacing: 8) {
                 bodyLabel(game.selectedBody, diameter: 28)
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.down").font(.caption.weight(.medium)).foregroundStyle(OrbitPalette.muted)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium)).foregroundStyle(OrbitPalette.muted)
             }
             .padding(.horizontal, 10).frame(minHeight: 46)
             .background(Color(red: 0.15, green: 0.22, blue: 0.29), in: RoundedRectangle(cornerRadius: 6))
@@ -66,9 +67,9 @@ struct ColonyPicker: View {
             }
             .frame(width: diameter, height: diameter).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
-                Text(ColonyLabel.name(body)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(ColonyLabel.name(body)).font(.subheadline.weight(.semibold)).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                 Text(verbatim: "[\(ColonyLabel.coordinates(body))]")
-                    .font(.caption.monospacedDigit()).foregroundStyle(OrbitPalette.muted).lineLimit(1)
+                    .font(.caption.monospacedDigit()).foregroundStyle(OrbitPalette.muted).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
             }
         }
     }

@@ -1,0 +1,118 @@
+---
+title: Build a report archive
+description: Filter your empire’s reports and save the full observations for offline analysis.
+---
+
+The report list gives you IDs, timestamps, and inbox flags. Fetch the detail for each ID to get the observation itself. This guide uses the Bash functions from [Authentication](/docs/authentication) and the report endpoints for gameplay protocol 4.
+
+## Fetch a page
+
+Define this function in the shell where you set up your key. Pass a report kind such as `Espionage`, `Combat`, or `Phalanx`. An empty kind selects every report type. The first request uses a null cursor.
+
+```bash
+report_page() {
+  orbit_context |
+    jq --arg kind "$1" --arg cursor "${2:-}" '{
+      context: .,
+      kind: ($kind | if . == "" then null else . end),
+      cursor: ($cursor | if . == "" then null else . end),
+      limit: 50,
+      include_hidden: true
+    }' |
+    orbit_post reports
+}
+
+report_page Espionage | jq '.data | {items, has_more, next_cursor}'
+```
+
+The example sets `include_hidden: true` to import both archived and inbox reports. Use `false` for the inbox alone. To read only archived reports, add `filter: {"hidden":true}`. An explicit `filter.hidden` overrides `include_hidden`. You can also filter by starred status with `filter: {"starred_only":true}`. Keep these choices fixed while paging. If `data.has_more` is true, pass `data.next_cursor` to the next call as the second argument to `report_page`.
+
+## Fetch an observation
+
+The detail endpoint takes the request context directly. This helper fetches the most recent report of the requested kind. An empty list means your empire has no matching reports.
+
+```bash
+first_detail() {
+  local page id
+  page=$(report_page "$1") || return 1
+  id=$(jq -r '.data.items[0].id // empty' <<<"$page") || return 1
+  if [[ -z "$id" ]]; then
+    printf 'No matching reports.\n' >&2
+    return 1
+  fi
+  orbit_context | orbit_post "reports/$id"
+}
+```
+
+### Espionage reports
+
+Request `Espionage` to get the observation sent to the probing empire. The separate `SpyContact` kind records a probe contact for the target empire. Espionage detail records the target and observation time together with each section's visibility. A fleet marked `Unknown` could contain ships. Keep that distinct from a known empty fleet.
+
+```bash
+first_detail Espionage | jq '.data.payload |
+  {target, observed_at, resources, fleet, defenses}'
+```
+
+### Combat reports
+
+Query both `Combat` and `ContactLost` when collecting battle reports by type. The list filters on the report header. A `Combat` header can carry a `ContactLost` payload for an attacker who lost contact. Read `data.payload.kind` to decide which fields to use. A full observation can include rounds, survivors, losses, debris, and loot. A lost-contact observation records the attacker’s own losses.
+
+```bash
+combat_summary() {
+  first_detail "$1" | jq '.data.payload |
+    if .kind == "ContactLost" then
+      {kind, at, target, own_lost_ships}
+    else
+      {kind, at, outcome, gross_losses, permanent_losses, debris, loot}
+    end'
+}
+
+combat_summary Combat
+combat_summary ContactLost
+```
+
+### Phalanx reports
+
+Request `Phalanx` to read an existing scan. A version 1 observation includes the scan time, source, target, and observed fleet or missile rows. Each row describes what was visible when the scan ran. An empty `rows` array is a valid observation. Ordering a fresh scan requires a gameplay write.
+
+```bash
+first_detail Phalanx | jq '.data.payload.observation |
+  select(.version == "V1") | .report | {at, source, target, rows}'
+```
+
+## Save every page
+
+Run this block in the same Bash session. It writes one JSON response per report, using the report ID as the filename and grouping directories by universe, epoch, and player. Leave `kind` empty for every type, including both battle headers. To archive just battles, run once with `kind=Combat` and once with `kind=ContactLost`. To import again, rerun the block. It visits every matching list page and skips details already saved.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  kind=''
+  partition=$(jq -er '[.universe, .epoch, .player] | join("/")' <<<"$binding")
+  dest="orbit-reports/$partition"
+  mkdir -p "$dest"
+  tmp=$(mktemp "$dest/.report.XXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+
+  cursor=''
+  while true; do
+    page=$(report_page "$kind" "$cursor")
+    ids=$(jq -r '.data.items[].id' <<<"$page")
+    while IFS= read -r id; do
+      [[ -n "$id" && ! -f "$dest/$id.json" ]] || continue
+      orbit_context | orbit_post "reports/$id" > "$tmp"
+      jq -e --arg id "$id" '.data.header.id == $id' "$tmp" >/dev/null
+      mv "$tmp" "$dest/$id.json"
+    done <<< "$ids"
+
+    [[ $(jq -r '.data.has_more' <<<"$page") == true ]] || break
+    cursor=$(jq -er '.data.next_cursor // error("Missing next cursor")' <<<"$page")
+  done
+  printf 'Saved reports in %s\n' "$dest"
+)
+```
+
+Files appear under their final names only after a successful detail response. A later import picks up new arrivals. Inbox flags in an existing file reflect the time it was first saved. For a database, use the directory's universe, epoch, and player together with the report ID as the unique key.
+
+[List reports](/docs/reference/player/reports) · [Get report detail](/docs/reference/player/report-detail) · [Recover from an invalid cursor](/docs/errors)

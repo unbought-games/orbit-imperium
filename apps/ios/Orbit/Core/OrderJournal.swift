@@ -26,6 +26,8 @@ struct PlayerBinding: Hashable {
 enum CommunityCommand: String, Codable {
     case social
     case alliances
+    case profile
+    case newspaper
 
     func accepts(_ result: JSONValue) -> Bool {
         func nullableUUID(_ value: JSONValue?) -> Bool {
@@ -33,6 +35,8 @@ enum CommunityCommand: String, Codable {
             return value == .null || value.stringValue.flatMap(UUID.init(uuidString:)) != nil
         }
         switch self {
+        case .newspaper: return result["id"].stringValue.flatMap(UUID.init(uuidString:)) != nil
+        case .profile: return result["ok"] == true
         case .social: return nullableUUID(result.objectValue["message"])
         case .alliances:
             guard nullableUUID(result.objectValue["alliance"]), let rev = result.objectValue["revision"] else { return false }
@@ -58,6 +62,13 @@ struct SavedOrder: Codable, Equatable {
         return (id, UUID(uuid: bytes).uuidString.lowercased())
     }
 
+    static func bodyVisit(_ id: String, binding: PlayerBinding, now: Date) -> JSONValue {
+        let commandID = identity(at: Int64(now.timeIntervalSince1970 * 1_000)).presence
+        return ["protocol": 4, "binding": binding.json, "command_id": .string(commandID),
+                "command": ["type": "World", "action": ["type": "RecordForegroundPresence", "body": .string(id),
+                                                        "cause": "BodyVisit", "paired_command_id": .null]]]
+    }
+
     init(community: CommunityCommand, action: JSONValue, expectedRevision: Int?, binding: PlayerBinding, now: Date) {
         self.community = community
         created = Int64((now.timeIntervalSince1970 * 1000).rounded(.down))
@@ -66,7 +77,7 @@ struct SavedOrder: Codable, Equatable {
             "context": ["binding": binding.json, "request_id": .string(UUID().uuidString.lowercased())],
             "command_id": .string(id.gameplay), "action": action
         ]
-        if community == .alliances { envelope["expected_revision"] = expectedRevision.map { .int(Int64($0)) } ?? .null }
+        if community == .alliances || community == .profile { envelope["expected_revision"] = expectedRevision.map { .int(Int64($0)) } ?? .null }
         payload = .object(envelope)
     }
 
@@ -108,6 +119,17 @@ struct SavedOrder: Codable, Equatable {
                                    "command": ["type": "World", "action": gesture]]
         payload = ["presence": presence, "gameplay": gameplay]
     }
+    func gameplayCommandType(on body: JSONValue) -> String? {
+        let command = payload["gameplay"]["command"]
+        guard community == nil, body != .null, command["body"] == body else { return nil }
+        return command["type"].stringValue
+    }
+
+    var wirePayload: JSONValue {
+        // The archive endpoint binds the player in its path. Keep context only in the local journal.
+        community == .profile ? .object(payload.objectValue.filter { $0.key != "context" }) : payload
+    }
+
     var id: String { (community == nil ? payload["gameplay"] : payload)["command_id"].stringValue ?? "" }
     var binding: JSONValue { (community == nil ? payload["gameplay"] : payload["context"])["binding"] }
     func mayReplay(serverMilliseconds: Int64) -> Bool {

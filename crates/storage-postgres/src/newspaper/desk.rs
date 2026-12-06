@@ -7,16 +7,13 @@ pub(super) async fn references(
     at: i64,
     sources: &[SourceRef],
 ) -> Result<Vec<(String, Uuid)>, StoreError> {
-    if sources.len() > 64 {
-        return Err(StoreError::Conflict);
-    }
     // Only the publisher uses the private sender to deliver a notice. Notes and
     // worker-tool receipts never receive these identities.
     let mut publishable_letters = Vec::new();
     for source in sources {
         if source.kind == "Observation" {
-            let found:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=$3)")
-                .bind(u.0).bind(e.0).bind(source.id).fetch_one(&mut **tx).await.map_err(db_error)?;
+            let found:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=$3 AND observed_at<=$4 AND recorded_at<=$4)")
+                .bind(u.0).bind(e.0).bind(source.id).bind(at).fetch_one(&mut **tx).await.map_err(db_error)?;
             if !found {
                 return Err(StoreError::NotFound);
             }
@@ -38,7 +35,9 @@ pub(super) async fn references(
         } else {
             let kind: DeskKind =
                 serde_json::from_value(json!(source.kind)).map_err(|_| StoreError::Conflict)?;
-            record(tx, u, e, kind, source.id).await?;
+            if record(tx, u, e, kind, source.id).await?.at > at {
+                return Err(StoreError::NotFound);
+            }
         }
     }
     Ok(publishable_letters)
@@ -78,8 +77,12 @@ pub(crate) async fn mutate(
         .bind(u.0).bind(e.0).bind(staff).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
     let id = match action {
         DeskAction::OpenStory { title, handoff } => {
-            text(&title, 200)?;
-            text(&handoff, 4000)?;
+            if !orbit_application::readable_public_text(&title) {
+                return Err(StoreError::Conflict);
+            }
+            if !orbit_application::readable_public_text(&handoff) {
+                return Err(StoreError::Conflict);
+            }
             insert(tx,u,e,DeskKind::Story,at,json!({"staff":staff,"byline":byline,"title":title,"handoff":handoff,"closed":false,"sources":[]})).await?
         }
         DeskAction::ReviseStory {
@@ -90,8 +93,12 @@ pub(crate) async fn mutate(
             closed,
             sources,
         } => {
-            text(&title, 200)?;
-            text(&handoff, 4000)?;
+            if !orbit_application::readable_public_text(&title) {
+                return Err(StoreError::Conflict);
+            }
+            if !orbit_application::readable_public_text(&handoff) {
+                return Err(StoreError::Conflict);
+            }
             references(tx, u, e, at, &sources).await?;
             let r = record(tx, u, e, DeskKind::Story, story).await?;
             revise(tx,&r,revision,at,json!({"staff":staff,"byline":byline,"title":title,"handoff":handoff,"closed":closed,"sources":sources})).await?;
@@ -102,7 +109,9 @@ pub(crate) async fn mutate(
             body,
             sources,
         } => {
-            text(&body, 4000)?;
+            if !orbit_application::readable_public_text(&body) {
+                return Err(StoreError::Conflict);
+            }
             if let Some(id) = story {
                 record(tx, u, e, DeskKind::Story, id).await?;
             }
@@ -123,7 +132,9 @@ pub(crate) async fn mutate(
             body,
             sources,
         } => {
-            text(&body, 4000)?;
+            if !orbit_application::readable_public_text(&body) {
+                return Err(StoreError::Conflict);
+            }
             references(tx, u, e, at, &sources).await?;
             let r = owned_note(tx, u, e, staff, note, revision).await?;
             revise(tx,&r,revision,at,json!({"staff":staff,"byline":byline,"story":r.data["story"],"body":body,"sources":sources})).await?;
@@ -145,7 +156,9 @@ pub(crate) async fn mutate(
             question,
             deadline,
         } => {
-            text(&question, 2000)?;
+            if !orbit_application::readable_public_text(&question) {
+                return Err(StoreError::Conflict);
+            }
             if requested != byline || deadline <= at {
                 return Err(StoreError::Conflict);
             }

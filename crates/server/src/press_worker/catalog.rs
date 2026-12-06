@@ -37,8 +37,11 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     };
     add(
         "read_reader_response",
-        "Read one letter and its editorial decision by letter ID, or browse letters newest first and get vote counts for a clipping. Omit clipping to browse printable letters across editions. A returned positive may_print permits citation as ReaderLetter; keep anonymous letters unsigned. Use the returned before cursor for older letters.",
-        object(json!({"letter":uuid,"clipping":uuid,"before":uuid}), &[]),
+        "Read one letter and its editorial decision by letter ID, or browse letters newest first and get vote counts for a clipping. Omit clipping to browse all letters available to you across editions. A returned positive may_print permits citation as ReaderLetter; keep anonymous letters unsigned. Pass votes=true for paged vote totals. Use next_before as before for the next page.",
+        object(
+            json!({"letter":uuid,"clipping":uuid,"before":uuid,"votes":boolean}),
+            &[],
+        ),
     );
     add(
         "read_guidance_history",
@@ -52,7 +55,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "review_reader_letters",
-        "Decide every pending letter in the handoff batch. Each reason is private. paper and desk adopt cumulative instructions and need the previous lesson ID when replacing an active memo. reinforce links a standing lesson by its ID or its source letter ID (including an earlier decision in this batch). investigate opens a factual dispute. file retains a letter without adopting it. Finishes this meeting.",
+        "Read and act on the letters you choose. Each reason is private. paper and desk adopt cumulative instructions and need the previous lesson ID when replacing an active memo. reinforce links a standing lesson by its ID or its source letter ID (including an earlier decision in this batch). investigate opens a factual dispute. file retains a letter without adopting it.",
         object(
             json!({"decisions":array(object(json!({"letter":uuid,"disposition":{"type":"string","enum":["file","paper","desk","investigate","reinforce"]},"reason":text,"instruction":text,"lesson":uuid}),&["letter","disposition","reason"]))}),
             &["decisions"],
@@ -70,14 +73,14 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "search_observations",
-        "Search recorded public events by time, coordinates, player, alliance or text; reopen a citation by id. Cite the returned id as Observation.",
+        "Search recorded public events by time, coordinates, player, alliance or text. Try harvest or salvage for debris observations (changes cannot identify the collector), combat for the public daily battle ledger, or shipbuilding for first_ship. Reopen a citation by id; cite the returned Observation.",
         evidence,
     );
     add(
         "search_newsroom",
-        "Find attributable tips, disputes, notes, interviews, replies, classifieds, display ads, story files and clippings. Search text also matches IDs and coordinates.",
+        "Find attributable tips, disputes, notes, interviews, replies, classifieds, display ads, story files and clippings. Search text also matches IDs and coordinates. Use next_before as before for another page of results.",
         object(
-            json!({"text":text,"kind":kind,"since":int,"until":int,"limit":int}),
+            json!({"text":text,"kind":kind,"since":int,"until":int,"limit":int,"before":uuid}),
             &[],
         ),
     );
@@ -88,8 +91,8 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "list_staff",
-        "See bylines, beats, personnel changes and staff identifiers.",
-        object(json!({}), &[]),
+        "See bylines, beats, personnel changes and staff identifiers. Use next_before as before for earlier hires.",
+        object(json!({"before":uuid}), &[]),
     );
     add(
         "list_copy",
@@ -140,48 +143,45 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "await_comment",
-        "End this turn while awaiting your interview. Its reply or the filing deadline will give you a fresh turn.",
+        "Watch an interview for a reply. You can pursue other leads.",
         object(json!({"interview":uuid}), &["interview"]),
     );
     add(
         "set_brief",
-        "Finish the editorial meeting with a shared brief and distinct instructions for each desk.",
-        object(
-            json!({"brief":text,"assignments":object(json!({"salvage":text,"community":text,"diplomacy":text}),&["salvage","community","diplomacy"])}),
-            &["brief", "assignments"],
-        ),
+        "Set or revise the shared editorial brief. Use commission for individual assignments.",
+        object(json!({"brief":text}), &["brief"]),
     );
     add(
         "file_story",
-        "File one complete clipping and end the turn. Use line breaks for paragraphs. Use natural attribution in prose. Put verified record kinds and IDs only in structured sources, quotes and corrects. Supply exact reply text for every direct quote. For a correction supply the original clipping ID. For a cleared archive photo write a short, funny caption in your own voice and separate literal alt text.",
+        "Send a sourced draft to the editor immediately. You can file multiple pieces on one assignment. Use line breaks for paragraphs. Use natural attribution in prose. Put verified record kinds and IDs only in structured sources, quotes and corrects. Supply exact reply text for every direct quote. For a correction supply the original clipping ID. For a cleared archive photo write a short, funny caption in your own voice and separate literal alt text.",
         object(
             json!({
-                "section":text,"headline":text,"dek":text,"body":text,"image":image,"corrects":uuid,"sources":source,"quotes":array(quote)
+                "section":text,"headline":text,"dek":text,"body":text,"image":image,"corrects":uuid,"sources":source,"quotes":array(quote.clone())
             }),
             &["section", "headline", "body", "sources", "quotes"],
         ),
     );
     add(
         "edit_copy",
-        "Line-edit a reporter's unpublished filing. Read list_copy for id and revision. Supply the complete replacement for each field you change; an empty dek cuts the subheadline. Preserve facts and verbatim interview quotations. Byline, sources and other metadata stay with the filing. Use the returned revision for another edit to this piece. This does not select the article or end the turn.",
+        "Revise any unpublished filing. Read list_copy for id and revision. Include replacement fields, adding citations or an exact quote when needed. Null image or corrects clears that field. Original authorship stays on record.",
         object(
-            json!({"id":uuid,"revision":int,"headline":text,"dek":text,"body":text}),
+            json!({"id":uuid,"revision":int,"section":text,"headline":text,"dek":text,"body":text,"sources":source,"quotes":array(quote.clone()),"image":{"anyOf":[image,{"type":"null"}]},"corrects":{"type":["string","null"]}}),
             &["id", "revision"],
         ),
     );
     add(
         "select_for_edition",
-        "Lay out three distinct stories, lead first. List the accepted filed-copy IDs in reading order. A short first selection commissions the uncovered slots once; after the final layout the publisher can use public-register briefs to fill remaining space.",
+        "Save the current edition in reading order, lead first. Use any number of draft IDs; an empty lineup yields a missed issue at deadline. You may revise the lineup whenever new copy arrives. Optionally change the masthead or supply displayed figures.",
         object(
-            json!({"articles":array(uuid.clone()),"checks":array(object(json!({"copy":uuid,"revision":int,"lessons":array(uuid.clone()),"assessment":text}),&["copy","revision","lessons","assessment"]))}),
+            json!({"articles":array(uuid.clone()),"masthead":text,"figures":array(object(json!({"label":text,"value":text}),&["label","value"]))}),
             &["articles"],
         ),
     );
     add(
         "dismiss_staff",
-        "Dismiss a reporter for an editorial decision, record the reason and hire a named successor on the same desk. Old bylines stand. Supply a brief public_reason for the printed personnel notice (160 characters) and a reader-facing replacement_bio (360 characters). Keep private deliberations in reason and operating instructions in replacement_persona.",
+        "Dismiss a reporter for an editorial decision, record the reason and hire a named successor on the same desk. Old bylines stand. An editable personnel draft is returned as notice_copy. Put it in the lineup if the announcement belongs in print. Supply public_reason and a reader-facing replacement_bio. Give the successor a fresh assignment. Keep private deliberations in reason and operating instructions in replacement_persona.",
         object(
-            json!({"staff":uuid,"reason":text,"replacement_byline":text,"replacement_persona":text,"replacement_bio":text,"public_reason":text}),
+            json!({"staff":uuid,"reason":text,"replacement_byline":text,"replacement_persona":text,"replacement_bio":text,"public_reason":text,"assignment":text}),
             &[
                 "staff",
                 "reason",
@@ -189,7 +189,45 @@ pub fn tools(purpose: &str) -> Vec<Value> {
                 "replacement_persona",
                 "replacement_bio",
                 "public_reason",
+                "assignment",
             ],
+        ),
+    );
+    add(
+        "commission",
+        "Give an active staff member a fresh assignment, immediately or at a chosen future time.",
+        object(
+            json!({"staff":uuid,"assignment":text,"at_ms":int}),
+            &["staff", "assignment"],
+        ),
+    );
+    add(
+        "hire_staff",
+        "Open a new reporter desk and hire a writer with a distinct name, beat, and first assignment.",
+        object(
+            json!({"desk":text,"byline":text,"persona":text,"assignment":text}),
+            &["desk", "byline", "persona", "assignment"],
+        ),
+    );
+    add(
+        "read_staff_work",
+        "Read one staff member's assignments, filings, and their placement in an edition. Pass next_before as before_deadline to read the preceding edition.",
+        object(json!({"staff":uuid,"before_deadline":int}), &["staff"]),
+    );
+    add(
+        "schedule_wake",
+        "Choose when to return to a lead, including in a future edition. Supply an editorial UTC timestamp in milliseconds and your next assignment.",
+        object(
+            json!({"assignment":text,"at_ms":int}),
+            &["assignment", "at_ms"],
+        ),
+    );
+    add(
+        "manage_art",
+        "For the running issue, pass articles in need of commissioned artwork (empty for none). For a previously printed clipping, inspect its art, resume an unfinished job, or replace caption or alt on a finished illustration.",
+        object(
+            json!({"articles":array(uuid.clone()),"clipping":uuid,"resume":boolean,"caption":text,"alt":text}),
+            &[],
         ),
     );
     tools

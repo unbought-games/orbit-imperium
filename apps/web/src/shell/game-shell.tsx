@@ -360,11 +360,14 @@ function GameShellContent() {
           tabIndex={-1}
           className={styles['work-area']}
         >
-          {banUntil !== null && (
+          {!(available && page === 'settings' && route.item === 'game') && (
             <GameplayBanNotice
-              until={banUntil}
-              onVacation={view.protocol === 4 && !!view.vacation?.active}
-              universeName={universeName}
+              settingsLink={routeTarget(
+                universeName,
+                'settings',
+                body?.id,
+                'game',
+              )}
             />
           )}
           <ErrorBannerSlot model={model} />

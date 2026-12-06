@@ -68,13 +68,19 @@ pub struct VacationBlocker {
 pub struct VacationView {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gameplay_ban_until: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gameplay_ban_reason: Option<String>,
     pub active: bool,
     pub entered_at: Option<Timestamp>,
     pub earliest_exit_at: Option<Timestamp>,
     pub blockers: Vec<VacationBlocker>,
 }
 
-pub fn vacation_view(s: &GameState, player: PlayerId) -> Result<VacationView, GameError> {
+pub fn vacation_view(
+    s: &GameState,
+    player: PlayerId,
+    at: Timestamp,
+) -> Result<VacationView, GameError> {
     let w = world_facts(s).map_err(|_| GameError::PolicyUnavailable)?;
     let policy = w
         .records
@@ -154,6 +160,11 @@ pub fn vacation_view(s: &GameState, player: PlayerId) -> Result<VacationView, Ga
     }
     Ok(VacationView {
         gameplay_ban_until: policy.gameplay_ban_until,
+        gameplay_ban_reason: policy
+            .gameplay_ban_reason
+            .as_deref()
+            .filter(|_| policy.gameplay_ban_until.is_some_and(|end| at < end))
+            .map(str::to_owned),
         active: policy.vacation.is_active(),
         entered_at: policy.vacation.entered_at(),
         earliest_exit_at: policy.vacation.earliest_exit_at()?,
@@ -172,7 +183,7 @@ pub(crate) fn change(
     let Actor::Player(player) = i.actor else {
         return Err(invariant("vacation actor"));
     };
-    let view = vacation_view(s, player)?;
+    let view = vacation_view(s, player, i.at)?;
     if enter {
         if view.active {
             return Err(GameError::ActorVacation.into());

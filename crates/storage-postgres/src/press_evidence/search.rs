@@ -1,6 +1,24 @@
 use super::*;
 use sqlx::Row;
 
+// These names describe what the public feed can establish. A disappearing
+// field is a salvage lead, never proof of who collected it.
+fn related_kinds(term: &str) -> Vec<String> {
+    let normalized = term.trim().to_lowercase().replace([' ', '-'], "_");
+    let kinds: &[&str] = match normalized.as_str() {
+        "harvest" | "harvested" | "salvage" | "debris" => {
+            &["debris_appeared", "debris_changed", "debris_disappeared"]
+        }
+        "combat" | "battle" | "battles" | "raid" | "raids" => &["combat_totals"],
+        "ship" | "shipbuilding" | "shipyard" => &["first_ship"],
+        "building" | "construction" => &["first_building"],
+        "moon" | "moons" => &["moon_formed", "moon_disappeared"],
+        "standings" | "scores" => &["player_standing", "alliance_standing"],
+        _ => return vec![normalized],
+    };
+    kinds.iter().map(|s| (*s).to_owned()).collect()
+}
+
 impl PgStore {
     /// Search immutable public observations, or pass an observation ID to reopen it.
     pub async fn search_observations(
@@ -26,7 +44,7 @@ impl PgStore {
             .bind(u.0)
             .bind(e.0)
             .bind(now)
-            .bind(&q.kind)
+            .bind(q.kind.as_deref().map(related_kinds))
             .bind(q.id)
             .bind(q.player)
             .bind(q.alliance)
@@ -37,6 +55,7 @@ impl PgStore {
             .bind(q.after.as_ref().map(|v| v.at))
             .bind(q.after.as_ref().map(|v| v.id))
             .bind((limit + 1) as i64)
+            .bind(q.query.as_deref().map(related_kinds))
             .fetch_all(&mut *tx)
             .await
             .map_err(db_error)?;

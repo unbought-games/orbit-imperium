@@ -306,8 +306,9 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
                     orbit_transport_http::serve(
                         listener,
                         {
+                            let origin = config.origin.clone();
                             let router = router_with_customization(
-                                store,
+                                store.clone(),
                                 config,
                                 drain_rx.clone(),
                                 oidc,
@@ -316,6 +317,12 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
                             )
                             .merge(announcements.expect("API announcement storage prepared"))
                             .merge(rewards_router);
+                            let router = orbit_transport_http::with_gameplay_mcp(
+                                router,
+                                store,
+                                &origin,
+                                serve.mcp_enabled,
+                            );
                             #[cfg(feature = "test-support")]
                             let router = if let Some(lab) = lab_router {
                                 router.merge(lab)

@@ -2,6 +2,7 @@ import { PlayerApiKeys } from './player-api-keys'
 import { SettingsBackLink } from '../shell/settings-back-link'
 import { SharedReportSettings } from './shared-report-settings'
 import { GalaxyProbeSettings } from './galaxy-probe-settings'
+import { GameplayBanNotice } from './gameplay-ban-notice'
 import { VacationSettings } from './vacation'
 import { EmpireDeletion } from './empire-deletion'
 import { useGameScreen } from '../shell/screen-context'
@@ -32,7 +33,9 @@ export function SettingsScreen() {
         <SettingsIdentity />
       </SettingsPane>
       <SettingsPane section="game" selected={selected}>
-        <Text>Fine-tune how you play in this universe.</Text>
+        <GameplayBanNotice>
+          <Text>Fine-tune how you play in this universe.</Text>
+        </GameplayBanNotice>
         <GalaxyProbeSettings />
         <VacationSettings />
         <Heading level={2}>Display & accessibility</Heading>

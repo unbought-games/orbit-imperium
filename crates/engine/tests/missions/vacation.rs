@@ -26,7 +26,7 @@ fn vacation_settles_all_bodies_preserves_settings_and_enforces_exact_minimum() {
     apply(&mut s, result);
     assert_eq!(s.bodies[&b].checkpoint, expected);
     assert_eq!(s.production_settings, settings);
-    let view = vacation_view(&s, p).unwrap();
+    let view = vacation_view(&s, p, start).unwrap();
     assert!(view.active);
     assert_eq!(view.earliest_exit_at, Some(start + VACATION_MINIMUM_MS));
     let after = settle_production(&s, &s.bodies[&b], start + VACATION_MINIMUM_MS, &r).unwrap();
@@ -58,7 +58,11 @@ fn vacation_settles_all_bodies_preserves_settings_and_enforces_exact_minimum() {
         action(false),
     );
     apply(&mut s, result);
-    assert!(!vacation_view(&s, p).unwrap().active);
+    assert!(
+        !vacation_view(&s, p, start + VACATION_MINIMUM_MS)
+            .unwrap()
+            .active
+    );
     assert_eq!(s.bodies[&b].checkpoint, after);
     assert_eq!(s.production_settings, settings);
     assert!(
@@ -87,7 +91,7 @@ fn own_flight_blocks_entry_but_inbound_transport_survives_entry() {
     );
     let launched = apply(&mut s, result);
     assert!(
-        vacation_view(&s, p)
+        vacation_view(&s, p, 1000)
             .unwrap()
             .blockers
             .iter()
@@ -130,7 +134,10 @@ fn own_flight_blocks_entry_but_inbound_transport_survives_entry() {
 fn incomplete_collections_cannot_certify_entry_and_vacation_blocks_work() {
     let (mut s, r, p, b, _) = fixture();
     s.coverage.manufacturing_bodies.remove(&b);
-    assert_eq!(vacation_view(&s, p), Err(GameError::PolicyUnavailable));
+    assert_eq!(
+        vacation_view(&s, p, 1000),
+        Err(GameError::PolicyUnavailable)
+    );
     s.coverage.manufacturing_bodies.insert(b);
     let result = run(&mut s, &r, p, b, 1000, 80300, action(true));
     apply(&mut s, result);
@@ -263,7 +270,7 @@ fn inbound_hold_keeps_prepaid_stay_but_a_current_hold_blocks_entry() {
         assert_eq!(fleet.due_at, event.at + 2 * HOLD_HOUR_MS);
         if !enter_before_arrival {
             assert!(
-                vacation_view(&s, host)
+                vacation_view(&s, host, event.at)
                     .unwrap()
                     .blockers
                     .iter()
@@ -343,7 +350,7 @@ fn owned_missile_blocks_entry_and_preexisting_attack_still_resolves() {
     );
     apply(&mut s, result);
     assert!(
-        vacation_view(&s, p)
+        vacation_view(&s, p, 1000)
             .unwrap()
             .blockers
             .iter()
@@ -443,7 +450,7 @@ fn paid_work_blocks_voluntary_vacation_and_completes_during_forced_vacation() {
             pending.extend(apply(&mut s, result).events);
         }
         assert!(
-            vacation_view(&s, p)
+            vacation_view(&s, p, 1000)
                 .unwrap()
                 .blockers
                 .iter()
@@ -463,7 +470,7 @@ fn paid_work_blocks_voluntary_vacation_and_completes_during_forced_vacation() {
         }
 
         let edit = serde_json::from_value(serde_json::json!({
-            "op": "ban", "user": "vega", "duration": "7d", "force_vacation": true
+            "op": "ban", "user": "vega", "duration": "7d", "reason": "Conduct violation", "force_vacation": true
         }))
         .unwrap();
         let input = common::input(&s, &r, Actor::Scheduler, 1002, 84011, action(true));
@@ -473,12 +480,18 @@ fn paid_work_blocks_voluntary_vacation_and_completes_during_forced_vacation() {
         while !pending.is_empty() {
             pending.sort_by_key(|event| std::cmp::Reverse(event.at));
             let due = pending.pop().unwrap();
-            assert!(vacation_view(&s, p).unwrap().gameplay_ban_until.unwrap() > due.at);
+            assert!(
+                vacation_view(&s, p, due.at)
+                    .unwrap()
+                    .gameplay_ban_until
+                    .unwrap()
+                    > due.at
+            );
             let result = run(&mut s, &r, p, b, due.at, sequence, Input::Event(due.event));
             pending.extend(apply(&mut s, result).events);
             sequence += 1;
         }
-        assert!(vacation_view(&s, p).unwrap().active);
+        assert!(vacation_view(&s, p, 1002).unwrap().active);
         match kind {
             VacationBlockerKind::Construction => {
                 assert_eq!(s.bodies[&b].levels[&Building::MetalMine], 1)
@@ -630,7 +643,10 @@ fn forced_vacation_survives_expiry_until_player_leaves() {
         check_mission_eligibility(&s, other, Some(p), Mission::Attack, 2000, &r),
         Err(GameError::TargetVacation)
     );
-    assert_eq!(vacation_view(&s, p).unwrap().earliest_exit_at, Some(1000));
+    assert_eq!(
+        vacation_view(&s, p, 2000).unwrap().earliest_exit_at,
+        Some(1000)
+    );
     let result = run(&mut s, &r, p, b, 2000, 86002, action(false));
     apply(&mut s, result);
     assert_eq!(

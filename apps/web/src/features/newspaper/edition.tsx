@@ -53,7 +53,7 @@ function StoryTeaser({
       </h3>
       {story.dek && <p className={styles.dek}>{story.dek}</p>}
       <Byline story={story} {...reader} />
-      {lead && story.image && <Photograph image={story.image} />}
+      {story.image && <Photograph image={story.image} />}
     </article>
   )
 }

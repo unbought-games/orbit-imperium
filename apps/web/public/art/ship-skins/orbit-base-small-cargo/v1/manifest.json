@@ -1,0 +1,127 @@
+{
+  "version": 1,
+  "id": "orbit-base-small-cargo",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "SmallCargo"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#146b76",
+    "#df9223"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "333466fb6c2b39c56329ba412ea76fc56176acbcb741bc7b8b9f446c3899c3a1",
+      "bytes": 1401874
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "6c2c3701e895d5563e0df44fb385599e2088b9f41e846104c43c761e19ac2d9d",
+      "bytes": 108743
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "74353379a1c8032c93076339c2ae7a478d8b6222a7df7530c6fdb352ada333b8",
+      "bytes": 718666
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "722f1bbb99fcf4d0fe2ff1fdaab5de5430cc98d8c47bd0f03318447519efad6a",
+      "bytes": 34464
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "dbb421819e864079b3346a22b5787c6cf04a31af0e5fed5fc80ccc45599c34b6",
+      "bytes": 1216064
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          903,
+          529
+        ],
+        [
+          997,
+          491
+        ],
+        [
+          997,
+          576
+        ],
+        [
+          903,
+          614
+        ]
+      ]
+    },
+    {
+      "id": "far-wing",
+      "quad": [
+        [
+          754,
+          436
+        ],
+        [
+          823,
+          451
+        ],
+        [
+          747,
+          483
+        ],
+        [
+          679,
+          467
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-appearance/compile-orbit-base.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/small-cargo-tug",
+    "inputs": {
+      "master.png": "333466fb6c2b39c56329ba412ea76fc56176acbcb741bc7b8b9f446c3899c3a1",
+      "livery.png": "13220c2c0ca170e78d0c8b6ff7ad1009070fb99fd21cf1ceac1940ce003f717b",
+      "emblem-slots.json": "b9c84a5d5cf2218cecd5d4edb918b2c27d80e23ae491240841ed079028a40ed3",
+      "paint.json": "0d603df5466971caa83698387b559dc3cc571adba3b4cb7bc1fa5a7bd4bf4ec6"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}

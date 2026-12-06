@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ColonyHeader<Trailing: View>: View {
     @EnvironmentObject private var game: GameStore
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var singleRowWidth = 600.0
     let openDevelopment: (ColonyResource) -> Void
     @ViewBuilder let trailing: Trailing
@@ -34,7 +35,7 @@ struct ColonyHeader<Trailing: View>: View {
             }.frame(minWidth: singleRowWidth).clearingWindowControls()
             VStack(spacing: 2) {
                 HStack {
-                    ColonyPicker().frame(maxWidth: 240)
+                    ColonyPicker().frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 240)
                     Spacer(minLength: 6)
                     trailing
                 }.clearingWindowControls()

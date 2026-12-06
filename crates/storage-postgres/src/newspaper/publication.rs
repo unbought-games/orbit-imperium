@@ -39,18 +39,18 @@ pub(crate) async fn print_edition(
         authors::enrich(&mut **tx, u, &mut edition.articles).await?;
         return Ok((edition, false));
     }
-    if closes_at < 0
-        || closes_at % PRESS_DAY_MS != PRESS_DAY_MS / 2
-        || draft.articles.is_empty()
-        || draft.articles.len() > 40
-        || draft.figures.len() > 24
-    {
+    if closes_at < 0 || closes_at % PRESS_DAY_MS != PRESS_DAY_MS / 2 || draft.articles.is_empty() {
         return Err(StoreError::Conflict);
     }
-    text(&draft.masthead, 100)?;
+    if !orbit_application::readable_public_text(&draft.masthead) {
+        return Err(StoreError::Conflict);
+    }
     for f in &draft.figures {
-        text(&f.label, 100)?;
-        text(&f.value, 100)?;
+        if !orbit_application::readable_public_text(&f.label)
+            || !orbit_application::readable_public_text(&f.value)
+        {
+            return Err(StoreError::Conflict);
+        }
     }
     let (number,last):(i64,Option<i64>)=sqlx::query_as("SELECT COALESCE(max(number),0)+1,max(closes_at) FROM press_editions WHERE universe=$1 AND epoch=$2")
             .bind(u.0).bind(e.0).fetch_one(&mut **tx).await.map_err(db_error)?;
@@ -91,12 +91,25 @@ pub(crate) async fn print_edition(
     };
     sqlx::query("INSERT INTO press_editions(id,universe,epoch,closes_at,number,edition) VALUES($1,$2,$3,$4,$5,$6)")
             .bind(id).bind(u.0).bind(e.0).bind(closes_at).bind(number).bind(encode(&edition)?).execute(&mut **tx).await.map_err(db_error)?;
-    sqlx::query("INSERT INTO press_illustrations (edition,clipping) VALUES ($1,$2)")
-        .bind(id)
-        .bind(edition.articles[0].id)
-        .execute(&mut **tx)
-        .await
-        .map_err(db_error)?;
+    let printed_ids: Vec<Uuid> = edition.articles.iter().map(|article| article.id).collect();
+    // Running-order IDs refer to drafts; jobs use the permanent clipping IDs in
+    // the corresponding printed positions. Legacy and direct publishers illustrate the lead.
+    sqlx::query(
+        "INSERT INTO press_illustrations(edition,inside_edition,clipping)
+        SELECT CASE WHEN printed.position=1 THEN $1::uuid END,
+               CASE WHEN printed.position>1 THEN $1::uuid END,printed.id FROM unnest($2::uuid[]) WITH ORDINALITY AS printed(id,position)
+        LEFT JOIN press_production p ON (p.universe,p.epoch,p.deadline)=($3,$4,$5)
+        WHERE CASE WHEN p.art_selection IS NULL THEN printed.position=1
+                   ELSE p.selection[printed.position::int]=ANY(p.art_selection) END",
+    )
+    .bind(id)
+    .bind(printed_ids)
+    .bind(u.0)
+    .bind(e.0)
+    .bind(closes_at)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_error)?;
     let members: Vec<Uuid> = sqlx::query_scalar(
         "SELECT player FROM universe_memberships WHERE universe=$1 ORDER BY player",
     )
@@ -117,12 +130,7 @@ async fn print_article(
     at: i64,
     mut a: ArticleDraft,
 ) -> Result<Clipping, StoreError> {
-    if let Some(image) = &a.image
-        && !still_public(tx, u, e, &image.src).await?
-    {
-        a.image = None;
-    }
-    let recipients = check_article(tx, u, e, at, &a, |error, _| error).await?;
+    let recipients = prepare_print_article(tx, u, e, at, &mut a).await?;
     let credit = authors::resolve_credit(tx, u, e, at, &a).await?;
     let article = Clipping {
         author_id: credit.staff.or(credit.house),
@@ -155,6 +163,21 @@ async fn print_article(
     Ok(article)
 }
 
+pub(crate) async fn prepare_print_article(
+    tx: &mut Tx<'_>,
+    u: UniverseId,
+    e: Epoch,
+    at: i64,
+    a: &mut ArticleDraft,
+) -> Result<BTreeSet<PlayerId>, StoreError> {
+    if let Some(image) = &a.image
+        && !still_public(tx, u, e, &image.src).await?
+    {
+        a.image = None;
+    }
+    check_article(tx, u, e, at, a, |error, _| error).await
+}
+
 // Access to an uploaded alliance image can change between filing and press time.
 async fn still_public(
     tx: &mut Tx<'_>,
@@ -180,37 +203,24 @@ pub(crate) async fn check_article(
     a: &ArticleDraft,
     diagnose: impl Fn(StoreError, &str) -> StoreError,
 ) -> Result<BTreeSet<PlayerId>, StoreError> {
-    text(&a.byline, 100).map_err(|e| {
-        diagnose(
-            e,
-            "byline must contain readable text of at most 100 characters.",
-        )
-    })?;
-    text(&a.section, 64).map_err(|e| {
-        diagnose(
-            e,
-            "section must contain readable text of at most 64 characters.",
-        )
-    })?;
-    text(&a.headline, 200).map_err(|e| {
-        diagnose(
-            e,
-            "headline must contain readable text of at most 200 characters.",
-        )
-    })?;
-    text(&a.body, 4000).map_err(|e| {
-        diagnose(
-            e,
-            "body must contain readable text of at most 4000 characters.",
-        )
-    })?;
-    if !a.dek.is_empty() {
-        text(&a.dek, 400).map_err(|e| {
-            diagnose(
-                e,
-                "dek must contain readable text of at most 400 characters.",
-            )
-        })?;
+    for (name, value) in [
+        ("byline", &a.byline),
+        ("section", &a.section),
+        ("headline", &a.headline),
+        ("body", &a.body),
+    ] {
+        if !orbit_application::readable_public_text(value) {
+            return Err(diagnose(
+                StoreError::Conflict,
+                &format!("{name} must contain readable text."),
+            ));
+        }
+    }
+    if !a.dek.is_empty() && !orbit_application::readable_public_text(&a.dek) {
+        return Err(diagnose(
+            StoreError::Conflict,
+            "dek must contain readable text or be empty.",
+        ));
     }
     if let Some(image) = &a.image {
         check_artwork(tx, u, e, &image.src).await.map_err(|e| {
@@ -219,24 +229,26 @@ pub(crate) async fn check_article(
                 "image.src is unavailable. Omit image or choose an exact cleared photo URL.",
             )
         })?;
-        text(&image.alt, 200).map_err(|e| {
-            diagnose(
-                e,
-                "image.alt requires readable text of at most 200 characters.",
-            )
-        })?;
-        text(&image.caption, 300).map_err(|e| {
-            diagnose(
-                e,
-                "image.caption requires readable text of at most 300 characters.",
-            )
-        })?;
+        if !orbit_application::readable_public_text(&image.alt)
+            || !orbit_application::readable_public_text(&image.caption)
+        {
+            return Err(diagnose(
+                StoreError::Conflict,
+                "The image needs readable alt text and a caption.",
+            ));
+        }
     }
-    if let Some(id) = a.corrects {
-        record(tx, u, e, DeskKind::Clipping, id).await.map_err(|e|diagnose(e,"corrects must identify a previously printed clipping. Omit corrects for ordinary reporting."))?;
-    }
-    if a.quotes.len() > 24 {
-        return Err(diagnose(StoreError::Conflict, "Use at most 24 quotations."));
+    if let Some(id) = a.corrects
+        && record(tx, u, e, DeskKind::Clipping, id)
+            .await
+            .map_err(|e| diagnose(e, "corrects must identify an existing printed clipping."))?
+            .at
+            > at
+    {
+        return Err(diagnose(
+            StoreError::NotFound,
+            "The corrected clipping must already be in print.",
+        ));
     }
     let letters = desk::references(tx, u, e, at, &a.sources).await.map_err(|e|diagnose(e,"A source must match its newsroom record, observation or reader letter cleared for print by this deadline. Use the exact kind and ID returned by your lookup."))?;
     let (mut cited_statements, mut recipients): (Vec<String>, BTreeSet<PlayerId>) = letters
@@ -245,7 +257,8 @@ pub(crate) async fn check_article(
         .unzip();
     for q in &a.quotes {
         let r = record(tx, u, e, DeskKind::Reply, q.reply).await.map_err(|e|diagnose(e,"quotes[].reply must refer to the player’s Reply, not the interview question or tip."))?;
-        if q.text.trim().is_empty()
+        if r.at > at
+            || q.text.trim().is_empty()
             || !r.data["body"]
                 .as_str()
                 .is_some_and(|body| body.contains(&q.text))

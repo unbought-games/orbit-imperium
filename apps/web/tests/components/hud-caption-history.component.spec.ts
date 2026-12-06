@@ -7,7 +7,7 @@ test('a remounted HUD retains the bound commander’s caption education and one-
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.clock.install()
+  await page.clock.pauseAt(new Date(1793120000000))
   await page.addInitScript(() => {
     Math.random = () => 0
     window.hudInput = { headers: [], conversations: [] }
@@ -72,9 +72,8 @@ test('a remounted HUD retains the bound commander’s caption education and one-
   ).toBeVisible()
   await page.clock.fastForward(8000)
   await expect(caption).toHaveText('Whoops.')
-  await page.clock.fastForward(6000)
-  await expect(caption).toHaveCount(0)
   await page.getByRole('button', { name: 'Remount command HUD' }).click()
+  await expect(caption).toHaveCount(0)
   await expect(page.getByTestId('command-orb')).toHaveAttribute(
     'data-tone',
     'champagne',

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024">
+  <!-- Red permits teal chassis pigment, yellow permits the cargo pigment as well
+       around its silhouette. The clamps cross its edges. -->
+  <rect width="1536" height="1024" fill="red"/>
+  <path fill="yellow" d="M398 503 996 276 1226 338 1212 510 1149 565 670 757 397 687Z"/>
+  <g fill="black">
+    <path id="glazing" d="M183 421 Q302 466 507 382 L510 458 Q340 553 155 520Z"/>
+    <path id="antenna" d="M371 307 377 263 393 228 424 190 434 189 439 198 410 237 385 272 383 310Z"/>
+    <path id="nose-fender" d="M112 790 Q193 821 297 835 L300 869 Q286 897 250 885 L125 858 Q106 851 112 790Z"/>
+  </g>
+</svg>

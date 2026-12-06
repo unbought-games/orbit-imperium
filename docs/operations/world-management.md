@@ -43,11 +43,16 @@ Upgrade the serving processes, workers, and operator CLI together before applyin
 Select the universe and the empire's username. Durations use real-time units such as `30m`, `12h`, or `1d`. A new ban sets the deadline from the time it is applied. Reuse the operation ID when retrying the same request.
 
 ```sh
-./orbit world ban vega --universe "$UNIVERSE_ID" --duration 1d
-./orbit world ban vega --universe "$UNIVERSE_ID" --duration 1d --force-vacation --planet 1:50:8 metal_mine=20
+./orbit world ban vega --universe "$UNIVERSE_ID" --duration 1d --reason "Repeated harassment in chat."
+./orbit world ban vega --universe "$UNIVERSE_ID" --duration 1d --reason "Repeated harassment in chat." --operator-notes "Reviewed reports 41 and 43." --force-vacation --planet 1:50:8 metal_mine=20
 ./orbit world show --universe "$UNIVERSE_ID" --user vega
 ./orbit world unban vega --universe "$UNIVERSE_ID"
+./orbit world ban-history vega --universe "$UNIVERSE_ID"
 ```
+
+Every new ban requires a player-facing reason. The empire sees that text in the banner and Game settings while the ban is active. Use the optional `--operator-notes` field for private decision details. The operator CLI's `ban-history` command lists decisions and early lifts for that empire, including the operation ID, time, original deadline, reason and notes. Older receipts have nulls for details that were never recorded. The history remains available after expiry, replacement by a later ban, or early lift.
+
+Scenario exports include the public reason for an active ban. An exported legacy ban states that its original reason was unrecorded. Private notes and earlier decisions stay in the database. Use a database backup to preserve moderation history when replacing a world.
 
 The ban prevents the empire from issuing game orders. Fleets, construction, research, and manufacturing already underway continue. The player can sign in, see the universe, read and archive reports, and play their other empires. A ban by itself leaves the empire open to new attacks.
 
@@ -59,7 +64,7 @@ To change saved production percentages in the same operation, select `--planet G
 {
   "version": 1,
   "edits": [
-    {"op":"ban","user":"vega","duration":"1d","force_vacation":true},
+    {"op":"ban","user":"vega","duration":"1d","reason":"Repeated harassment in chat.","force_vacation":true},
     {"op":"set","user":"vega","planet":"1:50:8","production":{"metal_mine":20}},
     {"op":"set","user":"vega","planet":"1:51:8","production":{"crystal_mine":30}}
   ]

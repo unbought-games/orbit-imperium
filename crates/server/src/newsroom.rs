@@ -52,43 +52,119 @@ pub async fn run(store: PgStore, config: PressConfig, mut drain: watch::Receiver
             return;
         }
     };
+    let runtime = std::sync::Arc::new(runtime);
+    let mut active = tokio::task::JoinSet::new();
+    let mut scan = tokio::time::interval(Duration::from_secs(3));
+    scan.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     while !*drain.borrow() {
         tokio::select! {
             _=drain.changed()=>return,
-            result=store.universes()=>match result {
-                Ok(ids)=>for id in ids {
-                    let now=chrono::Utc::now().timestamp_millis();
-                    tokio::select!{
-                        _=drain.changed()=>return,
-                        result=runtime.step(id,now,false)=>if let Err(error)=result {
-                            tracing::warn!(event="press_turn_failed",universe=%id,%error);
+            completion=active.join_next(), if !active.is_empty()=>{
+                if let Some(Err(error))=completion {
+                    tracing::error!(event="press_turn_task_failed",%error);
+                }
+            }
+            _=scan.tick()=>{
+                match store.universes().await {
+                    Ok(universes)=>for universe in universes {
+                        let now=chrono::Utc::now().timestamp_millis();
+                        match runtime.poll(universe,now).await {
+                            Ok((_,Some(turn)))=>{
+                                let runtime=runtime.clone();
+                                active.spawn(async move {
+                                    if let Err(error)=runtime.work(turn,now,false).await {
+                                        tracing::debug!(event="press_work_released",%universe,%error);
+                                    }
+                                });
+                            }
+                            Ok((_,None))=>{}
+                            Err(error)=>tracing::warn!(event="press_scan_failed",%universe,%error),
                         }
                     }
-                },
-                Err(error)=>tracing::warn!(event="press_scan_failed",%error)
+                    Err(error)=>tracing::warn!(event="press_scan_failed",%error),
+                }
             }
         }
-        tokio::select! {_=drain.changed()=>return,_=tokio::time::sleep(Duration::from_secs(3))=>{}}
     }
 }
 
-/// Runs the same provider, MCP transport, scheduler and publication path as
-/// serving. The caller must restrict this clock override to a development world.
+pub struct RehearsalRun {
+    pub deadline: i64,
+    pub completed_rounds: usize,
+    pub failed_rounds: usize,
+}
+
+/// Give each due session one opportunity at an operator-supplied instant.
 pub async fn run_at(
     store: PgStore,
     config: PressConfig,
     universe: UniverseId,
     at_ms: i64,
-) -> Result<usize, String> {
-    let runtime = agent::Runtime::new(store.clone(), config).await?;
-    let mut finished = 0;
-    while !store
-        .press_printed_today(universe, at_ms)
+    single_step: bool,
+) -> Result<RehearsalRun, String> {
+    use orbit_storage_postgres::press_worker::{DAY_MS, edition_noon};
+    let today = edition_noon(at_ms);
+    let already_closed = store
+        .press_closed_today(universe, today)
+        .await
+        .map_err(|e| e.to_string())?;
+    let target = if already_closed && at_ms > today {
+        today + DAY_MS
+    } else {
+        today
+    };
+    let mut receipt = RehearsalRun {
+        deadline: target,
+        completed_rounds: 0,
+        failed_rounds: 0,
+    };
+    // Repeating a closing instant reports the stored outcome without starting
+    // tomorrow's reporting. An instant after a closed deadline can open tomorrow.
+    if already_closed && target == today {
+        return Ok(receipt);
+    }
+    store
+        .schedule_press_edition(universe, at_ms, true)
+        .await
+        .map_err(|e| e.to_string())?;
+    while store
+        .press_close_due(universe, at_ms)
         .await
         .map_err(|e| e.to_string())?
-        && runtime.step(universe, at_ms, true).await?
     {
-        finished += 1;
+        if single_step
+            || store
+                .press_closed_today(universe, target)
+                .await
+                .map_err(|e| e.to_string())?
+        {
+            return Ok(receipt);
+        }
     }
-    Ok(finished)
+    let mut sessions = store
+        .press_rehearsal_sessions(universe, target, at_ms)
+        .await
+        .map_err(|e| e.to_string())?;
+    let runtime = agent::Runtime::new(store.clone(), config).await?;
+    while !sessions.is_empty() {
+        let Some(turn) = store
+            .press_claim_from(universe, at_ms, Some(target), Some(&sessions))
+            .await
+            .map_err(|e| e.to_string())?
+        else {
+            break;
+        };
+        sessions.retain(|id| *id != turn.id);
+        match runtime.work(turn, at_ms, true).await {
+            Ok(()) => receipt.completed_rounds += 1,
+            Err(error) => {
+                receipt.failed_rounds += 1;
+                tracing::warn!(event="press_rehearsal_work_released",%universe,%error);
+            }
+        }
+        if single_step {
+            break;
+        }
+    }
+    Ok(receipt)
 }

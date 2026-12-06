@@ -1175,7 +1175,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
+        /**
+         * List visible reports for this empire, newest first by default.
+         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1311,7 +1314,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required. */
+        /**
+         * Read one report by the ID returned in the report list.
+         * @description Bot accounting and inactivity behavior: see docs/operations/bots.md. Bearer credentials are scoped to one account/player/universe; cookie CSRF remains required.
+         */
         post: {
             parameters: {
                 query?: never;
@@ -1321,6 +1327,7 @@ export interface paths {
                 };
                 path: {
                     universe: string;
+                    report: string;
                 };
                 cookie?: never;
             };
@@ -6754,6 +6761,11 @@ export interface components {
             /** @constant */
             type: "Tutorial";
             context: components["schemas"]["QueryContext"];
+        } | {
+            /** @constant */
+            type: "JumpQuote";
+            intent: components["schemas"]["JumpIntent4"];
+            context: components["schemas"]["QueryContext"];
         };
         BoundWorld4: {
             /** @constant */
@@ -6816,6 +6828,7 @@ export interface components {
         ReportsQuery4: {
             context: components["schemas"]["QueryContext"];
             cursor: string | null;
+            /** @description Report kind, for example espionage or combat. Capitalization is ignored. Omit or use null for all kinds. */
             kind: string | null;
             limit: number;
             include_hidden: boolean;
@@ -8649,6 +8662,7 @@ export interface components {
             asset_url: string;
         };
         VacationView4: {
+            gameplay_ban_reason?: string | null;
             gameplay_ban_until?: number | null;
             active: boolean;
             entered_at: number | null;
@@ -10838,6 +10852,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description This player has no bot participation record in this universe. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
                 };
             };
         };

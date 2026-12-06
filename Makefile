@@ -37,10 +37,12 @@ _static:
 	npm run format:check
 	npm run test:component-types
 	node scripts/check-contracts.mjs
+	$(MAKE) test-gameplay-mcp
 	node scripts/check-boundaries.mjs
 
 test-tooling:
 	node --test scripts/*.test.mjs scripts/fixtures/*.test.mjs
+	node --test apps/docs/scripts/*.test.mjs
 	python3 -m unittest discover -s scripts/activity -p 'test_*.py'
 	npm run test:ship-appearance
 
@@ -129,8 +131,9 @@ _dev-binary:
 	cargo build -p orbit-server
 
 _dev-dependencies:
-	@test -d node_modules || npm ci
+	@test -d node_modules && test -d apps/docs/node_modules || npm ci
 	npm run news:build
+	npm run docs:build
 
 dev-reset: _dev-binary _dev-dependencies
 	node scripts/local-world.mjs reset
@@ -482,3 +485,20 @@ test-request-metrics:
 	cargo nextest run -p orbit-transport-http -E 'test(request_observation::) | test(command_metrics_)'
 	cargo nextest run -p orbit-application --lib -E 'test(request_observation::)'
 	cargo nextest run -p orbit-server --bin orbit -E 'test(request_metrics::) | test(metrics::)'
+
+.PHONY: test-gameplay-mcp generate-gameplay-mcp
+MCP_PYTHON ?= tools/gameplay-mcp/.venv/bin/python
+ifeq ($(MCP_PYTHON),tools/gameplay-mcp/.venv/bin/python)
+MCP_ENV_READY := tools/gameplay-mcp/.venv/.ready
+endif
+tools/gameplay-mcp/.venv/.ready: tools/gameplay-mcp/requirements.txt
+	python3 -m venv tools/gameplay-mcp/.venv
+	$(MCP_PYTHON) -m pip install --disable-pip-version-check -r $<
+	touch $@
+
+generate-gameplay-mcp: $(MCP_ENV_READY)
+	$(MCP_PYTHON) tools/gameplay-mcp/generate.py
+
+test-gameplay-mcp: $(MCP_ENV_READY)
+	$(MCP_PYTHON) tools/gameplay-mcp/generate.py --check
+	$(MCP_PYTHON) -m unittest discover -s tools/gameplay-mcp -p 'test_*.py'

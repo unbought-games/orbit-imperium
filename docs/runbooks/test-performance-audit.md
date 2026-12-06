@@ -2638,3 +2638,13 @@ Retired `type filters share the mounted list and the contacts menu is keyboard a
 ## November 30, 2026 — newspaper art evidence
 
 Retired the unpublished `only_the_signed_owners_opted_in_report_livery_survives_a_repaint` end-to-end database scenario. Its bootstrap rejected uppercase fixture account names. After correcting those names, its cleanup attempted to delete a report still referenced by its recipient row (SQLSTATE 23503). Neither failure exercised publication rendering. Sender/side selection and raster colors now have deterministic unit coverage. The existing report-submission database test covers consent rejection. The ship artifact privacy and deletion test verifies the original rendition, sender role and count on the opted-in submission. Clipping authorization and citation scope have a separate direct database check.
+
+### HUD caption history across remounts
+
+CI run 47472754762, job 145525090921, reached the first probe-loss caption
+and failed before the remount. The trace and page snapshot show “Whoops.”
+still rendered after the test jumped its browser clock. This case takes its
+first repair. It pauses the browser clock, remounts with the caption visible
+and checks that the remount clears it before virtual time advances. A second confirmed loss still checks that the remounted
+HUD retains the commander's humor cooldown. The caption engine unit test
+checks the last visible millisecond and exact expiry using its controlled clock.

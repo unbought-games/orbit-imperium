@@ -27,13 +27,24 @@
   padding: var(--space-3) var(--space-4);
   margin-bottom: var(--space-4);
 }
+.banReason {
+  margin-top: var(--space-1);
+}
+.banReason p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.reasonPreview {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .banNotice p {
   margin: 0;
-  color: var(--text-muted);
-}
-.banNotice p:first-child {
   color: var(--text);
 }
-.banNotice strong {
-  color: var(--warning);
+
+.banNotice .banReason p {
+  color: var(--text-muted);
 }

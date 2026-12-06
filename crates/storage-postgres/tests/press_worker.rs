@@ -1,640 +1,539 @@
-//! Lease loss before a provider tool response is acknowledged must not duplicate
-//! work; the losing worker must lose its write authority. Use make test-db DB_SUITES=press_worker.
+//! A reporter failure must leave the editor's live desk and deadline independent.
+//! Run with make test-db DB_SUITES=press_worker.
 #![cfg(feature = "test-support")]
 use orbit_application::{StoreError, UniverseId};
 use orbit_storage_postgres::PgStore;
-use orbit_storage_postgres::press_worker::{DAY_MS, NOON_MS};
-use serde_json::json;
+use orbit_storage_postgres::press_worker::{DAY_MS, NOON_MS, Turn};
+use serde_json::{Value, json};
+use sqlx::PgPool;
 use uuid::Uuid;
 
+const NOON: i64 = DAY_MS + NOON_MS;
+const OPEN: i64 = NOON - 3_600_000;
+
+struct Newsroom {
+    store: PgStore,
+    db: PgPool,
+    u: UniverseId,
+}
+
+impl Newsroom {
+    async fn new() -> Self {
+        let url = std::env::var("TEST_DATABASE_URL").unwrap();
+        let store = PgStore::connect(&url)
+            .await
+            .unwrap()
+            .with_newspaper_enabled(true);
+        store.migrate().await.unwrap();
+        let db = PgPool::connect(&url).await.unwrap();
+        let u = UniverseId(Uuid::new_v4());
+        let accounts = std::array::from_fn(|i| orbit_storage_postgres::MvpAccount {
+            name: format!("press-{u}-{i}"),
+            password: Uuid::new_v4().to_string(),
+        });
+        store
+            .bootstrap_mvp_fleets(u, 0, &accounts, &[71; 32])
+            .await
+            .unwrap();
+        store.press_schedule(u, OPEN).await.unwrap();
+        Self { store, db, u }
+    }
+
+    async fn claim(&self, at: i64) -> Turn {
+        self.store
+            .press_claim(self.u, at)
+            .await
+            .unwrap()
+            .expect("a due desk")
+    }
+
+    async fn tool(&self, t: &Turn, call: &str, name: &str, args: Value, at: i64) -> Value {
+        self.store
+            .press_worker_tool(t, call, name, &args, at)
+            .await
+            .unwrap()
+    }
+
+    async fn finish(&self, t: &Turn) {
+        self.store
+            .press_checkpoint(t.token, &json!([]), None, true)
+            .await
+            .unwrap();
+    }
+}
+
 #[tokio::test]
-async fn lease_takeover_replays_the_saved_call_and_fences_its_predecessor() {
-    let url = std::env::var("TEST_DATABASE_URL").unwrap();
-    let store = PgStore::connect(&url)
-        .await
-        .unwrap()
-        .with_newspaper_enabled(true);
-    store.migrate().await.unwrap();
-    let u = UniverseId(Uuid::new_v4());
-    store
-        .seed(
-            u,
-            0,
-            10,
-            &["press-password-one".into(), "press-password-two".into()],
-        )
-        .await
-        .unwrap();
-    let at = DAY_MS + 3_600_000;
-    store.press_schedule(u, at).await.unwrap();
-    let initial = store.press_claim(u, at).await.unwrap().unwrap();
-    assert_eq!(initial.byline, "M. Vell");
-    let a = json!({"brief":"Look into salvage.","assignments":{"salvage":"Find the field.","diplomacy":"Ask an alliance.","community":"Talk to a new empire."}});
-    let pending = json!([{"type":"function_call","call_id":"call-A","name":"set_brief","arguments":a.to_string()}]);
-    let history = json!([{"press_at":at,"handoff":{"assignment":"editorial meeting"}}]);
-    store
-        .press_checkpoint(initial.token, &history, Some(&pending), false)
+async fn lease_takeover_replays_the_saved_filing_and_fences_its_predecessor() {
+    let n = Newsroom::new().await;
+    // An older worker could leave the briefing in a day-long step-limit hold.
+    // Its saved work must be eligible immediately after upgrading.
+    sqlx::query("UPDATE press_turns SET retry_after=now()+interval '1 day',last_failure='press_turn_step_limit' WHERE production IN (SELECT id FROM press_production WHERE universe=$1) AND cause='brief'")
+        .bind(n.u.0).execute(&n.db).await.unwrap();
+    let editor = n.claim(OPEN).await;
+    assert_eq!(editor.desk, "editor");
+    let mut peers = Vec::new();
+    while let Some(t) = n.store.press_claim(n.u, OPEN).await.unwrap() {
+        peers.push(t);
+    }
+    assert_eq!(peers.len(), 3);
+    let draft = json!({"section":"Editor's desk","headline":"The editor reports","body":"An original dispatch."});
+    let pending = json!([{"type":"function_call","call_id":"one","name":"file_story","arguments":draft.to_string()}]);
+    let history = json!([{"press_at":OPEN}]);
+    n.store
+        .press_checkpoint(editor.token, &history, Some(&pending), false)
         .await
         .unwrap();
-    let receipt = store
-        .press_worker_tool(&initial, "call-A", "set_brief", &a, at)
-        .await
-        .unwrap();
-    let db = sqlx::PgPool::connect(&url).await.unwrap();
+    let receipt = n
+        .tool(&editor, "one", "file_story", draft.clone(), OPEN)
+        .await;
     sqlx::query(
         "UPDATE press_turns SET lease_until=clock_timestamp()-interval '1 second' WHERE id=$1",
     )
-    .bind(initial.id)
-    .execute(&db)
+    .bind(editor.id)
+    .execute(&n.db)
     .await
     .unwrap();
-    let next = store.press_claim(u, at).await.unwrap().unwrap();
-    assert_eq!(next.id, initial.id);
-    assert_ne!(next.token, initial.token);
-    assert_eq!(next.pending, Some(pending));
-    assert_eq!(next.history, history);
+    let takeover = n.claim(OPEN).await;
+    assert_eq!(takeover.id, editor.id);
+    assert_ne!(takeover.token, editor.token);
+    assert_eq!(takeover.pending, Some(pending));
+    assert_eq!(takeover.history, history);
     assert!(matches!(
-        store
-            .press_worker_tool(&initial, "call-A", "set_brief", &a, at)
+        n.store
+            .press_worker_tool(&editor, "one", "file_story", &draft, OPEN)
             .await,
         Err(StoreError::StaleClaim)
     ));
     assert_eq!(
-        receipt,
-        store
-            .press_worker_tool(&next, "call-A", "set_brief", &a, at)
-            .await
-            .unwrap()
+        n.tool(&takeover, "one", "file_story", draft, OPEN).await,
+        receipt
     );
-    store
-        .press_checkpoint(next.token, &history, None, true)
-        .await
-        .unwrap();
-    let writer = store.press_claim(u, at).await.unwrap().unwrap();
-    assert_eq!(writer.history, json!([]));
-    assert!(matches!(
-        store
-            .press_worker_tool(&writer, "denied", "dismiss_staff", &json!({}), at)
-            .await,
-        Err(StoreError::Conflict)
-    ));
-    // An answered interview wakes one reporter; its deadline cannot file another
-    // story. A subsequent genuine answer has a distinct cause.
-    let story = store
-        .press_worker_tool(
-            &writer,
-            "open",
-            "open_story",
-            &json!({"title":"Fuel bill","handoff":"Ask the pilot"}),
-            at,
-        )
-        .await
-        .unwrap();
-    let player: Uuid =
-        sqlx::query_scalar("SELECT player FROM universe_memberships WHERE universe=$1 LIMIT 1")
-            .bind(u.0)
-            .fetch_one(&db)
+    let filings: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM press_filed_copy WHERE author_turn_id=$1")
+            .bind(editor.id)
+            .fetch_one(&n.db)
             .await
             .unwrap();
-    let interview = store
-        .press_worker_tool(
-            &writer,
-            "ask",
-            "request_comment",
-            &json!({"story":story,"player":player,"question":"Who paid for fuel?"}),
-            at,
-        )
-        .await
-        .unwrap();
-    store
-        .press_worker_tool(
-            &writer,
-            "wait",
-            "await_comment",
-            &json!({"interview":interview}),
-            at,
-        )
-        .await
-        .unwrap();
-    for second in [1_i64, 2] {
-        sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES(gen_random_uuid(),$1,$2,'Reply',$3,$4)")
-            .bind(u.0).bind(writer.epoch).bind(at+second).bind(json!({"interview":interview,"body":"I paid.","player":player}))
-            .execute(&db).await.unwrap();
-        store.press_schedule(u, at + second).await.unwrap();
-    }
-    let (wake,cancelled):(i64,i64)=sqlx::query_as("SELECT count(*) FILTER(WHERE cause LIKE 'reply:%'), count(*) FILTER(WHERE cause LIKE 'filing:%' AND finished)
-        FROM press_turns WHERE production=$1").bind(writer.production).fetch_one(&db).await.unwrap();
-    assert_eq!((wake, cancelled), (2, 1));
-    let future = Uuid::new_v4();
-    for id in [future, Uuid::new_v4()] {
-        sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES($1,$2,$3,'Dispute',$4,$5)")
-            .bind(id).bind(u.0).bind(writer.epoch).bind(at+2000).bind(json!({"body":"It was our bill."})).execute(&db).await.unwrap();
-    }
-    assert_eq!(
-        store
-            .press_worker_tool(
-                &writer,
-                "search",
-                "search_newsroom",
-                &json!({"kind":"Dispute"}),
-                at
-            )
-            .await
-            .unwrap(),
-        json!([])
-    );
-    assert!(matches!(
-        store
-            .press_worker_tool(
-                &writer,
-                "future",
-                "read_record",
-                &json!({"kind":"Dispute","id":future}),
-                at
-            )
-            .await,
-        Err(StoreError::NotFound)
-    ));
-    store.press_schedule(u, at + 2000).await.unwrap();
-    let wakes: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM press_turns WHERE production=$1 AND cause LIKE 'Dispute:%'",
-    )
-    .bind(writer.production)
-    .fetch_one(&db)
-    .await
-    .unwrap();
-    assert_eq!(wakes, 1);
-    assert!(!store.press_emergency_print(u, at).await.unwrap());
-    let noon = DAY_MS + NOON_MS;
-    let (a, b) = tokio::join!(
-        store.press_emergency_print(u, noon),
-        store.press_emergency_print(u, noon)
-    );
-    assert_ne!(a.unwrap(), b.unwrap());
-    let figures:i64=sqlx::query_scalar("SELECT jsonb_array_length(edition->'figures')::bigint FROM press_editions WHERE universe=$1")
-        .bind(u.0).fetch_one(&db).await.unwrap();
-    assert_eq!(figures, 4);
-    assert!(matches!(
-        store
-            .press_worker_tool(
-                &writer,
-                "late",
-                "open_story",
-                &json!({"title":"Late","handoff":"Already printed"}),
-                noon
-            )
-            .await,
-        Err(StoreError::StaleClaim)
-    ));
-    // Two malformed terminal calls may close a desk, never the whole production.
-    let tomorrow = noon + DAY_MS;
-    store.press_schedule(u, tomorrow - 1_000).await.unwrap();
-    let meeting = store
-        .press_claim_for(u, tomorrow - 1_000, Some(tomorrow))
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(meeting.purpose, "brief");
-    store
-        .press_finish_unfiled(
-            &meeting,
-            &json!([{"press_at":tomorrow-1_000}]),
-            tomorrow - 1_000,
-        )
-        .await
-        .unwrap();
-    for _ in 0..3 {
-        let reporter = store
-            .press_claim_for(u, tomorrow - 1_000, Some(tomorrow))
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(reporter.purpose, "report");
-        if reporter.desk == "community" {
-            let unapproved = json!({"section":"Community","headline":"Unreviewed filing","body":"A draft awaiting an editor."});
-            store
-                .press_worker_tool(
-                    &reporter,
-                    "file",
-                    "file_story",
-                    &unapproved,
-                    tomorrow - 1_000,
-                )
-                .await
-                .unwrap();
-            store
-                .press_checkpoint(reporter.token, &json!([]), None, true)
-                .await
-                .unwrap();
-        } else {
-            store
-                .press_finish_unfiled(&reporter, &json!([]), tomorrow - 1_000)
-                .await
-                .unwrap();
-        }
-    }
-    store.press_schedule(u, tomorrow).await.unwrap();
-    // Late replies from an earlier edition also get a chance to file.
-    loop {
-        let turn = store
-            .press_claim_for(u, tomorrow, Some(tomorrow))
-            .await
-            .unwrap()
-            .unwrap();
-        let editorial = turn.purpose == "edit";
-        store
-            .press_finish_unfiled(&turn, &json!([]), tomorrow)
-            .await
-            .unwrap();
-        store.press_schedule(u, tomorrow).await.unwrap();
-        if editorial {
-            break;
-        }
-    }
-    let publisher = store
-        .press_claim_for(u, tomorrow, Some(tomorrow))
-        .await
-        .unwrap()
-        .unwrap();
-    assert_eq!(publisher.purpose, "publish");
-    let selection: Vec<Uuid> =
-        sqlx::query_scalar("SELECT selection FROM press_production WHERE id=$1")
-            .bind(publisher.production)
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    assert!(
-        selection.is_empty(),
-        "failed review must not approve unreviewed filings"
-    );
-    store.press_print(&publisher, tomorrow).await.unwrap();
-    assert!(store.press_printed_today(u, tomorrow).await.unwrap());
-    let figure_count:i32=sqlx::query_scalar("SELECT jsonb_array_length(edition->'figures') FROM press_editions WHERE universe=$1 AND closes_at=$2")
-        .bind(u.0).bind(tomorrow).fetch_one(&db).await.unwrap();
-    assert_eq!(figure_count, 8);
+    assert_eq!(filings, 1);
 }
 
 #[tokio::test]
-async fn short_layout_commissions_missing_beats_once_and_fills_verified_gaps() {
-    let url = std::env::var("TEST_DATABASE_URL").unwrap();
-    let store = PgStore::connect(&url)
-        .await
-        .unwrap()
-        .with_newspaper_enabled(true);
-    let db = sqlx::PgPool::connect(&url).await.unwrap();
-    store.migrate().await.unwrap();
-    let u = UniverseId(Uuid::new_v4());
-    let accounts = std::array::from_fn(|i| orbit_storage_postgres::MvpAccount {
-        name: format!("breadth-{u}-{i}"),
-        password: Uuid::new_v4().to_string(),
-    });
-    store
-        .bootstrap_mvp_fleets(u, 0, &accounts, &[71; 32])
-        .await
-        .unwrap();
-    let noon = DAY_MS + NOON_MS;
-    store.press_schedule(u, noon).await.unwrap();
-    let meeting = store.press_claim(u, noon).await.unwrap().unwrap();
-    store.press_worker_tool(&meeting,"assign","set_brief",&json!({"brief":"Cover all three beats.","assignments":{"community":"Find a classified.","diplomacy":"Ask an alliance.","salvage":"Cover the field."}}),noon).await.unwrap();
-    store
-        .press_checkpoint(meeting.token, &json!([]), None, true)
-        .await
-        .unwrap();
-    let mut accepted = Vec::new();
-    let reply_id = Uuid::new_v4();
-    let sighting: Uuid = sqlx::query_scalar(
-        "INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts)
-         VALUES ($1,$2,'sighting','first_ship','Shipyard',$3,$3,$4) RETURNING id",
-    ).bind(u.0).bind(meeting.epoch).bind(noon).bind(json!({"ship":"Cruiser","game_at":noon-90000})).fetch_one(&db).await.unwrap();
-    let named_source: Uuid =
-        sqlx::query_scalar("SELECT player FROM universe_memberships WHERE universe=$1 LIMIT 1")
-            .bind(u.0)
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES($1,$2,$3,'Reply',$4,$5)")
-        .bind(reply_id).bind(u.0).bind(meeting.epoch).bind(noon)
-        .bind(json!({"player":named_source,"body":"Bring your own ships."})).execute(&db).await.unwrap();
-    for _ in 0..3 {
-        let writer = store.press_claim(u, noon).await.unwrap().unwrap();
-        if writer.desk == "community" {
-            let mut copy = json!({"section":"Community","headline":"A moonshot on credit",
-                "body":"The advertiser says “Bring your own ships.”","sources":[{"kind":"Reply","id":reply_id},{"kind":"Observation","id":sighting}],
-                "quotes":[{"reply":reply_id,"text":"Bring your own ships."}]});
-            copy["image"] = json!({"src":"https://example.invalid/secret.png","alt":"ship","caption":"Docked."});
-            assert!(
-                matches!(store.press_worker_tool(&writer,"bad-photo","file_story",&copy,noon).await,
-                Err(StoreError::PressFiling(msg)) if msg.contains("image.src"))
-            );
-            copy.as_object_mut().unwrap().remove("image");
-            let receipt = store
-                .press_worker_tool(&writer, "file", "file_story", &copy, noon)
-                .await
-                .unwrap();
-            accepted.push(receipt["filed"].clone());
-            assert!(matches!(
-                store
-                    .press_worker_tool(
-                        &writer,
-                        "writer-edit",
-                        "edit_copy",
-                        &json!({"id":receipt["filed"],"revision":1,"body":"New body."}),
-                        noon
-                    )
-                    .await,
-                Err(StoreError::Conflict)
-            ));
-            store
-                .press_checkpoint(writer.token, &json!([]), None, true)
-                .await
-                .unwrap();
-        } else {
-            store
-                .press_finish_unfiled(&writer, &json!([]), noon)
-                .await
-                .unwrap();
-        }
-    }
-    store.press_schedule(u, noon).await.unwrap();
-    let first_edit = store.press_claim(u, noon).await.unwrap().unwrap();
-    assert_eq!(first_edit.purpose, "edit");
-    let list = store
-        .press_worker_tool(&first_edit, "read-copy", "list_copy", &json!({}), noon)
-        .await
-        .unwrap();
-    assert_eq!(list[0]["revision"], 1);
-    assert_eq!(list[0]["observations"].as_array().unwrap().len(), 1);
-    assert_eq!(list[0]["observations"][0]["id"], json!(sighting));
+async fn fresh_sources_and_six_filings_remain_editable_with_an_unfinished_reporter() {
+    let n = Newsroom::new().await;
+    let meeting = n.claim(OPEN).await;
+    let pip = n.claim(OPEN).await;
+    let cass = n.claim(OPEN).await;
+    let vera = n.claim(OPEN).await;
     assert_eq!(
-        list[0]["observations"][0]["game_at_utc"],
-        "1970-01-02 11:58:30"
+        (&pip.desk[..], &cass.desk[..], &vera.desk[..]),
+        ("community", "diplomacy", "salvage")
     );
-    assert_eq!(list[0]["observations"][0]["facts"]["ship"], "Cruiser");
-    let filed = &accepted[0];
-    let original = &list[0]["article"];
-    let invalid = json!({"id":filed,"revision":1,"body":"They said “Free ships for everyone.”"});
-    assert!(
-        matches!(store.press_worker_tool(&first_edit,"bad-quote","edit_copy",&invalid,noon).await,
-        Err(StoreError::PressFiling(msg)) if msg.contains("quoted passage"))
+    n.finish(&meeting).await;
+    n.store
+        .press_release(vera.token, "press_provider_incomplete")
+        .await
+        .unwrap();
+    let at = OPEN + 60_000;
+    let tip = Uuid::new_v4();
+    sqlx::query(
+        "INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES($1,$2,$3,'Tip',$4,$5)",
+    )
+    .bind(tip)
+    .bind(n.u.0)
+    .bind(pip.epoch)
+    .bind(at)
+    .bind(json!({"body":"I lost 550 cargo ships."}))
+    .execute(&n.db)
+    .await
+    .unwrap();
+    for (clock, expected) in [(OPEN, 0), (at, 1)] {
+        let result = n
+            .tool(
+                &pip,
+                &format!("read-{clock}"),
+                "search_newsroom",
+                json!({"kind":"Tip"}),
+                clock,
+            )
+            .await;
+        assert_eq!(result["results"].as_array().unwrap().len(), expected);
+    }
+    let draft = |i| {
+        json!({"section":"Dispatches","headline":format!("Filing {i}"),"body":"Parked fleets were hit.",
+        "sources":[{"kind":"Tip","id":tip}]})
+    };
+    let mut ids = vec![];
+    for i in 0..6 {
+        let t = if i == 0 { &cass } else { &pip };
+        let r = n
+            .tool(t, &format!("file-{i}"), "file_story", draft(i), at)
+            .await;
+        ids.push(r["filed"].clone());
+    }
+    // A delayed or still-running reporter cannot exclude another staff member.
+    n.store.press_schedule(n.u, at).await.unwrap();
+    let editor = loop {
+        let due = n.claim(at).await;
+        if due.desk == "editor" {
+            break due;
+        }
+        // Leave any newly woken reporter leased and unfinished. The editor
+        // must still be claimable regardless of the order of ready desks.
+    };
+    let list = n.tool(&editor, "list", "list_copy", json!({}), at).await;
+    assert_eq!(list.as_array().unwrap().len(), 6);
+    n.tool(
+        &editor,
+        "first",
+        "select_for_edition",
+        json!({"articles":ids}),
+        at,
+    )
+    .await;
+    let overruled = &ids[5];
+    let patch = json!({"id":overruled,"revision":1,"section":"Salvage","headline":"550 cargos destroyed","body":"All 550 were parked."});
+    let edit = n
+        .tool(&editor, "polish", "edit_copy", patch.clone(), at)
+        .await;
+    assert_eq!(edit["revision"], 2);
+    assert_eq!(
+        n.tool(&editor, "polish", "edit_copy", patch.clone(), at)
+            .await,
+        edit
     );
-    let invalid = json!({"id":filed,"revision":1,"body":"Launch timestamp: 1796009788258."});
     assert!(matches!(
-        store
-            .press_worker_tool(&first_edit, "raw-clock", "edit_copy", &invalid, noon)
+        n.store
+            .press_worker_tool(&editor, "stale-revision", "edit_copy", &patch, at)
             .await,
         Err(StoreError::PressFiling(_))
     ));
-    let patch = json!({"id":filed,"revision":1,"headline":"A free shot costs a fleet","dek":"The customer supplies the ships."});
-    let edited = store
-        .press_worker_tool(&first_edit, "first-polish", "edit_copy", &patch, noon)
+    let own=n.tool(&editor,"signed","file_story",json!({"section":"Editorial","headline":"From the editor","body":"Send your account of the raids."}),at).await;
+    let lineup =
+        json!({"articles":[overruled,own["filed"]],"masthead":"The Sunday Record","figures":[]});
+    n.tool(&editor, "latest", "select_for_edition", lineup, at)
+        .await;
+    // Simulate editor interruption too. The clock needs no agent lease to print.
+    n.store
+        .press_release(editor.token, "press_provider_incomplete")
         .await
         .unwrap();
-    assert_eq!(edited, json!({"id":filed,"revision":2}));
-    assert_eq!(
-        store
-            .press_worker_tool(&first_edit, "first-polish", "edit_copy", &patch, noon)
-            .await
-            .unwrap(),
-        edited
+    assert!(!n.store.press_close_due(n.u, NOON - 1).await.unwrap());
+    let (a, b) = tokio::join!(
+        n.store.press_close_due(n.u, NOON),
+        n.store.press_close_due(n.u, NOON)
     );
-    assert!(
-        matches!(store.press_worker_tool(&first_edit,"stale-polish","edit_copy",&patch,noon).await,
-        Err(StoreError::PressFiling(msg)) if msg.contains("current revision"))
-    );
-    let proof = store
-        .press_worker_tool(&first_edit, "read-proof", "list_copy", &json!({}), noon)
-        .await
-        .unwrap();
-    assert_eq!(proof[0]["article"]["quotes"], original["quotes"]);
-    assert_eq!(proof[0]["article"]["body"], original["body"]);
-    let patch = json!({"id":filed,"revision":2,"body":"One free moonshot. Bring a fleet."});
-    assert_eq!(
-        store
-            .press_worker_tool(&first_edit, "cut-last-paragraph", "edit_copy", &patch, noon)
-            .await
-            .unwrap()["revision"],
-        3
-    );
-    let (baseline, changed, revision): (serde_json::Value, serde_json::Value, i32) =
-        sqlx::query_as("SELECT original_copy,copy,revision FROM press_filed_copy WHERE id=$1")
-            .bind(Uuid::parse_str(filed.as_str().unwrap()).unwrap())
-            .fetch_one(&db)
+    assert_ne!(a.unwrap(), b.unwrap());
+    let issue: Value =
+        sqlx::query_scalar("SELECT edition FROM press_editions WHERE universe=$1 AND closes_at=$2")
+            .bind(n.u.0)
+            .bind(NOON)
+            .fetch_one(&n.db)
             .await
             .unwrap();
-    assert_eq!(baseline, *original);
-    assert_eq!(revision, 3);
-    assert_eq!(changed["sources"], original["sources"]);
-    assert_eq!(changed["quotes"], json!([]));
-    let selection = json!({"articles":accepted});
-    let receipt = store
-        .press_worker_tool(
-            &first_edit,
-            "choose",
-            "select_for_edition",
-            &selection,
-            noon,
-        )
-        .await
-        .unwrap();
-    assert_eq!(receipt["recommissioned"], true);
-    assert_eq!(
-        receipt,
-        store
-            .press_worker_tool(
-                &first_edit,
-                "choose",
-                "select_for_edition",
-                &selection,
-                noon
-            )
-            .await
-            .unwrap()
-    );
-    store
-        .press_checkpoint(first_edit.token, &json!([]), None, true)
-        .await
-        .unwrap();
-    let mut desks = Vec::new();
-    for _ in 0..2 {
-        let writer = store.press_claim(u, noon).await.unwrap().unwrap();
-        assert_eq!(writer.purpose, "followup");
-        assert!(writer.assignment.contains("A free shot costs a fleet"));
-        desks.push(writer.desk.clone());
-        store
-            .press_finish_unfiled(&writer, &json!([]), noon)
-            .await
-            .unwrap();
-    }
-    desks.sort();
-    assert_eq!(desks, ["diplomacy", "salvage"]);
-    let final_edit = store.press_claim(u, noon).await.unwrap().unwrap();
-    let result = store
-        .press_worker_tool(&final_edit, "final", "select_for_edition", &selection, noon)
-        .await
-        .unwrap();
-    assert_eq!(result["selected"], selection["articles"]);
-    store
-        .press_checkpoint(final_edit.token, &json!([]), None, true)
-        .await
-        .unwrap();
-    for (kind, facts) in [
-        (
-            "player_totals",
-            json!({"players":2,"total_displayed_points":"500"}),
-        ),
-        ("planet_totals", json!({"planets":4})),
-    ] {
-        sqlx::query("INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts) VALUES($1,$2,$3,$3,'Public feed',$4,$4,$5)")
-            .bind(u.0).bind(meeting.epoch).bind(kind).bind(noon-1000).bind(facts).execute(&db).await.unwrap();
-    }
-    store.press_schedule(u, noon).await.unwrap();
-    let publish = store.press_claim(u, noon).await.unwrap().unwrap();
-    assert_eq!(publish.purpose, "publish");
-    store.press_print(&publish, noon).await.unwrap();
-    let issue: serde_json::Value =
-        sqlx::query_scalar("SELECT edition FROM press_editions WHERE universe=$1")
-            .bind(u.0)
-            .fetch_one(&db)
-            .await
-            .unwrap();
-    let articles = issue["articles"].as_array().unwrap();
-    assert_eq!(articles.len(), 3);
-    assert_eq!(articles[0]["headline"], "A free shot costs a fleet");
-    assert_eq!(articles[0]["byline"], original["byline"]);
-    assert_eq!(articles[0]["dek"], "The customer supplies the ships.");
-    assert_eq!(articles[0]["body"], "One free moonshot. Bring a fleet.");
+    assert_eq!(issue["masthead"], "The Sunday Record");
+    assert_eq!(issue["figures"], json!([]));
+    let stories = issue["articles"].as_array().unwrap();
+    assert_eq!(stories.len(), 2);
+    assert_eq!(stories[0]["headline"], "550 cargos destroyed");
+    assert_eq!(stories[0]["section"], "Salvage");
+    assert_eq!(stories[0]["byline"], pip.byline);
+    assert_eq!(stories[1]["byline"], editor.byline);
+    assert_eq!(stories[1]["headline"], "From the editor");
     assert!(matches!(
-        store
-            .press_worker_tool(&final_edit, "printed", "edit_copy", &patch, noon)
+        n.store
+            .press_worker_tool(&pip, "late", "file_story", &draft(8), NOON)
             .await,
         Err(StoreError::StaleClaim)
     ));
-    assert_eq!(articles[1]["section"], "Gazetteer");
-    assert_eq!(articles[2]["section"], "Scoreboard");
-    for article in &articles[1..] {
-        assert_eq!(article["byline"], "The Census Desk");
-        let cited:i64=sqlx::query_scalar("SELECT count(*) FROM press_records r JOIN press_observations o ON o.id=(r.data#>>'{sources,0,id}')::uuid WHERE r.id=$1 AND o.universe=$2 AND r.data#>>'{sources,0,kind}'='Observation'").bind(Uuid::parse_str(article["id"].as_str().unwrap()).unwrap()).bind(u.0).fetch_one(&db).await.unwrap();
-        assert_eq!(cited, 1);
-    }
 }
 
 #[tokio::test]
-async fn an_interrupted_layout_does_not_resurrect_copy_the_editor_cut() {
-    let url = std::env::var("TEST_DATABASE_URL").unwrap();
-    let store = PgStore::connect(&url)
-        .await
-        .unwrap()
-        .with_newspaper_enabled(true);
-    store.migrate().await.unwrap();
-    let db = sqlx::PgPool::connect(&url).await.unwrap();
-    let u = UniverseId(Uuid::new_v4());
-    let accounts = std::array::from_fn(|i| orbit_storage_postgres::MvpAccount {
-        name: format!("layout-{u}-{i}"),
-        password: Uuid::new_v4().to_string(),
-    });
-    store
-        .bootstrap_mvp_fleets(u, 0, &accounts, &[71; 32])
+async fn no_saved_lineup_records_a_miss_once_and_opens_the_next_edition() {
+    let n = Newsroom::new().await;
+    let editor = n.claim(OPEN).await;
+    let r=n.tool(&editor,"file","file_story",json!({"headline":"Held for verification","body":"An unconfirmed lead.","section":"Local"}),OPEN).await;
+    n.tool(
+        &editor,
+        "accept",
+        "select_for_edition",
+        json!({"articles":[r["filed"]]}),
+        OPEN,
+    )
+    .await;
+    n.tool(
+        &editor,
+        "cut",
+        "select_for_edition",
+        json!({"articles":[]}),
+        OPEN,
+    )
+    .await;
+    assert!(n.store.press_close_due(n.u, NOON).await.unwrap());
+    assert!(!n.store.press_close_due(n.u, NOON).await.unwrap());
+    assert!(n.store.press_closed_today(n.u, NOON).await.unwrap());
+    assert!(!n.store.press_printed_today(n.u, NOON).await.unwrap());
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM press_editions WHERE universe=$1")
+        .bind(n.u.0)
+        .fetch_one(&n.db)
         .await
         .unwrap();
-    let start = DAY_MS + NOON_MS;
-    store.press_schedule(u, start).await.unwrap();
+    assert_eq!(count, 0);
+    n.store.press_schedule(n.u, NOON + 1).await.unwrap();
+    assert_eq!(n.claim(NOON + 1).await.deadline, NOON + DAY_MS);
+}
 
-    let mut prior_filing = None;
-    for (day, review) in [
-        "outage before review",
-        "outage after short layout",
-        "failed final layout",
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let noon = start + day as i64 * DAY_MS;
-        let production: Uuid = sqlx::query_scalar(
-            "INSERT INTO press_production(universe,epoch,deadline)
-            SELECT id,epoch,$2 FROM universes WHERE id=$1 ON CONFLICT(universe,epoch,deadline)
-            DO UPDATE SET deadline=excluded.deadline RETURNING id",
+#[tokio::test]
+async fn a_broken_saved_filing_does_not_poison_the_other_articles_or_the_next_deadline() {
+    let n = Newsroom::new().await;
+    let editor = n.claim(OPEN).await;
+    let draft =
+        |headline: &str| json!({"section":"Local","headline":headline,"body":"From the desk."});
+    let broken = n
+        .tool(
+            &editor,
+            "broken",
+            "file_story",
+            draft("Broken archive source"),
+            OPEN,
         )
-        .bind(u.0)
-        .bind(noon)
-        .fetch_one(&db)
+        .await["filed"]
+        .clone();
+    let valid = n
+        .tool(&editor, "valid", "file_story", draft("On the record"), OPEN)
+        .await["filed"]
+        .clone();
+    n.tool(
+        &editor,
+        "choose",
+        "select_for_edition",
+        json!({"articles":[broken,valid]}),
+        OPEN,
+    )
+    .await;
+    sqlx::query("UPDATE press_filed_copy SET copy='{}' WHERE id=$1")
+        .bind(Uuid::parse_str(broken.as_str().unwrap()).unwrap())
+        .execute(&n.db)
         .await
         .unwrap();
-        // Start at copy deadline with two already filed reports, before any selection.
-        let mut filings = Vec::new();
-        for (desk, headline) in [
-            ("community", "Under the hammer"),
-            ("salvage", "Destined for the cutting room"),
-        ] {
-            let (turn, byline): (Uuid, String) = sqlx::query_as("WITH reporter AS
-                (SELECT id,byline FROM press_staff WHERE universe=$1 AND desk=$2 AND dismissed_at IS NULL),
-                turn AS (INSERT INTO press_turns(production,staff,purpose,cause,available_at,finished)
-                 SELECT $3,id,'report',$2,$4,true FROM reporter RETURNING id)
-                SELECT turn.id,reporter.byline FROM turn,reporter")
-                .bind(u.0).bind(desk).bind(production).bind(noon).fetch_one(&db).await.unwrap();
-            let id: Uuid = sqlx::query_scalar("INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2) RETURNING id")
-                .bind(turn).bind(json!({"byline":byline,"headline":headline,"section":desk,"body":"Copy from the reporter."}))
-                .fetch_one(&db).await.unwrap();
-            filings.push(id);
-        }
-        if review != "outage before review" {
-            let token:Uuid = sqlx::query_scalar("INSERT INTO press_turns(production,staff,purpose,cause,available_at,lease_token,lease_until)
-                SELECT $1,id,'edit','edit',$2,gen_random_uuid(),clock_timestamp()+interval '1 minute'
-                FROM press_staff WHERE universe=$3 AND desk='editor' RETURNING lease_token")
-                .bind(production).bind(noon).bind(u.0).fetch_one(&db).await.unwrap();
-            let editor = store.press_turn(token).await.unwrap();
-            assert!(matches!(
-                store
-                    .press_worker_tool(
-                        &editor,
-                        "other-edition",
-                        "edit_copy",
-                        &json!({"id":prior_filing,"revision":1,"headline":"Wrong desk proof"}),
-                        noon
-                    )
-                    .await,
-                Err(StoreError::NotFound)
-            ));
-            let accepted = store
-                .press_worker_tool(
-                    &editor,
-                    "accept-one",
-                    "select_for_edition",
-                    &json!({"articles":[filings[0]]}),
-                    noon,
-                )
-                .await
-                .unwrap();
-            assert_eq!(accepted["retained"], json!([filings[0]]));
-            store
-                .press_checkpoint(token, &json!([]), None, true)
-                .await
-                .unwrap();
-            if review == "failed final layout" {
-                let final_token: Uuid = sqlx::query_scalar("UPDATE press_turns SET lease_token=gen_random_uuid(),
-                    lease_until=clock_timestamp()+interval '1 minute' WHERE production=$1 AND cause='layout:final' RETURNING lease_token")
-                    .bind(production).fetch_one(&db).await.unwrap();
-                let failed = store.press_turn(final_token).await.unwrap();
-                store
-                    .press_finish_unfiled(&failed, &json!([]), noon)
-                    .await
-                    .unwrap();
-            }
-        }
-        assert!(store.press_emergency_print(u, noon).await.unwrap());
-        let headlines:Vec<String>=sqlx::query_scalar("SELECT article->>'headline' FROM press_editions e
-            CROSS JOIN LATERAL jsonb_array_elements(e.edition->'articles') article WHERE e.universe=$1 AND e.closes_at=$2 ORDER BY 1")
-            .bind(u.0).bind(noon).fetch_all(&db).await.unwrap();
-        if review == "outage before review" {
-            assert_eq!(
-                headlines,
-                ["Destined for the cutting room", "Under the hammer"]
-            );
-        } else {
-            assert_eq!(headlines, ["Under the hammer"]);
-        }
-        prior_filing = Some(filings[0]);
-    }
+    assert!(n.store.press_close_due(n.u, NOON).await.unwrap());
+    let (edition, detail): (Value, Value) = sqlx::query_as(
+        "SELECT e.edition,p.close_detail FROM press_editions e JOIN press_production p
+        ON (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at) WHERE p.id=$1",
+    )
+    .bind(editor.production)
+    .fetch_one(&n.db)
+    .await
+    .unwrap();
+    assert_eq!(edition["articles"].as_array().unwrap().len(), 1);
+    assert_eq!(edition["headline"], "On the record");
+    assert_eq!(detail["omitted"][0]["draft"], broken);
+    assert_eq!(detail["saved_lineup"], json!([broken, valid]));
+    n.store.press_schedule(n.u, NOON + 1).await.unwrap();
+    assert_eq!(n.claim(NOON + 1).await.deadline, NOON + DAY_MS);
 }
 
 #[path = "press_worker/reader_feedback.rs"]
 mod reader_feedback;
+
+#[path = "press_worker/staff_autonomy.rs"]
+mod staff_autonomy;
+
+#[tokio::test]
+async fn changing_wire_coalesces_editor_rounds_then_delivers_the_latest_sources() {
+    let n = Newsroom::new().await;
+    let editor = n.claim(OPEN).await;
+    let staff = editor.staff;
+    let epoch = editor.epoch;
+    n.finish(&editor).await;
+    while let Some(t) = n.store.press_claim(n.u, OPEN).await.unwrap() {
+        n.finish(&t).await;
+    }
+    // Ignore initial seed snapshots, so every subsequent wake has a known cause.
+    for i in 1..=5 {
+        let at = OPEN + i;
+        sqlx::query(
+            "INSERT INTO press_records(id,universe,epoch,kind,at_ms,data)
+            VALUES(gen_random_uuid(),$1,$2,'Tip',$3,$4)",
+        )
+        .bind(n.u.0)
+        .bind(epoch)
+        .bind(at)
+        .bind(json!({"body":format!("Update {i}")}))
+        .execute(&n.db)
+        .await
+        .unwrap();
+        n.store.press_schedule(n.u, at).await.unwrap();
+        let mut chosen = None;
+        while let Some(t) = n.store.press_claim(n.u, at).await.unwrap() {
+            if t.staff == staff {
+                chosen = Some(t);
+                break;
+            }
+            n.finish(&t).await;
+        }
+        let t = chosen.expect("the editor gets another round");
+        assert!(t.id != editor.id);
+        n.store
+            .press_yield(t.token, &json!([{"press_at":OPEN+1}]))
+            .await
+            .unwrap();
+        let opens:i64=sqlx::query_scalar("SELECT count(*) FROM press_turns WHERE staff=$1 AND NOT finished AND cause LIKE 'inbox:%'")
+            .bind(staff).fetch_one(&n.db).await.unwrap();
+        assert_eq!(opens, 1);
+        if i == 5 {
+            // Finish this inbox; the next session sees the sources that arrived
+            // while the editor's conversation was in progress.
+            sqlx::query("UPDATE press_turns SET finished=true WHERE id=$1")
+                .bind(t.id)
+                .execute(&n.db)
+                .await
+                .unwrap();
+        }
+    }
+    n.store.press_schedule(n.u, OPEN + 6).await.unwrap();
+    let wakes: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM press_turns WHERE staff=$1 AND NOT finished AND cause LIKE 'inbox:%'",
+    )
+    .bind(staff)
+    .fetch_one(&n.db)
+    .await
+    .unwrap();
+    assert_eq!(wakes, 1);
+}
+
+#[tokio::test]
+async fn newsroom_search_pages_through_records_sharing_one_timestamp() {
+    let n = Newsroom::new().await;
+    let editor = n.claim(OPEN).await;
+    for i in 0..3 {
+        sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES(gen_random_uuid(),$1,$2,'Tip',$3,$4)")
+            .bind(n.u.0).bind(editor.epoch).bind(OPEN).bind(json!({"body":format!("Tip {i}")})).execute(&n.db).await.unwrap();
+    }
+    let mut seen = std::collections::HashSet::new();
+    let mut input = json!({"kind":"Tip","limit":1});
+    for i in 0..3 {
+        let page = n
+            .tool(
+                &editor,
+                &format!("page-{i}"),
+                "search_newsroom",
+                input.clone(),
+                OPEN,
+            )
+            .await;
+        assert!(seen.insert(page["results"][0]["id"].as_str().unwrap().to_owned()));
+        if i < 2 {
+            input["before"] = page["next_before"].clone();
+        } else {
+            assert!(page["next_before"].is_null());
+        }
+    }
+}
+
+#[tokio::test]
+async fn historical_lookup_returns_only_the_latest_sample_known_at_the_rehearsal_clock() {
+    let n = Newsroom::new().await;
+    let mut t = n.claim(OPEN).await;
+    t.history = json!([{"controlled_clock":true, "press_at":OPEN}]);
+    let planet = Uuid::new_v4();
+    for (at, name) in [(OPEN - 1, "Previous name"), (OPEN + 1, "New name")] {
+        sqlx::query("INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts) VALUES($1,$2,$3,'public_lookup','Galaxy',$4,$4,$5)")
+            .bind(t.universe).bind(t.epoch).bind(format!("lookup:{planet}:{at}:planet"))
+            .bind(at).bind(json!({"name":name,"coordinates":{"galaxy":1,"system":18,"position":7}}))
+            .execute(&n.db).await.unwrap();
+    }
+    let args = json!({"id":planet,"kind":"planet"});
+    let earlier = n
+        .tool(&t, "earlier", "look_up_universe", args.clone(), OPEN)
+        .await;
+    let later = n
+        .tool(&t, "later", "look_up_universe", args, OPEN + 2)
+        .await;
+    assert_eq!(earlier["results"][0]["facts"]["name"], "Previous name");
+    assert_eq!(later["results"][0]["facts"]["name"], "New name");
+    assert_eq!(later["results"][0]["observed_at"], OPEN + 1);
+}
+
+#[tokio::test]
+async fn a_missing_recipient_viewer_head_does_not_cancel_the_edition_or_its_notice() {
+    let n = Newsroom::new().await;
+    let t = n.claim(OPEN).await;
+    let player: Uuid = sqlx::query_scalar(
+        "SELECT player FROM universe_memberships WHERE universe=$1 ORDER BY player LIMIT 1",
+    )
+    .bind(n.u.0)
+    .fetch_one(&n.db)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM viewer_heads WHERE universe=$1 AND player=$2")
+        .bind(n.u.0)
+        .bind(player)
+        .execute(&n.db)
+        .await
+        .unwrap();
+    let filing = n
+        .tool(
+            &t,
+            "story",
+            "file_story",
+            json!({"section":"News","headline":"Fleet returns","body":"All ships accounted for."}),
+            OPEN,
+        )
+        .await;
+    n.tool(
+        &t,
+        "save",
+        "select_for_edition",
+        json!({"articles":[filing["filed"]]}),
+        OPEN,
+    )
+    .await;
+    assert!(n.store.press_close_due(n.u, NOON).await.unwrap());
+    let (headline,notified):(String,bool)=sqlx::query_as("SELECT e.edition->>'headline',EXISTS(SELECT FROM press_notices n WHERE n.subject=e.id AND n.player=$2 AND n.kind='Edition') FROM press_editions e WHERE e.universe=$1 AND e.closes_at=$3")
+        .bind(n.u.0).bind(player).bind(NOON).fetch_one(&n.db).await.unwrap();
+    assert_eq!(headline, "Fleet returns");
+    assert!(notified);
+}
+
+#[tokio::test]
+async fn rehearsal_pass_visits_each_original_session_once_and_defers_a_new_commission() {
+    let n = Newsroom::new().await;
+    let mut sessions = n
+        .store
+        .press_rehearsal_sessions(n.u, NOON, OPEN)
+        .await
+        .unwrap();
+    let original = sessions.clone();
+    assert_eq!(original.len(), 4);
+    let mut served = Vec::new();
+    while let Some(turn) = n
+        .store
+        .press_claim_from(n.u, OPEN, Some(NOON), Some(&sessions))
+        .await
+        .unwrap()
+    {
+        assert!(original.contains(&turn.id) && !served.contains(&turn.id));
+        served.push(turn.id);
+        sessions.retain(|id| *id != turn.id);
+        n.tool(
+            &turn,
+            "new-work",
+            "schedule_wake",
+            json!({"at_ms":OPEN,"assignment":"Continue investigating."}),
+            OPEN,
+        )
+        .await;
+        n.store
+            .press_yield(turn.token, &json!([{"press_at":OPEN}]))
+            .await
+            .unwrap();
+    }
+    assert_eq!(served.len(), original.len());
+    let next = n
+        .store
+        .press_rehearsal_sessions(n.u, NOON, OPEN)
+        .await
+        .unwrap();
+    assert!(served.iter().all(|id| next.contains(id)));
+    assert_eq!(next.len(), 2 * original.len());
+}

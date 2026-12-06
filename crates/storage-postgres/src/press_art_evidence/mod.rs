@@ -93,7 +93,7 @@ impl PgStore {
         let row = sqlx::query("SELECT e.epoch, article, r.data->'sources' AS sources,
             COALESCE(staff.desk,house.desk,'archive') AS caption_desk,
             COALESCE(staff.persona, CASE house.desk WHEN 'census' THEN 'A precise census desk, attentive to dates and comparisons.' WHEN 'editorial' THEN 'The formal house voice of the editor’s office.' ELSE 'The newspaper archive desk, factual and concise.' END) AS caption_voice
-            FROM press_editions e JOIN press_illustrations j ON j.edition=e.id AND j.clipping=$3 CROSS JOIN LATERAL jsonb_array_elements(e.edition->'articles') article
+            FROM press_editions e JOIN press_illustrations j ON j.publication=e.id AND j.clipping=$3 CROSS JOIN LATERAL jsonb_array_elements(e.edition->'articles') article
             JOIN press_records r ON r.id=$3 AND r.kind='Clipping'
             LEFT JOIN press_staff staff ON staff.id=r.credited_staff AND staff.universe=r.universe AND staff.epoch=r.epoch
             LEFT JOIN press_house_bylines house ON house.id=r.credited_house AND house.universe=r.universe AND house.epoch=r.epoch

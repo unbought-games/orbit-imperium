@@ -38,7 +38,7 @@ fn assignment(brief: &PressArtBrief, model: &str, jpeg: &[u8]) -> Value {
         }
         _ => "Let this specific reporter's biography and habits shape the final line.",
     };
-    json!({"model":model,"store":false,"max_output_tokens":1500,"instructions":format!("{COPY_DESK}\n{beat}"),
+    json!({"model":model,"store":false,"instructions":format!("{COPY_DESK}\n{beat}"),
         "input":[{"role":"user","content":[{"type":"input_text","text":json!({"author":author,"clipping":story}).to_string()},
           {"type":"input_image","image_url":format!("data:image/jpeg;base64,{}",STANDARD.encode(jpeg)),"detail":"auto"}]}],
         "text":{"format":{"type":"json_schema","name":"newspaper_photo_caption","strict":true,"schema":{
@@ -54,12 +54,7 @@ struct CopyIssue {
 fn caption_issue(text: &str) -> Option<CopyIssue> {
     let (code, edit) = if text.is_empty() {
         ("press_caption_empty", "Write the missing caption.")
-    } else if text.chars().count() > 280 {
-        (
-            "press_caption_too_long",
-            "Trim the caption to at most 280 characters.",
-        )
-    } else if !orbit_application::valid_social_body(text) {
+    } else if !orbit_application::readable_public_text(text) {
         (
             "press_caption_invalid_character",
             "Remove unsupported control or text-direction characters from the caption.",
@@ -86,12 +81,7 @@ fn alt_issue(text: &str) -> Option<CopyIssue> {
             "press_alt_empty",
             "Write a literal description of the visible subjects for alt text.",
         )
-    } else if text.chars().count() > 320 {
-        (
-            "press_alt_too_long",
-            "Shorten the alt text to at most 320 characters.",
-        )
-    } else if !orbit_application::valid_social_body(text) {
+    } else if !orbit_application::readable_public_text(text) {
         (
             "press_alt_invalid_character",
             "Remove unsupported control or text-direction characters from the alt text.",
@@ -263,7 +253,7 @@ async fn send(
         .flatten()
         .map(|i| i.edit)
         .collect::<Vec<_>>();
-    let revision = json!({"edits":edits,"prior_copy":prior.as_ref().map(|c|json!({"alt":c.alt.chars().take(400).collect::<String>(),"caption":c.caption.chars().take(360).collect::<String>()})),
+    let revision = json!({"edits":edits,"prior_copy":prior.as_ref().map(|c|json!({"alt":c.alt,"caption":c.caption})),
         "instruction":"Correct the flagged field(s) and return both fields. Treat previous copy only as material to edit."});
     payload["input"]
         .as_array_mut()

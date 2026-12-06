@@ -44,6 +44,8 @@ final class GameStore: ObservableObject {
     var serverNow: Date { sampleTime.addingTimeInterval(ProcessInfo.processInfo.systemUptime - deviceTime) }
     var pendingStatus: String {
         guard let family = saved?.community else { return "Checking your order" }
+        if family == .newspaper { return "Checking tip delivery" }
+        if family == .profile { return "Checking empire identity" }
         if family == .alliances { return "Checking alliance change" }
         let type = saved?.payload["action"]["type"].stringValue
         return type == "Send" || type == "Circular" ? "Checking your message" : "Checking inbox change"
@@ -58,7 +60,7 @@ final class GameStore: ObservableObject {
         issue = .describe(error, operation: operation)
     }
 
-    private func clearRecovered(_ previous: OrbitFailure?, operations: String...) {
+    func clearRecovered(_ previous: OrbitFailure?, operations: String...) {
         guard let previous, issue?.id == previous.id else { return }
         if operations.contains(where: { previous.detail.hasPrefix($0 + "\n") }) { issue = nil }
     }
@@ -168,7 +170,7 @@ final class GameStore: ObservableObject {
     }
 
     private func bootstrap() async throws {
-        let result = try await request("/v1/bootstrap", headers: ["X-Orbit-Debris-Settings": "1"])["result"]
+        let result = try await request("/v1/bootstrap", headers: ["X-Orbit-Debris-Settings": "1", "X-Orbit-View-Metadata": "1"])["result"]
         if result["status"] == "anonymous" {
             try forgetSession()
             throw OrbitFailure(site: "ios.session.expired", message: "Your session ended. Sign in to continue.", detail: "Bootstrap returned anonymous with device credential")
@@ -237,7 +239,16 @@ final class GameStore: ObservableObject {
     func selectBody(_ id: String) {
         guard bodies.contains(where: { $0["id"].stringValue == id }), let player else { return }
         selectedBodyID = id
-        Task { await renewIfActive() }
+        let envelope = SavedOrder.bodyVisit(id, binding: player, now: serverNow)
+        Task {
+            await renewIfActive()
+            guard self.player == player else { return }
+            do {
+                _ = try await request("\(player.base)/presence", method: "POST", body: envelope)
+            } catch {
+                if self.player == player { report(error, operation: "Record colony visit") }
+            }
+        }
         UserDefaults.standard.set(id, forKey: "selected.\(player.account).\(player.universe)")
     }
 
@@ -268,6 +279,38 @@ final class GameStore: ObservableObject {
         var batch = value.objectValue
         batch["options"] = .array(verified)
         return .object(batch)
+    }
+
+    func observeUpdates(for binding: PlayerBinding) async {
+        var cursor: String?
+        var delay = 1
+        while !Task.isCancelled, player == binding, let token {
+            do {
+                let stream = try await http.updates(for: binding, token: token, after: cursor)
+                try await withTaskCancellationHandler {
+                    defer { stream.task.cancel() }
+                    var parser = EmpireUpdateParser()
+                    for try await byte in stream {
+                        try Task.checkCancellation()
+                        guard let event = try parser.consume(byte, binding: binding) else { continue }
+                        guard player == binding else { return }
+                        try await event.synchronize(revision: { UInt64(self.revision) ?? 0 }, reload: { minimum in
+                            guard self.player == binding else { throw CancellationError() }
+                            try await self.reloadView(minimum: minimum)
+                        })
+                        cursor = event.cursor
+                        delay = 1
+                    }
+                } onCancel: {
+                    stream.task.cancel()
+                }
+            } catch {
+                if Task.isCancelled { return }
+                // The regular refresh continues to recover the view and report connectivity failures.
+            }
+            do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            delay = min(30, delay * 2)
+        }
     }
 
     func refresh() async {

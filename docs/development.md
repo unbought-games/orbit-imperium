@@ -9,6 +9,7 @@ The backend is written in Rust with PostgreSQL for persistent game state. A Reac
 - Rust 1.99.0, with rustfmt and Clippy (configured in `rust-toolchain.toml`)
 - Node.js 24.18.0 and npm 11.16.0
 - Make
+- Python 3.11 or newer with venv and pip for MCP contract generation and checks
 - Docker with Docker Compose
 - PostgreSQL 16.10 (provided by Docker Compose)
 
@@ -41,6 +42,10 @@ ORBIT_DEV_HOST=192.168.50.48 make dev
 Replace the example address with your computer's address. Open the printed URL on both devices. Local development enables HTTP cookies with `ORBIT_ALLOW_INSECURE_HTTP=1`. Explicit `ORBIT_ORIGIN` selects the frontend origin and port; `ORBIT_DEV_HOST` controls the interface Vite binds to.
 
 For a separately managed database, use the `orbit` binary with `DATABASE_URL`, `orbit setup`, and `orbit serve`. Make's local lifecycle refuses an ambient `DATABASE_URL` so resetting a playground cannot target a production database.
+
+### Player API documentation
+
+Run `npm run docs:dev` to preview the Fumapress site at the printed server’s `/docs/` path. Edit guides as Markdown in `apps/docs/content/*.mdx` and `apps/docs/content/guides/`. The build regenerates the endpoint reference and its downloadable specification from `contracts/openapi.json`. Run `npm run docs:build` to rebuild the static HTML, search index and Markdown files in `apps/web/dist/docs/`. The full game build includes this step.
 
 ### Ship customization development preview
 

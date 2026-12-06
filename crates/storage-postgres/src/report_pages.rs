@@ -87,7 +87,7 @@ impl PgStore {
         .map_err(db_error)?;
         let (cut, last_at, last_id, last_value) = if let Some(cursor) = &q.cursor {
             let token = uuid::Uuid::parse_str(cursor).map_err(|_| StoreError::InvalidCursor)?;
-            let row = sqlx::query("SELECT cut,last_at,last_id,last_value FROM mission_report_cursors WHERE token=$1 AND binding=$2 AND kind IS NOT DISTINCT FROM $3 AND include_hidden=$4 AND filters=$5")
+            let row = sqlx::query("SELECT cut,last_at,last_id,last_value FROM mission_report_cursors WHERE token=$1 AND binding=$2 AND lower(kind COLLATE \"C\") IS NOT DISTINCT FROM lower($3::text COLLATE \"C\") AND include_hidden=$4 AND filters=$5")
                 .bind(token).bind(sqlx::types::Json(b)).bind(&q.kind).bind(q.include_hidden).bind(sqlx::types::Json(&q.filter))
                 .fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::InvalidCursor)?;
             (
@@ -121,7 +121,7 @@ impl PgStore {
         ), candidates AS (
             SELECT r.id,r.kind,r.at_ms,p.created_revision,p.read,p.hidden,p.starred,{} AS value
             FROM recipients p JOIN mission_reports r ON r.id=p.report
-            WHERE r.universe=$1 AND ($4::text IS NULL OR r.kind=$4)
+            WHERE r.universe=$1 AND ($4::text IS NULL OR lower(r.kind COLLATE \"C\")=lower($4::text COLLATE \"C\"))
             AND ($9::uuid IS NULL OR r.data->'payloads'->(p.recipient::text)->'target'->>'body'=$9::uuid::text)
         ), page AS MATERIALIZED (
             SELECT * FROM candidates WHERE ($6::bigint IS NULL OR {continuation})

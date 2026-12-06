@@ -15,6 +15,14 @@ extension GameStore {
         try await communityCommand(.alliances, action, revision: expectedRevision)
     }
 
+    func sendPressTip(_ action: JSONValue) async throws {
+        _ = try await communityCommand(.newspaper, action, revision: nil)
+    }
+
+    func updateIdentity(_ identity: JSONValue, revision: Int) async throws {
+        _ = try await communityCommand(.profile, ["type": "Identity", "identity": identity], revision: revision)
+    }
+
     private func communityCommand(_ channel: CommunityCommand, _ action: JSONValue, revision: Int?) async throws -> JSONValue {
         guard let player else { throw CancellationError() }
         guard action["type"].stringValue != nil else { throw OrbitFailure.invalid("ios.community.action", "Missing action discriminator") }
@@ -117,7 +125,7 @@ extension GameStore {
 
     private func communityResult(_ result: JSONValue, channel: CommunityCommand, order: SavedOrder, player: PlayerBinding) throws -> JSONValue {
         guard self.player == player, saved == order else { throw CancellationError() }
-        guard result["command_id"].stringValue == order.id, channel.accepts(result) else {
+        guard channel.accepts(result), channel == .profile || result["command_id"].stringValue == order.id else {
             throw OrbitFailure.invalid("ios.community.receipt", "\(channel.rawValue) result identity or fields did not match saved action \(order.id)")
         }
         try finish(order)
@@ -128,6 +136,9 @@ extension GameStore {
     }
 
     private func send(_ order: SavedOrder, player: PlayerBinding) async throws -> JSONValue {
+        if order.community == .profile {
+            return try await request("/v1/empire-profiles/\(player.player)", method: "POST", body: order.wirePayload)
+        }
         let leaf = order.community.map { "\($0.rawValue)/commands" } ?? "commands"
         let headers = order.community == .alliances ? GameStore.allianceHeaders : [:]
         return try await request("\(player.base)/\(leaf)", method: "POST", body: order.payload, headers: headers)

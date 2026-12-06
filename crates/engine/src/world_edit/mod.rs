@@ -61,6 +61,10 @@ pub struct WorldEdit {
     pub force_vacation: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub operator_notes: Option<String>,
     #[serde(
         default,
         deserialize_with = "document::catalog_values",
@@ -301,6 +305,7 @@ pub fn edit_world(
                 if op == "ban" {
                     let duration =
                         duration_ms(edit.duration.as_deref().ok_or("ban requires duration")?)?;
+                    policy.gameplay_ban_reason = Some(edit.ban_reason()?.into());
                     policy.gameplay_ban_until = Some(
                         input
                             .at
@@ -310,6 +315,7 @@ pub fn edit_world(
                     );
                 } else if op == "unban" {
                     policy.gameplay_ban_until = None;
+                    policy.gameplay_ban_reason = None;
                 }
                 if force_entry {
                     policy.vacation = VacationState::Forced {

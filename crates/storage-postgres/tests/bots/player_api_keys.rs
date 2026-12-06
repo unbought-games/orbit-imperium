@@ -29,6 +29,12 @@ async fn call(
             .header("x-csrf-token", &login.session.csrf),
         Auth::Key(secret) => request.header("authorization", format!("Bearer {secret}")),
     };
+    if path == "/mcp" {
+        request = request
+            .header("host", "game.test")
+            .header("accept", "application/json, text/event-stream")
+            .header("mcp-protocol-version", "2025-11-25");
+    }
     let response = app
         .clone()
         .oneshot(request.body(Body::from(body.to_string())).unwrap())
@@ -102,7 +108,16 @@ async fn issued_key_reads_only_its_empires_reports_and_metadata_until_revoked() 
     let report = spy_report(&pool, b).await;
     let private = spy_report(&pool, neighbor).await;
     let browser = Auth::Session(&login);
-    let app = bot_http_router(store.clone());
+    let api = bot_http_router(store.clone());
+    let disabled = orbit_transport_http::with_gameplay_mcp(
+        api.clone(),
+        store.clone(),
+        "https://game.test",
+        false,
+    );
+    let app =
+        orbit_transport_http::with_gameplay_mcp(api, store.clone(), "https://game.test", true);
+
     let base = format!("/v1/universes/{u}");
     let collection = format!("{base}/api-keys");
     let without_csrf = Request::post(&collection)
@@ -223,7 +238,7 @@ async fn issued_key_reads_only_its_empires_reports_and_metadata_until_revoked() 
     )
     .await;
     let reports = format!("{base}/reports");
-    let query = json!({"context":context(b),"kind":"Espionage","limit":20,"include_hidden":false});
+    let query = json!({"context":context(b),"kind":"espionage","limit":20,"include_hidden":false});
     let page = call(&app, key, "POST", &reports, query.clone(), 200).await;
     assert!(
         page["data"]["items"]
@@ -232,6 +247,34 @@ async fn issued_key_reads_only_its_empires_reports_and_metadata_until_revoked() 
             .iter()
             .any(|row| row["id"] == json!(report))
     );
+    let discover = json!({"jsonrpc":"2.0","id":1,"method":"tools/list"});
+    let mcp_call = |name: &str, arguments: Value| json!({"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":name,"arguments":arguments}});
+    call(&disabled, key, "POST", "/mcp", discover.clone(), 404).await;
+    call(&app, browser, "POST", "/mcp", discover.clone(), 401).await;
+    let names = call(&app, key, "POST", "/mcp", discover.clone(), 200).await;
+    assert!(
+        names["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|tool| tool["name"] == "reports_list")
+    );
+    let read_reports = mcp_call("reports_list", json!({"kind":"esPioNage"}));
+    let mcp_page = call(&app, key, "POST", "/mcp", read_reports.clone(), 200).await;
+    assert_eq!(
+        mcp_page["result"]["structuredContent"]["data"]["items"],
+        page["data"]["items"]
+    );
+    let hidden = call(
+        &app,
+        key,
+        "POST",
+        "/mcp",
+        mcp_call("reports_detail", json!({"report":private})),
+        200,
+    )
+    .await;
+    assert_eq!(hidden["result"]["structuredContent"]["status"], 404);
     let detail = call(
         &app,
         key,
@@ -259,6 +302,16 @@ async fn issued_key_reads_only_its_empires_reports_and_metadata_until_revoked() 
     config.policy.player_access.programmatic = Some(rules);
     store.apply_universe_config(&config).await.unwrap();
     call(&app, key, "POST", &reports, query, 403).await;
+    let denied = call(&app, key, "POST", "/mcp", read_reports, 200).await;
+    assert_eq!(denied["result"]["structuredContent"]["status"], 403);
+    let names = call(&app, key, "POST", "/mcp", discover.clone(), 200).await;
+    assert!(
+        names["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|tool| tool["name"] != "reports_list")
+    );
     let probe = json!({
         "protocol": 4, "binding": b, "command_id": Uuid::new_v4(),
         "command": {
@@ -290,8 +343,16 @@ async fn issued_key_reads_only_its_empires_reports_and_metadata_until_revoked() 
     )
     .await;
     assert_eq!(denial["code"], "Forbidden");
+    let mut config = store.universe_config(u).await.unwrap();
+    config.policy.player_access.programmatic = Some(player_permissions::PermissionRules::new(
+        player_permissions::AccessMode::Disabled,
+    ));
+    store.apply_universe_config(&config).await.unwrap();
+    call(&app, key, "POST", "/mcp", discover.clone(), 403).await;
+    call(&app, key, "GET", &collection, Value::Null, 403).await;
     call(&app, browser, "DELETE", &item, Value::Null, 204).await;
     call(&app, key, "GET", &collection, Value::Null, 401).await;
+    call(&app, key, "POST", "/mcp", discover, 401).await;
     assert_eq!(
         call(&app, browser, "GET", &collection, Value::Null, 200).await,
         json!([])
