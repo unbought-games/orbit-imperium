@@ -6597,14 +6597,14 @@ export interface components {
         };
         CapabilityState4: {
             /** @enum {unknown} */
-            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "LiveChat";
+            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "RaidMetalTopOff" | "LiveChat";
             /** @constant */
             enabled: true;
             /** @constant */
             reason: "Available";
         } | {
             /** @enum {unknown} */
-            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "LiveChat";
+            capability: "Construction" | "Transport" | "Research" | "Manufacturing" | "Production" | "Demolition" | "Galaxy" | "Fleets" | "Espionage" | "Harvest" | "Reports" | "Attack" | "Colonize" | "Deploy" | "Missiles" | "Hold" | "AllianceAttacks" | "ScanPlanet" | "JumpShips" | "DestroyMoon" | "RaidMetalTopOff" | "LiveChat";
             /** @constant */
             enabled: false;
             /** @constant */
@@ -7640,6 +7640,8 @@ export interface components {
             profile_hash: string;
             samples: components["schemas"]["SimulationSample"][];
             loot_rules_enabled: boolean;
+            /** @description Whether the active raid rule fills remaining cargo space with eligible metal after the classic passes. Absent on older servers. */
+            raid_metal_top_off?: boolean;
             /** @description Whether the active universe enables moon creation. Absent on older servers. */
             moons_enabled?: boolean;
             /** @description Empty recycler collection capacity in micro-units, including the harvest cap. Null when unavailable; absent on older servers. */

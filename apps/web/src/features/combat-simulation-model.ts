@@ -237,6 +237,7 @@ function winningCargoShortfall(response: SimulationResponse) {
   const available = response.available_loot
   const required = requiredRaidCapacity(
     resourceNames.map((resource) => BigInt(available[resource]) / 1_000_000n),
+    response.raid_metal_top_off,
   )
   // A loss or draw yields no haul for reasons other than cargo capacity.
   let maximum: bigint | null = null

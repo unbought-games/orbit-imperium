@@ -64,6 +64,9 @@ export function DispatchView({
   embedded,
   dispatch,
 }: DispatchViewProps) {
+  const fillMetal = view.capabilities.some(
+    (c) => c.capability === 'RaidMetalTopOff' && c.enabled,
+  )
   const {
     site,
     siteId,
@@ -429,6 +432,7 @@ export function DispatchView({
               target={target}
               revision={view.viewer_revision}
               space={cargoCapacity}
+              fillMetal={fillMetal}
               hasShips={hasShips}
               universeName={universeName}
               origin={body.id}
@@ -519,6 +523,7 @@ export function DispatchView({
                 }
                 revision={view.viewer_revision}
                 space={quotedCargoSpace(quote)}
+                fillMetal={fillMetal}
                 hasShips={quote.intent.ships.length > 0}
                 universeName={universeName}
                 origin={body.id}

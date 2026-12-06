@@ -41,6 +41,32 @@ fn five_pass_goldens_preserve_unused_space_and_fractional_stock() {
     );
 }
 #[test]
+fn standard_upgrade_selects_six_pass_loot_without_reinterpreting_legacy_rules() {
+    let legacy = Ruleset::mvp_raids().unwrap();
+    let upgraded = upgrade_standard_rules(&legacy).unwrap();
+    assert!(!raid_fills_remaining_metal(&legacy));
+    assert!(raid_fills_remaining_metal(&upgraded));
+    assert!(
+        upgrade_standard_rules(&upgraded)
+            .unwrap()
+            .equivalent(&upgraded)
+    );
+
+    let stock = units([1_000_000, 0, 0]);
+    let fleet = [capacity(
+        BattleOrigin::Fleet(FleetId(Uuid::from_u128(1))),
+        500_000 * SCALE,
+    )];
+    assert_eq!(
+        raid_loot_for_fleets(stock, &fleet, raid_fills_remaining_metal(&legacy)).unwrap(),
+        units([333_333, 0, 0])
+    );
+    assert_eq!(
+        raid_loot_for_fleets(stock, &fleet, raid_fills_remaining_metal(&upgraded)).unwrap(),
+        units([500_000, 0, 0])
+    );
+}
+#[test]
 fn pooled_allocation_uses_residual_capacity_and_canonical_ties() {
     let a = BattleOrigin::Fleet(FleetId(Uuid::from_u128(1)));
     let b = BattleOrigin::Fleet(FleetId(Uuid::from_u128(2)));
@@ -69,7 +95,15 @@ fn loot_conservation_across_bounded_resource_and_capacity_grid() {
             for d in [0, 1, 21] {
                 for f in [0, 1, 2, 3, 9, 6000, 20000] {
                     let stock = Resources::from_values([m * SCALE + 999999, c * SCALE, d * SCALE]);
-                    let loot = raid_loot(stock, f * SCALE).unwrap();
+                    let classic = raid_loot(stock, f * SCALE).unwrap();
+                    let loot = raid_loot_with_policy(stock, f * SCALE, true).unwrap();
+                    assert_eq!(
+                        loot.values().iter().sum::<i64>(),
+                        (m / 2 + c / 2 + d / 2).min(f) * SCALE
+                    );
+                    assert!(loot.metal >= classic.metal);
+                    assert_eq!(loot.crystal, classic.crystal);
+                    assert_eq!(loot.deuterium, classic.deuterium);
                     assert!(loot.values().iter().all(|v| v % SCALE == 0 && *v >= 0));
                     assert!(loot.values().iter().sum::<i64>() <= f * SCALE);
                     for (l, s) in loot.values().iter().zip(stock.values()) {
@@ -127,7 +161,7 @@ fn pooled_capacity_can_exceed_a_single_stock_range_without_overflow_or_extra_loo
         })
         .collect();
     let stock = Resources::all(whole_max);
-    let loot = raid_loot_for_fleets(stock, &capacities).unwrap();
+    let loot = raid_loot_for_fleets(stock, &capacities, false).unwrap();
     assert_eq!(loot, Resources::all(whole_max / (2 * SCALE) * SCALE));
     let shares = allocate_loot(loot, &capacities).unwrap();
     for index in 0..3 {

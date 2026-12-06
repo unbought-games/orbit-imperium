@@ -498,8 +498,8 @@ impl WorldRules {
         }
         if self
             .raiding
-            .as_ref()
-            .is_some_and(|v| v != "oi-classic-five-pass-v1")
+            .as_deref()
+            .is_some_and(|v| !matches!(v, CLASSIC_RAID_LOOT_PROFILE | FILL_METAL_RAID_LOOT_PROFILE))
         {
             return Err(RulesError::InvalidReference);
         }

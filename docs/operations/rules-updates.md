@@ -26,7 +26,7 @@ file. `--universe UUID` selects an existing world. Without it, the command uses
 Conflicting CLI/environment IDs and ambiguous selection fail. `orbit rules upgrade
 --help` works without a database. An empty database needs `orbit setup` first.
 
-The bundled content release is currently **0.19.0** and includes [moon destruction missions](moon-destruction.md), the [Dreadnought](dreadnought.md) and [Graviton Technology](#graviton-technology). This is the content bundle's
+The bundled content release is currently **0.20.0** and includes [moon destruction missions](moon-destruction.md), the [Dreadnought](dreadnought.md) and [Graviton Technology](#graviton-technology). This is the content bundle's
 version, not a stored universe version or a claim about the deployed application.
 [Terraformer](terraformer.md) adds planetary fields and requires Nanite Factory 1,
 Energy Technology 12 and a start-time gross-energy threshold.
@@ -345,6 +345,17 @@ supporting code to all processes before activation. Existing players receive
 level 0; accepted research retains its payment, lab snapshot and deadline.
 See the [network activation guide](intergalactic-research-network.md) for selection,
 locks, customization conflicts and disabling future upgrades.
+
+## Raid cargo top-off
+
+Bundle 0.20.0 upgrades the classic planet raid rule to
+`oi-six-pass-metal-v1`. The first five passes are unchanged. A final pass
+uses otherwise empty payload for eligible metal, still capped at half the
+planet's metal stock. Previously recorded rules retain their original
+allocation for replay, and mission sites retain their existing loot policy.
+
+Deploy compatible binaries and frontend assets before upgrading an existing
+universe. No database migration is required.
 
 ## Graviton Technology
 

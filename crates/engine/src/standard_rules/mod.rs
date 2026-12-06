@@ -7,7 +7,7 @@ use std::fmt;
 mod content;
 mod patch;
 
-pub const STANDARD_RULES_RELEASE: &str = "0.19.0";
+pub const STANDARD_RULES_RELEASE: &str = "0.20.0";
 
 #[derive(Debug, Serialize)]
 pub struct RulesUpgradeConflict {
@@ -91,6 +91,11 @@ pub fn upgrade_standard_rules(current: &Ruleset) -> Result<Ruleset, StandardRule
     }
     let mut artifact: RulesArtifact =
         serde_json::from_value(next).map_err(|_| RulesError::Malformed)?;
+    if let Some(world) = &mut artifact.world
+        && world.raiding.as_deref() == Some(CLASSIC_RAID_LOOT_PROFILE)
+    {
+        world.raiding = Some(FILL_METAL_RAID_LOOT_PROFILE.into());
+    }
     // Partial content upgrades must converge regardless of which rows were absent.
     artifact
         .progression

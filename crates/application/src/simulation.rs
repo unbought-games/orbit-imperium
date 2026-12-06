@@ -5,7 +5,8 @@ use orbit_engine::{
     BattleInput, BattleOrigin, BattleParticipant, BattleSide, CombatRules, ManufacturedItem,
     RECYCLER_HARVEST_CAPACITY, RandomStream, Resources, Ruleset, ShipStack, ShipType,
     available_raid_loot, boosted_capacity, cargo_bonus_percent, destroyed_ship_debris,
-    moon_creation_chance, raid_loot, researched_payload_capacity, resolve_battle,
+    moon_creation_chance, raid_fills_remaining_metal, raid_loot_with_policy,
+    researched_payload_capacity, resolve_battle,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -65,6 +66,7 @@ pub struct SimulationResponse {
     pub profile_hash: Hash,
     pub samples: Vec<SimulationSample>,
     pub loot_rules_enabled: bool,
+    pub raid_metal_top_off: bool,
     pub moons_enabled: bool,
     /// Empty recycler collection capacity, capped by the harvest rule.
     pub recycler_capacity: Option<String>,
@@ -150,7 +152,7 @@ fn observed_resources(inputs: &SimulationInputs) -> Result<Option<Resources>, Se
         .transpose()
 }
 
-/// Same capacity and whole-unit five-pass loot policy as attack settlement.
+/// Same capacity and whole-unit loot policy as attack settlement.
 /// The hypothetical fleet arrives empty; launch fuel is paid separately.
 fn simulation_cargo(
     units: impl Iterator<Item = (ManufacturedItem, i64)>,
@@ -185,7 +187,7 @@ fn planning_loot(
         stock
             .map(|stock| {
                 if outcome == orbit_engine::BattleOutcome::AttackerVictory {
-                    raid_loot(stock, capacity)
+                    raid_loot_with_policy(stock, capacity, raid_fills_remaining_metal(rules))
                         .map(ResourceDto::from)
                         .map_err(|_| ServiceError::InvariantFailure)
                 } else {
@@ -330,6 +332,7 @@ impl SimulationJob {
             profile_hash: self.rules.hash.clone(),
             samples,
             loot_rules_enabled: world.raiding.is_some(),
+            raid_metal_top_off: raid_fills_remaining_metal(&self.rules),
             moons_enabled: world.moons,
             recycler_capacity: self
                 .rules
@@ -914,6 +917,24 @@ mod tests {
         }
     }
     #[test]
+    fn planning_uses_the_active_raid_policy() {
+        let legacy = Ruleset::mvp_raids().unwrap();
+        let upgraded = orbit_engine::upgrade_standard_rules(&legacy).unwrap();
+        let stock = Resources::from_values([1_000_000 * orbit_engine::SCALE, 0, 0]);
+        let capacity = 500_000 * orbit_engine::SCALE;
+        for (rules, expected) in [(&legacy, "333333000000"), (&upgraded, "500000000000")] {
+            let (_, loot) = planning_loot(
+                capacity,
+                orbit_engine::BattleOutcome::AttackerVictory,
+                Some(stock),
+                rules,
+            )
+            .unwrap();
+            assert_eq!(loot.unwrap().metal, expected);
+        }
+    }
+
+    #[test]
     fn planning_uses_custom_cargo_and_exact_five_pass_whole_unit_loot() {
         let mut rules = (*Ruleset::mvp_raids().unwrap()).clone();
         rules
@@ -1111,7 +1132,7 @@ mod tests {
             );
             assert_eq!(sample.debris.deuterium, "0");
             let expected = if sample.outcome == orbit_engine::BattleOutcome::AttackerVictory {
-                raid_loot(stock, capacity).unwrap()
+                orbit_engine::raid_loot(stock, capacity).unwrap()
             } else {
                 Resources::default()
             };
