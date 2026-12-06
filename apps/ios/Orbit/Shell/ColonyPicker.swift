@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ColonyPicker: View {
+    var shipyard = false
     @EnvironmentObject private var game: GameStore
     @State private var showing = false
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -13,8 +14,14 @@ struct ColonyPicker: View {
                 Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium)).foregroundStyle(OrbitPalette.muted)
             }
             .padding(.horizontal, 10).frame(minHeight: 46)
-            .background(Color(red: 0.15, green: 0.22, blue: 0.29), in: RoundedRectangle(cornerRadius: 6))
-            .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(OrbitPalette.muted.opacity(0.2)) }
+            .background {
+                if shipyard { ShipyardPlate(cut: 5).fill(OrbitPalette.panel) }
+                else { RoundedRectangle(cornerRadius: 6).fill(Color(red: 0.15, green: 0.22, blue: 0.29)) }
+            }
+            .overlay {
+                if shipyard { ShipyardPlate(cut: 5).stroke(OrbitPalette.gold.opacity(0.42), lineWidth: 1) }
+                else { RoundedRectangle(cornerRadius: 6).strokeBorder(OrbitPalette.muted.opacity(0.2)) }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

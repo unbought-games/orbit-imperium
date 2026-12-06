@@ -19,6 +19,8 @@ struct DevelopmentOrder: View {
     @State private var confirmation: DevelopmentConfirmation?
     let area: DevelopmentArea
     let itemID: String
+    var shipyardEmbedded = false
+    var shipyardBack: (() -> Void)?
 
     private var snapshot: DevelopmentSnapshot { .init(view: game.overview, body: game.selectedBody) }
     private var item: DevelopmentItem? { snapshot.catalog(area).first { $0.id == itemID } }
@@ -36,6 +38,27 @@ struct DevelopmentOrder: View {
     }
 
     var body: some View {
+        Group {
+            if area == .shipyard {
+                ShipyardOrderContent(
+                    item: item, snapshot: snapshot, quote: currentQuote, quantity: $quantity,
+                    submitting: submitting, failed: failed, confirmation: confirmation,
+                    embedded: shipyardEmbedded, backToCatalog: shipyardBack, retry: { retry += 1 }
+                ) { orderItem in
+                    guard !submitting, !game.isSubmitting, !game.pendingCommand,
+                          let command = currentQuote?.command(for: inspection.request, binding: game.binding) else { return }
+                    submitting = true
+                    Task { await submit(command, item: orderItem) }
+                }
+            } else {
+                standardOrder
+            }
+        }
+        .task(id: inspection) { await inspect(inspection) }
+        .onChange(of: quantity) { _, _ in confirmation = nil }
+    }
+
+    private var standardOrder: some View {
         DevelopPage(title: DevelopFormat.label(itemID)) {
             if let item {
                 HStack(spacing: 16) {
@@ -60,8 +83,6 @@ struct DevelopmentOrder: View {
                 Button("Done") { editingQuantity = false }
             }
         }
-        .task(id: inspection) { await inspect(inspection) }
-        .onChange(of: quantity) { _, _ in confirmation = nil }
     }
 
     @ViewBuilder private func orderControls(_ item: DevelopmentItem) -> some View {
@@ -217,7 +238,7 @@ private struct DevelopmentTerms: View {
     }
 }
 
-private struct DevelopmentBlocker: View {
+struct DevelopmentBlocker: View {
     let blocker: JSONValue
     let item: DevelopmentItem
     let snapshot: DevelopmentSnapshot

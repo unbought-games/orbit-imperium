@@ -18,6 +18,7 @@ enum PressTipDelivery: Equatable {
 struct EmpirePressTip: View {
     @EnvironmentObject private var game: GameStore
     let edition: EmpirePressEdition?
+    var source = "Empire"
     @State private var copy = ""
     @State private var anonymous = false
     @State private var reportID: String?
@@ -52,7 +53,7 @@ struct EmpirePressTip: View {
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 3) {
-                        if !anonymous { Text("Source · Empire") }
+                        if !anonymous { Text("Source · \(source)") }
                         if copy.utf16.count > 4000 { Text("Use 4,000 characters or fewer.") }
                     }
                 }.listRowBackground(OrbitPalette.panel)
@@ -109,7 +110,7 @@ struct EmpirePressTip: View {
     }
 
     private var action: JSONValue {
-        ["type": "SubmitTip", "body": .string(copy), "anonymous": .bool(anonymous), "context": anonymous ? .null : "Empire",
+        ["type": "SubmitTip", "body": .string(copy), "anonymous": .bool(anonymous), "context": anonymous ? .null : .string(source),
          "report": reportID.map(JSONValue.string) ?? .null, "share_appearance": .bool(reportID != nil && !anonymous)]
     }
 
@@ -131,7 +132,7 @@ struct EmpirePressTip: View {
                 // A definitive failure unlocks the original fields for correction.
                 delivery.reconcile(pending: game.saved?.payload["action"] == submitted,
                                    revision: game.communityRevision, confirmed: game.lastCommunityAction)
-                game.report(error, operation: "Deliver Empire tip to the newsroom")
+                game.report(error, operation: "Deliver \(source) tip to the newsroom")
             }
         }
     }
