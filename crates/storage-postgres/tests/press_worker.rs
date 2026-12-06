@@ -449,3 +449,44 @@ async fn historical_lookup_returns_only_the_latest_sample_known_at_the_rehearsal
     assert_eq!(later["results"][0]["facts"]["name"], "New name");
     assert_eq!(later["results"][0]["observed_at"], OPEN + 1);
 }
+
+#[tokio::test]
+async fn a_missing_recipient_viewer_head_does_not_cancel_the_edition_or_its_notice() {
+    let n = Newsroom::new().await;
+    let t = n.claim(OPEN).await;
+    let player: Uuid = sqlx::query_scalar(
+        "SELECT player FROM universe_memberships WHERE universe=$1 ORDER BY player LIMIT 1",
+    )
+    .bind(n.u.0)
+    .fetch_one(&n.db)
+    .await
+    .unwrap();
+    sqlx::query("DELETE FROM viewer_heads WHERE universe=$1 AND player=$2")
+        .bind(n.u.0)
+        .bind(player)
+        .execute(&n.db)
+        .await
+        .unwrap();
+    let filing = n
+        .tool(
+            &t,
+            "story",
+            "file_story",
+            json!({"section":"News","headline":"Fleet returns","body":"All ships accounted for."}),
+            OPEN,
+        )
+        .await;
+    n.tool(
+        &t,
+        "save",
+        "select_for_edition",
+        json!({"articles":[filing["filed"]]}),
+        OPEN,
+    )
+    .await;
+    assert!(n.store.press_close_due(n.u, NOON).await.unwrap());
+    let (headline,notified):(String,bool)=sqlx::query_as("SELECT e.edition->>'headline',EXISTS(SELECT FROM press_notices n WHERE n.subject=e.id AND n.player=$2 AND n.kind='Edition') FROM press_editions e WHERE e.universe=$1 AND e.closes_at=$3")
+        .bind(n.u.0).bind(player).bind(NOON).fetch_one(&n.db).await.unwrap();
+    assert_eq!(headline, "Fleet returns");
+    assert!(notified);
+}
