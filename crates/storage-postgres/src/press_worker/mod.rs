@@ -162,7 +162,8 @@ impl PgStore {
             WHERE p.universe=$1 AND p.deadline>$2 AND ($3::bigint IS NULL OR p.deadline=$3)
               AND NOT p.published AND NOT p.missed AND NOT t.finished AND t.purpose<>'publish'
               AND s.dismissed_at IS NULL AND t.available_at<=$2
-              AND (t.retry_after IS NULL OR t.retry_after<=clock_timestamp())
+              AND (t.retry_after IS NULL OR t.retry_after<=clock_timestamp()
+                   OR t.last_failure='press_turn_step_limit')
               AND NOT EXISTS(SELECT FROM press_turns running WHERE running.staff=s.id
                   AND running.lease_until>clock_timestamp() AND NOT running.finished
                   AND EXISTS(SELECT FROM press_production rp WHERE rp.id=running.production AND NOT rp.published AND NOT rp.missed))
@@ -232,7 +233,7 @@ impl PgStore {
     }
     pub async fn press_release(&self, token: Uuid, reason: &str) -> Result<(), StoreError> {
         sqlx::query("UPDATE press_turns SET lease_token=NULL,lease_until=NULL,last_failure=$2,
-           retry_after=clock_timestamp() + CASE WHEN $2='press_turn_step_limit' THEN interval '1 day' ELSE make_interval(secs=>LEAST(300,5*attempts)) END WHERE lease_token=$1")
+           retry_after=clock_timestamp() + make_interval(secs=>LEAST(300::bigint,5::bigint*attempts)::double precision) WHERE lease_token=$1")
           .bind(token).bind(reason).execute(&self.pool).await.map_err(db_error)?;
         Ok(())
     }

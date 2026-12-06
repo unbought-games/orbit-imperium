@@ -65,6 +65,10 @@ impl Newsroom {
 #[tokio::test]
 async fn lease_takeover_replays_the_saved_filing_and_fences_its_predecessor() {
     let n = Newsroom::new().await;
+    // An older worker could leave the briefing in a day-long step-limit hold.
+    // Its saved work must be eligible immediately after upgrading.
+    sqlx::query("UPDATE press_turns SET retry_after=now()+interval '1 day',last_failure='press_turn_step_limit' WHERE production IN (SELECT id FROM press_production WHERE universe=$1) AND cause='brief'")
+        .bind(n.u.0).execute(&n.db).await.unwrap();
     let editor = n.claim(OPEN).await;
     assert_eq!(editor.desk, "editor");
     let mut peers = Vec::new();
