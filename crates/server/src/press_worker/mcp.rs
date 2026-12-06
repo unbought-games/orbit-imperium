@@ -1,7 +1,7 @@
 use super::catalog;
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, State},
+    extract::State,
     http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::post,
@@ -32,10 +32,7 @@ impl PrivateMcp {
             "http://{}/mcp",
             socket.local_addr().map_err(|_| "press_mcp_address")?
         );
-        let router = Router::new()
-            .route("/mcp", post(rpc))
-            .layer(DefaultBodyLimit::max(128 * 1024))
-            .with_state(store);
+        let router = Router::new().route("/mcp", post(rpc)).with_state(store);
         let server = tokio::spawn(async move {
             if axum::serve(socket, router).await.is_err() {
                 tracing::error!(event = "press_mcp_serve_failed");
@@ -86,8 +83,9 @@ async fn rpc(State(store): State<PgStore>, headers: HeaderMap, Json(msg): Json<V
             let Some(call) = params["_meta"]["orbit/callId"].as_str() else {
                 return response(id, -32602, "Missing response call ID");
             };
-            let Some(now) = turn.history.pointer("/0/press_at").and_then(Value::as_i64) else {
-                return response(id, -32602, "Turn has no editorial clock");
+            let now = tool_time(&turn.history, chrono::Utc::now().timestamp_millis());
+            let Some(now) = now else {
+                return response(id, -32602, "Turn has no rehearsal clock");
             };
             let args = &params["arguments"];
             // The model cannot set its own identity, clock, or invent another call.
@@ -112,7 +110,7 @@ async fn rpc(State(store): State<PgStore>, headers: HeaderMap, Json(msg): Json<V
             }
             match store.press_worker_tool(&turn, call, name, args, now).await {
                 Ok(payload) => {
-                    json!({"content":[{"type":"text","text":payload.to_string()}],"isError":false})
+                    json!({"content":[{"type":"text","text":orbit_storage_postgres::press_worker::newsroom_view(payload).to_string()}],"isError":false})
                 }
                 Err(StoreError::PressFiling(detail)) => {
                     json!({"content":[{"type":"text","text":detail}],"isError":true})
@@ -160,7 +158,10 @@ impl<'a> Client<'a> {
             .send()
             .await
             .and_then(reqwest::Response::error_for_status)
-            .map_err(|_| "press_mcp_transport".into())
+            .map_err(|e| match e.status() {
+                Some(StatusCode::PAYLOAD_TOO_LARGE) => "press_mcp_payload_too_large".into(),
+                _ => "press_mcp_transport".into(),
+            })
     }
     async fn request(&self, method: &str, params: Value) -> Result<Value, String> {
         let rpc: Value = self
@@ -189,16 +190,47 @@ impl<'a> Client<'a> {
         name: &str,
         args: Value,
     ) -> Result<(String, bool), String> {
-        let v = self
+        let response = self
             .request(
                 "tools/call",
                 json!({"name":name,"arguments":args,"_meta":{"orbit/callId":call}}),
             )
-            .await?;
+            .await;
+        let v = match response {
+            Ok(payload) => payload,
+            Err(code) if code == "press_mcp_payload_too_large" => {
+                return Ok(("This request is too large for the transport. Send a smaller change or work on another item.".into(), true));
+            }
+            Err(code) => return Err(code),
+        };
         let text = v["content"][0]["text"]
             .as_str()
             .ok_or("press_mcp_result")?
             .to_owned();
         Ok((text, v["isError"] == true))
+    }
+}
+
+fn tool_time(history: &Value, now: i64) -> Option<i64> {
+    if history.pointer("/0/controlled_clock") == Some(&Value::Bool(true)) {
+        let header = history.get(0)?;
+        header["round_at"]
+            .as_i64()
+            .or_else(|| header["press_at"].as_i64())
+    } else {
+        Some(now)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn live_resumed_search_and_rehearsal_use_their_respective_current_time() {
+        let live = json!([{"press_at":7,"round_at":10,"controlled_clock":false}]);
+        assert_eq!(tool_time(&live, 13), Some(13));
+        let replay = json!([{"press_at":7,"round_at":10,"controlled_clock":true}]);
+        assert_eq!(tool_time(&replay, 13), Some(10));
     }
 }

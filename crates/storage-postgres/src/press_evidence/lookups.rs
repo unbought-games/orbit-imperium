@@ -140,6 +140,68 @@ async fn debris(
 }
 
 impl PgStore {
+    /// A controlled run may only use a lookup as it was actually sampled.
+    /// Reuse the public projection saved when that snapshot was cited.
+    pub(crate) async fn archived_press_lookups(
+        &self,
+        u: UniverseId,
+        e: Epoch,
+        q: &PressEvidenceQuery,
+        as_of: i64,
+    ) -> Result<PressEvidencePage, StoreError> {
+        let limit = q.page_size()?;
+        let (mut tx, database_now) = self.evidence_read(u, e).await?;
+        let at = as_of.min(database_now);
+        let rows: Vec<(String, String, String, i64, Value)> = sqlx::query_as(
+            "WITH latest AS (
+                SELECT DISTINCT ON (split_part(source_key,':',2))
+                    split_part(source_key,':',2) AS entity,split_part(source_key,':',4) AS entity_kind,
+                    source,observed_at,facts
+                FROM press_observations WHERE universe=$1 AND epoch=$2 AND kind='public_lookup'
+                  AND source_key LIKE 'lookup:%' AND observed_at<=$3 AND recorded_at<=$3
+                ORDER BY split_part(source_key,':',2),observed_at DESC,position DESC
+             )
+             SELECT entity,entity_kind,source,observed_at,facts FROM latest
+             WHERE ($4::text IS NULL OR entity_kind=lower($4))
+               AND ($5::text IS NULL OR entity=$5)
+               AND ($6::text IS NULL OR facts->>'player'=$6)
+               AND ($7::text IS NULL OR facts->>'alliance'=$7)
+               AND ($8::jsonb IS NULL OR facts->'coordinates'=$8)
+               AND ($9::text IS NULL OR strpos(lower(entity_kind||' '||source||' '||facts::text),lower($9))>0)
+               AND ($10::text IS NULL OR entity>$10)
+               AND ($11::bigint IS NULL OR observed_at>=$11) AND ($12::bigint IS NULL OR observed_at<$12)
+             ORDER BY entity LIMIT $13"
+        ).bind(u.0).bind(e.0).bind(at).bind(&q.kind).bind(q.id.map(|id|id.to_string()))
+            .bind(q.player.map(|id|id.to_string())).bind(q.alliance.map(|id|id.to_string()))
+            .bind(q.coordinates.map(|c|json!(c))).bind(&q.query)
+            .bind(q.after.as_ref().map(|c|c.id.to_string())).bind(q.from_ms).bind(q.until_ms)
+            .bind((limit+1) as i64).fetch_all(&mut *tx).await.map_err(db_error)?;
+        tx.commit().await.map_err(db_error)?;
+        let mut results = Vec::new();
+        for (entity, kind, source, observed_at, facts) in rows {
+            results.push(PressEvidence {
+                id: entity.parse().map_err(|_| StoreError::CorruptData)?,
+                kind,
+                source,
+                observed_at,
+                facts,
+            });
+        }
+        let next = if results.len() > limit {
+            results.truncate(limit);
+            results.last().map(|s| PressEvidenceCursor { at, id: s.id })
+        } else {
+            None
+        };
+        Ok(PressEvidencePage {
+            universe: u,
+            epoch: e,
+            sampled_at: at,
+            results,
+            next,
+        })
+    }
+
     /// Read the public face of current committed gameplay in one repeatable-read snapshot.
     /// Supported kinds are universe, player, alliance, planet, moon, and debris.
     pub async fn look_up_universe(

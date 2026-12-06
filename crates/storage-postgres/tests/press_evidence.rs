@@ -106,6 +106,27 @@ async fn public_field_history_survives_an_eight_second_disappearance_and_replay(
     assert!(last.facts["after"].is_null());
     assert_eq!(last.facts["before"], first.facts["after"]);
     assert!(last.facts.get("player").is_none());
+    // Reporters use ordinary language and canonical locations in the newsroom.
+    for search in [
+        PressEvidenceQuery {
+            kind: Some("Harvest".into()),
+            ..q.clone()
+        },
+        PressEvidenceQuery {
+            query: Some("salvage".into()),
+            ..q.clone()
+        },
+        PressEvidenceQuery {
+            query: Some("1:1:7".into()),
+            ..q.clone()
+        },
+    ] {
+        let matches = store.search_observations(u, e, &search).await.unwrap();
+        assert_eq!(
+            matches.results.iter().map(|row| row.id).collect::<Vec<_>>(),
+            [last.id, first.id]
+        );
+    }
     let first_page = store
         .search_observations(
             u,

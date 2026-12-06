@@ -14,7 +14,7 @@ mod feedback;
 pub(crate) use desk::mutate as press_desk_mutate;
 mod player;
 mod publication;
-pub(crate) use publication::{check_article, print_edition};
+pub(crate) use publication::{check_article, prepare_print_article, print_edition};
 mod reads;
 mod sections;
 pub(crate) use reads::{mark_notice_read, press_unread, social_press_page};
