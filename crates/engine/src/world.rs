@@ -338,6 +338,11 @@ pub struct RecipientReportState {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorldRecords {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attack_contacts: BTreeMap<PlayerId, RecentAttackContacts>,
+    /// Bashing decisions derived from moderation receipts for the loaded attackers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bashing_bans: BTreeMap<PlayerId, BashingBanHistory>,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub destroyed_moons: BTreeMap<BodyId, DestroyedMoon>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub gate_uses: BTreeMap<BodyId, GateUse>,

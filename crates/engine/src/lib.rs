@@ -58,6 +58,8 @@ mod progression;
 pub use progression::*;
 mod development_queue;
 pub use development_queue::{PlannedBuilding, PlannedResearch, inspect_development_order};
+mod bashing;
+pub use bashing::*;
 mod policy;
 pub use policy::*;
 mod empire_deletion;

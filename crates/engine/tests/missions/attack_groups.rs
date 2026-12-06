@@ -158,6 +158,8 @@ fn joined_fleets(lunar: bool) {
     let w = &s.world.as_ref().unwrap().records;
     let reports: Vec<_> = w.reports.values().filter(|r| r.kind == "Combat").collect();
     assert_eq!(reports.len(), 1);
+    // The two fleets belong to the same sender and share one battle.
+    assert_eq!(w.attack_contacts[&p].count(t, due), 1);
     assert_eq!(
         reports[0].payloads[&p]["participants"]
             .as_array()

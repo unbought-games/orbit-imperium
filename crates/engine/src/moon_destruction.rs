@@ -58,6 +58,8 @@ pub struct FleetQuoteView {
     #[serde(flatten)]
     pub terms: FleetTerms,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub bashing_warning: Option<BashingWarning>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub moon_destruction: Option<MoonDestructionOdds>,
 }
 
@@ -89,8 +91,13 @@ pub fn quote_fleet_with_odds(
         }
         _ => None,
     };
+    let records = &world_facts(s)
+        .map_err(|_| GameError::PolicyUnavailable)?
+        .records;
+    let bashing_risk = crate::bashing::bashing_risk(records, owner, intent, at, terms.duration_ms)?;
     Ok(FleetQuoteView {
         terms,
+        bashing_warning: bashing_risk.then_some(BASHING_WARNING),
         moon_destruction,
     })
 }

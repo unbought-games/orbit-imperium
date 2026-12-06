@@ -262,7 +262,7 @@ fn check_action_policy(
 }
 
 /// Private qualifying-contact snapshot. The existing world evidence journal owns retention.
-/// No runtime counter, warning or sanction consumes this record.
+/// Counts are deduplicated by battle and attacker.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AttackEvidence {
     pub kind: String,

@@ -199,3 +199,155 @@ async fn legacy_ban_replays_without_inventing_a_reason_but_new_bans_require_one(
     assert!(exported.operator_notes.is_none());
     assert_eq!(exported.category, None);
 }
+
+#[tokio::test]
+async fn committed_battle_counts_existing_contacts_and_prior_bashing_bans_once() {
+    let (store, pool) = fresh().await;
+    let u = UniverseId(Uuid::new_v4());
+    let start = 1_790_000_000_000i64;
+    let mut edits = vec![
+        json!({"op":"add-player","user":"alice","password":"password","planet":"1:1:8"}),
+        json!({"op":"add-player","user":"bob","password":"password","planet":"1:2:8"}),
+        json!({"op":"set","user":"alice","planet":"1:1:8","ships":{"lightfighter":10},"resources":{"deuterium":100000},"research":{"computertechnology":8}}),
+        json!({"op":"set","user":"bob","research":{"computertechnology":8}}),
+    ];
+    for _ in 0..3 {
+        edits.push(json!({"op":"ban","user":"alice","duration":"1h","reason":"Previous offense","category":"bashing"}));
+        edits.push(json!({"op":"unban","user":"alice"}));
+    }
+    store
+        .apply_world_scenario(
+            u,
+            &document(json!(edits)),
+            ScenarioMode::Create,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    store.set_test_time(start + 1_000).await.unwrap();
+    let attacks = document(json!([
+        {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"30s"},
+        {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"40s"},
+        {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"50s"},
+        {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"60s"}
+    ]));
+    store
+        .apply_world_scenario(u, &attacks, ScenarioMode::Patch, Uuid::new_v4())
+        .await
+        .unwrap();
+    let (owner,target,epoch):(Uuid,Uuid,Uuid) = sqlx::query_as("SELECT f.owner,(f.data->'intent'->'destination'->>'id')::uuid,u.epoch FROM mission_fleets f JOIN universes u ON u.id=f.universe WHERE f.universe=$1 LIMIT 1")
+        .bind(u.0).fetch_one(&pool).await.unwrap();
+    let game = GameService::new(store.clone());
+    let account = account_id(&pool, "alice").await;
+    let binding = game
+        .current_binding(account, u, Uuid::new_v4())
+        .await
+        .unwrap()
+        .binding;
+    let principal = Principal {
+        account,
+        player: binding.player,
+        universe: u,
+    };
+    let intent: sqlx::types::Json<FleetIntent> =
+        sqlx::query_scalar("SELECT data->'intent' FROM mission_fleets WHERE universe=$1 LIMIT 1")
+            .bind(u.0)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let query = || WorldQuery {
+        context: QueryContext {
+            binding,
+            request_id: Uuid::new_v4(),
+        },
+        query: WorldQueryKind::FleetQuote {
+            intent: intent.0.clone(),
+        },
+    };
+    assert!(
+        game.world_query(principal, query())
+            .await
+            .unwrap()
+            .data
+            .get("bashing_warning")
+            .is_none()
+    );
+    for n in 0..5 {
+        let event = Uuid::new_v4();
+        let audit = json!({"kind":"AttackEvidence","battle_or_destruction_id":event,"attacker":owner,"target_body":target,"epoch":epoch,"at_ms":start-100+n});
+        // A historical group battle stored one evidence record per participating fleet.
+        sqlx::query(
+            "INSERT INTO world_evidence(universe,input,deltas,audits) VALUES($1,$2,'[]',$3)",
+        )
+        .bind(u.0)
+        .bind(event)
+        .bind(json!([audit, audit]))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let warning = game.world_query(principal, query()).await.unwrap();
+    assert!(
+        warning.data["bashing_warning"]["rule"]
+            .as_str()
+            .unwrap()
+            .contains("rolling 24 hours")
+    );
+    for (elapsed, expected_count) in [(31_000, 3), (41_000, 4), (51_000, 4)] {
+        store.set_test_time(start + elapsed).await.unwrap();
+        settle_due_battles(&game, u).await;
+        assert_eq!(
+            store.ban_offense_counts(u, PlayerId(owner)).await.unwrap()[&BanCategory::Bashing],
+            expected_count
+        );
+    }
+    let saved: sqlx::types::Json<PlayerPolicy> =
+        sqlx::query_scalar("SELECT data FROM player_policies WHERE universe=$1 AND id=$2")
+            .bind(u.0)
+            .bind(owner)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(saved.gameplay_ban_until, Some(start + 41_000 + 7 * DAY_MS));
+    assert!(!saved.vacation.is_active());
+    let history = store.ban_history(u, "alice").await.unwrap();
+    let decision = history["history"].as_array().unwrap().last().unwrap();
+    assert_eq!(decision["category"], "bashing");
+    assert_eq!(decision["force_vacation"], false);
+    assert!(decision["reason"].as_str().unwrap().contains("1:2:8"));
+
+    // Lifting the ban while an old fleet is outbound must not convert that
+    // fleet into a fresh offense. The next launch is subject to enforcement.
+    store
+        .apply_world_scenario(
+            u,
+            &document(json!([{"op":"unban","user":"alice"}])),
+            ScenarioMode::Patch,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    store.set_test_time(start + 61_000).await.unwrap();
+    settle_due_battles(&game, u).await;
+    assert_eq!(
+        store.ban_offense_counts(u, PlayerId(owner)).await.unwrap()[&BanCategory::Bashing],
+        4
+    );
+    store.apply_world_scenario(u, &document(json!([{"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"5s"}])), ScenarioMode::Patch, Uuid::new_v4()).await.unwrap();
+    store.set_test_time(start + 66_000).await.unwrap();
+    settle_due_battles(&game, u).await;
+    assert_eq!(
+        store.ban_offense_counts(u, PlayerId(owner)).await.unwrap()[&BanCategory::Bashing],
+        5
+    );
+}
+
+async fn settle_due_battles(game: &GameService<PgStore>, u: UniverseId) {
+    loop {
+        match game.step(u, WorkerId(Uuid::new_v4())).await.unwrap() {
+            StepOutcome::Idle => break,
+            StepOutcome::Committed { .. } => (),
+            other => panic!("unexpected battle worker outcome: {other:?}"),
+        }
+    }
+}

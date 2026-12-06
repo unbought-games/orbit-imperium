@@ -787,6 +787,7 @@ fn combat_encounters(
         }
         recipients.insert(owner, payload);
     }
+    let mut counted_attackers = BTreeMap::<PlayerId, Timestamp>::new();
     for f in attackers.iter() {
         if matches!(f.intent.mission, Mission::Attack | Mission::DestroyMoon) {
             let policy = w
@@ -794,13 +795,11 @@ fn combat_encounters(
                 .get(&expected_owner)
                 .ok_or_else(|| invariant("missing target presence"))?;
             let presence = inactivity(policy.last_presence_at, i.at)?;
-            if presence == Inactivity::Active
-                && (f.intent.mission == Mission::DestroyMoon
-                    || matches!(
-                        result.battle.outcome,
-                        BattleOutcome::AttackerVictory | BattleOutcome::Draw
-                    ))
-            {
+            if qualifying_attack_contact(f.intent.mission, presence, &result.battle.outcome) {
+                counted_attackers
+                    .entry(f.owner)
+                    .and_modify(|t| *t = (*t).max(f.launched_at))
+                    .or_insert(f.launched_at);
                 let report = ReportId(derived_id(
                     i.id,
                     &format!("report:Combat:{}", attackers[0].id),
@@ -831,6 +830,19 @@ fn combat_encounters(
                     .map_err(|_| invariant("attack evidence serialization"))?,
                 );
             }
+        }
+    }
+    for (attacker, latest_launch) in counted_attackers {
+        let contacts = w.attack_contacts.entry(attacker).or_default();
+        contacts.record(id, i.at);
+        if contacts.count(id, i.at) > BASHING_LIMIT
+            && w.bashing_bans
+                .get(&attacker)
+                .is_none_or(|ban| latest_launch > ban.last_applied_at)
+        {
+            audits.push(crate::bashing::impose_bashing_ban(
+                s, i, r, c, w, attacker, target,
+            )?);
         }
     }
     crate::missions::mission_report(w, i, &attackers[0], "Combat", recipients);

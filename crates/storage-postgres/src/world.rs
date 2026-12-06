@@ -3,6 +3,7 @@ use crate::{ordering::*, *};
 use orbit_application::*;
 use orbit_engine::*;
 use sqlx::Row;
+mod bashing;
 use std::collections::{BTreeMap, BTreeSet};
 async fn records<T: serde::de::DeserializeOwned>(
     tx: &mut Tx<'_>,
@@ -700,6 +701,8 @@ pub(crate) async fn load_selected(
     .fetch_all(&mut **tx)
     .await
     .map_err(db_error)?;
+    let (attack_contacts, bashing_bans) =
+        bashing::for_event(tx, u, epoch, input, &fleets, &attack_groups).await?;
     s.world = Some(WorldFacts {
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
@@ -728,6 +731,8 @@ pub(crate) async fn load_selected(
         homeworlds,
         planet_slots,
         records: WorldRecords {
+            attack_contacts,
+            bashing_bans,
             destroyed_moons,
             gate_uses: gate_uses.into_iter().map(|g| (g.body, g)).collect(),
             mission_sites,
@@ -846,6 +851,7 @@ pub(crate) async fn save(
     let world = s.world.as_ref().ok_or(StoreError::CorruptData)?;
     let old = &world.records;
     let u = i.universe;
+    bashing::save_decisions(tx, i, &c.audits).await?;
     crate::objectives::save(tx, i, old, &c.records).await?;
     crate::tutorial::save(tx, i, old, &c.records).await?;
     crate::moon_removal::save(tx, i, old, &c.records).await?;
@@ -1435,7 +1441,7 @@ impl PgStore {
                 ..Default::default()
             }
         };
-        let state = load_selected(
+        let mut state = load_selected(
             tx,
             b.universe,
             b.epoch,
@@ -1447,6 +1453,14 @@ impl PgStore {
             selected,
         )
         .await?;
+        if let Some(WorldQueryKind::FleetQuote { intent }) = query
+            && matches!(intent.mission, Mission::Attack | Mission::DestroyMoon)
+            && let MissionDestination::Body { id, .. } = intent.destination
+        {
+            let world = state.world.as_mut().ok_or(StoreError::CorruptData)?;
+            world.records.attack_contacts =
+                bashing::contacts(tx, b.universe, b.epoch, id, &[b.player], at).await?;
+        }
         let rev =
             sqlx::query_scalar("SELECT revision FROM viewer_heads WHERE universe=$1 AND player=$2")
                 .bind(b.universe.0)

@@ -6257,6 +6257,11 @@ export interface components {
             terms_hash: string;
             holding?: components["schemas"]["HoldingTerms4"];
             group_revision?: number;
+            /** @description Present when the sender's own fleets could exceed the rolling attack limit. */
+            bashing_warning?: {
+                /** @description Official bashing rule, with paragraphs separated by blank lines. */
+                rule: string;
+            };
             moon_destruction?: components["schemas"]["MoonDestructionOdds4"];
             cargo_profile?: {
                 per_ship: {

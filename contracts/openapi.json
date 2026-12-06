@@ -13438,6 +13438,15 @@
             "minimum": 0,
             "maximum": 9007199254740991
           },
+          "bashing_warning": {
+            "type": "object",
+            "description": "Present when the sender's own fleets could exceed the rolling attack limit.",
+            "properties": {
+              "rule": { "type": "string", "description": "Official bashing rule, with paragraphs separated by blank lines." }
+            },
+            "required": ["rule"],
+            "additionalProperties": false
+          },
           "moon_destruction": {
             "$ref": "#/components/schemas/MoonDestructionOdds4"
           },

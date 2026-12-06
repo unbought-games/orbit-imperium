@@ -3,6 +3,8 @@ import {
   FleetPlanningTimestamp,
   fleetTimeLabels,
 } from './fleet-planning-timestamp'
+import { Link } from '../ui/link'
+import { routeTarget } from '../shell/route-target'
 import { useProfileSource } from '../shell/player-profiles-context'
 import { missionOptions } from './mission-options'
 import type { Ref, ReactNode } from 'react'
@@ -34,6 +36,7 @@ import styles from './missions.module.css'
 type S = components['schemas']
 
 export function DispatchReview({
+  universe,
   quote,
   body,
   view,
@@ -51,6 +54,7 @@ export function DispatchReview({
   panelRef,
   onSend,
 }: {
+  universe: string
   quote: S['FleetTerms4']
   body: S['BodyV3']
   view: S['BoundView4']
@@ -343,6 +347,22 @@ export function DispatchReview({
             Retry review
           </Button>
         </Text>
+      )}
+      {quote.bashing_warning && (
+        <aside className={styles.reviewRisk} role="status">
+          <strong className={styles.bashingLabel}>Bashing risk</strong>
+          <div>
+            Your fleets could exceed six qualifying attacks on this{' '}
+            {destination.kind === 'moon' ? 'moon' : 'planet'} in 24 hours. A
+            seventh hit that counts triggers a ban.
+          </div>
+          <Link
+            {...routeTarget(universe, 'settings', body.id, 'support')}
+            hash="bashing"
+          >
+            Read the bashing rule
+          </Link>
+        </aside>
       )}
       <div
         className={styles.actions}

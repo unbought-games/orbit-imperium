@@ -1457,7 +1457,7 @@ fn missing_or_reowned_target_returns_without_combat_loot_or_contact_evidence() {
     }
 }
 #[test]
-fn seventh_contact_is_nonblocking_and_window_is_exact_from_private_evidence() {
+fn seventh_qualifying_contact_resolves_and_imposes_a_one_day_bashing_ban() {
     let (mut s, r, p, b, t) = raid_fixture();
     let mut evidence = vec![];
     let mut at = 1000;
@@ -1481,6 +1481,8 @@ fn seventh_contact_is_nonblocking_and_window_is_exact_from_private_evidence() {
         let mut intent = intent(&s, p, b, t);
         intent.mission = Mission::Attack;
         intent.cargo = Resources::default();
+        let quote = quote_fleet_with_odds(&s, p, &intent, at, &r).unwrap();
+        assert_eq!(quote.bashing_warning.is_some(), n == 6);
         let event = launch_raid(&mut s, &r, p, b, intent, at, 1400 + n * 3);
         clear_units(&mut s, t);
         let result = run(
@@ -1521,8 +1523,20 @@ fn seventh_contact_is_nonblocking_and_window_is_exact_from_private_evidence() {
         at += 3_600_000;
     }
     assert_eq!(evidence.len(), 7);
+    let policy = &s.world.as_ref().unwrap().records.policies[&p];
+    let seventh = evidence[6]["at_ms"].as_i64().unwrap();
+    assert_eq!(policy.gameplay_ban_until, Some(seventh + DAY_MS));
+    assert_eq!(policy.gameplay_ban_category, Some(BanCategory::Bashing));
+    assert!(
+        matches!(policy.vacation, VacationState::Forced { entered_at, .. } if entered_at == seventh)
+    );
+    assert!(policy.require_gameplay(seventh + DAY_MS).is_ok());
     let first = evidence[0]["at_ms"].as_i64().unwrap();
-    // A future reader needs no current presence or report-visible facts to count (t-24h,t].
+    // Both the private evidence and the live contact history use (t-24h,t].
+    let contacts = &s.world.as_ref().unwrap().records.attack_contacts[&p];
+    assert_eq!(contacts.count(t, first + DAY_MS - 1), 7);
+    assert_eq!(contacts.count(t, first + DAY_MS), 6);
+    assert_eq!(contacts.count(b, first + DAY_MS - 1), 0);
     let count = |now| {
         evidence
             .iter()

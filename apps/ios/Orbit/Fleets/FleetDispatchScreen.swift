@@ -52,6 +52,21 @@ struct FleetDispatchScreen: View {
             }.listRowBackground(OrbitPalette.panel)
             if let terms {
                 FleetReview(terms: terms, mission: mission, now: game.serverNow)
+                if let rule = terms["bashing_warning"]["rule"].stringValue {
+                    Section {
+                        Label("Bashing risk", systemImage: "exclamationmark.triangle")
+                            .font(.headline).foregroundStyle(OrbitPalette.gold)
+                        Text("Your fleets could exceed six qualifying attacks on this \(target.kind == .moon ? "moon" : "planet") in 24 hours. A seventh qualifying hit triggers a ban.")
+                        NavigationLink("Read the bashing rule") {
+                            ScrollView {
+                                Text(rule.trimmingCharacters(in: .whitespacesAndNewlines))
+                                    .frame(maxWidth: 600, alignment: .leading).padding()
+                            }
+                            .navigationTitle("Bashing rule")
+                            .navigationBarTitleDisplayMode(.inline)
+                        }
+                    }.listRowBackground(OrbitPalette.panel)
+                }
                 Section {
                     OrbitPrimaryButton(title: working ? "Sending…" : launchTitle, busy: working) {
                         Task { await launch(terms) }
