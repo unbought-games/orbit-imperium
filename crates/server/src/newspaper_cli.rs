@@ -3,11 +3,11 @@ use chrono::DateTime;
 use orbit_application::UniverseId;
 use orbit_storage_postgres::PgStore;
 
-pub const HELP: &str = "orbit newspaper run --universe UUID --at RFC3339
+pub const HELP: &str = "orbit newspaper run --universe UUID --at RFC3339 [--step]
 
-Run due newsroom work at the specified time in a development universe.
-Uses the configured OpenAI models. Editions close at 12:00 UTC.
-Running again at the same time resumes outstanding work.";
+Give each due newsroom session one model round in a development universe at the specified time.
+Run before the deadline to report and save the lineup. At 12:00 UTC the press closes the edition.
+An empty lineup records a missed edition. --step runs at most one eligible model round at this instant.";
 
 pub fn configured(get: impl Fn(&str) -> Option<String>) -> Option<PressConfig> {
     let read = |key: &str| {
@@ -26,7 +26,11 @@ pub fn configured(get: impl Fn(&str) -> Option<String>) -> Option<PressConfig> {
     Some(config)
 }
 
-pub fn parse(args: &[String]) -> Result<(UniverseId, i64), String> {
+pub fn parse(args: &[String]) -> Result<(UniverseId, i64, bool), String> {
+    let (args, step) = match args.split_last() {
+        Some((flag, rest)) if flag == "--step" => (rest, true),
+        _ => (args, false),
+    };
     let [verb, universe_flag, universe, time_flag, at] = args else {
         return Err(HELP.into());
     };
@@ -36,11 +40,11 @@ pub fn parse(args: &[String]) -> Result<(UniverseId, i64), String> {
     }
     let universe = universe.parse().map_err(|_| "--universe requires a UUID")?;
     let at = DateTime::parse_from_rfc3339(at).map_err(|_| "--at requires an RFC3339 timestamp")?;
-    Ok((UniverseId(universe), at.timestamp_millis()))
+    Ok((UniverseId(universe), at.timestamp_millis(), step))
 }
 
 pub async fn run(store: PgStore, args: &[String]) -> Result<(), String> {
-    let (universe, at) = parse(args)?;
+    let (universe, at, single_step) = parse(args)?;
     let config = configured(|name| std::env::var(name).ok())
         .ok_or("Set ORBIT_PRESS_OPENAI_API_KEY to run the newsroom.")?;
     let local = is_local_playground(
@@ -58,22 +62,34 @@ pub async fn run(store: PgStore, args: &[String]) -> Result<(), String> {
         return Err("The controlled press clock requires a development universe. Use ./orbit newspaper in your local playground.".into());
     }
     let store = store.with_newspaper_enabled(true);
-    let completed = newsroom::run_at(store.clone(), config, universe, at).await?;
+    let run = newsroom::run_at(store.clone(), config, universe, at, single_step).await?;
+    let deadline = DateTime::from_timestamp_millis(run.deadline)
+        .ok_or("Invalid newsroom deadline")?
+        .to_rfc3339();
     let printed = store
-        .press_printed_today(universe, at)
+        .press_printed_today(universe, run.deadline)
         .await
         .map_err(|e| e.to_string())?;
-    if printed {
-        println!("Edition in print for {universe}. Ran {completed} newsroom steps.");
-    } else if at < orbit_storage_postgres::press_worker::edition_noon(at) {
-        println!(
-            "Ran {completed} newsroom steps for {universe}. This edition closes at 12:00 UTC."
-        );
+    let state = if printed {
+        "published"
+    } else if store
+        .press_closed_today(universe, run.deadline)
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        "missed"
+    } else if at < run.deadline {
+        "in progress"
     } else {
         return Err(format!(
-            "The edition for {universe} is still pending after {completed} newsroom steps. Check press worker diagnostics and resume this deadline."
+            "Edition for {universe} is still pending after the {deadline} deadline ({} completed rounds, {} failed).",
+            run.completed_rounds, run.failed_rounds
         ));
-    }
+    };
+    println!(
+        "Edition for {universe} closing {deadline}: {state}. Completed model rounds: {}. Failed model rounds: {}.",
+        run.completed_rounds, run.failed_rounds
+    );
     Ok(())
 }
 
@@ -90,6 +106,22 @@ fn is_local_playground(flag: Option<&str>, database_url: Option<&str>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn rehearsal_clock_can_be_advanced_after_a_single_round() {
+        let mut args = [
+            "run",
+            "--universe",
+            "00000000-0000-0000-0000-000000000001",
+            "--at",
+            "2026-12-06T11:59:00Z",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        assert!(!parse(&args).unwrap().2);
+        args.push("--step".into());
+        assert!(parse(&args).unwrap().2);
+    }
 
     #[test]
     fn simulated_deadlines_are_local_to_an_explicit_playground() {

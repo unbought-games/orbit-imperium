@@ -28,7 +28,10 @@ async fn legacy_issue(
             .bind(production).bind(writer).bind(format!("report-{i}")).fetch_one(pool).await.unwrap();
         let copy = json!({"byline":"The same byline","headline":"Identical headline","body":"Identical text.","section":"Reporting","dek":"","image":null,"corrects":null});
         let id: Uuid = sqlx::query_scalar(
-            "INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2) RETURNING id",
+            // This is the deployed pre-autonomy writer's exact conflict
+            // target. It must keep working while old and new workers overlap.
+            "INSERT INTO press_filed_copy(turn_id,copy) VALUES($1,$2)
+                ON CONFLICT(turn_id) DO UPDATE SET copy=excluded.copy RETURNING id",
         )
         .bind(turn)
         .bind(&copy)

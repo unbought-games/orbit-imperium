@@ -14,7 +14,7 @@ mod feedback;
 pub(crate) use desk::mutate as press_desk_mutate;
 mod player;
 mod publication;
-pub(crate) use publication::{check_article, print_edition};
+pub(crate) use publication::{check_article, prepare_print_article, print_edition};
 mod reads;
 mod sections;
 pub(crate) use reads::{mark_notice_read, press_unread, social_press_page};
@@ -154,8 +154,9 @@ async fn notice(
 ) -> Result<(), StoreError> {
     let added=sqlx::query("INSERT INTO press_notices(universe,epoch,player,subject,kind,at_ms) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT (universe,epoch,player,kind,subject) DO NOTHING")
         .bind(u.0).bind(e.0).bind(p.0).bind(subject).bind(kind).bind(at).execute(&mut **tx).await.map_err(db_error)?;
-    if added.rows_affected() > 0 {
-        crate::updates::invalidate_viewer(tx, u, e, p).await?
+    if added.rows_affected() > 0 && !crate::updates::invalidate_existing_viewer(tx, u, e, p).await?
+    {
+        tracing::warn!(event="press_notice_viewer_missing",universe=%u,subject=%subject,notice_kind=kind);
     }
     Ok(())
 }

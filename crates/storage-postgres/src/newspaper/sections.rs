@@ -8,7 +8,7 @@ pub(super) async fn articles(
     limit: u32,
 ) -> Result<SectionArticlePage, StoreError> {
     let section = section.trim();
-    if section.is_empty() || section.chars().count() > 64 || !(1..=100).contains(&limit) {
+    if !orbit_application::readable_public_text(section) || !(1..=100).contains(&limit) {
         return Err(StoreError::InvalidCursor);
     }
     let mut tx = crate::snapshots::begin(store, store.read_pool()?).await?;
@@ -37,7 +37,8 @@ pub(super) async fn articles(
     let rows = sqlx::query(
         "SELECT id, edition, edition_number, published_at, headline, byline, section
          FROM press_section_articles
-         WHERE universe=$1 AND press_section_key(section)=press_section_key($2)
+         WHERE universe=$1 AND md5(press_section_key(section))=md5(press_section_key($2))
+           AND press_section_key(section)=press_section_key($2)
            AND ($3::bigint IS NULL OR (published_at,id)<($3,$4::uuid))
          ORDER BY published_at DESC,id DESC LIMIT $5",
     )

@@ -15,12 +15,36 @@ impl PgStore {
         let u = UniverseId(t.universe);
         let e = Epoch(t.epoch);
         if name == "search_newsroom" {
-            let mut q: DeskSearch =
-                serde_json::from_value(args.clone()).map_err(|_| StoreError::Conflict)?;
-            q.limit = Some(q.limit.unwrap_or(8).min(20));
-            let until = now.min(t.deadline).saturating_add(1);
-            q.until = Some(q.until.unwrap_or(until).min(until));
-            return Ok(json!(self.press_search(u, e, q).await?));
+            let mut filters = args.clone();
+            if let Some(fields) = filters.as_object_mut() {
+                fields.remove("before");
+            }
+            let q: DeskSearch =
+                serde_json::from_value(filters).map_err(|_| StoreError::Conflict)?;
+            let limit = i64::from(q.limit.unwrap_or(20).clamp(1, 100));
+            let before = args
+                .get("before")
+                .filter(|v| !v.is_null())
+                .map(|_| uuid(args, "before"))
+                .transpose()?;
+            let mut records:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',r.id,'kind',r.kind,'at',r.at_ms,'revision',r.revision,'data',r.data)
+                FROM press_records r WHERE r.universe=$1 AND r.epoch=$2 AND ($3::text IS NULL OR r.kind=$3)
+                AND ($4::text IS NULL OR strpos(lower(r.data::text),lower($4))>0)
+                AND ($5::bigint IS NULL OR r.at_ms>=$5) AND r.at_ms<$6
+                AND ($7::uuid IS NULL OR (r.at_ms,r.id)<(SELECT c.at_ms,c.id FROM press_records c
+                    WHERE c.universe=$1 AND c.epoch=$2 AND c.id=$7))
+                ORDER BY r.at_ms DESC,r.id DESC LIMIT $8")
+                .bind(t.universe).bind(t.epoch).bind(q.kind.map(|k|k.as_str())).bind(q.text).bind(q.since)
+                .bind(q.until.unwrap_or(i64::MAX).min(now.min(t.deadline).saturating_add(1)))
+                .bind(before).bind(limit+1).fetch_all(&mut **tx).await.map_err(db_error)?;
+            let more = records.len() > limit as usize;
+            records.truncate(limit as usize);
+            let next = if more {
+                records.last().map(|r| &r["id"])
+            } else {
+                None
+            };
+            return Ok(json!({"results":records,"next_before":next}));
         }
         if name == "read_record" {
             let kind: DeskKind =
@@ -65,12 +89,17 @@ impl PgStore {
     /// A bounded digest starts a fresh context. Only the public newsroom record
     /// projection is included; source-account mappings stay outside this boundary.
     pub async fn press_handoff(&self, t: &Turn, known_at: i64) -> Result<Value, StoreError> {
-        let records:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',r.id,'kind',r.kind,'at',r.at_ms,'revision',r.revision,'excerpt',left(r.data::text,760))
-            FROM unnest(ARRAY['Tip','Dispute','Story','Note','Interview','Reply','Clipping','Ad']) k(kind)
-            CROSS JOIN LATERAL (SELECT id,kind,at_ms,revision,data FROM press_records
-                WHERE universe=$1 AND epoch=$2 AND kind=k.kind AND at_ms<=$3 ORDER BY at_ms DESC,id LIMIT 4) r
-            ORDER BY r.at_ms DESC,r.id")
+        // Include structured source material. Additional pages and any cited
+        // record can be retrieved by ID, without truncating its evidence.
+        let records:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'kind',kind,'at',at_ms,'revision',revision,'data',data)
+            FROM press_records WHERE universe=$1 AND epoch=$2 AND at_ms<=$3 ORDER BY at_ms DESC,id DESC LIMIT 20")
             .bind(t.universe).bind(t.epoch).bind(known_at).fetch_all(&self.pool).await.map_err(db_error)?;
+        let lineup:Value=sqlx::query_scalar("SELECT jsonb_build_object('articles',coalesce(selection,'{}'::uuid[]),'masthead',masthead,'figures',figures)
+            FROM press_production WHERE id=$1").bind(t.production).fetch_one(&self.pool).await.map_err(db_error)?;
+        let desks:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('staff',s.id,'byline',s.byline,'desk',s.desk,'filings',
+                (SELECT count(*) FROM press_filed_copy c JOIN press_turns w ON w.id=c.author_turn_id WHERE w.production=$1 AND w.staff=s.id AND c.filed_at<=$4))
+            FROM press_staff s WHERE s.universe=$2 AND s.epoch=$3 AND s.dismissed_at IS NULL ORDER BY s.desk")
+            .bind(t.production).bind(t.universe).bind(t.epoch).bind(known_at).fetch_all(&self.pool).await.map_err(db_error)?;
         let name: Option<String> = sqlx::query_scalar("SELECT name FROM universes WHERE id=$1")
             .bind(t.universe)
             .fetch_one(&self.pool)
@@ -85,7 +114,7 @@ impl PgStore {
         tx.commit().await.map_err(db_error)?;
         Ok(
             json!({"reader_response":reader_response,"universe":name,"deadline_utc_ms":t.deadline,"deadline_utc":super::evidence::utc_time(t.deadline),"assignment":t.assignment,
-                  "brief":t.brief,"previous_front_page":prior,"recent_newsroom_records":records,"cleared_illustrations":NEWSPAPER_ART}),
+                  "brief":t.brief,"running_edition":lineup,"desks":desks,"previous_front_page":prior,"recent_newsroom_records":records,"cleared_illustrations":NEWSPAPER_ART}),
         )
     }
 }
@@ -98,12 +127,10 @@ pub(super) async fn await_comment(
     let id = uuid(args, "interview")?;
     let exists:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_records WHERE universe=$1 AND epoch=$2 AND id=$3 AND kind='Interview' AND data->>'staff'=$4)")
         .bind(t.universe).bind(t.epoch).bind(id).bind(t.staff.to_string()).fetch_one(&mut **tx).await.map_err(db_error)?;
-    if !exists || t.purpose == "followup" {
+    if !exists {
         return Err(StoreError::Conflict);
     }
-    enqueue(tx,t.production,t.staff,"followup",&format!("filing:{id}"),
-        &format!("Your interview {id} has reached its filing deadline. Read the story and any replies and file what can be established."),t.deadline-1_800_000).await?;
-    Ok(json!({"completed":true,"awaiting":id}))
+    Ok(json!({"interview":id,"status":"open"}))
 }
 
 pub(super) async fn wake_reporters(
@@ -114,35 +141,16 @@ pub(super) async fn wake_reporters(
     now: i64,
     deadline: i64,
 ) -> Result<(), StoreError> {
-    // A late answer can wake a replacement on the original desk next edition.
-    // The cause belongs to the reply across productions; a reply never wakes a
-    // fresh turn each day. Taking the production lock serializes this scheduler.
-    sqlx::query("INSERT INTO press_turns(production,staff,purpose,cause,assignment,available_at)
-       SELECT $1,s.id,'followup','reply:'||r.id::text,'Read reply '||r.id::text||' to interview '||i.id::text||' and its story file. File a sourced follow-up.', $4
-       FROM press_records r JOIN press_records i ON i.id=(r.data->>'interview')::uuid AND i.universe=r.universe AND i.epoch=r.epoch AND i.kind='Interview'
-       JOIN press_staff original ON original.universe=r.universe AND original.epoch=r.epoch AND original.id::text=i.data->>'staff'
-       JOIN press_staff s ON s.universe=r.universe AND s.epoch=r.epoch AND s.desk=original.desk AND s.dismissed_at IS NULL
-       WHERE r.universe=$2 AND r.epoch=$3 AND r.kind='Reply' AND r.at_ms<=$4 AND r.at_ms<=$5
-         AND NOT EXISTS (SELECT 1 FROM press_turns old JOIN press_production p ON p.id=old.production
-           WHERE p.universe=r.universe AND p.epoch=r.epoch AND old.cause='reply:'||r.id::text AND (old.finished OR p.id=$1))
-       ORDER BY r.at_ms,r.id LIMIT 12 ON CONFLICT DO NOTHING")
-       .bind(production).bind(u.0).bind(e.0).bind(now).bind(deadline).execute(&mut **tx).await.map_err(db_error)?;
-    // Once a reply has woken its reporter, the unanswered-interview timer is redundant.
-    sqlx::query("UPDATE press_turns timer SET finished=true WHERE timer.production=$1 AND NOT timer.finished
-        AND timer.lease_token IS NULL AND timer.cause LIKE 'filing:%' AND EXISTS(
-          SELECT 1 FROM press_records r JOIN press_turns wake ON wake.production=$1 AND wake.cause='reply:'||r.id::text
-          WHERE r.universe=$2 AND r.epoch=$3 AND r.kind='Reply' AND timer.cause='filing:'||(r.data->>'interview'))")
-        .bind(production).bind(u.0).bind(e.0).execute(&mut **tx).await.map_err(db_error)?;
-    // Batch late tips by hour. A dispute routes to the diplomacy desk, and
-    // both desks see all the same records and attributed handoffs.
-    sqlx::query("INSERT INTO press_turns(production,staff,purpose,cause,assignment,available_at)
-        SELECT DISTINCT $1,s.id,'followup',r.kind||':'||(r.at_ms/3600000)::text,
-          CASE r.kind WHEN 'Dispute' THEN 'Readers dispute a printed clipping. Read the disputes and original clippings, check sources and file a linked correction if warranted.'
-                      ELSE 'New tips arrived since the editorial meeting. Check the tip desk, verify the lead, and file news worth printing.' END,$4
-        FROM press_records r JOIN press_production p ON p.id=$1 JOIN press_staff s ON s.universe=p.universe AND s.epoch=p.epoch AND s.dismissed_at IS NULL
-        AND s.desk=CASE r.kind WHEN 'Dispute' THEN 'diplomacy' ELSE 'community' END
-        WHERE r.universe=$2 AND r.epoch=$3 AND r.kind IN ('Tip','Dispute') AND r.at_ms>(SELECT available_at FROM press_turns WHERE production=p.id AND cause='brief') AND r.at_ms<=$4 AND r.at_ms<=$5
-        ON CONFLICT DO NOTHING")
-        .bind(production).bind(u.0).bind(e.0).bind(now).bind(deadline).execute(&mut **tx).await.map_err(db_error)?;
+    // A wake opens the live inbox; it isn't an assignment per event. A batch
+    // of standings, a set of tips, or several new drafts need only one read.
+    sqlx::query(include_str!("wake.sql"))
+        .bind(production)
+        .bind(u.0)
+        .bind(e.0)
+        .bind(now)
+        .bind(deadline - DAY_MS)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
     Ok(())
 }

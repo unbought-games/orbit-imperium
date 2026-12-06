@@ -170,9 +170,13 @@ pub struct SocialView {
 }
 /// Validate before the transaction. Render Markdown only on the client; never store HTML.
 pub fn valid_social_body(body: &str) -> bool {
+    body.len() <= 16000 && body.chars().count() <= 4000 && readable_public_text(body)
+}
+
+/// Public copy may contain paragraphs and tabs. Exclude invisible control
+/// and bidirectional override characters regardless of the publication format.
+pub fn readable_public_text(body: &str) -> bool {
     !body.trim().is_empty()
-        && body.len() <= 16000
-        && body.chars().count() <= 4000
         && !body.chars().any(|c| {
             (c.is_control() && c != '\n' && c != '\t' && c != '\r')
                 || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')

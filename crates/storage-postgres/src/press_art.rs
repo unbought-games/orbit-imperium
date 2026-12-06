@@ -18,15 +18,15 @@ impl PgStore {
         let token = Uuid::new_v4();
         let claimed: Option<(Uuid, Uuid, Uuid, Option<String>)> = sqlx::query_as(
             "WITH candidate AS (
-                SELECT j.edition,e.universe FROM press_illustrations j
-                JOIN press_editions e ON e.id=j.edition
+                SELECT j.clipping,e.universe FROM press_illustrations j
+                JOIN press_editions e ON e.id=j.publication
                 JOIN universes u ON u.id=e.universe AND u.epoch=e.epoch
-                WHERE j.asset_key IS NULL AND j.attempts < 3 AND j.available_at <= now()
-                ORDER BY j.available_at,j.edition LIMIT 1 FOR UPDATE OF j SKIP LOCKED
+                WHERE j.asset_key IS NULL AND j.available_at <= now()
+                ORDER BY j.available_at,j.publication LIMIT 1 FOR UPDATE OF j SKIP LOCKED
             ) UPDATE press_illustrations j
             SET lease_token=$1, available_at=now()+interval '15 minutes', attempts=attempts+1
-            FROM candidate c WHERE c.edition=j.edition
-            RETURNING c.universe,j.edition,j.clipping,j.image_key",
+            FROM candidate c WHERE c.clipping=j.clipping
+            RETURNING c.universe,j.publication,j.clipping,j.image_key",
         )
         .bind(token)
         .fetch_optional(self.worker_pool()?)
@@ -50,10 +50,10 @@ impl PgStore {
     ) -> Result<(), StoreError> {
         let result = sqlx::query(
             "UPDATE press_illustrations SET image_key=$3
-            WHERE edition=$1 AND lease_token=$2 AND asset_key IS NULL
+            WHERE clipping=$1 AND lease_token=$2 AND asset_key IS NULL
             AND (image_key IS NULL OR image_key=$3) AND available_at>now()",
         )
-        .bind(job.edition)
+        .bind(job.clipping)
         .bind(job.token)
         .bind(asset_key)
         .execute(self.worker_pool()?)
@@ -72,17 +72,15 @@ impl PgStore {
         alt: &str,
         caption: &str,
     ) -> Result<(), StoreError> {
-        if alt.trim().is_empty()
-            || caption.trim().is_empty()
-            || alt.chars().count() > 500
-            || caption.chars().count() > 1000
+        if !orbit_application::readable_public_text(alt)
+            || !orbit_application::readable_public_text(caption)
         {
             return Err(StoreError::Conflict);
         }
         let result = sqlx::query(
             "UPDATE press_illustrations SET asset_key=$3,alt=$4,caption=$5,lease_token=NULL,last_failure=NULL
-             WHERE edition=$1 AND lease_token=$2 AND asset_key IS NULL AND image_key=$3 AND available_at>now()")
-            .bind(job.edition).bind(job.token).bind(asset_key).bind(alt).bind(caption)
+             WHERE clipping=$1 AND lease_token=$2 AND asset_key IS NULL AND image_key=$3 AND available_at>now()")
+            .bind(job.clipping).bind(job.token).bind(asset_key).bind(alt).bind(caption)
             .execute(self.worker_pool()?).await.map_err(db_error)?;
         if result.rows_affected() == 0 {
             return Err(StoreError::StaleClaim);
@@ -94,9 +92,9 @@ impl PgStore {
         let result = sqlx::query(
             "UPDATE press_illustrations SET lease_token=NULL,last_failure=left($3,120),
              available_at=now()+make_interval(mins=>5*attempts)
-             WHERE edition=$1 AND lease_token=$2 AND asset_key IS NULL",
+             WHERE clipping=$1 AND lease_token=$2 AND asset_key IS NULL",
         )
-        .bind(job.edition)
+        .bind(job.clipping)
         .bind(job.token)
         .bind(code)
         .execute(self.worker_pool()?)
@@ -113,17 +111,22 @@ impl PgStore {
         universe: UniverseId,
         view: &mut PublicPressView,
     ) -> Result<(), StoreError> {
-        let article = match view {
-            PublicPressView::Edition(edition) => edition.articles.first_mut(),
-            PublicPressView::Clipping(article) => Some(article),
-            _ => None,
+        let articles: &mut [orbit_application::newspaper::Clipping] = match view {
+            PublicPressView::Edition(edition) => &mut edition.articles,
+            PublicPressView::Clipping(article) => std::slice::from_mut(article),
+            _ => return Ok(()),
         };
-        if let Some(article) = article {
-            let metadata:Option<(String,String)>=sqlx::query_as(
-                "SELECT j.alt,j.caption FROM press_illustrations j JOIN press_editions e ON e.id=j.edition
-                 WHERE e.universe=$1 AND j.clipping=$2 AND j.asset_key IS NOT NULL")
-                .bind(universe.0).bind(article.id).fetch_optional(self.read_pool()?).await.map_err(db_error)?;
-            if let Some((alt, caption)) = metadata {
+        let ids: Vec<Uuid> = articles.iter().map(|a| a.id).collect();
+        let metadata:Vec<(Uuid,String,String)>=sqlx::query_as(
+            "SELECT j.clipping,j.alt,j.caption FROM press_illustrations j JOIN press_editions e ON e.id=j.publication
+             WHERE e.universe=$1 AND j.clipping=ANY($2) AND j.asset_key IS NOT NULL")
+            .bind(universe.0).bind(ids).fetch_all(self.read_pool()?).await.map_err(db_error)?;
+        let mut by_id: std::collections::HashMap<_, _> = metadata
+            .into_iter()
+            .map(|(id, alt, caption)| (id, (alt, caption)))
+            .collect();
+        for article in articles {
+            if let Some((alt, caption)) = by_id.remove(&article.id) {
                 article.image = Some(PressImage {
                     src: format!(
                         "/v1/public/universes/{universe}/newspaper/art/{}",
@@ -143,7 +146,7 @@ impl PgStore {
         clipping: Uuid,
     ) -> Result<String, StoreError> {
         sqlx::query_scalar(
-            "SELECT j.asset_key FROM press_illustrations j JOIN press_editions e ON e.id=j.edition
+            "SELECT j.asset_key FROM press_illustrations j JOIN press_editions e ON e.id=j.publication
             WHERE e.universe=$1 AND j.clipping=$2 AND j.asset_key IS NOT NULL",
         )
         .bind(u.0)

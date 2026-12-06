@@ -50,14 +50,15 @@ async fn firing_preserves_filed_identity_and_public_profiles_only_show_the_print
         public_get(&app, &former_url).await.1["author"]["dismissal_reason"],
         Value::Null
     );
-    let selected = vec![third, second, first];
+    let notice_copy: Uuid = serde_json::from_value(change["notice_copy"].clone()).unwrap();
+    let selected = vec![third, second, first, notice_copy];
     sqlx::query("UPDATE press_production SET selection=$2 WHERE id=$1")
         .bind(editor.production)
         .bind(selected)
         .execute(&p.pool)
         .await
         .unwrap();
-    assert!(p.store.press_emergency_print(u, NOON).await.unwrap());
+    assert!(p.store.press_close_due(u, NOON).await.unwrap());
     let issue_id: Uuid = sqlx::query_scalar("SELECT id FROM press_editions WHERE universe=$1")
         .bind(u.0)
         .fetch_one(&p.pool)
@@ -180,18 +181,7 @@ async fn firing_preserves_filed_identity_and_public_profiles_only_show_the_print
 
     let tomorrow = NOON + PRESS_DAY_MS;
     p.store.press_schedule(u, tomorrow).await.unwrap();
-    assert!(p.store.press_emergency_print(u, tomorrow).await.unwrap());
-    let census:Uuid=sqlx::query_scalar("SELECT credited_house FROM press_records WHERE universe=$1 AND kind='Clipping' AND data #>> '{article,byline}'='The Census Desk'")
-        .bind(u.0).fetch_one(&p.pool).await.unwrap();
-    let profile = public_get(&app, &format!("{base}/authors/{census}"))
-        .await
-        .1;
-    assert_eq!(profile["author"]["kind"], "desk");
-    assert_eq!(profile["author"]["article_count"], 1);
-    assert!(
-        profile["author"]["bio"]
-            .as_str()
-            .unwrap()
-            .contains("at noon")
-    );
+    assert!(p.store.press_close_due(u, tomorrow).await.unwrap());
+    assert!(p.store.press_closed_today(u, tomorrow).await.unwrap());
+    assert!(!p.store.press_printed_today(u, tomorrow).await.unwrap());
 }

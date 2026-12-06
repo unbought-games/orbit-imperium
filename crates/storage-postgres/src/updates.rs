@@ -220,10 +220,29 @@ pub(crate) async fn invalidate_viewer(
     epoch: Epoch,
     player: PlayerId,
 ) -> Result<(), StoreError> {
+    if invalidate_existing_viewer(tx, universe, epoch, player).await? {
+        Ok(())
+    } else {
+        Err(StoreError::CorruptData)
+    }
+}
+
+/// A newsroom notice is already durable. Wake its reader when a viewer
+/// revision exists, without making other players' newspapers depend on it.
+pub(crate) async fn invalidate_existing_viewer(
+    tx: &mut Tx<'_>,
+    universe: UniverseId,
+    epoch: Epoch,
+    player: PlayerId,
+) -> Result<bool, StoreError> {
     let revision = sqlx::query_scalar(
         "UPDATE viewer_heads SET revision=revision+1 WHERE universe=$1 AND player=$2 RETURNING revision",
-    ).bind(universe.0).bind(player.0).fetch_one(&mut **tx).await.map_err(db_error)?;
-    append_view_invalidation(tx, universe, epoch, player, revision).await
+    ).bind(universe.0).bind(player.0).fetch_optional(&mut **tx).await.map_err(db_error)?;
+    if let Some(revision) = revision {
+        append_view_invalidation(tx, universe, epoch, player, revision).await?;
+        return Ok(true);
+    }
+    Ok(false)
 }
 /// Publish a source change outside the gameplay command stream to every tab.
 pub(crate) async fn append_view_invalidation(
