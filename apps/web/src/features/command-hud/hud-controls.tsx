@@ -172,6 +172,7 @@ export function CommandOrb({
           </span>
         )}
         <OrbFace symbol={<OrbSymbol kind={appearance.icon} />} />
+        <span className={styles.orbHitArea} aria-hidden="true" />
         <span
           className={styles.orbCharge}
           data-testid="orb-charge"

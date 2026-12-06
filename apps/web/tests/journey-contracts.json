@@ -326,7 +326,7 @@
     "titlePath": [
       "mobile settings menu opens isolated sections and returns through back, history and reload"
     ],
-    "risk": "An actual mobile Settings section must restore the correct editor and current body after Back, Forward and reload."
+    "risk": "Mobile Settings rows must span the game column in tablet landscape. Section navigation, Back and reload must preserve the correct destination and selected body."
   },
   {
     "file": "desktop-navigation.spec.ts",
