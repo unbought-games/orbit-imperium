@@ -1,0 +1,67 @@
+---
+title: Authentication
+description: Create a read-only key and make your first request against your empire.
+---
+
+## Create a player key
+
+1. Open Orbit Imperium in the universe you want to read. Go to **Settings → API keys**.
+2. Give the key a name you will recognize, such as **Report archive**, and select **Create key**.
+3. Copy the **universe API URL** and the **secret**. Orbit shows the secret once. Store it in your password manager or your application's secret store.
+
+A key belongs to one empire in one universe. Give each application its own key so you can revoke access individually. Keep keys on your computer or server. Anyone who can read a published script or a browser bundle can also read a key embedded in it.
+
+## Make your first request
+
+These examples use Bash, curl, jq, and uuidgen. In Bash, run the following and paste each value at the prompt. The secret prompt hides your input and keeps the value out of your command history.
+
+```bash
+read -r -p 'Universe API URL: ' ORBIT_UNIVERSE_API
+ORBIT_UNIVERSE_API=${ORBIT_UNIVERSE_API%/}
+read -r -s -p 'Player API key: ' ORBIT_API_KEY
+printf '\n'
+```
+
+Request your **binding**. This identifies the account, player, universe, and epoch that Orbit will use for subsequent reads. The epoch identifies the current run of the universe and changes when the universe resets.
+
+```bash
+set -o pipefail
+binding=$(curl --fail-with-body --silent --show-error \
+  -H "Authorization: Bearer $ORBIT_API_KEY" \
+  "$ORBIT_UNIVERSE_API/binding?request_id=$(uuidgen)" |
+  jq -ce '.binding // error("No binding returned")')
+printf '%s\n' "$binding" | jq .
+```
+
+The four fields contain UUIDs. Keep the complete object. Supply it with a fresh request ID each time you query the player API.
+
+## Reuse the request context
+
+Define these two functions in the same Bash session. The [report archive](/docs/guides/reports) and [empire overview](/docs/guides/empire) guides use them. `orbit_context` creates a fresh request context. `orbit_post` sends the JSON on its standard input to a path under your universe API URL.
+
+```bash
+orbit_context() {
+  jq -n --argjson binding "$binding" --arg request_id "$(uuidgen)" \
+    '{binding: $binding, request_id: $request_id}'
+}
+
+orbit_post() {
+  curl --fail-with-body --silent --show-error \
+    -H "Authorization: Bearer $ORBIT_API_KEY" \
+    -H 'Content-Type: application/json' \
+    --data-binary @- "$ORBIT_UNIVERSE_API/$1"
+}
+```
+
+Try listing your owned bodies. An unnamed body uses its kind as the display name.
+
+```bash
+orbit_context | orbit_post overview |
+  jq -r '.bodies[] | [.id, (.name // .kind)] | @tsv'
+```
+
+## Rotate or revoke a key
+
+Open **Settings → API keys** in the same universe. Create a replacement key, update the application, verify a request, then revoke the old key. An empire can have up to 20 active keys. A key stops working when revoked or when its empire membership ends. If you lose the secret, revoke the entry and create a replacement.
+
+See [Discover your binding](/docs/reference/player/binding) for the response fields and [Errors and retries](/docs/errors) if a request fails.

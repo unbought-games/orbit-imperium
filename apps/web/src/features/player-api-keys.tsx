@@ -9,6 +9,7 @@ import { LoadingRegion } from '../ui/loading-region'
 import { Heading, Text } from '../ui/typography'
 import { usePlayerApiKeys } from './use-player-api-keys'
 import { copyReportLink } from './copy-report-link'
+import linkStyles from '../ui/link.module.css'
 import styles from './player-api-keys.module.css'
 
 export function PlayerApiKeys() {
@@ -42,7 +43,16 @@ function KeyManager({
     <div className={styles.manager}>
       <Text>
         Give an app read-only access to the information your empire can see in{' '}
-        {universeName}.
+        {universeName}.{' '}
+        <a
+          className={linkStyles.link}
+          href="/docs/authentication/"
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="API documentation (opens in a new tab)"
+        >
+          API documentation
+        </a>
       </Text>
       {api.issued ? (
         <IssuedSecret

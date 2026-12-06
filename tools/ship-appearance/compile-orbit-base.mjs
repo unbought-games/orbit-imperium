@@ -15,6 +15,15 @@ const ships = {
     exactDrawing: true,
     emblemMaterial: 'accent',
   },
+  'large-cargo': {
+    directory: 'large-cargo-freighter',
+    workbenchOnly: true,
+    target: 'LargeCargo',
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
+    emblemMaterial: 'accent',
+  },
   dreadnought: {
     directory: 'dreadnought-split-citadel',
     target: 'Dreadnought',
@@ -77,10 +86,10 @@ const {
 const sourceDirectory = 'art/orbit-base/ships/v1/' + directory
 const study = new URL('../../' + sourceDirectory + '/', import.meta.url)
 const id = 'orbit-base-' + ship
-const out = new URL(
-  '../../apps/web/public/art/ship-skins/' + id + '/' + revision + '/',
-  import.meta.url,
-)
+const packageRoot = ships[ship].workbenchOnly
+  ? study
+  : new URL('../../apps/web/public/art/ship-skins/', import.meta.url)
+const out = new URL(id + '/' + revision + '/', packageRoot)
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const read = (name) => readFile(new URL(name, study))
 const [master, drawingBytes, slotBytes, calibration] = await Promise.all(

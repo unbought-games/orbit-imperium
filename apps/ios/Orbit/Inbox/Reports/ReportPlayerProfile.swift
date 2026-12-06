@@ -22,6 +22,7 @@ struct ReportPlayerProfile: View {
     let playerID: String
     let name: String
     let alliance: JSONValue
+    var sourceOverride: JSONValue? = nil
     @State private var display: JSONValue?
     @State private var failed = false
     @State private var attempt = 0
@@ -31,6 +32,7 @@ struct ReportPlayerProfile: View {
         return display.map { $0["alliance"] } ?? alliance
     }
     private var source: JSONValue {
+        if let sourceOverride { return sourceOverride }
         if let reportID { return ["type":"Report","report":.string(reportID)] }
         if game.player?.player == playerID { return ["type":"SelfAccount"] }
         return ["type":"Rankings","players":.array([.string(playerID)])]

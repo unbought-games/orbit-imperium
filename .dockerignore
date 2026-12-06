@@ -7,3 +7,7 @@ target
 apps/web/dist
 test-results
 playwright-report
+apps/docs/.astro
+apps/docs/node_modules
+apps/docs/content/reference
+apps/docs/public/openapi.json

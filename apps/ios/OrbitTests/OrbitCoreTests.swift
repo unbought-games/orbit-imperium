@@ -33,6 +33,19 @@ final class OrbitCoreTests: XCTestCase {
         XCTAssertNil(try nextLaunch.load())
     }
 
+    func testPendingColonyWorkMatchesItsJournaledGameplayCommandAndBody() throws {
+        let player = try PlayerBinding(binding)
+        for kind in ["StartUpgrade", "StartDemolition", "StartManufacture"] {
+            let command: JSONValue = ["type": .string(kind), "body": "haven"]
+            let order = SavedOrder(command: command, overview: .null, binding: player, now: Date())
+            XCTAssertEqual(order.gameplayCommandType(on: "haven"), kind)
+            XCTAssertNil(order.gameplayCommandType(on: "home"))
+        }
+        let message = SavedOrder(community: .social, action: ["type": "Send", "body": "haven"],
+                                 expectedRevision: nil, binding: player, now: Date())
+        XCTAssertNil(message.gameplayCommandType(on: "haven"))
+    }
+
     func testPresenceFollowsTheCommandScopeEvenWhenAnotherColonyIsSelected() throws {
         let player = try PlayerBinding(binding)
         let view: JSONValue = [
@@ -52,6 +65,43 @@ final class OrbitCoreTests: XCTestCase {
         XCTAssertEqual(body(for: ["type": "StartResearch", "host": "research-lab"]), "research-lab")
         XCTAssertEqual(body(for: ["type": "CancelResearch", "operation": "work"]), "research-lab")
         XCTAssertEqual(body(for: ["type": "World", "action": ["type": "RecallMission", "fleet": "fleet"]]), "departure-moon")
+    }
+
+    func testPressTipWaitsForItsOwnDeliveryAndUnlocksAfterRejection() {
+        let attempted: JSONValue = ["type": "SubmitTip", "body": "Report from Haven", "anonymous": true]
+        var state = PressTipDelivery.awaiting(action: attempted, afterRevision: 7)
+        state.reconcile(pending: true, revision: 7, confirmed: attempted)
+        XCTAssertEqual(state, .awaiting(action: attempted, afterRevision: 7))
+        // Even identical text from a previous tip is not an acknowledgement of this submission.
+        state.reconcile(pending: false, revision: 7, confirmed: attempted)
+        XCTAssertEqual(state, .editing)
+        state = .awaiting(action: attempted, afterRevision: 7)
+        state.reconcile(pending: false, revision: 8, confirmed: attempted)
+        XCTAssertEqual(state, .delivered(anonymous: true))
+    }
+
+    func testPressLeadOpensPublishedIssueAndUsesServingDateForOlderRehearsals() throws {
+        let id = "12345678-0000-4000-8000-000000000001"
+        let universe = try PlayerBinding(binding).universe
+        let entry: JSONValue = ["id": .string(id), "number": 17, "masthead": "The Record", "headline": "Trade routes open", "published_at": 172800000]
+        let served = Date(timeIntervalSince1970: 90000)
+        let old = try XCTUnwrap(EmpirePressEdition(entry, universe: universe, servedAt: served))
+        XCTAssertTrue(old.rehearsal)
+        XCTAssertEqual(old.url.path, "/newspaper/\(universe)/editions/\(id)")
+        XCTAssertFalse(try XCTUnwrap(EmpirePressEdition(entry.replacingAdminField("rehearsal", false), universe: universe, servedAt: served)).rehearsal)
+        XCTAssertFalse(CommunityCommand.newspaper.accepts(["command_id": .string(id), "ok": true]))
+        XCTAssertTrue(CommunityCommand.newspaper.accepts(["command_id": .string(id), "id": .string(id)]))
+    }
+
+    func testRecoveredEmpireRenameReusesOriginalRevisionAndArchiveWireFormat() throws {
+        let player = try PlayerBinding(binding)
+        let action: JSONValue = ["type": "Identity", "identity": ["name": "Northern Reach", "tagline": "Still here", "title_id": "commander"]]
+        let order = SavedOrder(community: .profile, action: action, expectedRevision: 12, binding: player, now: Date())
+        let restored = try JSONDecoder().decode(SavedOrder.self, from: JSONEncoder().encode(order))
+        XCTAssertEqual(restored.binding, player.json)
+        XCTAssertEqual(restored.wirePayload, ["command_id": .string(order.id), "expected_revision": 12, "action": action])
+        XCTAssertTrue(CommunityCommand.profile.accepts(["ok": true]))
+        XCTAssertFalse(CommunityCommand.profile.accepts(["command_id": .string(order.id)]))
     }
 
     func testCommunityReplayRetainsOptimisticRevisionAndExactEnvelope() throws {

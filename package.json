@@ -10,7 +10,7 @@
   "scripts": {
     "contracts:permissions": "node scripts/player-permission-contract.mjs",
     "contracts": "openapi-typescript contracts/openapi.json -o apps/web/src/contracts.ts",
-    "build": "npm run news:build && npm run routes && tsc --noEmit -p apps/web && node scripts/homepage-template.mjs && vite build --config apps/web/vite.config.ts && node scripts/prerender-homepage.mjs",
+    "build": "npm run news:build && npm run routes && tsc --noEmit -p apps/web && node scripts/homepage-template.mjs && vite build --config apps/web/vite.config.ts && node scripts/prerender-homepage.mjs && npm run docs:build",
     "test": "vitest run --config apps/web/vite.config.ts",
     "dev": "node scripts/analytics-routes.mjs && npm run news:build && vite --config apps/web/vite.config.ts",
     "test:e2e": "make test-core",
@@ -48,7 +48,10 @@
     "art:orbit-base": "node tools/ship-appearance/compile-orbit-base.mjs",
     "art:orbit-base-heavy-fighter": "npm run art:orbit-base -- heavy-fighter",
     "art:orbit-base-battlecruiser": "npm run art:orbit-base -- battlecruiser",
-    "art:orbit-base-light-fighter": "node tools/ship-appearance/compile-orbit-base.mjs"
+    "art:orbit-base-light-fighter": "node tools/ship-appearance/compile-orbit-base.mjs",
+    "docs:build": "npm run build --prefix apps/docs",
+    "docs:dev": "npm run dev --prefix apps/docs",
+    "postinstall": "npm ci --prefix apps/docs --no-audit --no-fund"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

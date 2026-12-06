@@ -36,6 +36,19 @@ struct FleetsScreen: View {
                     }
                 }
             }.listRowBackground(OrbitPalette.panel)
+            let missiles = EmpireTraffic.movements(in: game.overview).filter { $0.source == .missile }
+            if !missiles.isEmpty {
+                Section("Missile flights") {
+                    ForEach(missiles) { flight in
+                        NavigationLink { BridgeMissileDetail(id: flight.id) } label: {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(flight.mission).font(.headline)
+                                Text("\(flight.leg) · \(flight.destination.name)").font(.subheadline)
+                            }
+                        }
+                    }
+                }.listRowBackground(OrbitPalette.panel)
+            }
             if !incoming.isEmpty {
                 Section("Incoming") {
                     ForEach(incoming.indices, id: \.self) { index in
@@ -112,6 +125,11 @@ struct FleetDetail: View {
     @State private var confirmingRecall = false
     @State private var submitting = false
 
+    init(id: String, reviewRecall: Bool = false) {
+        self.id = id
+        _confirmingRecall = State(initialValue: reviewRecall)
+    }
+
     private var fleet: JSONValue? {
         game.overview["missions"]["fleets"].arrayValue.first { $0["id"].stringValue == id }
     }
@@ -119,6 +137,7 @@ struct FleetDetail: View {
     var body: some View {
         List {
             if let fleet {
+                if fleet["can_recall"] == true && confirmingRecall { recallControls(fleet) }
                 Section {
                     LabeledContent("Mission", value: FleetOrders.name(fleet["intent"]["mission"].stringValue ?? "Fleet"))
                     LabeledContent("Status", value: fleet["leg"].stringValue ?? "In flight")
@@ -128,11 +147,16 @@ struct FleetDetail: View {
                         let deadline = fleet["leg"] == "Returning" ? "Returns" : fleet["leg"] == "Holding" ? "Hold ends" : "Arrives"
                         LabeledContent(deadline, value: date.formatted(date: .abbreviated, time: .standard))
                     }
+                    if let speed = fleet["intent"]["speed_percent"].intValue {
+                        LabeledContent("Speed", value: "\(speed)%")
+                    }
+                    if fleet["attack_group"] != .null { Label("Alliance attack · shared arrival", systemImage: "person.3") }
+                    BridgeCreateGroup(fleet: fleet)
                     LabeledContent("Fuel paid") { ResourceAmount(resource: "deuterium", amount: FleetOrders.amount(fleet["paid_fuel"])) }
                 }.listRowBackground(OrbitPalette.panel)
                 Section("Ships") { FleetShipRows(stacks: fleet["ships"].arrayValue) }.listRowBackground(OrbitPalette.panel)
                 Section("Cargo") { FleetResources(amounts: fleet["cargo"]) }.listRowBackground(OrbitPalette.panel)
-                if fleet["can_recall"] == true {
+                if fleet["can_recall"] == true && !confirmingRecall {
                     recallControls(fleet)
                 }
 

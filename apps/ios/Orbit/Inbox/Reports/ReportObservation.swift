@@ -72,12 +72,16 @@ struct ReportObservation {
     }
     func player(_ value: JSONValue) -> String {
         guard let id = value.stringValue else { return "Unknown player" }
+        if id.hasPrefix("participant-"), let number = Int(id.dropFirst("participant-".count)), number > 0 {
+            return names[id].stringValue ?? "Participant \(number) (identity hidden)"
+        }
         let name = id == viewer ? "You" : (names[id].stringValue ?? "Player " + id.prefix(8))
         if let tag = alliances[id]["tag"].stringValue { return "\(name) [\(tag)]" }
         return name
     }
     func identity(_ title: String, _ value: JSONValue) -> ReportFact {
         guard let id = value.stringValue else { return .value(title, "Unknown player") }
+        guard UUID(uuidString: id) != nil else { return .value(title, player(value)) }
         return .identity(title, name: player(value), id: id, alliance: alliances[id])
     }
     var title: String {

@@ -41,6 +41,7 @@ _static:
 
 test-tooling:
 	node --test scripts/*.test.mjs scripts/fixtures/*.test.mjs
+	node --test apps/docs/scripts/*.test.mjs
 	python3 -m unittest discover -s scripts/activity -p 'test_*.py'
 	npm run test:ship-appearance
 
@@ -129,8 +130,9 @@ _dev-binary:
 	cargo build -p orbit-server
 
 _dev-dependencies:
-	@test -d node_modules || npm ci
+	@test -d node_modules && test -d apps/docs/node_modules || npm ci
 	npm run news:build
+	npm run docs:build
 
 dev-reset: _dev-binary _dev-dependencies
 	node scripts/local-world.mjs reset

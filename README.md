@@ -165,6 +165,7 @@ clearer documentation, and code contributions all help.
 you expected and what happened, or send a pull request. For larger changes, start
 an issue so we can agree on the direction before you build it.
 
+- [Player API documentation](https://orbitimperium.com/docs/): read your empire, archive reports, or download public universe data. Self-hosted games serve the same guides at `/docs/`.
 - [Development guide](docs/development.md): setup, project layout, and tests.
 - [Technical documentation](docs/README.md): architecture, game configuration,
   and operator guides.

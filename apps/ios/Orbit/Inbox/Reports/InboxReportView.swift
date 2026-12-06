@@ -184,9 +184,9 @@ struct InboxReportView: View {
     }
 }
 
-private struct ReportFactsView: View {
+struct ReportFactsView: View {
     let facts: [ReportFact]
-    let reportID: String
+    let reportID: String?
     var body: some View {
         ForEach(facts.indices, id: \.self) { i in
             ReportFactRow(fact: facts[i], reportID: reportID)
@@ -196,7 +196,7 @@ private struct ReportFactsView: View {
 
 private struct ReportFactRow: View {
     let fact: ReportFact
-    let reportID: String
+    let reportID: String?
     @State private var open = false
 
     var body: some View {
@@ -226,13 +226,17 @@ private struct ReportFactRow: View {
             }.textSelection(.enabled).accessibilityElement(children: .ignore).accessibilityLabel("\(kind.capitalized) \(amount)")
         case .heading(let title): Text(title).font(.headline).accessibilityAddTraits(.isHeader)
         case .identity(let title, let name, let id, let alliance):
-            NavigationLink { ReportPlayerProfile(reportID: reportID, playerID: id, name: name, alliance: alliance) } label: {
-                LabeledContent(title) { Text(name).foregroundStyle(OrbitPalette.ice) }
-            }.accessibilityHint("Opens the player profile")
+            if let reportID {
+                NavigationLink { ReportPlayerProfile(reportID: reportID, playerID: id, name: name, alliance: alliance) } label: {
+                    LabeledContent(title) { Text(name).foregroundStyle(OrbitPalette.ice) }
+                }.accessibilityHint("Opens the player profile")
+            } else { LabeledContent(title, value: name) }
         case .location(let title, let at, let kind):
-            NavigationLink { GalaxyScreen(coordinates: at.json, kind: kind) } label: {
-                LabeledContent(title) { Text(verbatim: at.display).monospacedDigit().foregroundStyle(OrbitPalette.ice) }
-            }.accessibilityHint("Opens this position in Galaxy")
+            if reportID != nil {
+                NavigationLink { GalaxyScreen(coordinates: at.json, kind: kind) } label: {
+                    LabeledContent(title) { Text(verbatim: at.display).monospacedDigit().foregroundStyle(OrbitPalette.ice) }
+                }.accessibilityHint("Opens this position in Galaxy")
+            } else { LabeledContent(title, value: at.display) }
         case .disclosure(let title, let facts):
             DisclosureGroup(isExpanded: $open) {
                 if open { ReportFactsView(facts: facts, reportID: reportID) }
