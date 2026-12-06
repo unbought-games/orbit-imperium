@@ -1,5 +1,4 @@
 import {
-  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -36,7 +35,9 @@ export function LoadingRegion({
     presence.snapshot,
     () => false,
   )
-  useEffect(() => {
+  // Cancel a pending reveal before focusing newly committed content. A later
+  // passive cleanup can let the reveal make the focused target inert.
+  useLayoutEffect(() => {
     presence.update(loading)
     return () => presence.cancel()
   }, [loading, presence])
