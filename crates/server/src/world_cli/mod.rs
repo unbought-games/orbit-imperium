@@ -13,7 +13,7 @@ Direct database world management. Uses DATABASE_URL; normal production builds su
   set|give research USER ITEM=LEVEL...
   set ships|building|resources --user USER --all-planets ITEM=VALUE...
   set player USER [--activity active|inactive7|inactive28] [--vacation true|false]
-  ban USER --duration 1d --reason TEXT [--operator-notes TEXT] [--force-vacation] [--planet G:S:P|--all-planets PRODUCER=PERCENT...]
+  ban USER --duration 1d --category bashing|harassment|inappropriate_content --reason TEXT [--operator-notes TEXT] [--force-vacation] [--planet G:S:P|--all-planets PRODUCER=PERCENT...]
   ban-history USER                     Inspect decisions and lifts in this universe
   unban USER
   set production G:S:P PRODUCER=PERCENT... [--user USER]
@@ -177,6 +177,13 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
             password: flags.remove("password"),
             preset: flags.remove("preset"),
             duration: flags.remove("duration"),
+            category: flags
+                .remove("category")
+                .map(|s| {
+                    serde_json::from_value(serde_json::Value::String(s))
+                        .map_err(|e| format!("--category: {e}"))
+                })
+                .transpose()?,
             reason: flags.remove("reason"),
             operator_notes: flags.remove("operator-notes"),
             force_vacation: flags.remove("force-vacation").is_some(),
@@ -310,17 +317,14 @@ pub fn parse(args: &[String]) -> Result<WorldCliCommand, String> {
         }
     };
     match &action {
-        Action::Apply { document, .. } => {
+        Action::Apply { document, mode } => {
             if document.version != 1 || document.edits.is_empty() {
                 return Err("scenario requires version 1 and at least one edit".into());
             }
+            if !retry {
+                document.validate_ban_decisions(*mode)?;
+            }
             for (index, edit) in document.edits.iter().enumerate() {
-                // A receipt from an older CLI can legitimately predate recorded reasons.
-                // Storage checks the reason on every new ban after looking up the receipt.
-                if edit.op.eq_ignore_ascii_case("ban") && !retry {
-                    edit.ban_reason()
-                        .map_err(|e| format!("edits[{index}]: {e}"))?;
-                }
                 edit.check_shape()
                     .map_err(|e| format!("edits[{index}]: {e}"))?;
             }

@@ -17,6 +17,7 @@ fn policy(player: PlayerId) -> PlayerPolicy {
     PlayerPolicy {
         gameplay_ban_until: None,
         gameplay_ban_reason: None,
+        gameplay_ban_category: None,
         player,
         deletion_requested_at: None,
         last_presence_at: 0,

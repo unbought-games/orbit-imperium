@@ -17,7 +17,7 @@ test('playground and handwritten multi-user batches conform to the published sch
         { op: 'set', user: 'alice', planet: '1:50:8', ships: { CRUISER: 10 } },
         { op: 'set', user: 'bob', research: { astrophysics: 15 } },
         {
-          op: 'ban', user: 'alice', duration: '1d', reason: 'Conduct violation', operator_notes: 'Reviewed', force_vacation: true,
+          op: 'ban', user: 'alice', duration: '1d', category: 'bashing', reason: 'Conduct violation', operator_notes: 'Reviewed', force_vacation: true,
           planet: '1:50:8', production: { metal_mine: 20 },
         },
         { op: 'unban', user: 'bob' },
@@ -67,4 +67,15 @@ test('development queues accept unpaid plans and preserve missing host identitie
   ]) {
     assert.equal(check({ version: 1, edits: [edit] }), false)
   }
+})
+
+test('scenario bans support only known moderation categories, including uncategorized legacy imports', () => {
+  const ban = { op: 'ban', user: 'alice', duration: '1d', reason: 'Conduct violation' }
+  const valid = (edit) => check({ version: 1, edits: [edit] })
+  assert.ok(valid(ban))
+  for (const category of ['bashing', 'harassment', 'inappropriate_content']) {
+    assert.ok(valid({ ...ban, category }))
+  }
+  assert.equal(valid({ ...ban, category: 'custom' }), false)
+  assert.equal(valid({ op: 'unban', user: 'alice', category: 'bashing' }), false)
 })

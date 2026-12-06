@@ -57,6 +57,11 @@
                 "required": [
                   "operator_notes"
                 ]
+              },
+              {
+                "required": [
+                  "category"
+                ]
               }
             ]
           }
@@ -383,6 +388,14 @@
               },
               "additionalProperties": false
             }
+          },
+          "category": {
+            "description": "Required for live bans. A world recipe may omit an unknown historical category.",
+            "enum": [
+              "bashing",
+              "harassment",
+              "inappropriate_content"
+            ]
           }
         },
         "allOf": [

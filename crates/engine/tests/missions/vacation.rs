@@ -470,7 +470,7 @@ fn paid_work_blocks_voluntary_vacation_and_completes_during_forced_vacation() {
         }
 
         let edit = serde_json::from_value(serde_json::json!({
-            "op": "ban", "user": "vega", "duration": "7d", "reason": "Conduct violation", "force_vacation": true
+            "op": "ban", "user": "vega", "duration": "7d", "reason": "Conduct violation", "category": "bashing", "force_vacation": true
         }))
         .unwrap();
         let input = common::input(&s, &r, Actor::Scheduler, 1002, 84011, action(true));

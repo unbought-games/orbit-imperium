@@ -63,6 +63,7 @@ impl WorldEdit {
                 "duration",
                 "reason",
                 "operator_notes",
+                "category",
                 "force_vacation",
                 "planet",
                 "all_planets",

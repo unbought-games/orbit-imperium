@@ -1,12 +1,52 @@
 use super::*;
 use std::collections::BTreeMap;
+/// Count committed ban edits, including expired or lifted decisions. Lifts and
+/// receipts predating categories cannot contribute. Read only the stable empire ID.
+async fn offense_counts<'e>(
+    db: impl sqlx::PgExecutor<'e>,
+    u: UniverseId,
+    player: PlayerId,
+) -> Result<BTreeMap<BanCategory, i64>> {
+    let rows = sqlx::query_as::<_, (sqlx::types::Json<BanCategory>, i64)>(
+        "SELECT edit->'moderation'->'category', count(*)
+         FROM world_edit_receipts r CROSS JOIN LATERAL jsonb_array_elements(r.result->'edits') edit
+         WHERE r.universe=$1 AND lower(edit->>'op')='ban'
+           AND edit->'moderation'->>'player'=$2 AND edit->'moderation'->>'category' IS NOT NULL
+         GROUP BY 1",
+    )
+    .bind(u.0)
+    .bind(player.to_string())
+    .fetch_all(db)
+    .await?;
+    let mut counts = BTreeMap::from([
+        (BanCategory::Bashing, 0),
+        (BanCategory::Harassment, 0),
+        (BanCategory::InappropriateContent, 0),
+    ]);
+    counts.extend(
+        rows.into_iter()
+            .map(|(category, count)| (category.0, count)),
+    );
+    Ok(counts)
+}
+
 impl PgStore {
+    /// Number of previous categorized bans for this empire as of this read.
+    pub async fn ban_offense_counts(
+        &self,
+        u: UniverseId,
+        player: PlayerId,
+    ) -> Result<BTreeMap<BanCategory, i64>> {
+        offense_counts(&self.pool, u, player).await
+    }
+
     /// Operator-only history from the same transaction that applied each decision.
     pub async fn ban_history(&self, u: UniverseId, user: &str) -> Result<Value> {
         let mut tx = crate::snapshots::begin(self, &self.pool).await?;
         let player = players::resolve(&mut tx, u, user).await?;
         let events: Vec<Value> = sqlx::query_scalar(
             "SELECT jsonb_build_object('operation_id', r.operation_id, 'applied_at', r.applied_at,
+                        'category', edit->'moderation'->'category',
                         'op', lower(edit->>'op'), 'until', edit->'moderation'->'until',
                         'reason', edit->'moderation'->'reason', 'operator_notes', edit->'moderation'->'operator_notes',
                         'force_vacation', edit->'moderation'->'force_vacation')
@@ -19,7 +59,8 @@ impl PgStore {
         )
         .bind(u.0).bind(player.to_string()).bind(user.trim().to_lowercase())
         .fetch_all(&mut *tx).await?;
-        Ok(json!({"universe": u, "player": player, "history": events}))
+        let counts = offense_counts(&mut *tx, u, player).await?;
+        Ok(json!({"universe": u, "player": player, "offense_counts": counts, "history": events}))
     }
 
     pub async fn inspect_world(

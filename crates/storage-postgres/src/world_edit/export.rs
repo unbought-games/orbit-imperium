@@ -148,6 +148,7 @@ impl PgStore {
                     op: "ban".into(),
                     user: Some(m.name.clone()),
                     duration: Some(format!("{}ms", until - at)),
+                    category: policy.gameplay_ban_category,
                     reason: Some(
                         policy
                             .gameplay_ban_reason

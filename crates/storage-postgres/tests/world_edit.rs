@@ -1404,7 +1404,7 @@ async fn timed_ban_retries_preserve_deadline_and_lift_preserves_vacation_and_pro
     let start = 1_790_000_000_000i64;
     let op = Uuid::new_v4();
     let patch = document(
-        json!([{"op":"ban","user":"user","duration":"1h","reason":"Repeated harassment","operator_notes":"Case 417","force_vacation":true,
+        json!([{"op":"ban","user":"user","duration":"1h","reason":"Repeated harassment","category":"harassment","operator_notes":"Case 417","force_vacation":true,
         "planet":"1:50:8","production":{"metal_mine":20}}]),
     );
     let receipt = store
@@ -1438,7 +1438,7 @@ async fn timed_ban_retries_preserve_deadline_and_lift_preserves_vacation_and_pro
 
     // A malformed production change must also roll back the requested ban extension.
     let invalid = document(
-        json!([{"op":"ban","user":"user","duration":"7d","reason":"Extension","planet":"1:50:8",
+        json!([{"op":"ban","user":"user","duration":"7d","reason":"Extension","category":"harassment","planet":"1:50:8",
         "production":{"crystal_mine":111}}]),
     );
     assert!(
@@ -1450,6 +1450,7 @@ async fn timed_ban_retries_preserve_deadline_and_lift_preserves_vacation_and_pro
     let saved = store.export_world_scenario(u).await.unwrap();
     assert!(saved.edits.iter().any(|e| e.op == "ban"
         && e.duration.as_deref() == Some("3599000ms")
+        && e.category == Some(BanCategory::Harassment)
         && e.reason.as_deref() == Some("Repeated harassment")
         && e.operator_notes.is_none()));
     store
