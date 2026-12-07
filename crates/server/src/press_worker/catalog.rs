@@ -13,11 +13,28 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     let uuid = json!({"type":"string","description":"Exact UUID returned by a newsroom tool"});
     let int = json!({"type":"integer"});
     let boolean = json!({"type":"boolean"});
-    let kind = json!({"type":"string","enum":["Tip","Dispute","Story","Note","Interview","Reply","Clipping","Ad"]});
-    let source = array(object(
-        json!({"kind":{"type":"string","description":"Desk record kind, Observation for history, Lookup for current universe evidence read this turn, or ReaderLetter for a letter explicitly marked may_print."},"id":uuid}),
-        &["kind", "id"],
-    ));
+    let record_kinds = [
+        "Tip",
+        "Dispute",
+        "Story",
+        "Note",
+        "Interview",
+        "Reply",
+        "Clipping",
+        "Ad",
+    ];
+    let kind = json!({"type":"string","enum":record_kinds});
+    let sources = |for_article: bool| {
+        let mut kinds = record_kinds.to_vec();
+        kinds.extend(["Observation", "ReaderLetter"]);
+        if for_article {
+            kinds.push("Lookup");
+        }
+        array(object(
+            json!({"kind":{"type":"string","enum":kinds,"description":"Use the returned source kind and ID. Only cite a ReaderLetter marked may_print."},"id":uuid}),
+            &["kind", "id"],
+        ))
+    };
     let evidence = object(
         json!({"kind":text,"query":text,"id":uuid,"player":uuid,"alliance":uuid,
         "coordinates":object(json!({"galaxy":int,"system":int,"position":int}),&["galaxy","system","position"]),
@@ -108,7 +125,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         "revise_story",
         "Update, close or reopen a shared story; include every source to retain and use its latest revision.",
         object(
-            json!({"story":uuid,"revision":int,"title":text,"handoff":text,"closed":boolean,"sources":source}),
+            json!({"story":uuid,"revision":int,"title":text,"handoff":text,"closed":boolean,"sources":sources(false)}),
             &["story", "revision", "title", "handoff", "closed", "sources"],
         ),
     );
@@ -116,7 +133,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         "create_note",
         "Write a newsroom notebook entry. Other staff can read it.",
         object(
-            json!({"story":uuid,"body":text,"sources":source}),
+            json!({"story":uuid,"body":text,"sources":sources(false)}),
             &["body", "sources"],
         ),
     );
@@ -124,7 +141,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         "update_note",
         "Revise your own notebook entry with optimistic concurrency.",
         object(
-            json!({"note":uuid,"revision":int,"body":text,"sources":source}),
+            json!({"note":uuid,"revision":int,"body":text,"sources":sources(false)}),
             &["note", "revision", "body", "sources"],
         ),
     );
@@ -135,16 +152,11 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "request_comment",
-        "Send a question about a story to a real player's inbox. A byline and deadline are supplied by the press.",
+        "Send a question about a story to a real player's inbox. The press supplies the byline and deadline. A reply will appear in the newsroom inbox and wake the desk automatically.",
         object(
             json!({"story":uuid,"player":uuid,"question":text}),
             &["story", "player", "question"],
         ),
-    );
-    add(
-        "await_comment",
-        "Watch an interview for a reply. You can pursue other leads.",
-        object(json!({"interview":uuid}), &["interview"]),
     );
     add(
         "set_brief",
@@ -156,7 +168,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         "Send a sourced draft to the editor immediately. You can file multiple pieces on one assignment. Use line breaks for paragraphs. Use natural attribution in prose. Put verified record kinds and IDs only in structured sources, quotes and corrects. Supply exact reply text for every direct quote. For a correction supply the original clipping ID. For a cleared archive photo write a short, funny caption in your own voice and separate literal alt text.",
         object(
             json!({
-                "section":text,"headline":text,"dek":text,"body":text,"image":image,"corrects":uuid,"sources":source,"quotes":array(quote.clone())
+                "section":text,"headline":text,"dek":text,"body":text,"image":image,"corrects":uuid,"sources":sources(true),"quotes":array(quote.clone())
             }),
             &["section", "headline", "body", "sources", "quotes"],
         ),
@@ -165,7 +177,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         "edit_copy",
         "Revise any unpublished filing. Read list_copy for id and revision. Include replacement fields, adding citations or an exact quote when needed. Null image or corrects clears that field. Original authorship stays on record.",
         object(
-            json!({"id":uuid,"revision":int,"section":text,"headline":text,"dek":text,"body":text,"sources":source,"quotes":array(quote.clone()),"image":{"anyOf":[image,{"type":"null"}]},"corrects":{"type":["string","null"]}}),
+            json!({"id":uuid,"revision":int,"section":text,"headline":text,"dek":text,"body":text,"sources":sources(true),"quotes":array(quote.clone()),"image":{"anyOf":[image,{"type":"null"}]},"corrects":{"type":["string","null"]}}),
             &["id", "revision"],
         ),
     );
@@ -249,5 +261,15 @@ mod tests {
         )));
         assert!(tools("edit").iter().any(|t| t["name"] == "edit_copy"));
         assert!(tools("publish").is_empty());
+    }
+
+    #[test]
+    fn every_active_desk_requests_comments_with_automatic_inbox_delivery() {
+        for purpose in ["report", "followup", "brief", "edit", "feedback"] {
+            let tools = tools(purpose);
+            assert!(!tools.iter().any(|t| t["name"] == "await_comment"));
+            assert!(tools.iter().any(|t| t["name"] == "request_comment"
+                && t["description"].as_str().unwrap().contains("inbox")));
+        }
     }
 }

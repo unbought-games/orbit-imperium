@@ -250,7 +250,7 @@ pub(crate) async fn check_article(
             "The corrected clipping must already be in print.",
         ));
     }
-    let letters = desk::references(tx, u, e, at, &a.sources).await.map_err(|e|diagnose(e,"A source must match its newsroom record, observation or reader letter cleared for print by this deadline. Use the exact kind and ID returned by your lookup."))?;
+    let letters = desk::references(tx, u, e, at, &a.sources, &diagnose).await?;
     let (mut cited_statements, mut recipients): (Vec<String>, BTreeSet<PlayerId>) = letters
         .into_iter()
         .map(|(body, player)| (body, PlayerId(player)))
