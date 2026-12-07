@@ -210,6 +210,7 @@ export function CommandOrb({
           </span>
         )}
         <CommandOrbFace kind={appearance.icon} />
+        <span className={styles.orbHitArea} aria-hidden="true" />
         <span
           className={styles.orbCharge}
           data-testid="orb-charge"

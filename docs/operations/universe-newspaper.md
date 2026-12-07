@@ -56,7 +56,7 @@ dates the edition by its UTC deadline and the archive labels rehearsals.
 
 Staff can follow leads, interview players, file several stories in one session,
 schedule their own return, and finish a session with an ordinary response.
-The wire and incoming tips can wake every desk. Each desk’s saved tool calls
+Interview replies appear in the newsroom inbox and wake the desks automatically. The wire and incoming tips can also wake every desk. Each desk’s saved tool calls
 and results allow an interrupted session to resume. New searches use the time
 of the search. Story files, notes, filed copy, the archive and the game’s field
 guide are available to later sessions.
@@ -107,6 +107,7 @@ available across editions. Vell decides which drafts to print.
 
 A provider failure records a failure on the affected session. Other desks
 remain eligible to run and the printer closes the last saved lineup on time.
+The worker preserves the conversation prefix for prompt caching, appending the latest clock, lineup and any failure to each new round. The `press_model_response` event includes the turn, desk, model, input and output tokens, plus cached input reads (`cached_tokens`) and writes (`cache_write_tokens`) when the provider reports them. Both are included in input tokens.
 Provider diagnostics include the turn and desk, and the provider request ID
 and reason when supplied. Operators can distinguish `published` and `missed`
 in `press_production`. The archive contains editions that actually went to print.

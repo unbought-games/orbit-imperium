@@ -178,10 +178,17 @@
   color: var(--hud);
   background: none;
   border-radius: 50%;
-  pointer-events: auto;
+  pointer-events: none;
   isolation: isolate;
   transform-origin: center;
   animation: orbIn 1.4s ease-in-out both !important;
+}
+/* Let taps outside the round face reach the page beneath its glow. */
+.orbHitArea {
+  position: absolute;
+  inset: 0;
+  clip-path: circle(50%);
+  pointer-events: auto;
 }
 /* The reading surface is light. Give the live signal its usual dark ground. */
 .surface[data-reading] .orb {
@@ -347,6 +354,7 @@
 .badge,
 .confirmed {
   position: absolute;
+  pointer-events: auto;
   right: -1px;
   top: 0;
   width: 19px;
