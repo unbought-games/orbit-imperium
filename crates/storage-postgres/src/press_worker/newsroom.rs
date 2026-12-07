@@ -1,6 +1,6 @@
-use super::tools::uuid;
+use super::tools::{arguments, uuid};
 use super::*;
-use orbit_application::newspaper::{DeskAction, DeskKind, DeskSearch, NEWSPAPER_ART};
+use orbit_application::newspaper::{DeskAction, DeskKind, DeskSearch, NEWSPAPER_ART, SourceRef};
 
 impl PgStore {
     pub(super) async fn worker_desk(
@@ -19,8 +19,7 @@ impl PgStore {
             if let Some(fields) = filters.as_object_mut() {
                 fields.remove("before");
             }
-            let q: DeskSearch =
-                serde_json::from_value(filters).map_err(|_| StoreError::Conflict)?;
+            let q: DeskSearch = arguments(name, &filters)?;
             let limit = i64::from(q.limit.unwrap_or(20).clamp(1, 100));
             let before = args
                 .get("before")
@@ -47,8 +46,7 @@ impl PgStore {
             return Ok(json!({"results":records,"next_before":next}));
         }
         if name == "read_record" {
-            let kind: DeskKind =
-                serde_json::from_value(args["kind"].clone()).map_err(|_| StoreError::Conflict)?;
+            let kind: DeskKind = arguments("kind", &args["kind"])?;
             let record = self.press_record(u, e, kind, uuid(args, "id")?).await?;
             if record.at > now.min(t.deadline) {
                 return Err(StoreError::NotFound);
@@ -70,20 +68,32 @@ impl PgStore {
             action["byline"] = json!(t.byline);
             action["deadline"] = json!(t.deadline);
         }
-        let action: DeskAction =
-            serde_json::from_value(action).map_err(|_| StoreError::Conflict)?;
-        Ok(json!(
-            crate::newspaper::press_desk_mutate(
-                tx,
-                u,
-                e,
-                t.staff,
-                command,
-                now.min(t.deadline),
-                action
-            )
-            .await?
-        ))
+        let action: DeskAction = arguments(name, &action).or_else(|error| {
+            // Serde's internally tagged DeskAction buffers the variant fields and loses
+            // their path. Diagnose malformed source lists against the same SourceRef type.
+            if let Some(sources) = action.get("sources") {
+                serde_path_to_error::deserialize::<_, Vec<SourceRef>>(sources).map_err(|e| {
+                    StoreError::PressFiling(format!("{name}.sources{}: {}", e.path(), e.inner()))
+                })?;
+            }
+            Err(error)
+        })?;
+        let id = crate::newspaper::press_desk_mutate(
+            tx,
+            (u, e),
+            t.staff,
+            command,
+            now.min(t.deadline),
+            action,
+            super::publishing::filing_problem,
+        )
+        .await?;
+        if name == "request_comment" {
+            return Ok(
+                json!({"interview":id,"message":"The reply will appear in the newsroom inbox when it arrives. You can continue reporting."}),
+            );
+        }
+        Ok(json!(id))
     }
 
     /// A bounded digest starts a fresh context. Only the public newsroom record
@@ -117,20 +127,6 @@ impl PgStore {
                   "brief":t.brief,"running_edition":lineup,"desks":desks,"previous_front_page":prior,"recent_newsroom_records":records,"cleared_illustrations":NEWSPAPER_ART}),
         )
     }
-}
-
-pub(super) async fn await_comment(
-    tx: &mut Tx<'_>,
-    t: &Turn,
-    args: &Value,
-) -> Result<Value, StoreError> {
-    let id = uuid(args, "interview")?;
-    let exists:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_records WHERE universe=$1 AND epoch=$2 AND id=$3 AND kind='Interview' AND data->>'staff'=$4)")
-        .bind(t.universe).bind(t.epoch).bind(id).bind(t.staff.to_string()).fetch_one(&mut **tx).await.map_err(db_error)?;
-    if !exists {
-        return Err(StoreError::Conflict);
-    }
-    Ok(json!({"interview":id,"status":"open"}))
 }
 
 pub(super) async fn wake_reporters(
