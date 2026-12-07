@@ -89,9 +89,18 @@ async fn revise(
     revision: i64,
     at: i64,
     data: Value,
+    diagnose: &impl Fn(StoreError, &str) -> StoreError,
 ) -> Result<(), StoreError> {
     if r.revision != revision {
-        return Err(StoreError::Conflict);
+        return Err(diagnose(
+            StoreError::Conflict,
+            &format!(
+                "{} {} revision {revision} is stale; current revision is {}.",
+                r.kind.as_str(),
+                r.id,
+                r.revision
+            ),
+        ));
     }
     sqlx::query("UPDATE press_records SET revision=revision+1,data=$2,at_ms=$3 WHERE id=$1")
         .bind(r.id)

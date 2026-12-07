@@ -60,8 +60,10 @@ async fn rpc(State(store): State<PgStore>, headers: HeaderMap, Json(msg): Json<V
     };
     let turn = match store.press_turn(token).await {
         Ok(turn) => turn,
-        Err(StoreError::StaleClaim) => return StatusCode::UNAUTHORIZED.into_response(),
-        Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+        Err(error @ StoreError::StaleClaim) => {
+            return (StatusCode::UNAUTHORIZED, error.to_string()).into_response();
+        }
+        Err(error) => return (StatusCode::SERVICE_UNAVAILABLE, error.to_string()).into_response(),
     };
     let id = &msg["id"];
     if msg["jsonrpc"] != "2.0" {
@@ -115,18 +117,19 @@ async fn rpc(State(store): State<PgStore>, headers: HeaderMap, Json(msg): Json<V
                 Err(StoreError::PressFiling(detail)) => {
                     json!({"content":[{"type":"text","text":detail}],"isError":true})
                 }
-                Err(StoreError::NotFound | StoreError::InvalidCursor | StoreError::Conflict) => {
-                    let guidance = if name == "file_story" {
-                        "Refile the clipping. Remove raw record IDs from reader-facing text and put them in sources, quotes or corrects. Verify those references, the illustration, and exact quotations against the original wording."
-                    } else {
-                        "The newsroom rejected these arguments. Check identifiers, permissions, revisions and source references before trying again."
-                    };
-                    json!({"content":[{"type":"text","text":guidance}],"isError":true})
+                Err(
+                    error @ (StoreError::NotFound
+                    | StoreError::InvalidCursor
+                    | StoreError::Conflict),
+                ) => {
+                    json!({"content":[{"type":"text","text":format!("{name}: {error}")}],"isError":true})
                 }
-                Err(StoreError::StaleClaim | StoreError::EpochChanged) => {
-                    return StatusCode::UNAUTHORIZED.into_response();
+                Err(error @ (StoreError::StaleClaim | StoreError::EpochChanged)) => {
+                    return (StatusCode::UNAUTHORIZED, error.to_string()).into_response();
                 }
-                Err(_) => return StatusCode::SERVICE_UNAVAILABLE.into_response(),
+                Err(error) => {
+                    return (StatusCode::SERVICE_UNAVAILABLE, error.to_string()).into_response();
+                }
             }
         }
         _ => return response(id, -32601, "Unknown method"),
@@ -148,7 +151,8 @@ impl<'a> Client<'a> {
         }
     }
     async fn send(&self, body: Value) -> Result<reqwest::Response, String> {
-        self.http
+        let response = self
+            .http
             .post(self.endpoint)
             .bearer_auth(self.token)
             .header("MCP-Protocol-Version", VERSION)
@@ -157,11 +161,19 @@ impl<'a> Client<'a> {
             .json(&body)
             .send()
             .await
-            .and_then(reqwest::Response::error_for_status)
-            .map_err(|e| match e.status() {
-                Some(StatusCode::PAYLOAD_TOO_LARGE) => "press_mcp_payload_too_large".into(),
-                _ => "press_mcp_transport".into(),
-            })
+            .map_err(|e| format!("press_mcp_transport: {}", e.without_url()))?;
+        let status = response.status();
+        if status == StatusCode::PAYLOAD_TOO_LARGE {
+            return Err("press_mcp_payload_too_large".into());
+        }
+        if !status.is_success() {
+            let detail = response
+                .text()
+                .await
+                .map_err(|e| e.without_url().to_string())?;
+            return Err(format!("press_mcp_transport: HTTP {status}: {detail}"));
+        }
+        Ok(response)
     }
     async fn request(&self, method: &str, params: Value) -> Result<Value, String> {
         let rpc: Value = self
@@ -169,10 +181,13 @@ impl<'a> Client<'a> {
             .await?
             .json()
             .await
-            .map_err(|_| "press_mcp_decode")?;
+            .map_err(|e| format!("press_mcp_decode: {}", e.without_url()))?;
+        if let Some(error) = rpc.get("error") {
+            return Err(format!("{method}: {error}"));
+        }
         rpc.get("result")
             .cloned()
-            .ok_or("press_mcp_request_rejected".into())
+            .ok_or_else(|| format!("{method}: missing JSON-RPC result"))
     }
     pub async fn initialize(&self) -> Result<Vec<Value>, String> {
         self.request("initialize",json!({"protocolVersion":VERSION,"capabilities":{},"clientInfo":{"name":"orbit-newsroom","version":"1"}})).await?;
