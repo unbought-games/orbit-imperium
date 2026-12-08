@@ -27,6 +27,10 @@ export function buildingProgress(state: GameState, body: string) {
     canCancel:
       !!operation &&
       !pendingCommand(state, { type: 'CancelConstruction', operation }),
+    waitingCount:
+      confirmed && 'waiting' in confirmed
+        ? (confirmed.waiting?.length ?? 0)
+        : 0,
     building: work.building,
     targetLevel: work.target_level,
     direction:

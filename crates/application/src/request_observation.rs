@@ -53,7 +53,9 @@ impl RequestAction {
             | Command::World {
                 action: WorldAction::RecallMission { .. },
             } => Self::FleetRecall,
-            Command::CancelConstruction { .. } | Command::CancelResearch { .. } => Self::Cancel,
+            Command::CancelConstruction { .. }
+            | Command::CancelResearch { .. }
+            | Command::TrimDevelopmentQueue { .. } => Self::Cancel,
             Command::World {
                 action: WorldAction::RecordForegroundPresence { .. },
             } => Self::Presence,

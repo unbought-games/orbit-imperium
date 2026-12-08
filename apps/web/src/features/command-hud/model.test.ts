@@ -77,7 +77,7 @@ describe('live HUD sources', () => {
     ])
     expect(changedHudTargets(after, after)).toEqual([])
     expect(noticeContent(after, { kind: 'command', id: 'a' })?.title).toBe(
-      'Construction started',
+      'Construction order accepted',
     )
   })
   it('keeps incoming warnings until server removal, and uses only visible ship intelligence', () => {
@@ -482,6 +482,85 @@ it.each(['research', 'defense'] as const)(
         costs: paid,
       })
     }
+  },
+)
+
+it.each(['StartUpgrade', 'StartDemolition', 'StartResearch'] as const)(
+  'uses the submitted position for the %s receipt after refresh',
+  (type) => {
+    const state = fixture()
+    const { source } = progressionFixture()
+    const common = {
+      profile_hash: state.view.profile_hash,
+      paid: { metal: '0', crystal: '0', deuterium: '0' },
+      duration_ms: 60000,
+      source_level: 2,
+      target_level: type === 'StartDemolition' ? 1 : 3,
+      required_energy: '0',
+    }
+    const expected_terms_hash = source.terms_hash!
+    let command: Command
+    if (type === 'StartResearch') {
+      source.request = {
+        type: 'Research',
+        host: 'planet',
+        research: 'EnergyTechnology',
+      }
+      source.terms = {
+        ...common,
+        ...source.request,
+        labs: [],
+        effective_lab: '3',
+        formula: 'ResearchClassic',
+      }
+      command = { ...source.request, type, expected_terms_hash }
+    } else {
+      const action = type === 'StartUpgrade' ? 'Upgrade' : 'Demolition'
+      const request = {
+        type: action,
+        body: 'planet',
+        building: 'MetalMine',
+      } as const
+      source.request = request
+      source.terms = {
+        ...common,
+        ...request,
+        type: 'Building',
+        action,
+        facilities: [],
+        reserve_fields: 0,
+        formula: 'BuildingRedesign2011',
+      }
+      command = { ...request, type, expected_terms_hash }
+    }
+    source.queue_position = 3
+    state.attempts.set('order', { ...attempt(command), reconciled: true })
+    state.intents.set('order', {
+      quote: source,
+      baseRevision: '1',
+      submittedAt: 100,
+    })
+    const job = {
+      StartUpgrade: 'Construction',
+      StartDemolition: 'Demolition',
+      StartResearch: 'Research',
+    }[type]
+    const name = type === 'StartResearch' ? 'Energy Technology' : 'Metal Mine'
+    const target = { kind: 'command' as const, id: 'order' }
+    expect(noticeContent(state, target)).toMatchObject({
+      title: job + ' queued',
+      detail: `${name} → level ${common.target_level} · Queue position 3`,
+    })
+    delete source.queue_position
+    expect(noticeContent(state, target)).toMatchObject({
+      title: job + ' started',
+      detail: `${name} → level ${common.target_level} · 1m`,
+    })
+    state.intents.delete('order')
+    expect(noticeContent(state, target)).toMatchObject({
+      title: job + ' order accepted',
+      detail: name,
+    })
   },
 )
 

@@ -33,7 +33,9 @@ pub(crate) async fn load(
             requested.insert(*host);
         }
         Input::Command(
-            Command::CancelConstruction { operation } | Command::CancelResearch { operation },
+            Command::CancelConstruction { operation }
+            | Command::CancelResearch { operation }
+            | Command::TrimDevelopmentQueue { operation, .. },
         )
         | Input::Event(
             ScheduledEvent::ConstructionDue { operation, .. }

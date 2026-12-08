@@ -8,6 +8,7 @@ fn text_enum<T: serde::de::DeserializeOwned>(r: &PgRow, key: &str) -> Result<T, 
 }
 pub(crate) fn construction(r: PgRow) -> Result<Construction, StoreError> {
     Ok(Construction {
+        waiting: decode(r.try_get("waiting").map_err(db_error)?)?,
         progression: match r.try_get::<Option<serde_json::Value>, _>("progression") {
             Ok(v) => v.map(decode).transpose()?,
             Err(sqlx::Error::ColumnNotFound(_)) => None,
@@ -99,12 +100,46 @@ pub(crate) async fn save_construction(
     previous: Option<&Construction>,
 ) -> Result<(), StoreError> {
     if let Some(previous) = previous {
-        let n=sqlx::query("UPDATE constructions SET status=$2,generation=$3,revision=$4 WHERE id=$1 AND revision=$5").bind(c.id.0).bind(format!("{:?}",c.status)).bind(c.generation).bind(c.revision).bind(previous.revision).execute(&mut **tx).await.map_err(db_error)?;
+        let n = sqlx::query(
+            "UPDATE constructions SET status=$2,generation=$3,revision=$4,waiting=$6
+             WHERE id=$1 AND revision=$5",
+        )
+        .bind(c.id.0)
+        .bind(format!("{:?}", c.status))
+        .bind(c.generation)
+        .bind(c.revision)
+        .bind(previous.revision)
+        .bind(sqlx::types::Json(&c.waiting))
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
         if n.rows_affected() != 1 {
             return Err(StoreError::Conflict);
         }
     } else {
-        sqlx::query("INSERT INTO constructions(id,universe,body,owner,status,generation,revision,building,target_level,paid,profile_hash,started_at,due_at,terms_hash) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)").bind(c.id.0).bind(u.0).bind(c.body.0).bind(c.owner.0).bind(format!("{:?}",c.status)).bind(c.generation).bind(c.revision).bind(format!("{:?}",c.building)).bind(i64::from(c.target_level)).bind(sqlx::types::Json(c.paid)).bind(&c.profile_hash.0).bind(c.started_at).bind(c.due_at).bind(&c.terms_hash.0).execute(&mut **tx).await.map_err(db_error)?;
+        sqlx::query(
+            "INSERT INTO constructions(id,universe,body,owner,status,generation,revision,building,
+             target_level,paid,profile_hash,started_at,due_at,terms_hash,waiting)
+             VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)",
+        )
+        .bind(c.id.0)
+        .bind(u.0)
+        .bind(c.body.0)
+        .bind(c.owner.0)
+        .bind(format!("{:?}", c.status))
+        .bind(c.generation)
+        .bind(c.revision)
+        .bind(format!("{:?}", c.building))
+        .bind(i64::from(c.target_level))
+        .bind(sqlx::types::Json(c.paid))
+        .bind(&c.profile_hash.0)
+        .bind(c.started_at)
+        .bind(c.due_at)
+        .bind(&c.terms_hash.0)
+        .bind(sqlx::types::Json(&c.waiting))
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
     }
     Ok(())
 }

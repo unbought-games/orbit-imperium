@@ -67,6 +67,7 @@ export function ResearchWorkDetails({
         review={
           <CancellationReview
             question={`Cancel ${verb.toLowerCase()} ${label(research.research)} to level ${research.targetLevel}?`}
+            waiting={research.waitingCount}
             paid={research.paid}
           />
         }

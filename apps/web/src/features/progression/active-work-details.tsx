@@ -38,13 +38,24 @@ export function RefundAmounts({
 export function CancellationReview({
   question,
   paid,
+  waiting = 0,
 }: {
   question: ReactNode
+  waiting?: number
   paid: components['schemas']['Resources']
 }) {
   return (
     <>
       <p>{question}</p>
+      {waiting > 0 && (
+        <p>
+          Cancelling also clears{' '}
+          {waiting === 1
+            ? 'the waiting order'
+            : `all ${waiting} waiting orders`}
+          .
+        </p>
+      )}
       <dl className={styles.compare}>
         <DetailRow label="Full refund">
           <RefundAmounts paid={paid} />

@@ -25,6 +25,7 @@ struct ReportObservation {
     var names: JSONValue = .null
     var alliances: JSONValue = .null
     var site: JSONValue = .null
+    var ownedBodies: [JSONValue] = []
     var kind: String { payload["kind"].stringValue ?? "" }
 
     static func name(_ value: JSONValue, fallback: String = "Unknown") -> String {
@@ -107,6 +108,20 @@ struct ReportObservation {
         case "Espionage": return espionageSections
         case "SiteEncounter": return siteSections
         case "Phalanx": return phalanxSections
+        case "DevelopmentQueueCleared":
+            let item = Self.name(payload["item"]["id"])
+            let level = Self.count(payload["target_level"])
+            let host = ownedBodies.first(where: { $0["id"] == payload["body"] })
+            let location = host.map { "\(ColonyLabel.name($0)) \(ColonyLabel.coordinates($0))" } ?? "Former colony"
+            let reason: String
+            switch payload["reason"] {
+            case "InsufficientResources": reason = "The colony had too few resources. Supply the colony before ordering again."
+            case "NoFreeField": reason = "The colony had no free fields. Make room before ordering again."
+            case "LabLocked": reason = "The research lab was busy. Wait for the conflicting work to finish before ordering again."
+            default: reason = "Review the current requirements in Develop before ordering again."
+            }
+            return [.init("\(item) level \(level) could not start", [.value("Location", location), .note(host == nil ? "This location is no longer in your empire. Choose an owned colony for a new order." : reason),
+                          .value("Waiting orders cleared", Self.count(payload["cleared"])), .note("No resources were charged.")])]
         case "MoonDestroyed", "MoonTargetLost", "MoonFleetRedirected", "MoonCreated", "PlanetAbandoned": return colonyLossSections
         case "MissileImpact":
             let p = payload

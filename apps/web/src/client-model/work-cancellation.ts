@@ -41,7 +41,8 @@ export function workCancellation(
       work?.operationId === operationId &&
       !!work.canCancel,
     elapsedMs,
-    requiresConfirmation: elapsedMs === null || elapsedMs >= 30_000,
+    requiresConfirmation:
+      !!work?.waitingCount || elapsedMs === null || elapsedMs >= 30_000,
   }
 }
 

@@ -32,6 +32,11 @@ pub fn plan_rules_update(current: &Ruleset, next: &Ruleset) -> Result<RulesUpdat
             after.combat.ship_debris_bps = before.combat.ship_debris_bps;
             after.combat.deuterium_in_debris = before.combat.deuterium_in_debris;
         }
+        if let (Some(before), Some(after)) =
+            (&current.artifact.progression, &mut remainder.progression)
+        {
+            after.development_queue_depth = before.development_queue_depth;
+        }
         // Compare the entire remainder: mixed edits and future fields fall back
         // to settlement without maintaining a list of economic dependencies.
         if current.artifact.world.is_some()

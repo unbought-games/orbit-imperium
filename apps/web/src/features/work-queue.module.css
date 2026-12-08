@@ -5,6 +5,7 @@
   padding: 0;
 }
 .upcoming {
+  grid-column: 1 / -1;
   padding: var(--space-3) var(--space-5) var(--space-4);
   border-top: 1px solid #a4dbef26;
   background: #07162066;
@@ -71,6 +72,10 @@
 }
 .pending {
   border-style: dashed;
+}
+.queuePopover {
+  /* Queue details can overlap the fixed command HUD on narrow screens. */
+  --popover-layer: 35;
 }
 .orderDetails > span {
   font-size: 0.75rem;

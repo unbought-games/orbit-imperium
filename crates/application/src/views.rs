@@ -227,6 +227,8 @@ impl<S: GameStore> GameService<S> {
                 .constructions
                 .into_iter()
                 .map(|c| ConstructionDto {
+                    queue_revision: None,
+                    waiting: c.waiting.into_iter().map(Into::into).collect(),
                     id: c.id.to_string(),
                     body: c.body,
                     building: c.building,
@@ -241,7 +243,26 @@ impl<S: GameStore> GameService<S> {
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PlannedBuildingDto {
+    pub building: Building,
+    pub action: orbit_engine::BuildingAction,
+    pub target_level: u32,
+}
+impl From<orbit_engine::PlannedBuilding> for PlannedBuildingDto {
+    fn from(plan: orbit_engine::PlannedBuilding) -> Self {
+        Self {
+            building: plan.building,
+            action: plan.action,
+            target_level: plan.target_level,
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ConstructionDto {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting: Vec<PlannedBuildingDto>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_revision: Option<String>,
     pub started_at: i64,
     pub id: String,
     pub body: BodyId,

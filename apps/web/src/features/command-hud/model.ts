@@ -1,7 +1,10 @@
 import type { components } from '../../contracts'
 import type { Attempt } from '../../client-model/commands'
 import type { GameState } from '../../client-model/game-store'
-import { acceptedEntityReference } from '../../client-model/game-projection'
+import {
+  acceptedEntityReference,
+  developmentQueuePosition,
+} from '../../client-model/game-projection'
 import { unreadNewspaperCount } from '../../client-model/inbox-unread'
 import { reportResumeCutoff } from '../../client-model/report-inbox'
 import {
@@ -244,25 +247,35 @@ function commandContent(state: GameState, key: string): NoticeContent | null {
       body: intent.origin,
     }
   }
-  if (command.type === 'StartUpgrade' || command.type === 'StartDemolition')
-    return {
-      title:
-        command.type === 'StartUpgrade'
-          ? 'Construction started'
-          : 'Demolition started',
-      detail: `${label(command.building)}${material?.type === 'Building' ? ` → level ${material.target_level} · ${formatDuration(material.duration_ms)}` : ''}`,
-      tone: 'green',
-      icon: 'building',
-      body: command.body,
+  if (
+    command.type === 'StartUpgrade' ||
+    command.type === 'StartDemolition' ||
+    command.type === 'StartResearch'
+  ) {
+    const research = command.type === 'StartResearch'
+    const job = research
+      ? 'Research'
+      : command.type === 'StartDemolition'
+        ? 'Demolition'
+        : 'Construction'
+    const position = developmentQueuePosition(quote)
+    const name = label(research ? command.research : command.building)
+    let detail = name
+    if (material?.type === 'Building' || material?.type === 'Research') {
+      const timing = position
+        ? `Queue position ${position}`
+        : formatDuration(material.duration_ms)
+      detail = `${name} → level ${material.target_level} · ${timing}`
     }
-  if (command.type === 'StartResearch')
+    const outcome = !quote ? 'order accepted' : position ? 'queued' : 'started'
     return {
-      title: 'Research started',
-      detail: `${label(command.research)}${material?.type === 'Research' ? ` → level ${material.target_level} · ${formatDuration(material.duration_ms)}` : ''}`,
+      title: `${job} ${outcome}`,
+      detail,
       tone: 'green',
-      icon: 'research',
-      body: command.host,
+      icon: research ? 'research' : 'building',
+      body: research ? command.host : command.body,
     }
+  }
   if (command.type === 'StartManufacture')
     return {
       title:

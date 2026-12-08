@@ -6,12 +6,7 @@ import type { researchProgress } from '../client-model/research-progress'
 import type { routeTarget } from '../shell/route-target'
 import { label } from '../ui/format'
 import { Link } from '../ui/link'
-import {
-  ActiveWorkCard,
-  WorkCardSurface,
-  WorkTimer,
-  WorkTimers,
-} from './active-work-card'
+import { ActiveWorkCard, WorkTimer, WorkTimers } from './active-work-card'
 
 export function LevelWorkSummary({
   item,
@@ -38,47 +33,45 @@ export function LevelWorkSummary({
     work.secondsRemaining,
   )
   return (
-    <WorkCardSurface>
-      <ActiveWorkCard
-        item={item}
-        status={status}
-        title={
-          <Link
-            {...target}
-            data-touch-control=""
-            aria-label={`${label(item.id)} · Level ${work.targetLevel}`}
-            aria-description={host ?? undefined}
-          >
-            {label(item.id)}
-          </Link>
-        }
-        badge={`Level ${work.targetLevel}`}
-        description={host}
-        percent={percent}
-        progressLabel={`${label(item.id)} estimated progress`}
-        moving={active && work.secondsRemaining !== null}
-        progressAction={cancel}
-      >
-        <WorkTimers>
-          <WorkTimer
-            title={active ? 'Time remaining' : 'Estimated remaining'}
-            value={work.countdown}
-          />
-          <WorkTimer
-            title="Scheduled finish"
-            value={
-              <time dateTime={new Date(work.dueAt).toISOString()}>
-                {new Date(work.dueAt).toLocaleString(undefined, {
-                  month: 'short',
-                  day: 'numeric',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
-              </time>
-            }
-          />
-        </WorkTimers>
-      </ActiveWorkCard>
-    </WorkCardSurface>
+    <ActiveWorkCard
+      item={item}
+      status={status}
+      title={
+        <Link
+          {...target}
+          data-touch-control=""
+          aria-label={`${label(item.id)} · Level ${work.targetLevel}`}
+          aria-description={host ?? undefined}
+        >
+          {label(item.id)}
+        </Link>
+      }
+      badge={`Level ${work.targetLevel}`}
+      description={host}
+      percent={percent}
+      progressLabel={`${label(item.id)} estimated progress`}
+      moving={active && work.secondsRemaining !== null}
+      progressAction={cancel}
+    >
+      <WorkTimers>
+        <WorkTimer
+          title={active ? 'Time remaining' : 'Estimated remaining'}
+          value={work.countdown}
+        />
+        <WorkTimer
+          title="Scheduled finish"
+          value={
+            <time dateTime={new Date(work.dueAt).toISOString()}>
+              {new Date(work.dueAt).toLocaleString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </time>
+          }
+        />
+      </WorkTimers>
+    </ActiveWorkCard>
   )
 }

@@ -47,8 +47,8 @@ pub struct InitialGameSnapshot {
 #[derive(Clone, Debug, Serialize)]
 #[serde(untagged)]
 pub enum InitialGameView {
-    V2(ReadSnapshot<BoundView>),
-    V3(ReadSnapshot<BoundView3>),
+    V2(Box<ReadSnapshot<BoundView>>),
+    V3(Box<ReadSnapshot<BoundView3>>),
     V4(Box<ReadSnapshot<BoundView4>>),
 }
 impl InitialGameView {
@@ -164,13 +164,13 @@ impl<S: GameStore> GameService<S> {
             2 => {
                 let mut read = facts.try_map(|facts| Self::project_bound_view(facts, c))?;
                 read.facts.view.sampled_at = read.progress.sampled_at;
-                (InitialGameView::V2(read), None)
+                (InitialGameView::V2(Box::new(read)), None)
             }
             3 => {
                 let mut read =
                     facts.try_map(|facts| crate::progression::progression_projection(&facts, c))?;
                 read.facts.sampled_at = read.progress.sampled_at;
-                (InitialGameView::V3(read), None)
+                (InitialGameView::V3(Box::new(read)), None)
             }
             4 => {
                 let tutorial = match policy.authorize(

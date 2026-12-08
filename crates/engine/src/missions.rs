@@ -829,6 +829,11 @@ pub(crate) fn resolve(
                 | Command::StartDemolition { body, .. }
                 | Command::StartManufacture { body, .. } => Some(*body),
                 Command::StartResearch { host, .. } => Some(*host),
+                Command::TrimDevelopmentQueue { operation, .. } => s
+                    .constructions
+                    .get(operation)
+                    .map(|op| op.body)
+                    .or_else(|| s.research_operations.get(operation).map(|op| op.host)),
                 Command::CancelConstruction { operation } => {
                     s.constructions.get(operation).map(|op| op.body)
                 }
@@ -1540,7 +1545,11 @@ pub(crate) fn resolve(
             c.affected_viewers.insert(owner);
         }
         _ => {
-            c = crate::progression::resolve(s, i, r)?;
+            let mut queue_report = None;
+            c = crate::progression::resolve_with_report(s, i, r, &mut queue_report)?;
+            if let Some(report) = queue_report {
+                w.reports.insert(report.id, report);
+            }
             progression_valuation(s, r, &c, &mut w, historical_prices.then_some(i))?;
         }
     }

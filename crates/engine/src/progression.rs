@@ -98,6 +98,8 @@ pub struct ProgressionEstimate {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProgressionInspection {
     pub request: QuoteRequest,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_position: Option<usize>,
     pub terms: Option<ProgressionMaterial>,
     pub terms_hash: Option<Hash>,
     pub blockers: Vec<ProgressionBlocker>,
@@ -109,7 +111,7 @@ pub struct ProgressionInspection {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub building_production: Option<BuildingProduction>,
 }
-fn block(code: GameError) -> ProgressionBlocker {
+pub(crate) fn block(code: GameError) -> ProgressionBlocker {
     ProgressionBlocker {
         code,
         requirement: None,
@@ -344,6 +346,67 @@ fn request_identity(q: &QuoteRequest) -> Option<(BodyId, CatalogKey)> {
         _ => None,
     }
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct BuildingForecast {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub building_benefit: Option<BuildingBenefit>,
+    pub building_energy: BuildingEnergy,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub building_production: Option<BuildingProduction>,
+}
+
+pub fn building_forecast(
+    s: &GameState,
+    b: &Body,
+    building: Building,
+    source_level: u32,
+    target_level: u32,
+    at: Timestamp,
+    r: &Ruleset,
+) -> Result<BuildingForecast, InvariantError> {
+    let mut building_benefit = crate::building_benefit::building_benefit_with_plasma(
+        b,
+        building,
+        source_level,
+        target_level,
+        crate::economy::plasma_level(s, b, r)?,
+        r,
+    )?;
+    let mut building_production = None;
+    if building == Building::Terraformer
+        || (fusion_rule(r).is_some()
+            && (building == Building::FusionReactor
+                || b.levels
+                    .get(&Building::FusionReactor)
+                    .is_some_and(|level| *level > 0)))
+    {
+        let mut preview = b.clone();
+        preview.checkpoint = settle_production(s, b, at, r)?;
+        let current = body_economy(s, &preview, r)?.into();
+        preview.levels.insert(building, target_level);
+        let target = body_economy(s, &preview, r)?.into();
+        building_production = Some(BuildingProduction { current, target });
+        if building == Building::FusionReactor {
+            let technology = energy_technology(s, b)?;
+            building_benefit = Some(BuildingBenefit {
+                kind: BuildingBenefitKind::Energy,
+                current: fusion_full_output(source_level, technology, r)?
+                    .0
+                    .to_string(),
+                target: fusion_full_output(target_level, technology, r)?
+                    .0
+                    .to_string(),
+            });
+        }
+    }
+    let building_energy = building_energy(b, building, source_level, target_level, r)?;
+    Ok(BuildingForecast {
+        building_benefit,
+        building_energy,
+        building_production,
+    })
+}
+
 pub fn inspect_progression(
     s: &GameState,
     actor: Actor,
@@ -353,6 +416,7 @@ pub fn inspect_progression(
 ) -> Result<ProgressionInspection, InvariantError> {
     let mut out = ProgressionInspection {
         request: q.clone(),
+        queue_position: None,
         terms: None,
         terms_hash: None,
         blockers: vec![],
@@ -450,47 +514,10 @@ pub fn inspect_progression(
         ..
     } = &terms
     {
-        out.building_benefit = crate::building_benefit::building_benefit_with_plasma(
-            b,
-            *building,
-            *source_level,
-            *target_level,
-            crate::economy::plasma_level(s, b, r)?,
-            r,
-        )?;
-        if *building == Building::Terraformer
-            || (fusion_rule(r).is_some()
-                && (*building == Building::FusionReactor
-                    || b.levels
-                        .get(&Building::FusionReactor)
-                        .is_some_and(|level| *level > 0)))
-        {
-            let mut preview = b.clone();
-            preview.checkpoint = settle_production(s, b, at, r)?;
-            let current = body_economy(s, &preview, r)?.into();
-            preview.levels.insert(*building, *target_level);
-            let target = body_economy(s, &preview, r)?.into();
-            out.building_production = Some(BuildingProduction { current, target });
-            if *building == Building::FusionReactor {
-                let technology = energy_technology(s, b)?;
-                out.building_benefit = Some(BuildingBenefit {
-                    kind: BuildingBenefitKind::Energy,
-                    current: fusion_full_output(*source_level, technology, r)?
-                        .0
-                        .to_string(),
-                    target: fusion_full_output(*target_level, technology, r)?
-                        .0
-                        .to_string(),
-                });
-            }
-        }
-        out.building_energy = Some(building_energy(
-            b,
-            *building,
-            *source_level,
-            *target_level,
-            r,
-        )?);
+        let forecast = building_forecast(s, b, *building, *source_level, *target_level, at, r)?;
+        out.building_benefit = forecast.building_benefit;
+        out.building_energy = Some(forecast.building_energy);
+        out.building_production = forecast.building_production;
     }
     out.terms_hash = Some(hash(
         &serde_json::json!({"protocol":r.protocol(),"request":canonical_request(q),"terms":terms}),
@@ -719,7 +746,7 @@ pub(crate) fn progression_quote(
     at: i64,
     r: &Ruleset,
 ) -> Result<Quote, GameError> {
-    let x = inspect_progression(s, a, q, at, r).map_err(|_| GameError::InvalidInput)?;
+    let x = inspect_development_order(s, a, q, at, r).map_err(|_| GameError::InvalidInput)?;
     if let Some(b) = x.blockers.first() {
         return Err(b.code.clone());
     }
@@ -802,7 +829,110 @@ fn terms(
         x.estimates.ok_or_else(|| invariant("missing estimate"))?,
     ))
 }
+/// Commit a validated level to the ordinary construction or research slot.
+pub(crate) fn start_level(
+    s: &GameState,
+    i: &OrderedInput,
+    r: &Ruleset,
+    terms: ProgressionMaterial,
+    terms_hash: &Hash,
+    due_at: Timestamp,
+    c: &mut ChangeSet,
+) -> Result<(), Fault> {
+    let (host, category) = match &terms {
+        ProgressionMaterial::Building { body, .. } => (*body, "construction:0"),
+        ProgressionMaterial::Research { host, .. } => (*host, "research:0"),
+        _ => return Err(invariant("unexpected development order")),
+    };
+    let id = OperationId(derived_id(i.id, category));
+    absent(s, id)?;
+    let mut body = settle(s, owned(s, host, i, r)?, i, r)?;
+    let paid = terms.paid();
+    body.checkpoint.amounts = resources(body.checkpoint.amounts, paid, false)?;
+    let scheduled = match &terms {
+        ProgressionMaterial::Building {
+            building,
+            target_level,
+            ..
+        } => {
+            c.constructions.push(Construction {
+                waiting: vec![],
+                id,
+                body: host,
+                owner: body.owner,
+                building: *building,
+                target_level: *target_level,
+                paid,
+                profile_hash: r.hash.clone(),
+                terms_hash: terms_hash.clone(),
+                started_at: i.at,
+                due_at,
+                generation: 0,
+                status: ConstructionStatus::Active,
+                revision: 0,
+                progression: Some(terms),
+            });
+            ScheduledEvent::ConstructionDue {
+                operation: id,
+                generation: 0,
+            }
+        }
+        ProgressionMaterial::Research {
+            research,
+            source_level,
+            target_level,
+            labs,
+            ..
+        } => {
+            c.research_operations.push(ResearchOperation {
+                waiting: vec![],
+                id,
+                owner: body.owner,
+                host,
+                research: *research,
+                source_level: *source_level,
+                target_level: *target_level,
+                labs: labs
+                    .iter()
+                    .map(|l| LabContribution {
+                        body: l.body,
+                        completed_level: l.level,
+                    })
+                    .collect(),
+                commitment: Commitment {
+                    profile_hash: r.hash.clone(),
+                    terms_hash: terms_hash.clone(),
+                    paid,
+                    started_at: i.at,
+                    due_at,
+                },
+                status: ResearchStatus::Active,
+                generation: 0,
+                revision: 0,
+            });
+            ScheduledEvent::ResearchDue {
+                operation: id,
+                generation: 0,
+            }
+        }
+        _ => unreachable!(),
+    };
+    event(c, i, due_at, scheduled);
+    c.affected_viewers.insert(body.owner);
+    c.bodies.push(body);
+    Ok(())
+}
+
 pub(crate) fn resolve(s: &GameState, i: &OrderedInput, r: &Ruleset) -> Result<ChangeSet, Fault> {
+    resolve_with_report(s, i, r, &mut None)
+}
+
+pub(crate) fn resolve_with_report(
+    s: &GameState,
+    i: &OrderedInput,
+    r: &Ruleset,
+    report: &mut Option<MissionReport>,
+) -> Result<ChangeSet, Fault> {
     if i.schema_version != r.protocol()
         || i.protocol != r.protocol()
         || s.universe != i.universe
@@ -883,41 +1013,11 @@ pub(crate) fn resolve(s: &GameState, i: &OrderedInput, r: &Ruleset) -> Result<Ch
                     building: *building,
                 }
             };
+            if crate::development_queue::enqueue(s, i, r, &q, expected_terms_hash, &mut c)? {
+                return Ok(c);
+            }
             let (t, times) = terms(s, i, &q, expected_terms_hash, r)?;
-            let mut b = settle(s, owned(s, *body, i, r)?, i, r)?;
-            b.checkpoint.amounts = resources(b.checkpoint.amounts, t.paid(), false)?;
-            let id = OperationId(derived_id(i.id, "construction:0"));
-            absent(s, id)?;
-            let ProgressionMaterial::Building { target_level, .. } = &t else {
-                return Err(invariant("building terms kind"));
-            };
-            c.constructions.push(Construction {
-                progression: Some(t.clone()),
-                id,
-                body: *body,
-                owner: b.owner,
-                building: *building,
-                target_level: *target_level,
-                paid: t.paid(),
-                profile_hash: r.hash.clone(),
-                terms_hash: expected_terms_hash.clone(),
-                started_at: i.at,
-                due_at: times.final_due_at,
-                generation: 0,
-                status: ConstructionStatus::Active,
-                revision: 0,
-            });
-            event(
-                &mut c,
-                i,
-                times.final_due_at,
-                ScheduledEvent::ConstructionDue {
-                    operation: id,
-                    generation: 0,
-                },
-            );
-            c.affected_viewers.insert(b.owner);
-            c.bodies.push(b);
+            start_level(s, i, r, t, expected_terms_hash, times.final_due_at, &mut c)?;
         }
         Input::Command(Command::CancelConstruction { operation })
         | Input::Event(ScheduledEvent::ConstructionDue { operation, .. }) => {
@@ -977,72 +1077,28 @@ pub(crate) fn resolve(s: &GameState, i: &OrderedInput, r: &Ruleset) -> Result<Ch
             op.revision = add(op.revision, 1)?;
             c.affected_viewers.insert(b.owner);
             c.bodies.push(b);
+            if cancel {
+                op.waiting.clear();
+            }
             c.constructions.push(op);
+            if !cancel {
+                *report = crate::development_queue::advance(s, i, r, &mut c)?;
+            }
         }
         Input::Command(Command::StartResearch {
             host,
             research,
             expected_terms_hash,
         }) => {
-            let (t, times) = terms(
-                s,
-                i,
-                &QuoteRequest::Research {
-                    host: *host,
-                    research: *research,
-                },
-                expected_terms_hash,
-                r,
-            )?;
-            let mut b = settle(s, owned(s, *host, i, r)?, i, r)?;
-            b.checkpoint.amounts = resources(b.checkpoint.amounts, t.paid(), false)?;
-            let id = OperationId(derived_id(i.id, "research:0"));
-            absent(s, id)?;
-            let ProgressionMaterial::Research {
-                source_level,
-                target_level,
-                labs,
-                ..
-            } = &t
-            else {
-                return Err(invariant("research terms kind"));
-            };
-            c.research_operations.push(ResearchOperation {
-                id,
-                owner: b.owner,
+            let q = QuoteRequest::Research {
                 host: *host,
                 research: *research,
-                source_level: *source_level,
-                target_level: *target_level,
-                labs: labs
-                    .iter()
-                    .map(|l| LabContribution {
-                        body: l.body,
-                        completed_level: l.level,
-                    })
-                    .collect(),
-                commitment: Commitment {
-                    profile_hash: r.hash.clone(),
-                    terms_hash: expected_terms_hash.clone(),
-                    paid: t.paid(),
-                    started_at: i.at,
-                    due_at: times.final_due_at,
-                },
-                status: ResearchStatus::Active,
-                generation: 0,
-                revision: 0,
-            });
-            event(
-                &mut c,
-                i,
-                times.final_due_at,
-                ScheduledEvent::ResearchDue {
-                    operation: id,
-                    generation: 0,
-                },
-            );
-            c.affected_viewers.insert(b.owner);
-            c.bodies.push(b);
+            };
+            if crate::development_queue::enqueue(s, i, r, &q, expected_terms_hash, &mut c)? {
+                return Ok(c);
+            }
+            let (t, times) = terms(s, i, &q, expected_terms_hash, r)?;
+            start_level(s, i, r, t, expected_terms_hash, times.final_due_at, &mut c)?;
         }
         Input::Command(Command::CancelResearch { operation })
         | Input::Event(ScheduledEvent::ResearchDue { operation, .. }) => {
@@ -1118,7 +1174,27 @@ pub(crate) fn resolve(s: &GameState, i: &OrderedInput, r: &Ruleset) -> Result<Ch
             }
             op.revision = add(op.revision, 1)?;
             c.affected_viewers.insert(op.owner);
+            if cancel {
+                op.waiting.clear();
+            }
             c.research_operations.push(op);
+            if !cancel {
+                *report = crate::development_queue::advance(s, i, r, &mut c)?;
+            }
+        }
+        Input::Command(Command::TrimDevelopmentQueue {
+            operation,
+            keep_waiting,
+            expected_revision,
+        }) => {
+            crate::development_queue::trim(
+                s,
+                i,
+                *operation,
+                *keep_waiting,
+                *expected_revision,
+                &mut c,
+            )?;
         }
         Input::Command(Command::StartManufacture {
             body,

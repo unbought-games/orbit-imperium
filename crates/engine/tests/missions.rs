@@ -3675,3 +3675,76 @@ fn reactor_consumption_between_review_and_departure_loads_every_remaining_whole_
 
 #[path = "missions/hyperspace_cargo.rs"]
 mod hyperspace_cargo;
+
+#[test]
+fn failed_offline_promotion_keeps_completed_value_and_reports_once_to_the_owner() {
+    let (mut state, rules, player, body, _) = fixture();
+    let request = QuoteRequest::Upgrade {
+        body,
+        building: Building::MetalMine,
+    };
+    let mut scheduled = None;
+    for input in [16_051, 16_052, 16_053] {
+        let id = OperationId(derived_id(
+            InputId(Uuid::from_u128(input)),
+            "construction:0",
+        ));
+        state.coverage.operations.insert(id);
+        state.coverage.research_operation_ids.insert(id);
+        state.coverage.manufacturing_operation_ids.insert(id);
+        let expected_terms_hash = quote(&state, Actor::Player(player), &request, 0, &rules)
+            .unwrap()
+            .terms_hash;
+        let result = run(
+            &mut state,
+            &rules,
+            player,
+            body,
+            0,
+            input,
+            Input::Command(Command::StartUpgrade {
+                body,
+                building: Building::MetalMine,
+                expected_terms_hash,
+            }),
+        );
+        let change = apply(&mut state, result);
+        if input == 16_051 {
+            scheduled = change.events.first().cloned();
+        }
+    }
+    let e = scheduled.unwrap();
+    // The stockpile is raided between acceptance and the first completion.
+    state.bodies.get_mut(&body).unwrap().checkpoint.amounts = Resources::all(0);
+    let presence = state.world.as_ref().unwrap().records.presence.clone();
+    let activity = state.world.as_ref().unwrap().records.activity.clone();
+    for n in [16_054, 16_055] {
+        let result = run(
+            &mut state,
+            &rules,
+            player,
+            body,
+            e.at,
+            n,
+            Input::Event(e.event.clone()),
+        );
+        let change = apply(&mut state, result);
+        assert!(change.events.is_empty());
+        let world = &state.world.as_ref().unwrap().records;
+        assert_eq!(world.presence, presence);
+        assert_eq!(world.activity, activity);
+        let reports: Vec<_> = world
+            .reports
+            .values()
+            .filter(|r| r.kind == "DevelopmentQueueCleared")
+            .collect();
+        assert_eq!(reports.len(), 1);
+        assert_eq!(reports[0].payloads.len(), 1);
+        let payload = &reports[0].payloads[&player];
+        assert_eq!(payload["target_level"], 2);
+        assert_eq!(payload["cleared"], 2);
+        assert_eq!(payload["reason"], "InsufficientResources");
+        assert_eq!(state.bodies[&body].levels[&Building::MetalMine], 1);
+        validate_completed_assets(&state).unwrap();
+    }
+}
