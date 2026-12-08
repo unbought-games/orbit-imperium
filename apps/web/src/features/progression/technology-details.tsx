@@ -1,3 +1,4 @@
+import { QueueTerms } from './development-queue'
 import {
   DurationValue,
   ResourceSummary,
@@ -223,13 +224,16 @@ export function TechnologyDetails({
             )}
           </div>
         </DetailSection>
-        {activeResearch ? (
+        {activeResearch && (
           <ResearchWorkDetails
             research={activeResearch}
             model={model}
             bodies={view.bodies}
           />
-        ) : (
+        )}
+        {(!activeResearch ||
+          proposal?.queue_position ||
+          proposal?.blockers.some((b) => b.code === 'QueueCapacity')) && (
           <DetailSection
             title={
               manufacture
@@ -346,6 +350,9 @@ export function TechnologyDetails({
                   )}
                 </>
               )}
+            {proposal?.queue_position && !proposal.blockers.length && (
+              <QueueTerms position={proposal.queue_position} />
+            )}
             <div
               className={manufacture ? styles.orderAction : undefined}
               data-order-layout={manufacture ? orderLayout : undefined}
@@ -366,7 +373,13 @@ export function TechnologyDetails({
               <Button
                 data-analytics="confirm_technology_action"
                 className={styles.action}
-                aria-label={manufacture ? 'Build' : 'Confirm research'}
+                aria-label={
+                  manufacture
+                    ? 'Build'
+                    : proposal?.queue_position
+                      ? 'Queue research'
+                      : 'Confirm research'
+                }
                 disabled={!canBuild}
                 onClick={() => {
                   if (!canBuild) return
@@ -384,6 +397,8 @@ export function TechnologyDetails({
                       <span className={styles.orderItem}> {title}</span>
                     </span>
                   )
+                ) : proposal?.queue_position ? (
+                  'Queue research'
                 ) : (
                   'Research'
                 )}

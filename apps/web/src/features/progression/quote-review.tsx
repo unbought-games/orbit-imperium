@@ -43,7 +43,9 @@ export function ProgressionBlockers({
   resourceWait,
   resourcesInCosts = false,
 }: {
-  proposal: Pick<BoundProgressionOptions, 'blockers'>
+  proposal: Pick<BoundProgressionOptions, 'blockers'> & {
+    request?: BoundProgressionOptions['request']
+  }
   view?: ProgressionProps['view']
   body?: ProgressionProps['body']
   now?: number
@@ -104,6 +106,8 @@ export function ProgressionBlockers({
                   </BlockerValue>{' '}
                   more {b.resource?.toLowerCase()}
                 </>
+              ) : b.code === 'QueueCapacity' ? (
+                'Queue full'
               ) : b.code === 'ActorBanned' ? (
                 'Gameplay ban active'
               ) : (
@@ -164,7 +168,11 @@ export function ProgressionBlockers({
               )}
               {view && body && (
                 <small style={{ display: 'block' }}>
-                  {blockerExplanation(b, view, body, now ?? view.sampled_at)}
+                  {b.code === 'QueueCapacity' &&
+                  proposal.request &&
+                  proposal.request.type !== 'Manufacture'
+                    ? 'Wait for an order to finish or remove a waiting order.'
+                    : blockerExplanation(b, view, body, now ?? view.sampled_at)}
                 </small>
               )}
             </span>

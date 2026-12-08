@@ -447,6 +447,7 @@ pub(super) fn report(
         "ContactLost",
         "Colonized",
         "ColonizationFailed",
+        "DevelopmentQueueCleared",
     ]
     .contains(&kind)
     {

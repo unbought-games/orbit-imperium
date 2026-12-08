@@ -17,6 +17,23 @@ pub struct WorldAssetValue {
     pub unit_value_micro: i64,
     pub rules_hash: Hash,
 }
+/// A research host in a portable scenario is a planet location, since a restored
+/// universe assigns fresh body IDs.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ScenarioResearchPlan {
+    pub host: ScenarioResearchHost,
+    pub research: ResearchId,
+    pub target_level: u32,
+    #[serde(with = "resource_wire")]
+    pub cost: Resources,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ScenarioResearchHost {
+    Planet(String),
+    Lost(BodyId),
+}
 pub type EditResult<T> = Result<T, String>;
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,6 +57,10 @@ pub struct WorldEdit {
     pub paid: Option<Resources>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paid_rules_hash: Option<Hash>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting_buildings: Vec<PlannedBuilding>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting_research: Vec<ScenarioResearchPlan>,
 
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub user: Option<String>,

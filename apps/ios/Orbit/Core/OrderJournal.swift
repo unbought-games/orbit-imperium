@@ -87,6 +87,12 @@ struct SavedOrder: Codable, Equatable {
         switch command["type"] {
         case "SetProduction", "StartUpgrade", "StartDemolition", "StartManufacture": return command["body"]
         case "StartResearch": return command["host"]
+        case "TrimDevelopmentQueue":
+            if let building = overview["constructions"].arrayValue.first(where: { $0["id"] == command["operation"] }) {
+                return building["body"]
+            }
+            let research = overview["progression"]["research_operation"]
+            return research["id"] == command["operation"] ? research["host"] : .null
         case "CancelConstruction":
             return overview["constructions"].arrayValue.first { $0["id"] == command["operation"] }?["body"] ?? .null
         case "CancelResearch":

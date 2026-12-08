@@ -22,6 +22,12 @@ pub enum Command {
         research: ResearchId,
         expected_terms_hash: Hash,
     },
+    TrimDevelopmentQueue {
+        operation: OperationId,
+        keep_waiting: usize,
+        #[serde(with = "decimal_wire")]
+        expected_revision: i64,
+    },
     CancelResearch {
         operation: OperationId,
     },

@@ -24,6 +24,7 @@ export const defaultReportOptions: ReportListOptions = {
 }
 export const reportTypes = [
   'Phalanx',
+  'DevelopmentQueueCleared',
   'Combat',
   'SiteEncounter',
   'Espionage',

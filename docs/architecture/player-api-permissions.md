@@ -65,6 +65,7 @@ These are writes. POST `commands` and POST `machine/commands` use the decoded co
 | Operation | Permission |
 | --- | --- |
 | StartUpgrade, StartDemolition, CancelConstruction | `construction.upgrade`, `construction.demolish`, `construction.cancel` |
+| TrimDevelopmentQueue | `development.trim_queue` |
 | StartResearch, CancelResearch | `research.start`, `research.cancel` |
 | StartManufacture, by item kind Ship, Defense, Missile | `manufacturing.ship`, `manufacturing.defense`, `manufacturing.missile` |
 | SetProduction | `production.configure` |

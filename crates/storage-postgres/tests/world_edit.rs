@@ -924,7 +924,7 @@ async fn research_network_uses_remote_labs_in_both_runtimes_and_operator_imports
             {"op":"set","user":"alice","research":{"astrophysics":1,"computertechnology":8,"energytechnology":5,"shieldingtechnology":5,"hyperspacetechnology":8,"intergalacticresearchnetwork":1}},
             {"op":"set","user":"alice","planet":"1:1:8","buildings":{"researchlab":10},"resources":{"metal":10000000,"crystal":10000000,"deuterium":10000000}},
             {"op":"add-planet","user":"alice","planet":"1:2:8"},
-            {"op":"set","user":"alice","planet":"1:2:8","buildings":{"researchlab":12}}
+            {"op":"set","user":"alice","planet":"1:2:8","buildings":{"researchlab":12},"resources":{"metal":1000000,"crystal":1000000,"deuterium":1000000}}
         ])), ScenarioMode::Create, Uuid::new_v4()).await.unwrap();
         if scoped {
             store.prepare_scoped_runtime(u, 1).await.unwrap();
@@ -971,34 +971,50 @@ async fn research_network_uses_remote_labs_in_both_runtimes_and_operator_imports
         assert!(
             matches!(options.terms.as_ref().unwrap(), ProgressionMaterial::Research { effective_lab: 22, labs, .. } if labs.len() == 2)
         );
-        let id = CommandId(Uuid::new_v4());
-        store
-            .bound_admit4(ForegroundAction {
-                gameplay: CommandEnvelopeV4 {
-                    protocol: 4,
-                    binding,
-                    command_id: id,
-                    command: CommandDto3::Progression(Command::StartResearch {
-                        host: origin,
-                        research,
-                        expected_terms_hash: options.terms_hash.unwrap(),
-                    }),
-                },
-                presence: CommandEnvelopeV4 {
-                    protocol: 4,
-                    binding,
-                    command_id: CommandId(Uuid::new_v4()),
-                    command: CommandDto3::Progression(Command::World {
-                        action: WorldAction::RecordForegroundPresence {
-                            body: Some(origin),
-                            cause: PresenceCause::GameplayGesture,
-                            paired_command_id: Some(id),
-                        },
-                    }),
-                },
-            })
-            .await
-            .unwrap();
+        async fn start_research(
+            store: &PgStore,
+            binding: Binding,
+            origin: BodyId,
+            research: ResearchId,
+            expected_terms_hash: Hash,
+        ) {
+            let id = CommandId(Uuid::new_v4());
+            store
+                .bound_admit4(ForegroundAction {
+                    gameplay: CommandEnvelopeV4 {
+                        protocol: 4,
+                        binding,
+                        command_id: id,
+                        command: CommandDto3::Progression(Command::StartResearch {
+                            host: origin,
+                            research,
+                            expected_terms_hash,
+                        }),
+                    },
+                    presence: CommandEnvelopeV4 {
+                        protocol: 4,
+                        binding,
+                        command_id: CommandId(Uuid::new_v4()),
+                        command: CommandDto3::Progression(Command::World {
+                            action: WorldAction::RecordForegroundPresence {
+                                body: Some(origin),
+                                cause: PresenceCause::GameplayGesture,
+                                paired_command_id: Some(id),
+                            },
+                        }),
+                    },
+                })
+                .await
+                .unwrap();
+        }
+        start_research(
+            &store,
+            binding,
+            origin,
+            research,
+            options.terms_hash.unwrap(),
+        )
+        .await;
         async fn drain(store: &PgStore, u: UniverseId, scoped: bool) {
             let game = GameService::new(store.clone());
             loop {
@@ -1076,6 +1092,47 @@ async fn research_network_uses_remote_labs_in_both_runtimes_and_operator_imports
         .await
         .unwrap();
         assert_eq!(queued.labs, op.labs);
+        // The waiting order names a different host. Its payment and host must
+        // survive an export/import that can change every body ID.
+        let next_research = ResearchId::ComputerTechnology;
+        let query = QuoteRequest::Research {
+            host: remote,
+            research: next_research,
+        };
+        let snapshot = restarted.bound_world(binding).await.unwrap().facts.0;
+        let next = inspect_development_order(
+            &snapshot.state,
+            Actor::Player(binding.player),
+            &query,
+            snapshot.at,
+            &snapshot.rules,
+        )
+        .unwrap();
+        assert!(next.blockers.is_empty(), "{:?}", next.blockers);
+        let next_cost = next.terms.unwrap().paid();
+        start_research(
+            &restarted,
+            binding,
+            remote,
+            next_research,
+            next.terms_hash.unwrap(),
+        )
+        .await;
+        drain(&restarted, u, scoped).await;
+        // A previously abandoned colony may still be named in an unpaid
+        // order. Install that exact post-abandonment state before taking the
+        // snapshot. Its successor must never bind to a newly created planet.
+        let lost = BodyId(Uuid::from_u128(3891));
+        let abandoned = PlannedResearch {
+            host: lost,
+            research: ResearchId::CombustionDrive,
+            target_level: 1,
+            cost: Resources::default(),
+        };
+        sqlx::query(
+            "UPDATE research_operations SET data=jsonb_set(data, '{waiting}', (data->'waiting') || $2)
+             WHERE universe=$1 AND data->>'status'='Active'",
+        ).bind(u.0).bind(sqlx::types::Json(vec![abandoned])).execute(&pool).await.unwrap();
         let exported = restarted.export_world_scenario(u).await.unwrap();
         let recipe: WorldScenario =
             serde_json::from_slice(&serde_json::to_vec(&exported).unwrap()).unwrap();
@@ -1100,6 +1157,49 @@ async fn research_network_uses_remote_labs_in_both_runtimes_and_operator_imports
         );
         assert_eq!(restored.commitment.due_at, queued.commitment.due_at);
         assert_eq!(restored.commitment.paid, queued.commitment.paid);
+        let restored_host: uuid::Uuid = sqlx::query_scalar(
+            "SELECT id FROM bodies WHERE universe=$1 AND galaxy=1 AND system=2 AND position=8",
+        )
+        .bind(u.0)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(restored.waiting.len(), 2);
+        assert_eq!(restored.waiting[1].host, lost);
+        assert_eq!(restored.waiting[0].host.0, restored_host);
+        restarted
+            .set_test_time(restored.commitment.due_at)
+            .await
+            .unwrap();
+        let restored_scoped = restarted.runtime_mode(u).await.unwrap().mode == ExecutorMode::Scoped;
+        drain(&restarted, u, restored_scoped).await;
+        let successor: sqlx::types::Json<ResearchOperation> = sqlx::query_scalar(
+            "SELECT data FROM research_operations WHERE universe=$1 AND data->>'status'='Active'",
+        )
+        .bind(u.0)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        assert_eq!(successor.host.0, restored_host);
+        assert_eq!(successor.research, next_research);
+        assert_eq!(successor.commitment.paid, next_cost);
+        assert_eq!(successor.commitment.started_at, restored.commitment.due_at);
+        restarted
+            .set_test_time(successor.commitment.due_at)
+            .await
+            .unwrap();
+        drain(&restarted, u, restored_scoped).await;
+        let cleared: sqlx::types::Json<MissionReport> = sqlx::query_scalar(
+            "SELECT data FROM mission_reports WHERE universe=$1 AND kind='DevelopmentQueueCleared'",
+        )
+        .bind(u.0)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        let payload = &cleared.payloads[&restored.owner];
+        assert_eq!(payload["reason"], "NotFound");
+        assert_eq!(payload["body"], json!(lost));
+        assert_eq!(payload["cleared"], 1);
         restarted.audit_universe(u).await.unwrap();
     }
 }

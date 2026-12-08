@@ -2025,3 +2025,17 @@ it('keeps reports writable while blocking empire orders until the exclusive serv
   s.receivedAt = s.now
   expect(nextWorkDelay(s)).toBe(Infinity)
 })
+
+it('submits a waiting level with an empty stockpile without reserving resources or fields', () => {
+  const s = state()
+  s.ready = true
+  const view = s.view as S['BoundView4']
+  view.bodies[0].amounts = { metal: '0', crystal: '0', deuterium: '0' }
+  const proposal = { ...quote(), queue_position: 2 }
+  expect(canSubmitQuote(s, upgrade, proposal)).toBe(true)
+  intent(s, upgrade, proposal)
+  const projected = projectGameView(s)!
+  expect(projected.bodies[0].fields_reserved).toBe(0)
+  expect(projected.bodies[0].amounts).toEqual(view.bodies[0].amounts)
+  expect(pendingConstruction(s, 'body')).toBeNull()
+})

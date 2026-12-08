@@ -39,6 +39,7 @@ export function ConstructionDetails({
         review={
           <CancellationReview
             question={`Cancel ${verb.toLowerCase()} ${label(work.building)} to level ${work.targetLevel}?`}
+            waiting={work.waitingCount}
             paid={work.paid}
           />
         }

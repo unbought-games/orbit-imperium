@@ -10,6 +10,7 @@ struct InboxReportView: View {
     @State private var sections: [ReportSection] = []
     @State private var loading = true
     @State private var working = false
+    @State private var queueDetails: OrbitFailure?
     @State private var failed = false
     @State private var confirmation: ReportConfirmation?
     @State private var sharing = false
@@ -17,7 +18,7 @@ struct InboxReportView: View {
     @State private var generation = UUID()
 
     private var observation: ReportObservation {
-        .init(payload: detail["payload"], viewer: game.player?.player ?? "", names: detail["player_names"], alliances: detail["player_alliances"])
+        .init(payload: detail["payload"], viewer: game.player?.player ?? "", names: detail["player_names"], alliances: detail["player_alliances"], ownedBodies: game.bodies)
     }
     var body: some View {
         List {
@@ -47,6 +48,13 @@ struct InboxReportView: View {
                                              names: detail["player_names"], alliances: detail["player_alliances"])
                     }
                 }
+                if observation.kind == "DevelopmentQueueCleared" {
+                    Button("Details") {
+                        let p = observation.payload
+                        queueDetails = OrbitFailure(site: "development.queue.start", message: "The queued order could not start.",
+                            detail: "Order: \(p["item"]["id"].stringValue ?? "Unknown") / level \(p["target_level"].intValue ?? 0)\nBody: \(p["body"].stringValue ?? "Unknown")\nCondition: \(p["reason"].stringValue ?? "Unknown")\nWaiting orders cleared: \(p["cleared"].intValue ?? 0)")
+                    }.listRowBackground(OrbitPalette.panel)
+                }
                 if failed {
                     Button("Refresh report") { Task { await load() } }.listRowBackground(OrbitPalette.panel)
                 }
@@ -74,6 +82,7 @@ struct InboxReportView: View {
                 }
             }
         }
+        .sheet(item: $queueDetails) { OrbitFailureDetails(issue: $0) }
         .alert(item: $confirmation) { action in
             switch action {
             case .archive: Alert(title: Text("Archive this shared report?"), message: Text("Its public link will stop working."),

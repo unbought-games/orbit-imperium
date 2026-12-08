@@ -68,7 +68,13 @@ export function buildingInsights(
   view: ProgressionProps['view'],
   body: S['BodyV3'],
   id: string,
-  proposal: BoundProgressionOptions | null,
+  proposal:
+    | (Pick<
+        BoundProgressionOptions,
+        'building_production' | 'building_benefit' | 'building_energy'
+      > &
+        Partial<Pick<BoundProgressionOptions, 'blockers'>>)
+    | null,
 ) {
   const production = view.progression.production.find(
     (entry) => entry.body === body.id,
@@ -184,7 +190,7 @@ export function buildingInsights(
       utilization: utilization.toString(),
       afterUtilization: afterUtilization?.toString() ?? null,
       constructionBlocked:
-        proposal?.blockers.some(
+        proposal?.blockers?.some(
           (blocker) => blocker.code === 'EnergyRequired',
         ) ?? false,
       show:

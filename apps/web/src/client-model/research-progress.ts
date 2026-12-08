@@ -20,6 +20,7 @@ export function researchProgress(state: GameState) {
     confirmed?.due_at ?? optimistic!.submittedAt + terms!.duration_ms
   const seconds = remaining(dueAt, view.sampled_at, state.receivedAt, state.now)
   return {
+    waitingCount: confirmed?.waiting?.length ?? 0,
     secondsRemaining: seconds,
     dueAt,
     research: work.research,

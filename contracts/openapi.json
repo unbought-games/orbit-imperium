@@ -10609,6 +10609,16 @@
             "minimum": 0,
             "maximum": 9007199254740991,
             "description": "Recorded server start time. Older servers may omit this field."
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedBuilding"
+            },
+            "description": "Unpaid orders in execution order."
+          },
+          "queue_revision": {
+            "$ref": "#/components/schemas/Decimal"
           }
         },
         "required": [
@@ -11089,6 +11099,33 @@
               "item",
               "quantity",
               "expected_terms_hash"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "TrimDevelopmentQueue"
+              },
+              "operation": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "keep_waiting": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 255
+              },
+              "expected_revision": {
+                "$ref": "#/components/schemas/Decimal"
+              }
+            },
+            "required": [
+              "type",
+              "operation",
+              "keep_waiting",
+              "expected_revision"
             ],
             "additionalProperties": false
           }
@@ -11609,6 +11646,12 @@
           },
           "progress": {
             "$ref": "#/components/schemas/SnapshotProgress"
+          },
+          "queue_position": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 256,
+            "description": "This order will wait in the indicated position and will be charged when it starts."
           }
         },
         "required": [
@@ -11833,6 +11876,15 @@
           },
           "building_production": {
             "$ref": "#/components/schemas/BuildingProduction"
+          },
+          "queue_position": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 257,
+            "description": "Position including the active order when this request would join the queue."
+          },
+          "active_forecast": {
+            "$ref": "#/components/schemas/ActiveBuildingForecast"
           }
         },
         "required": [
@@ -12015,6 +12067,16 @@
           },
           "can_cancel": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlannedResearch"
+            },
+            "description": "Unpaid orders in execution order."
+          },
+          "queue_revision": {
+            "$ref": "#/components/schemas/Decimal"
           }
         },
         "required": [
@@ -12141,6 +12203,12 @@
             "properties": {
               "max_active_manufacturing_entries": {
                 "const": 256
+              },
+              "development_queue_depth": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256,
+                "description": "Total orders per construction or research queue, including the active order."
               }
             },
             "required": [
@@ -14177,6 +14245,12 @@
           },
           "progress": {
             "$ref": "#/components/schemas/SnapshotProgress"
+          },
+          "queue_position": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 256,
+            "description": "This order will wait in the indicated position and will be charged when it starts."
           }
         },
         "required": [
@@ -14268,6 +14342,15 @@
           },
           "building_production": {
             "$ref": "#/components/schemas/BuildingProduction"
+          },
+          "queue_position": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 257,
+            "description": "Position including the active order when this request would join the queue."
+          },
+          "active_forecast": {
+            "$ref": "#/components/schemas/ActiveBuildingForecast"
           }
         },
         "required": [
@@ -16828,6 +16911,9 @@
           },
           {
             "$ref": "#/components/schemas/MoonTargetLostPayload4"
+          },
+          {
+            "$ref": "#/components/schemas/DevelopmentQueueClearedPayload4"
           }
         ]
       },
@@ -18649,6 +18735,9 @@
               "due_at"
             ],
             "additionalProperties": false
+          },
+          {
+            "$ref": "#/components/schemas/DevelopmentQueueClearedPayload4"
           }
         ]
       },
@@ -25086,6 +25175,12 @@
           },
           "building_production": {
             "$ref": "#/components/schemas/BuildingProduction"
+          },
+          "queue_position": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 257,
+            "description": "Position including the active order when this request would join the queue."
           }
         },
         "required": [
@@ -32155,6 +32250,115 @@
             "description": "Bearer secret shown only at issuance."
           }
         }
+      },
+      "PlannedBuilding": {
+        "type": "object",
+        "properties": {
+          "building": {
+            "$ref": "#/components/schemas/BuildingId3"
+          },
+          "action": {
+            "enum": [
+              "Upgrade",
+              "Demolition"
+            ],
+            "type": "string"
+          },
+          "target_level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "building",
+          "action",
+          "target_level"
+        ],
+        "additionalProperties": false
+      },
+      "PlannedResearch": {
+        "type": "object",
+        "properties": {
+          "host": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "research": {
+            "$ref": "#/components/schemas/ResearchId3"
+          },
+          "target_level": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4294967295
+          }
+        },
+        "required": [
+          "host",
+          "research",
+          "target_level"
+        ],
+        "additionalProperties": false
+      },
+      "DevelopmentQueueClearedPayload4": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "const": "DevelopmentQueueCleared"
+          },
+          "body": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "item": {
+            "$ref": "#/components/schemas/CatalogKey3"
+          },
+          "target_level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "reason": {
+            "$ref": "#/components/schemas/GameError4"
+          },
+          "cleared": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 255
+          }
+        },
+        "required": [
+          "kind",
+          "body",
+          "item",
+          "target_level",
+          "reason",
+          "cleared"
+        ],
+        "additionalProperties": false
+      },
+      "ActiveBuildingForecast": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "building_benefit": {
+            "$ref": "#/components/schemas/BuildingBenefit"
+          },
+          "building_energy": {
+            "$ref": "#/components/schemas/BuildingEnergy"
+          },
+          "building_production": {
+            "$ref": "#/components/schemas/BuildingProduction"
+          }
+        },
+        "required": [
+          "operation",
+          "building_energy"
+        ],
+        "additionalProperties": false
       }
     },
     "securitySchemes": {
@@ -32267,6 +32471,7 @@
       "construction.upgrade_quote": "read",
       "depot.supply": "write",
       "depot.supply_quote": "read",
+      "development.trim_queue": "write",
       "empire.binding": "read",
       "empire.cancel_deletion": "write",
       "empire.overview": "read",
@@ -32607,6 +32812,11 @@
         "StartUpgrade": {
           "requires": [
             "construction.upgrade"
+          ]
+        },
+        "TrimDevelopmentQueue": {
+          "requires": [
+            "development.trim_queue"
           ]
         },
         "World.action": {

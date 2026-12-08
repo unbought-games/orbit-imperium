@@ -7,7 +7,7 @@ import {
 import { actionMessage } from '../../ui/action-announcements'
 
 /** Local interaction identity and animation start; game results stay in the store. */
-export type BuildGesture = { key: string; at: number }
+export type BuildGesture = { key: string; at: number; queued?: boolean }
 export const BUILD_ACKNOWLEDGMENT_MS = 3000
 
 export function quickBuildFeedback(
@@ -45,9 +45,11 @@ export function quickBuildFeedback(
     recoveryId: uncertain ? latest.envelope.command_id : null,
     status:
       phase === 'check'
-        ? work?.status === 'In progress'
-          ? 'Construction started'
-          : 'Build requested; confirming'
+        ? gesture?.queued && submitted?.status === 'committed'
+          ? 'Construction queued'
+          : work?.status === 'In progress'
+            ? 'Construction started'
+            : 'Build requested; confirming'
         : phase === 'uncertain'
           ? 'Build confirmation delayed. Check status.'
           : work?.secondsRemaining === null

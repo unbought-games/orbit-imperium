@@ -26,6 +26,7 @@ export function Popover({
   link,
   button,
   surfaceClassName,
+  positionerClassName,
   showTitle = true,
   placement = 'bottom',
   triggerRef,
@@ -40,6 +41,7 @@ export function Popover({
   triggerDescription?: string
   triggerRef?: Ref<HTMLElement>
   surfaceClassName?: string
+  positionerClassName?: string
   showTitle?: boolean
   placement?: Placement
   link?: ReactElement<ComponentPropsWithRef<'a'>>
@@ -145,7 +147,7 @@ export function Popover({
               anchor.current?.closest<HTMLElement>('dialog, [role="dialog"]') ??
               undefined,
           }}
-          positionerProps={{ side, align }}
+          positionerProps={{ side, align, className: positionerClassName }}
           className={classes(styles.popover, surfaceClassName)}
           onClick={(event) => {
             if (

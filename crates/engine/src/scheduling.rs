@@ -149,7 +149,9 @@ pub fn command_scopes(
                 scopes.extend(parent.iter().cloned());
             }
         }
-        Command::CancelConstruction { operation } | Command::CancelResearch { operation } => {
+        Command::CancelConstruction { operation }
+        | Command::CancelResearch { operation }
+        | Command::TrimDevelopmentQueue { operation, .. } => {
             scopes.extend(
                 refs.operations
                     .get(operation)

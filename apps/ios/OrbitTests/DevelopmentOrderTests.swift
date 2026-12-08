@@ -30,6 +30,42 @@ final class DevelopmentOrderTests: XCTestCase {
         XCTAssertNil(DevelopmentQuote(reply: .object(missing), request: request, binding: binding))
     }
 
+    func testQueuedResearchKeepsSelectedHostAndChecksWaitingListForConfirmation() throws {
+        let item = try XCTUnwrap(DevelopmentItem(["key": ["kind": "Research", "id": "EnergyTechnology"]]))
+        let request = try XCTUnwrap(item.request(body: "haven", quantity: "1"))
+        let response: JSONValue = ["request": request, "binding": binding, "terms_hash": "queued", "queue_position": 3,
+                                   "terms": ["target_level": 4], "blockers": []]
+        let quote = try XCTUnwrap(DevelopmentQuote(reply: response, request: request, binding: binding))
+        XCTAssertEqual(quote.command(for: request, binding: binding)?["host"], "haven")
+        XCTAssertNil(quote.command(for: item.request(body: "meridian", quantity: "1"), binding: binding))
+        let view: JSONValue = ["progression": ["research_operation": ["id": "old", "host": "meridian",
+                               "waiting": [["host": "haven", "research": "EnergyTechnology", "target_level": 4]]]]]
+        let confirm = DevelopmentConfirmation(operationIDs: ["old"], targetLevel: 4, wasQueued: true)
+        XCTAssertEqual(confirm.message(for: item, snapshot: .init(view: view, body: ["id": "haven"])), "Energy Technology queued.")
+        XCTAssertNil(confirm.message(for: item, snapshot: .init(view: view, body: ["id": "meridian"])))
+    }
+
+    func testWaitingOrderCardKeepsItsHostAndTrimsFromItsOriginalSlot() throws {
+        let orders = WaitingLevelOrder.entries(in: ["id": "running", "queue_revision": "7", "waiting": [
+            ["research": "ComputerTechnology", "host": "haven", "target_level": 3],
+            ["research": "ComputerTechnology", "host": "meridian", "target_level": 4]
+        ]])
+        XCTAssertEqual(orders.map(\.host), ["haven", "meridian"])
+        XCTAssertEqual(orders.map(\.target), ["Level 3", "Level 4"])
+        XCTAssertEqual(orders.map(\.tailCount), [2, 1])
+        XCTAssertEqual(orders.last?.removal, ["type": "TrimDevelopmentQueue", "operation": "running",
+                                             "keep_waiting": 1, "expected_revision": "7"])
+    }
+
+    func testDemolitionUsesItsOwnReviewedQuote() throws {
+        let item = try XCTUnwrap(DevelopmentItem(building))
+        let request = try XCTUnwrap(item.request(body: "haven", quantity: "1", demolition: true))
+        let response: JSONValue = ["request": request, "binding": binding, "terms_hash": "tear-down", "queue_position": 2,
+                                   "terms": ["target_level": 0], "blockers": []]
+        let quote = try XCTUnwrap(DevelopmentQuote(reply: response, request: request, binding: binding))
+        XCTAssertEqual(quote.command(for: request, binding: binding)?["type"], "StartDemolition")
+        XCTAssertNil(quote.command(for: item.request(body: "haven", quantity: "1"), binding: binding))
+    }
     func testManufacturingUsesExactQuotedQuantity() throws {
         let item = try XCTUnwrap(DevelopmentItem(ship))
         let max = "9223372036854775807"

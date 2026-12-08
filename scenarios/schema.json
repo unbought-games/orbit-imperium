@@ -292,12 +292,164 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          "waiting_buildings": {
+            "type": "array",
+            "maxItems": 255,
+            "items": {
+              "type": "object",
+              "required": [
+                "building",
+                "target_level",
+                "cost",
+                "action"
+              ],
+              "properties": {
+                "building": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target_level": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 4294967295
+                },
+                "cost": {
+                  "$ref": "#/definitions/planned_cost"
+                },
+                "action": {
+                  "enum": [
+                    "Upgrade",
+                    "Demolition"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "waiting_research": {
+            "type": "array",
+            "maxItems": 255,
+            "items": {
+              "type": "object",
+              "required": [
+                "research",
+                "target_level",
+                "cost",
+                "host"
+              ],
+              "properties": {
+                "research": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "target_level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4294967295
+                },
+                "cost": {
+                  "$ref": "#/definitions/planned_cost"
+                },
+                "host": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "planet"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "planet": {
+                          "$ref": "#/properties/edits/items/properties/planet"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "lost"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "lost": {
+                          "type": "string",
+                          "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "waiting_buildings"
+              ]
+            },
+            "then": {
+              "required": [
+                "buildings"
+              ],
+              "properties": {
+                "op": {
+                  "pattern": "^[qQ][uU][eE][uU][eE]$"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "required": [
+                "waiting_research"
+              ]
+            },
+            "then": {
+              "required": [
+                "research"
+              ],
+              "properties": {
+                "op": {
+                  "pattern": "^[qQ][uU][eE][uU][eE]$"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "policy": {
       "type": "object"
+    }
+  },
+  "definitions": {
+    "planned_cost": {
+      "type": "object",
+      "required": [
+        "metal",
+        "crystal",
+        "deuterium"
+      ],
+      "properties": {
+        "metal": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$"
+        },
+        "crystal": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$"
+        },
+        "deuterium": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]{0,18})$"
+        }
+      },
+      "additionalProperties": false
     }
   }
 }

@@ -907,6 +907,7 @@ fn abandonment_research_guard_includes_irn_contributors_and_last_planet() {
     let (mut s, r, p, home, id, at) = abandonment_fixture();
     let operation = OperationId(Uuid::from_u128(9300));
     let mut research = ResearchOperation {
+        waiting: vec![],
         id: operation,
         owner: p,
         host: home,

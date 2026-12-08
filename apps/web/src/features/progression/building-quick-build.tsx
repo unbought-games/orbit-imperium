@@ -1,7 +1,7 @@
 import { useId, type ComponentProps } from 'react'
 import { CatalogCountdown, ImageTile } from '../../ui/image-catalog'
 import { VisuallyHidden } from '../../ui/visually-hidden'
-import { Hammer, Check, Clock3, AlertTriangle } from 'lucide-react'
+import { Hammer, ListPlus, Check, Clock3, AlertTriangle } from 'lucide-react'
 import type { ProgressionProps } from './shared'
 import type { ProgressionRequest } from './options'
 import { useMobileLayout } from '../../ui/use-mobile-layout'
@@ -42,6 +42,8 @@ export function BuildingQuickBuild({
     },
   )
   const terms = proposal?.terms?.type === 'Building' ? proposal.terms : null
+  const verb = proposal?.queue_position ? 'Queue' : 'Build'
+  const ActionIcon = proposal?.queue_position ? ListPlus : Hammer
   return (
     <div>
       <ImageTile
@@ -69,13 +71,15 @@ export function BuildingQuickBuild({
                 className={styles.build}
                 padding="compact"
                 variant="ghost"
-                aria-label={`Build ${title}${terms ? ` level ${terms.target_level}` : ''}`}
+                aria-label={`${verb} ${title}${terms ? ` level ${terms.target_level}` : ''}`}
                 aria-describedby={description}
-                title={reason || `Build ${title} level ${terms?.target_level}`}
+                title={
+                  reason || `${verb} ${title} level ${terms?.target_level}`
+                }
                 disabled={!!reason || feedback.phase !== 'hammer'}
                 onClick={submit}
               >
-                <Hammer size={16} aria-hidden="true" />
+                <ActionIcon size={16} aria-hidden="true" />
               </Button>
             </span>
             <span
@@ -121,7 +125,10 @@ export function BuildingQuickBuild({
               </Button>
             </span>
             <VisuallyHidden id={description}>
-              {reason || 'Build the next level on this planet.'}
+              {reason ||
+                (proposal?.queue_position
+                  ? 'Queue the next level. Resources are charged at start.'
+                  : 'Build the next level on this planet.')}
             </VisuallyHidden>
           </div>
         }

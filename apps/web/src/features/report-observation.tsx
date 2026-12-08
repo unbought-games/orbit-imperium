@@ -1,3 +1,4 @@
+import { DevelopmentQueueReport } from './progression/development-queue-report'
 import { MoonLossReport } from './moon-destruction'
 import { PhalanxReport } from './phalanx-report'
 import { debrisResourceKinds, resourceKinds } from './debris-resources'
@@ -238,6 +239,14 @@ function ReportObservationContent({
   shared = false,
 }: ObservationProps) {
   const kind = payload.kind
+  if (kind === 'DevelopmentQueueCleared')
+    return (
+      <DevelopmentQueueReport
+        notice={
+          payload as components['schemas']['DevelopmentQueueClearedPayload4']
+        }
+      />
+    )
   if (
     kind === 'MoonDestroyed' ||
     kind === 'MoonFleetRedirected' ||

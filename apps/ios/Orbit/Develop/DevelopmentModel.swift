@@ -101,10 +101,10 @@ struct DevelopmentItem: Identifiable {
         return "Level \(level)"
     }
 
-    func request(body id: String, quantity: String) -> JSONValue? {
+    func request(body id: String, quantity: String, demolition: Bool = false) -> JSONValue? {
         guard !id.isEmpty else { return nil }
         switch kind {
-        case "Building": return ["type": "Upgrade", "body": .string(id), "building": .string(self.id)]
+        case "Building": return ["type": .string(demolition ? "Demolition" : "Upgrade"), "body": .string(id), "building": .string(self.id)]
         case "Research": return ["type": "Research", "host": .string(id), "research": .string(self.id)]
         case "Ship", "Defense", "Missile":
             guard let count = DevelopFormat.quantity(quantity) else { return nil }
@@ -169,6 +169,7 @@ struct DevelopmentQuote {
         let operation: String
         switch request["type"] {
         case "Upgrade": operation = "StartUpgrade"
+        case "Demolition": operation = "StartDemolition"
         case "Research": operation = "StartResearch"
         case "Manufacture": operation = "StartManufacture"
         default: return nil
@@ -183,15 +184,24 @@ struct DevelopmentQuote {
 struct DevelopmentConfirmation {
     let operationIDs: Set<String>
     let targetLevel: Int?
+    var wasQueued = false
 
     func message(for item: DevelopmentItem, snapshot: DevelopmentSnapshot) -> String? {
         if item.isManufactured { return "\(item.name) order accepted." }
-        if let targetLevel, let current = snapshot.level(kind: item.kind, id: item.id), current >= targetLevel {
-            return "\(item.name) reached level \(targetLevel)."
-        }
         let work = item.kind == "Research"
             ? [snapshot.view["progression"]["research_operation"]]
             : snapshot.view["constructions"].arrayValue.filter { $0["body"] == snapshot.body["id"] }
+        if wasQueued {
+            let key = item.kind == "Research" ? "research" : "building"
+            if work.contains(where: { $0["waiting"].arrayValue.contains(where: {
+                $0[key].stringValue == item.id && $0["target_level"].intValue == targetLevel &&
+                (item.kind != "Research" || $0["host"] == snapshot.body["id"])
+            }) }) { return "\(item.name) queued." }
+            return nil
+        }
+        if let targetLevel, let current = snapshot.level(kind: item.kind, id: item.id), current >= targetLevel {
+            return "\(item.name) reached level \(targetLevel)."
+        }
         guard work.contains(where: { $0["id"].stringValue.map(operationIDs.contains) == true }) else { return nil }
         return item.kind == "Research" ? "\(item.name) research started." : "\(item.name) upgrade started."
     }

@@ -31,15 +31,18 @@ export function useBuildingQuickBuild({
   const work = buildingProgress(state, request.body)
   // Cost-only queries remain reusable while work is active. Command eligibility
   // must be inspected again after confirmed completion or cancellation.
+  const queueEnabled =
+    (view.progression.limits.development_queue_depth ?? 1) > 1
+  const blockedByWork = work && !queueEnabled
   const inspection = useProgressionOptions(
     model,
     view,
-    unavailable || work ? null : request,
+    unavailable || blockedByWork ? null : request,
   )
   const command = progressionCommand(inspection.proposal)
   const reason = unavailable
     ? unavailable
-    : work
+    : blockedByWork
       ? 'Construction already in progress'
       : inspection.loading
         ? 'Loading build details…'
@@ -48,7 +51,11 @@ export function useBuildingQuickBuild({
           : command && pending(model, command)
             ? 'Waiting for a pending command'
             : inspection.proposal?.blockers.length
-              ? 'Build requirements not met'
+              ? inspection.proposal.blockers.some(
+                  (b) => b.code === 'QueueCapacity',
+                )
+                ? 'Construction queue full'
+                : 'Build requirements not met'
               : !command
                 ? 'Construction is unavailable'
                 : ''
@@ -67,7 +74,11 @@ export function useBuildingQuickBuild({
         inspection.proposal
       ) {
         void model.send(command, inspection.proposal, (key) => {
-          setGesture({ key, at: model.store.getState().now })
+          setGesture({
+            key,
+            at: model.store.getState().now,
+            queued: !!inspection.proposal?.queue_position,
+          })
         })
       }
     },

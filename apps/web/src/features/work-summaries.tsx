@@ -1,3 +1,5 @@
+import { upcomingLevelOrders } from './progression/development-queue'
+import { WorkQueue, UpcomingOrders } from './work-queue'
 import { workSummaryTiming } from './work-summary-timing'
 import { useUniverseName } from '../shell/session-context'
 import type { BoundView } from '../client-model/commands'
@@ -189,6 +191,19 @@ export function WorkSummaries({
               category === 'research' && researchHost
                 ? `Host ${bodyName(researchHost)} [${researchHost.coordinates.galaxy}:${researchHost.coordinates.system}:${researchHost.coordinates.position}]`
                 : null
+            const confirmed =
+              category === 'buildings'
+                ? workView.protocol !== 2
+                  ? workView.constructions.find((x) => x.body === body.id)
+                  : undefined
+                : category === 'research'
+                  ? confirmedResearch
+                  : undefined
+            const orders = upcomingLevelOrders(
+              confirmed,
+              workView,
+              layout === 'directive' ? undefined : session?.model,
+            )
             const cancel = layout !== 'directive' &&
               work &&
               session &&
@@ -206,6 +221,7 @@ export function WorkSummaries({
                   review={
                     <CancellationReview
                       question={`Stop ${name}?`}
+                      waiting={confirmed?.waiting?.length}
                       paid={work.paid}
                     />
                   }
@@ -250,22 +266,31 @@ export function WorkSummaries({
                 <Heading level={2}>{title}</Heading>
                 {catalogWork &&
                 (category === 'buildings' ? construction : research) ? (
-                  <LevelWorkSummary
-                    item={
-                      category === 'buildings' && construction
-                        ? { kind: 'Building', id: construction.building }
-                        : { kind: 'Research', id: research!.research }
-                    }
-                    work={work}
-                    target={target}
-                    host={host}
-                    percent={
+                  <WorkQueue
+                    label={
                       category === 'buildings'
-                        ? constructionPercent
-                        : researchPercent
+                        ? 'Construction queue'
+                        : 'Research queue'
                     }
-                    cancel={cancel}
-                  />
+                    orders={orders}
+                  >
+                    <LevelWorkSummary
+                      item={
+                        category === 'buildings' && construction
+                          ? { kind: 'Building', id: construction.building }
+                          : { kind: 'Research', id: research!.research }
+                      }
+                      work={work}
+                      target={target}
+                      host={host}
+                      percent={
+                        category === 'buildings'
+                          ? constructionPercent
+                          : researchPercent
+                      }
+                      cancel={cancel}
+                    />
+                  </WorkQueue>
                 ) : layout === 'directive' &&
                   category === 'research' &&
                   research &&
@@ -351,6 +376,14 @@ export function WorkSummaries({
                       )}
                     </p>
                   </div>
+                )}
+                {!catalogWork && orders.length > 0 && (
+                  <UpcomingOrders
+                    orders={orders}
+                    className={
+                      layout === 'directive' ? styles.directiveQueue : undefined
+                    }
+                  />
                 )}
                 <div className={styles.actions}>
                   {!catalogWork && cancel}
