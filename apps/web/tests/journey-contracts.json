@@ -981,7 +981,7 @@
     "titlePath": [
       "iOS installed app keeps scrolling, fixed navigation and menu taps after resizing"
     ],
-    "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
+    "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations. Opening and dismissing Command uplink must preserve the page position and keep the orb and dock anchored."
   },
   {
     "file": "live-chat.spec.ts",
