@@ -103,6 +103,25 @@ final class DevelopmentOrderTests: XCTestCase {
                        "Metal Mine reached level 0.")
     }
 
+    func testCompletedReceiptDisappearsWhenLaterWorkMovesPastItsTarget() throws {
+        let technology: JSONValue = ["key": ["kind": "Research", "id": "EnergyTechnology"]]
+        for (definition, demolition, laterLevel) in [(building, true, 2), (building, false, 4), (technology, false, 4)] {
+            let item = try XCTUnwrap(DevelopmentItem(definition))
+            let request = try XCTUnwrap(item.request(body: "haven", quantity: "1", demolition: demolition))
+            let reply: JSONValue = ["request": request, "binding": binding, "terms": ["target_level": 3], "blockers": []]
+            let quote = try XCTUnwrap(DevelopmentQuote(reply: reply, request: request, binding: binding))
+            let receipt = DevelopmentConfirmation(quote: quote, receipt: ["result_ids": ["finished"]])
+            func message(at level: Int) -> String? {
+                let observed = JSONValue.int(Int64(level))
+                let view: JSONValue = ["constructions": [], "research": [["research": "EnergyTechnology", "level": observed]]]
+                let body: JSONValue = ["id": "haven", "levels": ["MetalMine": observed]]
+                return receipt.message(for: item, snapshot: .init(view: view, body: body))
+            }
+            XCTAssertEqual(message(at: 3), "\(item.name) reached level 3.")
+            XCTAssertNil(message(at: laterLevel), "\(item.name) is now level \(laterLevel)")
+        }
+    }
+
     func testManufacturingUsesExactQuotedQuantity() throws {
         let item = try XCTUnwrap(DevelopmentItem(ship))
         let max = "9223372036854775807"

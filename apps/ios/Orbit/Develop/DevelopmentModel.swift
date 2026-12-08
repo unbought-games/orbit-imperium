@@ -223,8 +223,7 @@ struct DevelopmentConfirmation {
             if demolition { return "\(item.name) demolition started." }
             return research ? "\(item.name) research started." : "\(item.name) upgrade started."
         }
-        guard let current = snapshot.level(kind: item.kind, id: item.id),
-              demolition ? current <= targetLevel : current >= targetLevel else { return nil }
+        guard snapshot.level(kind: item.kind, id: item.id) == targetLevel else { return nil }
         return "\(item.name) reached level \(targetLevel)."
     }
 }

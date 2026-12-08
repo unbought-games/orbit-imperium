@@ -78,7 +78,6 @@ export function useBuildingQuickBuild({
           setGesture({
             key,
             at: model.store.getState().now,
-            queued: !!inspection.proposal?.queue_position,
           })
         })
       }

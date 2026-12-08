@@ -1,18 +1,23 @@
 import { expect, it } from 'vitest'
 import { createGameStore } from '../../client-model/game-store'
-import type { Attempt, BoundView } from '../../client-model/commands'
+import {
+  attemptKey,
+  type Attempt,
+  type BoundView,
+} from '../../client-model/commands'
+import { progressionFixture } from './progression-test-fixture'
 import { quickBuildFeedback } from './quick-build-feedback'
 
 const target = {
   body: 'planet',
   item: { kind: 'Building', id: 'SolarPlant' },
 } as const
-const gesture = { key: 'build', at: 100 }
+const binding = { account: 'a', player: 'p', universe: 'u', epoch: 'e' }
+const gesture = { key: attemptKey(binding, 'build'), at: 100 }
 function fixture(status: Attempt['status'] = 'committed') {
   const state = createGameStore().getState()
   state.now = 100
   state.receivedAt = 100
-  const binding = { account: 'a', player: 'p', universe: 'u', epoch: 'e' }
   const paid = { metal: '0', crystal: '0', deuterium: '0' }
   state.view = {
     protocol: 3,
@@ -79,8 +84,43 @@ function fixture(status: Attempt['status'] = 'committed') {
     receipt: null,
     reconciled: status === 'committed',
   }
-  state.attempts.set('build', attempt)
+  state.attempts.set(gesture.key, attempt)
   return state
+}
+
+function saveBuildIntent(
+  state: ReturnType<typeof fixture>,
+  queuePosition?: number,
+) {
+  const { source } = progressionFixture()
+  source.binding = binding
+  source.terms_hash = 'hash'
+  source.request = {
+    type: 'Upgrade',
+    body: target.body,
+    building: target.item.id,
+  }
+  source.terms = {
+    type: 'Building',
+    body: target.body,
+    building: target.item.id,
+    action: 'Upgrade',
+    source_level: queuePosition ? 2 : 1,
+    target_level: queuePosition ? 3 : 2,
+    duration_ms: 60000,
+    required_energy: '0',
+    reserve_fields: 1,
+    profile_hash: 'hash',
+    paid: { metal: '0', crystal: '0', deuterium: '0' },
+    formula: 'BuildingRedesign2011',
+    facilities: [],
+  }
+  source.queue_position = queuePosition
+  state.intents.set(gesture.key, {
+    quote: { ...source, protocol: 3 },
+    baseRevision: '1',
+    submittedAt: 100,
+  })
 }
 
 it('holds the optimistic check for three seconds even when confirmation arrives immediately', () => {
@@ -126,8 +166,8 @@ it('waits for an authoritative completion instead of advancing the level or repl
 it('keeps late confirmation pending after acknowledgment and changes to countdown only on confirmed work', () => {
   const state = fixture('pending')
   state.view!.constructions = []
-  const attempt = state.attempts.get('build')!
-  state.intents.set('build', {
+  const attempt = state.attempts.get(gesture.key)!
+  state.intents.set(gesture.key, {
     quote: {
       profile_hash: 'hash',
       terms_hash: 'hash',
@@ -147,13 +187,59 @@ it('keeps late confirmation pending after acknowledgment and changes to countdow
   state.now = 8100
   expect(quickBuildFeedback(state, target, gesture).phase).toBe('pending')
   state.view!.constructions = fixture().view!.constructions
-  state.attempts.set('build', {
+  state.attempts.set(gesture.key, {
     ...attempt,
     status: 'committed',
     reconciled: true,
   })
   state.intents.clear()
   expect(quickBuildFeedback(state, target, gesture).phase).toBe('countdown')
+})
+
+it('shows the confirmed active timer before its immediate start receipt reconciles', () => {
+  const state = fixture('committed')
+  const attempt = state.attempts.get(gesture.key)!
+  if (attempt.envelope.protocol !== 3)
+    throw Error('Expected progression envelope')
+  state.attempts.set(gesture.key, {
+    ...attempt,
+    envelope: attempt.envelope,
+    reconciled: false,
+    receipt: {
+      status: 'Committed',
+      protocol: 3,
+      binding,
+      command_id: 'build',
+      admitted_at: 100,
+      executed_at: 101,
+      minimum_viewer_revision: '2',
+      result_ids: ['operation'],
+    },
+  })
+  saveBuildIntent(state)
+  state.now = 3100
+  expect(quickBuildFeedback(state, target, gesture, true)).toMatchObject({
+    phase: 'countdown',
+    status: 'In progress',
+    work: { targetLevel: 2, countdown: '57s' },
+  })
+})
+
+it('recovers the pending queue action from its original inspection when revisiting the tile', () => {
+  const state = fixture('pending')
+  saveBuildIntent(state, 2)
+  expect(quickBuildFeedback(state, target, null, true)).toMatchObject({
+    phase: 'pending',
+    status: 'Confirming queued order',
+  })
+})
+
+it('keeps a restored unresolved order pending when its original quote is missing', () => {
+  const state = fixture('pending')
+  expect(quickBuildFeedback(state, target, null, true)).toMatchObject({
+    phase: 'pending',
+    status: 'Checking order status',
+  })
 })
 
 it('offers the next level on the active building only when its queue inspection allows it', () => {
@@ -168,19 +254,19 @@ it('offers the next level on the active building only when its queue inspection 
 
 it('keeps an unresolved queued command separate from the active level', () => {
   const state = fixture('pending')
-  const enqueue = { ...gesture, queued: true }
-  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+  saveBuildIntent(state, 2)
+  expect(quickBuildFeedback(state, target, gesture, true)).toMatchObject({
     phase: 'check',
     status: 'Confirming queued order',
   })
   state.now += 3000
-  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+  expect(quickBuildFeedback(state, target, gesture, true)).toMatchObject({
     phase: 'pending',
     status: 'Confirming queued order',
   })
   const attempt = state.attempts.get(gesture.key)!
   state.attempts.set(gesture.key, { ...attempt, status: 'uncertain' })
-  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+  expect(quickBuildFeedback(state, target, gesture, true)).toMatchObject({
     phase: 'uncertain',
     recoveryId: 'build',
   })
@@ -188,11 +274,11 @@ it('keeps an unresolved queued command separate from the active level', () => {
 
 it('holds a committed queued acknowledgment until the next action can replace it', () => {
   const state = fixture()
-  const enqueue = { ...gesture, queued: true }
-  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+  saveBuildIntent(state, 2)
+  expect(quickBuildFeedback(state, target, gesture, true)).toMatchObject({
     phase: 'check',
     status: 'Construction queued',
   })
   state.now += 3000
-  expect(quickBuildFeedback(state, target, enqueue, true).phase).toBe('hammer')
+  expect(quickBuildFeedback(state, target, gesture, true).phase).toBe('hammer')
 })

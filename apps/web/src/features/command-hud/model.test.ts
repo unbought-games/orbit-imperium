@@ -77,7 +77,7 @@ describe('live HUD sources', () => {
     ])
     expect(changedHudTargets(after, after)).toEqual([])
     expect(noticeContent(after, { kind: 'command', id: 'a' })?.title).toBe(
-      'Construction started',
+      'Construction order accepted',
     )
   })
   it('keeps incoming warnings until server removal, and uses only visible ship intelligence', () => {
@@ -555,6 +555,11 @@ it.each(['StartUpgrade', 'StartDemolition', 'StartResearch'] as const)(
     expect(noticeContent(state, target)).toMatchObject({
       title: job + ' started',
       detail: `${name} → level ${common.target_level} · 1m`,
+    })
+    state.intents.delete('order')
+    expect(noticeContent(state, target)).toMatchObject({
+      title: job + ' order accepted',
+      detail: name,
     })
   },
 )

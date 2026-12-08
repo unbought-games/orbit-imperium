@@ -267,8 +267,9 @@ function commandContent(state: GameState, key: string): NoticeContent | null {
         : formatDuration(material.duration_ms)
       detail = `${name} → level ${material.target_level} · ${timing}`
     }
+    const outcome = !quote ? 'order accepted' : position ? 'queued' : 'started'
     return {
-      title: `${job} ${position ? 'queued' : 'started'}`,
+      title: `${job} ${outcome}`,
       detail,
       tone: 'green',
       icon: research ? 'research' : 'building',
