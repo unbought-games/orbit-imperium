@@ -1,4 +1,5 @@
 import type { GameState } from '../../client-model/game-store'
+import { activeAttempt } from '../../client-model/game-projection'
 import { buildingProgress } from '../../client-model/building-progress'
 import {
   latestProgressionAttempt,
@@ -14,6 +15,7 @@ export function quickBuildFeedback(
   state: GameState,
   target: ActionTarget,
   gesture: BuildGesture | null,
+  canQueue = false,
 ) {
   const latest = latestProgressionAttempt(state.attempts, target)
   const submitted = gesture ? state.attempts.get(gesture.key) : undefined
@@ -29,31 +31,42 @@ export function quickBuildFeedback(
     submitted.status !== 'uncertain' &&
     state.now - gesture.at < BUILD_ACKNOWLEDGMENT_MS
   )
-  const phase = uncertain
-    ? 'uncertain'
-    : acknowledging
-      ? 'check'
-      : work
-        ? work.status === 'In progress' && work.secondsRemaining !== null
-          ? 'countdown'
-          : 'pending'
-        : 'hammer'
+  let phase: 'hammer' | 'uncertain' | 'check' | 'pending' | 'countdown' =
+    'hammer'
+  let status =
+    work?.secondsRemaining === null
+      ? 'Checking completion'
+      : (work?.status ?? '')
+  if (uncertain) {
+    phase = 'uncertain'
+    status = 'Build confirmation delayed. Check status.'
+  } else if (acknowledging) {
+    phase = 'check'
+    if (gesture?.queued) {
+      status =
+        submitted?.status === 'committed'
+          ? 'Construction queued'
+          : 'Confirming queued order'
+    } else {
+      status =
+        work?.status === 'In progress'
+          ? 'Construction started'
+          : 'Build requested; confirming'
+    }
+  } else if (latest && activeAttempt(latest, state.view)) {
+    phase = 'pending'
+    if (gesture?.queued && submitted === latest)
+      status = 'Confirming queued order'
+  } else if (work) {
+    if (work.status !== 'In progress' || work.secondsRemaining === null)
+      phase = 'pending'
+    else if (!canQueue) phase = 'countdown'
+  }
   return {
     phase,
     problem,
     work,
     recoveryId: uncertain ? latest.envelope.command_id : null,
-    status:
-      phase === 'check'
-        ? gesture?.queued && submitted?.status === 'committed'
-          ? 'Construction queued'
-          : work?.status === 'In progress'
-            ? 'Construction started'
-            : 'Build requested; confirming'
-        : phase === 'uncertain'
-          ? 'Build confirmation delayed. Check status.'
-          : work?.secondsRemaining === null
-            ? 'Checking completion'
-            : (work?.status ?? ''),
+    status,
   }
 }

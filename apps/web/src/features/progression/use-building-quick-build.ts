@@ -20,14 +20,6 @@ export function useBuildingQuickBuild({
 }) {
   const state = useStore(model.store)
   const [gesture, setGesture] = useState<BuildGesture | null>(null)
-  const feedback = quickBuildFeedback(
-    state,
-    {
-      body: request.body,
-      item: { kind: 'Building', id: request.building },
-    },
-    gesture,
-  )
   const work = buildingProgress(state, request.body)
   // Cost-only queries remain reusable while work is active. Command eligibility
   // must be inspected again after confirmed completion or cancellation.
@@ -59,6 +51,15 @@ export function useBuildingQuickBuild({
               : !command
                 ? 'Construction is unavailable'
                 : ''
+  const feedback = quickBuildFeedback(
+    state,
+    {
+      body: request.body,
+      item: { kind: 'Building', id: request.building },
+    },
+    gesture,
+    !reason && !!inspection.proposal?.queue_position,
+  )
   return {
     ...inspection,
     reason,

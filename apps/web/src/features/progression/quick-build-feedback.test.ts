@@ -155,3 +155,44 @@ it('keeps late confirmation pending after acknowledgment and changes to countdow
   state.intents.clear()
   expect(quickBuildFeedback(state, target, gesture).phase).toBe('countdown')
 })
+
+it('offers the next level on the active building only when its queue inspection allows it', () => {
+  const state = fixture()
+  expect(quickBuildFeedback(state, target, null, true)).toMatchObject({
+    phase: 'hammer',
+    work: { targetLevel: 2, status: 'In progress' },
+  })
+  // A full queue, depth one or a not-yet-delivered quote keeps the active timer.
+  expect(quickBuildFeedback(state, target, null, false).phase).toBe('countdown')
+})
+
+it('keeps an unresolved queued command separate from the active level', () => {
+  const state = fixture('pending')
+  const enqueue = { ...gesture, queued: true }
+  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+    phase: 'check',
+    status: 'Confirming queued order',
+  })
+  state.now += 3000
+  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+    phase: 'pending',
+    status: 'Confirming queued order',
+  })
+  const attempt = state.attempts.get(gesture.key)!
+  state.attempts.set(gesture.key, { ...attempt, status: 'uncertain' })
+  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+    phase: 'uncertain',
+    recoveryId: 'build',
+  })
+})
+
+it('holds a committed queued acknowledgment until the next action can replace it', () => {
+  const state = fixture()
+  const enqueue = { ...gesture, queued: true }
+  expect(quickBuildFeedback(state, target, enqueue, true)).toMatchObject({
+    phase: 'check',
+    status: 'Construction queued',
+  })
+  state.now += 3000
+  expect(quickBuildFeedback(state, target, enqueue, true).phase).toBe('hammer')
+})

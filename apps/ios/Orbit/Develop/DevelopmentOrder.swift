@@ -19,6 +19,7 @@ struct DevelopmentOrder: View {
     @State private var demolition = false
     @State private var reviewedDemolition: JSONValue?
     @State private var confirmation: DevelopmentConfirmation?
+    @State private var revealedCommand: String?
     let area: DevelopmentArea
     let itemID: String
 
@@ -39,22 +40,21 @@ struct DevelopmentOrder: View {
     }
 
     var body: some View {
-        DevelopPage(title: DevelopFormat.label(itemID)) {
-            if let item {
-                HStack(spacing: 16) {
-                    DevelopmentArt(id: item.id, large: true)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(item.status(in: snapshot)).font(.system(.title2, design: .serif).weight(.semibold))
-                        Text(ColonyLabel.name(game.selectedBody)).font(.subheadline).foregroundStyle(OrbitPalette.muted)
+        ScrollViewReader { scroll in
+            DevelopPage(title: DevelopFormat.label(itemID)) {
+                if let item {
+                    HStack(spacing: 16) {
+                        DevelopmentArt(id: item.id, large: true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.status(in: snapshot)).font(.system(.title2, design: .serif).weight(.semibold))
+                            Text(ColonyLabel.name(game.selectedBody)).font(.subheadline).foregroundStyle(OrbitPalette.muted)
+                        }
                     }
-                }
-                if !demolition, !snapshot.isLevelInProgress(item), let message = confirmation?.message(for: item, snapshot: snapshot) {
-                    Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(OrbitPalette.ice)
-                        .accessibilityIdentifier("development-confirmation")
-                }
-                DevelopmentQueue(scope: area, itemID: item.id)
-                if canPlan || !snapshot.isLevelInProgress(item) { orderControls(item) }
-            } else { Text("This item is unavailable on the selected body.") }
+                    DevelopmentQueue(scope: area, itemID: item.id)
+                    confirmationNotice(for: item, scroll: scroll)
+                    if canPlan || !snapshot.isLevelInProgress(item) { orderControls(item) }
+                } else { Text("This item is unavailable on the selected body.") }
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
@@ -79,6 +79,25 @@ struct DevelopmentOrder: View {
             }
         }
         .onChange(of: quantity) { _, _ in confirmation = nil }
+    }
+
+    @ViewBuilder private func confirmationNotice(for item: DevelopmentItem, scroll: ScrollViewProxy) -> some View {
+        if let confirmation, let message = confirmation.message(for: item, snapshot: snapshot) {
+            // Wait for the refreshed action to have its final height before positioning the receipt.
+            let ready = currentQuote != nil || failed || inspection.request == nil
+            let commandToReveal = ready ? confirmation.commandID : nil
+            Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(OrbitPalette.ice)
+                .accessibilityIdentifier("development-confirmation")
+                .id("development-confirmation")
+                .task(id: commandToReveal) {
+                    guard let commandID = commandToReveal, commandID != revealedCommand else { return }
+                    // Leave the rest of the viewport for the next quote and its action.
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    revealedCommand = commandID
+                    scroll.scrollTo("development-confirmation", anchor: .top)
+                }
+        }
     }
 
     @ViewBuilder private func orderControls(_ item: DevelopmentItem) -> some View {
@@ -198,15 +217,13 @@ struct DevelopmentOrder: View {
 
     @MainActor private func submit(_ command: JSONValue, item: DevelopmentItem) async {
         defer { submitting = false }
-        guard currentQuote?.command(for: inspection.request, binding: game.binding) == command else { return }
+        guard let acceptedQuote = currentQuote,
+              acceptedQuote.command(for: inspection.request, binding: game.binding) == command else { return }
         let origin = game.selectedBodyID
-        let wasQueued = currentQuote?.reply["queue_position"].intValue != nil
-        let targetLevel = currentQuote?.terms["target_level"].intValue
         do {
             let receipt = try await game.submit(command: command)
             guard origin == game.selectedBodyID else { return }
-            confirmation = .init(operationIDs: Set(receipt["result_ids"].arrayValue.compactMap(\.stringValue)),
-                                 targetLevel: targetLevel, wasQueued: wasQueued)
+            confirmation = .init(quote: acceptedQuote, receipt: receipt)
         } catch {
             if !(error is CancellationError) { game.report(error, operation: "Start \(item.name)") }
         }

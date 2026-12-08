@@ -182,27 +182,49 @@ struct DevelopmentQuote {
 }
 
 struct DevelopmentConfirmation {
-    let operationIDs: Set<String>
-    let targetLevel: Int?
-    var wasQueued = false
+    let commandID: String?
+    private let request: JSONValue
+    private let operationIDs: Set<String>
+    private let targetLevel: Int?
+    private let queuePosition: Int?
+
+    init(quote: DevelopmentQuote, receipt: JSONValue) {
+        commandID = receipt["command_id"].stringValue
+        request = quote.request
+        operationIDs = Set(receipt["result_ids"].arrayValue.compactMap(\.stringValue))
+        targetLevel = quote.terms["target_level"].intValue
+        queuePosition = quote.reply["queue_position"].intValue
+    }
 
     func message(for item: DevelopmentItem, snapshot: DevelopmentSnapshot) -> String? {
-        if item.isManufactured { return "\(item.name) order accepted." }
-        let work = item.kind == "Research"
-            ? [snapshot.view["progression"]["research_operation"]]
-            : snapshot.view["constructions"].arrayValue.filter { $0["body"] == snapshot.body["id"] }
-        if wasQueued {
-            let key = item.kind == "Research" ? "research" : "building"
-            if work.contains(where: { $0["waiting"].arrayValue.contains(where: {
-                $0[key].stringValue == item.id && $0["target_level"].intValue == targetLevel &&
-                (item.kind != "Research" || $0["host"] == snapshot.body["id"])
-            }) }) { return "\(item.name) queued." }
-            return nil
+        let research = item.kind == "Research"
+        guard request[research ? "host" : "body"] == snapshot.body["id"] else { return nil }
+        if item.isManufactured {
+            return request["item"] == item.entry["key"] ? "\(item.name) order accepted." : nil
         }
-        if let targetLevel, let current = snapshot.level(kind: item.kind, id: item.id), current >= targetLevel {
-            return "\(item.name) reached level \(targetLevel)."
+        let key = research ? "research" : "building"
+        guard request[key].stringValue == item.id, let targetLevel else { return nil }
+        let operations = research ? [snapshot.view["progression"]["research_operation"]]
+                                  : snapshot.view["constructions"].arrayValue.filter { $0["body"] == snapshot.body["id"] }
+        let committed = operations.first { $0["id"].stringValue.map(operationIDs.contains) == true }
+        let demolition = request["type"] == "Demolition"
+        if let queuePosition {
+            // The receipt identifies the active operation. Its waiting orders have no IDs.
+            guard let waiting = committed?["waiting"].arrayValue, queuePosition >= 2,
+                  waiting.indices.contains(queuePosition - 2) else { return nil }
+            let entry = waiting[queuePosition - 2]
+            guard entry[key].stringValue == item.id, entry["target_level"].intValue == targetLevel,
+                  research ? entry["host"] == request["host"] : entry["action"] == request["type"] else { return nil }
+            return demolition ? "Demolition of \(item.name) to level \(targetLevel) queued."
+                              : "\(item.name) level \(targetLevel) queued."
         }
-        guard work.contains(where: { $0["id"].stringValue.map(operationIDs.contains) == true }) else { return nil }
-        return item.kind == "Research" ? "\(item.name) research started." : "\(item.name) upgrade started."
+        if let committed, committed[key].stringValue == item.id, committed["target_level"].intValue == targetLevel,
+           !research || committed["host"] == request["host"] {
+            if demolition { return "\(item.name) demolition started." }
+            return research ? "\(item.name) research started." : "\(item.name) upgrade started."
+        }
+        guard let current = snapshot.level(kind: item.kind, id: item.id),
+              demolition ? current <= targetLevel : current >= targetLevel else { return nil }
+        return "\(item.name) reached level \(targetLevel)."
     }
 }

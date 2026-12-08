@@ -552,8 +552,8 @@ function quoteProfile(quote: SubmittedQuote) {
   return legacyTerms(quote)?.profile_hash
 }
 
-function queuedDevelopment(quote?: SubmittedQuote) {
-  return !!(quote && 'queue_position' in quote && quote.queue_position)
+export function developmentQueuePosition(quote?: SubmittedQuote) {
+  return quote && 'queue_position' in quote ? quote.queue_position : undefined
 }
 
 function material(quote?: SubmittedQuote): S['ProgressionMaterial'] | null {
@@ -598,7 +598,7 @@ export function pendingConstruction(state: GameState, body: string) {
     if (
       (command.type !== 'StartUpgrade' && command.type !== 'StartDemolition') ||
       command.body !== body ||
-      queuedDevelopment(intent.quote)
+      developmentQueuePosition(intent.quote)
     )
       continue
     const terms = material(intent.quote),
@@ -630,7 +630,7 @@ export function pendingConstruction(state: GameState, body: string) {
 export function pendingProgression(state: GameState) {
   return submittedIntents(state).flatMap(({ attempt, intent }) => {
     if (
-      queuedDevelopment(intent.quote) ||
+      developmentQueuePosition(intent.quote) ||
       !overlayApplies(attempt, intent, state.view!)
     )
       return []
@@ -787,7 +787,7 @@ function payment(
   view: BoundView,
   state?: GameState,
 ): { body: string; delta: S['Resources']; refund?: boolean } | null {
-  if (queuedDevelopment(intent.quote)) return null
+  if (developmentQueuePosition(intent.quote)) return null
   const terms = material(intent.quote),
     legacy = legacyTerms(intent.quote)
   if (terms && 'paid' in terms)
@@ -958,7 +958,7 @@ export function projectGameView(state: GameState): BoundView | null {
       const command = attempt.envelope.command
       const terms = material(intent.quote)
       if (
-        !queuedDevelopment(intent.quote) &&
+        !developmentQueuePosition(intent.quote) &&
         terms?.type === 'Building' &&
         terms.body === body.id
       )

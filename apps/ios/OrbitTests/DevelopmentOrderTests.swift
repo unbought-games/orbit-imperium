@@ -33,15 +33,17 @@ final class DevelopmentOrderTests: XCTestCase {
     func testQueuedResearchKeepsSelectedHostAndChecksWaitingListForConfirmation() throws {
         let item = try XCTUnwrap(DevelopmentItem(["key": ["kind": "Research", "id": "EnergyTechnology"]]))
         let request = try XCTUnwrap(item.request(body: "haven", quantity: "1"))
-        let response: JSONValue = ["request": request, "binding": binding, "terms_hash": "queued", "queue_position": 3,
+        let response: JSONValue = ["request": request, "binding": binding, "terms_hash": "queued", "queue_position": 2,
                                    "terms": ["target_level": 4], "blockers": []]
         let quote = try XCTUnwrap(DevelopmentQuote(reply: response, request: request, binding: binding))
         XCTAssertEqual(quote.command(for: request, binding: binding)?["host"], "haven")
         XCTAssertNil(quote.command(for: item.request(body: "meridian", quantity: "1"), binding: binding))
         let view: JSONValue = ["progression": ["research_operation": ["id": "old", "host": "meridian",
-                               "waiting": [["host": "haven", "research": "EnergyTechnology", "target_level": 4]]]]]
-        let confirm = DevelopmentConfirmation(operationIDs: ["old"], targetLevel: 4, wasQueued: true)
-        XCTAssertEqual(confirm.message(for: item, snapshot: .init(view: view, body: ["id": "haven"])), "Energy Technology queued.")
+                               "research": "EnergyTechnology", "target_level": 3, "waiting": [["host": "haven", "research": "EnergyTechnology", "target_level": 4]]]]]
+        let confirm = DevelopmentConfirmation(quote: quote, receipt: ["result_ids": ["old"]])
+        let selected = DevelopmentSnapshot(view: view, body: ["id": "haven"])
+        XCTAssertTrue(selected.isLevelInProgress(item))
+        XCTAssertEqual(confirm.message(for: item, snapshot: selected), "Energy Technology level 4 queued.")
         XCTAssertNil(confirm.message(for: item, snapshot: .init(view: view, body: ["id": "meridian"])))
     }
 
@@ -66,6 +68,41 @@ final class DevelopmentOrderTests: XCTestCase {
         XCTAssertEqual(quote.command(for: request, binding: binding)?["type"], "StartDemolition")
         XCTAssertNil(quote.command(for: item.request(body: "haven", quantity: "1"), binding: binding))
     }
+    func testQueuedDemolitionConfirmsOnlyTheSubmittedSlotActionAndBody() throws {
+        let item = try XCTUnwrap(DevelopmentItem(building))
+        let request = try XCTUnwrap(item.request(body: "haven", quantity: "1", demolition: true))
+        let reply: JSONValue = ["request": request, "binding": binding, "terms": ["target_level": 2],
+                                "queue_position": 3, "blockers": []]
+        let quote = try XCTUnwrap(DevelopmentQuote(reply: reply, request: request, binding: binding))
+        let result = DevelopmentConfirmation(quote: quote, receipt: ["result_ids": ["mine"]])
+        let demolition: JSONValue = ["building": "MetalMine", "action": "Demolition", "target_level": 2]
+        let upgrade: JSONValue = ["building": "MetalMine", "action": "Upgrade", "target_level": 2]
+        func message(_ waiting: [JSONValue], id: JSONValue = "mine", body: JSONValue = "haven") -> String? {
+            let view: JSONValue = ["constructions": [["id": id, "body": "haven", "building": "MetalMine",
+                                                        "target_level": 3, "waiting": .array(waiting)]]]
+            return result.message(for: item, snapshot: .init(view: view, body: ["id": body, "levels": ["MetalMine": 2]]))
+        }
+        XCTAssertEqual(message([upgrade, demolition]), "Demolition of Metal Mine to level 2 queued.")
+        XCTAssertNil(message([demolition, upgrade]))
+        XCTAssertNil(message([demolition]))
+        XCTAssertNil(message([upgrade, demolition], id: "replacement"))
+        XCTAssertNil(message([upgrade, demolition], body: "meridian"))
+    }
+
+    func testRunningAndCompletedDemolitionUseTheDescendingLevel() throws {
+        let item = try XCTUnwrap(DevelopmentItem(building))
+        let request = try XCTUnwrap(item.request(body: "haven", quantity: "1", demolition: true))
+        let reply: JSONValue = ["request": request, "binding": binding, "terms": ["target_level": 0], "blockers": []]
+        let quote = try XCTUnwrap(DevelopmentQuote(reply: reply, request: request, binding: binding))
+        let result = DevelopmentConfirmation(quote: quote, receipt: ["result_ids": ["teardown"]])
+        let started: JSONValue = ["constructions": [["id": "teardown", "body": "haven", "building": "MetalMine", "target_level": 0]]]
+        let original: JSONValue = ["id": "haven", "levels": ["MetalMine": 1]]
+        XCTAssertEqual(result.message(for: item, snapshot: .init(view: started, body: original)), "Metal Mine demolition started.")
+        XCTAssertNil(result.message(for: item, snapshot: .init(view: ["constructions": []], body: original)))
+        XCTAssertEqual(result.message(for: item, snapshot: .init(view: ["constructions": []], body: ["id": "haven", "levels": ["MetalMine": 0]])),
+                       "Metal Mine reached level 0.")
+    }
+
     func testManufacturingUsesExactQuotedQuantity() throws {
         let item = try XCTUnwrap(DevelopmentItem(ship))
         let max = "9223372036854775807"
@@ -83,13 +120,15 @@ final class DevelopmentOrderTests: XCTestCase {
     }
     func testCancelledUpgradeClearsStartedMessageAndCompletionUsesConfirmedLevel() throws {
         let item = try XCTUnwrap(DevelopmentItem(building))
-        let result = DevelopmentConfirmation(operationIDs: ["upgrade-1"], targetLevel: 4)
+        let request = try XCTUnwrap(item.request(body: "haven", quantity: "1"))
+        let reply: JSONValue = ["request": request, "binding": binding, "terms": ["target_level": 4], "blockers": []]
+        let quote = try XCTUnwrap(DevelopmentQuote(reply: reply, request: request, binding: binding))
+        let result = DevelopmentConfirmation(quote: quote, receipt: ["result_ids": ["upgrade-1"]])
         var body: JSONValue = ["id": "haven", "levels": ["MetalMine": 3]]
-        let active: JSONValue = ["constructions": [["body": "haven", "id": "upgrade-1"]]]
-        let activeWork: JSONValue = ["constructions": [["body": "haven", "id": "upgrade-1", "building": "MetalMine"]]]
+        let activeWork: JSONValue = ["constructions": [["body": "haven", "id": "upgrade-1", "building": "MetalMine", "target_level": 4]]]
         XCTAssertTrue(DevelopmentSnapshot(view: activeWork, body: body).isLevelInProgress(item))
         XCTAssertFalse(DevelopmentSnapshot(view: activeWork, body: ["id": "meridian"]).isLevelInProgress(item))
-        XCTAssertEqual(result.message(for: item, snapshot: .init(view: active, body: body)), "Metal Mine upgrade started.")
+        XCTAssertEqual(result.message(for: item, snapshot: .init(view: activeWork, body: body)), "Metal Mine upgrade started.")
         XCTAssertNil(result.message(for: item, snapshot: .init(view: ["constructions": []], body: body)))
         body = ["id": "haven", "levels": ["MetalMine": 4]]
         XCTAssertEqual(result.message(for: item, snapshot: .init(view: ["constructions": []], body: body)), "Metal Mine reached level 4.")
