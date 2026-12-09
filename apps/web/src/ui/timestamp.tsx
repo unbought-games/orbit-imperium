@@ -8,11 +8,11 @@ import {
   type ReactNode,
 } from 'react'
 import { Popover } from '@base-ui/react/popover'
-import { Check, Copy, X } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { Button } from './button'
 import { classes } from './classes'
 import {
-  absoluteTimestamp,
+  timestampFormatter,
   formatCountdown,
   type TimestampInput,
   type TimestampView,
@@ -45,7 +45,7 @@ export type TimestampRootProps = Omit<
 }
 
 type TimestampContextValue = {
-  absolute: ReturnType<typeof absoluteTimestamp>
+  absolute: ReturnType<ReturnType<typeof timestampFormatter>>
   view: TimestampView
   select: (view: TimestampView) => void
   display: (view: TimestampView) => TimestampDisplay
@@ -71,10 +71,11 @@ function TimestampRoot({
   const [selection, setSelection] = useState(defaultView)
   const view = controlledView ?? selection
   const clock = useTimestampClock(now)
-  const absolute = useMemo(
-    () => absoluteTimestamp(value, locale, timeZone),
-    [value, locale, timeZone],
+  const format = useMemo(
+    () => timestampFormatter(locale, timeZone),
+    [locale, timeZone],
   )
+  const absolute = useMemo(() => format(value), [format, value])
   const select = (next: TimestampView) => {
     if (controlledView === undefined) setSelection(next)
     onViewChange?.(next)
@@ -157,7 +158,7 @@ function TimestampTrigger({
 }
 
 const labels: Record<TimestampView, string> = {
-  countdown: 'Countdown',
+  countdown: 'Relative',
   local: 'Local time',
   utc: 'UTC',
 }
@@ -183,18 +184,17 @@ function TimestampOption({
       }}
     >
       {children ?? (
-        <>
+        <span className={styles.choice}>
+          {context.view === view && (
+            <Check size={16} className={styles.indicator} aria-hidden="true" />
+          )}
           <span className={styles.optionLabel}>
             {labels[view]}
-            {context.view === view && <Check size={16} aria-hidden="true" />}
+            {view === 'local' &&
+              ` · ${context.absolute.zone.replaceAll('_', ' ')}`}
           </span>
           <TimestampValue view={view} className={styles.optionValue} />
-          {view === 'local' && (
-            <span className={styles.zone}>
-              {context.absolute.zone.replaceAll('_', ' ')}
-            </span>
-          )}
-        </>
+        </span>
       )}
     </Popover.Close>
   )
@@ -210,7 +210,12 @@ function TimestampCopy({ view, children, ...props }: TimestampCopyProps) {
     text: string
     result: 'success' | 'error'
   } | null>(null)
-  const result = feedback?.text === text ? feedback.result : null
+  // Keep a failed copy selectable while the estimate advances. A checkmark
+  // belongs only to the exact value that made it to the clipboard.
+  const result =
+    feedback?.result === 'error' || feedback?.text === text
+      ? feedback.result
+      : null
   return (
     <>
       <Button
@@ -254,7 +259,7 @@ function TimestampCopy({ view, children, ...props }: TimestampCopyProps) {
           className={styles.copyFallback}
           aria-label={`${labels[view]} to copy`}
           readOnly
-          value={text}
+          value={feedback?.text}
           onFocus={(event) => event.currentTarget.select()}
         />
       )}
@@ -278,16 +283,17 @@ function TimestampContent({
   return (
     <Popover.Portal {...portalProps}>
       <Popover.Positioner
-        sideOffset={8}
+        sideOffset={4}
         align="start"
         positionMethod="fixed"
         sticky
-        collisionAvoidance={{ side: 'shift', align: 'shift' }}
+        collisionAvoidance={{ side: 'flip', align: 'shift' }}
         collisionPadding={12}
         className={styles.positioner}
         {...positionerProps}
       >
         <Popover.Popup
+          aria-label={children == null ? 'Time display' : undefined}
           {...props}
           className={(state) =>
             classes(
@@ -296,39 +302,13 @@ function TimestampContent({
             )
           }
         >
-          {children ?? (
-            <>
-              <header className={styles.header}>
-                <Popover.Title className={styles.title}>
-                  Time display
-                </Popover.Title>
-                <Popover.Close
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-touch"
-                      aria-label="Close time display"
-                    />
-                  }
-                >
-                  <X size={16} aria-hidden="true" />
-                </Popover.Close>
-              </header>
-              <Popover.Description className={styles.description}>
-                Choose how this time appears. Copy an exact time to coordinate.
-              </Popover.Description>
-              <div className={styles.options}>
-                {(['countdown', 'local', 'utc'] as const).map((view) => (
-                  <div className={styles.row} key={view}>
-                    <TimestampOption view={view} />
-                    {(view === 'local' || view === 'utc') && (
-                      <TimestampCopy view={view} />
-                    )}
-                  </div>
-                ))}
+          {children ??
+            (['countdown', 'local', 'utc'] as const).map((view) => (
+              <div className={styles.row} key={view}>
+                <TimestampOption view={view} />
+                {view !== 'countdown' && <TimestampCopy view={view} />}
               </div>
-            </>
-          )}
+            ))}
         </Popover.Popup>
       </Popover.Positioner>
     </Popover.Portal>

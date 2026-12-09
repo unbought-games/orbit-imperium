@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { components } from '../contracts'
 import {
   dispatchSendLabel,
-  missionReturn,
+  missionReturnNote,
   reviewDestination,
 } from './dispatch-review-model'
 type S = components['schemas']
@@ -102,10 +102,12 @@ describe('mission-specific review wording', () => {
     ).toBe('Attack with 9007199254741006 ships')
   })
   it('does not promise a return from deployment, colonization or combat', () => {
-    expect(missionReturn.Deploy.label).toBe('No scheduled return')
-    expect(missionReturn.Colonize.label).toBe('Return if needed')
-    expect(missionReturn.Attack.label).toBe('Return if surviving')
-    expect(missionReturn.Espionage.label).toBe('Return if surviving')
+    expect(missionReturnNote.Deploy).toContain(
+      'transfers ships and cargo permanently',
+    )
+    expect(missionReturnNote.Colonize).toContain('no return leg')
+    expect(missionReturnNote.Attack).toContain('Only surviving ships return')
+    expect(missionReturnNote.Espionage).toContain('Only surviving ships return')
   })
 })
 

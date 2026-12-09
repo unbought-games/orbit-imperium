@@ -47,58 +47,29 @@
   max-width: calc(100vw - 24px);
 }
 .popup {
-  width: 358px;
+  width: 17.5rem;
   max-width: min(var(--available-width), calc(100vw - 24px));
   max-height: var(--available-height);
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 16px;
+  padding: 4px;
   color: var(--text);
   background: linear-gradient(var(--surface-raised), var(--surface));
   border: 1px solid var(--border-control);
-  border-radius: var(--radius-panel);
-  box-shadow: 0 12px 40px #0009;
+  border-radius: var(--radius-control);
+  box-shadow: 0 4px 16px #0007;
   font-size: var(--font-size-sm);
   line-height: 1.5;
-}
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.title {
-  margin: 0;
-  font-family: var(--font-editorial);
-  font-size: var(--font-size-lg);
-  font-weight: 500;
-  color: var(--champagne-light);
-}
-.description {
-  margin: 8px 0 12px;
-  color: var(--text-muted);
-}
-.options {
-  border-top: 1px solid var(--border);
 }
 .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: 8px;
-  border-bottom: 1px solid var(--border);
-}
-.row:last-child {
-  border-bottom: 0;
+  gap: 0 2px;
 }
 .option {
   appearance: none;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  padding: 10px 8px;
-  margin: 3px 0;
+  padding: 3px 4px;
   border: 0;
   border-radius: 3px;
   color: var(--text);
@@ -106,7 +77,6 @@
   text-align: left;
   font: inherit;
   cursor: pointer;
-  min-height: 44px;
 }
 .option:hover {
   background: var(--surface-navigation-hover);
@@ -114,20 +84,34 @@
 .option[aria-pressed='true'] {
   background: var(--surface-selected);
 }
-.optionLabel {
-  display: flex;
+.choice {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  grid-template-areas: 'check time' 'check label';
   align-items: center;
-  gap: 8px;
+  column-gap: 4px;
+  line-height: 1.25;
+}
+.indicator {
+  grid-area: check;
   color: var(--link);
-  font-weight: 600;
 }
 .optionValue {
+  grid-area: time;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   user-select: text;
 }
-.zone {
+.optionLabel {
+  grid-area: label;
   color: var(--text-muted);
-  font-size: var(--font-size-xs);
+  font-size: 0.625rem;
+  overflow-wrap: anywhere;
+}
+@media (pointer: coarse), (max-width: 479px) {
+  .option {
+    min-height: 44px;
+  }
 }
 .copyError {
   grid-column: 1 / -1;
