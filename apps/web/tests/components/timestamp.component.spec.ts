@@ -20,9 +20,9 @@ test('timestamp supports keyboard selection, exact copying, composed triggers an
   const popup = page.getByRole('dialog', { name: 'Time display' })
   await expect(popup).toBeVisible()
   await expect(popup.locator('button[aria-pressed]')).toHaveCount(3)
-  await expect(popup.getByRole('button', { name: /^Relative/ })).toHaveCount(0)
+  await expect(popup.getByRole('button', { name: /^Countdown/ })).toHaveCount(0)
   await expect(
-    popup.getByRole('button', { name: /Countdown/ }),
+    popup.getByRole('button', { name: /^Relative / }),
   ).toHaveAttribute('aria-pressed', 'true')
   await popup.getByRole('button', { name: 'Copy UTC', exact: true }).click()
   await expect(
@@ -86,6 +86,11 @@ test.describe('touch interactions', () => {
     expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(832)
     expect(bounds!.x).toBeGreaterThanOrEqual(12)
     expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(378)
+    await page.getByRole('heading', { level: 1 }).tap()
+    await page.clock.runFor(32)
+    await expect(popup).toHaveCount(0)
+    await expect(trigger).toHaveText('Home in 2m 11s')
+    await trigger.tap()
     await popup.getByRole('button', { name: /^UTC Nov/ }).tap()
     await page.clock.runFor(32)
     await expect(popup).toHaveCount(0)
@@ -100,7 +105,7 @@ test.describe('touch interactions', () => {
     ).toHaveValue('2026-11-13T20:02:11.000Z')
     await page.clock.runFor(32)
     await expect(popup).toBeInViewport({ ratio: 1 })
-    await popup.getByRole('button', { name: /^Countdown/ }).tap()
+    await popup.getByRole('button', { name: /^Relative / }).tap()
     await page.clock.runFor(1000)
     await expect(trigger).toHaveText('Home in 2m 10s')
     await page.clock.runFor(130000)

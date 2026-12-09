@@ -1,7 +1,6 @@
 # Timestamp
 
-A timestamp is an absolute instant with a selectable presentation. This component
-is a standalone foundation; existing game timestamps have not been migrated.
+A timestamp is an absolute instant with a selectable presentation. Fleet planning shares the selected presentation across arrival and return estimates.
 
 ```tsx
 import { Timestamp, type TimestampView } from './ui/timestamp'
@@ -22,19 +21,19 @@ an explicit offset. Zone-less strings are rejected rather than interpreted in
 an observer's local zone. Invalid inputs display a disabled “Time unavailable”.
 Durations without an absolute endpoint are not timestamps.
 
-| Prop                   | Default              | Purpose                                                              |
-| ---------------------- | -------------------- | -------------------------------------------------------------------- |
-| `defaultView`          | `countdown`          | Initial `countdown`, `local`, or `utc` view                          |
-| `view`, `onViewChange` | Uncontrolled         | Share the selected view across related timestamps                    |
-| `variant`              | `inline`             | `inline`, `subtle`, or `chip` appearance                             |
-| `className`, `render`  | —                    | Style the trigger or compose a custom Base UI-compatible control     |
-| `children`             | Formatted time       | Render function receiving `{ view, text, dateTime, expired, valid }` |
-| `locale`               | Browser locale       | Locale used for readable absolute dates                              |
-| `timeZone`             | Browser zone         | Optional IANA override for the local view                            |
-| `now`                  | Shared browser clock | Authoritative current epoch in milliseconds; caller updates it       |
-| `triggerProps`         | —                    | Trigger ref, DOM attributes, styles, disabled state, event handlers  |
-| `contentProps`         | —                    | Popup props plus `positionerProps` and `portalProps`                 |
-| Base UI root props     | Base UI defaults     | `open`, `defaultOpen`, `onOpenChange`, etc.                          |
+| Prop                   | Default              | Purpose                                                                  |
+| ---------------------- | -------------------- | ------------------------------------------------------------------------ |
+| `defaultView`          | `countdown`          | Initial `countdown`, `local`, or `utc` view                              |
+| `view`, `onViewChange` | Uncontrolled         | Share the selected view across related timestamps                        |
+| `variant`              | `inline`             | `inline`, `subtle`, or `chip` appearance                                 |
+| `className`, `render`  | —                    | Style the trigger or compose a custom Base UI-compatible control         |
+| `children`             | Formatted time       | Render function receiving `{ view, text, dateTime, expired, valid }`     |
+| `locale`               | Browser locale       | Locale used for readable absolute dates                                  |
+| `timeZone`             | Browser zone         | Optional IANA override for the local view                                |
+| `now`                  | Shared browser clock | Authoritative current epoch in milliseconds; caller updates it           |
+| `triggerProps`         | —                    | Trigger ref, DOM attributes, styles, disabled state, event handlers      |
+| `contentProps`         | —                    | Popup props, including `aria-label`, `positionerProps` and `portalProps` |
+| Base UI root props     | Base UI defaults     | `open`, `defaultOpen`, `onOpenChange`, etc.                              |
 
 Selections belong to the mounted timestamp and are not persisted. To coordinate
 a group, hold a `TimestampView` in the caller and pass `view`/`onViewChange` to
@@ -91,7 +90,7 @@ Base UI popover. The picker opens on activation, not hover.
 - Copying does not select a view or dismiss the picker. Successful copying gets
   a checkmark and accessible status. If clipboard access fails, the picker shows
   a selectable input with the exact value for manual copying.
-- Countdown is the single relative view: `in 2m 11s` for future timestamps,
+- Relative (the `countdown` view) displays `in 2m 11s` for future timestamps,
   `5m ago` for past timestamps, and `now` at the deadline. It preserves seconds
   and rounds a positive partial second up. This describes time, never game-action
   completion. Use the `expired` render value to show a context-specific label

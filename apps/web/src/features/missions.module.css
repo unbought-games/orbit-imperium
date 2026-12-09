@@ -422,11 +422,32 @@
   min-width: 0;
   padding-block: 4px;
 }
-.flightTiming dl {
+.flightEndpoints,
+.flightCosts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 8px;
   margin: 0;
+}
+.flightCosts {
+  margin-top: 12px;
+}
+.planningTimestamp {
+  color: var(--link);
+  text-wrap: balance;
+  min-height: 24px;
+}
+@media (pointer: coarse), (max-width: 479px) {
+  .planningTimestamp {
+    min-height: 44px;
+  }
+}
+.flightCosts > div {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  row-gap: 0;
 }
 .flightTiming dt {
   color: var(--text-muted);

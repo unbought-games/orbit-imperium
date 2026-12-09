@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { attackGroupStatus, groupFlightSchedule } from './attack-group-model'
+import { attackGroupStatus } from './attack-group-model'
 import type { components } from '../contracts'
 const group: components['schemas']['AttackGroup4'] = {
   id: 'group',
@@ -31,18 +31,6 @@ describe('attack group presentation', () => {
       open: false,
       canJoin: false,
       label: 'Joining closed',
-    })
-  })
-  it('waits for the shared arrival and keeps an independent return', () => {
-    expect(groupFlightSchedule(500, 1000, 2000)).toEqual({
-      arrival: 2000,
-      returnAt: 2500,
-      total: 1500,
-    })
-    expect(groupFlightSchedule(1300, 1000, 2000)).toEqual({
-      arrival: 2300,
-      returnAt: 3600,
-      total: 2600,
     })
   })
 })

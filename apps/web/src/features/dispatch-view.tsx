@@ -441,6 +441,9 @@ export function DispatchView({
               clear()
             }}
             timing={{
+              sharedArrival: view.attack_groups?.find(
+                (group) => group.id === timing?.intent.attack_group,
+              )?.arrival_at,
               holdingMs: mission === 'Hold' ? holdHours * 3600000 : 0,
               terms: timing,
               availableFuel: body.amounts.deuterium,

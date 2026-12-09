@@ -19,7 +19,7 @@ export function TimestampScenario() {
       <div className={styles.grid}>
         <section className={styles.panel} aria-label="Fleet return">
           <h2>Fleet return</h2>
-          <p className={styles.caption}>Countdown · inline</p>
+          <p className={styles.caption}>Relative · inline</p>
           <div className={styles.fleet}>
             <span className={styles.marker}>↗</span>
             <div>

@@ -51,14 +51,13 @@ export function flightSchedule(
   departure: number,
   mission: S['FleetIntent4']['mission'],
   holding = 0,
+  sharedArrival?: number,
 ) {
-  const total =
+  const earliestArrival = departure + duration
+  const arrival = Math.max(earliestArrival, sharedArrival ?? earliestArrival)
+  const returnAt =
     mission === 'Deploy'
-      ? duration
-      : 2 * duration + (mission === 'Hold' ? holding : 0)
-  return {
-    arrival: departure + duration,
-    returnAt: mission === 'Deploy' ? null : departure + total,
-    total,
-  }
+      ? null
+      : arrival + duration + (mission === 'Hold' ? holding : 0)
+  return { arrival, returnAt, total: (returnAt ?? arrival) - departure }
 }
