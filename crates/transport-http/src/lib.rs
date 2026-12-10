@@ -438,6 +438,10 @@ where
         )
         .route("/v1/universes/{id}/reports", post(gameplay::reports::<S>))
         .route(
+            "/v1/universes/{id}/inbox/read",
+            post(gameplay::mark_inbox_read::<S>).layer(DefaultBodyLimit::max(2 * 1024 * 1024)),
+        )
+        .route(
             "/v1/universes/{id}/reports/read",
             post(gameplay::mark_reports_read::<S>).layer(DefaultBodyLimit::max(512 * 1024)),
         )

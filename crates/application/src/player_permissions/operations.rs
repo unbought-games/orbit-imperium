@@ -187,7 +187,31 @@ cases! { social_query(SocialQuery) {
     "Contacts": SocialQuery::Contacts { .. } => Access::Requires(&[read("social.contacts")]),
 } }
 
+cases! { inbox_read(InboxReadTarget) {
+    "ReadReport": InboxReadTarget::ReadReport { .. } => crate::player_permissions::routes::REPORTS_MARK_READ,
+    "Read": InboxReadTarget::Read { .. } => Access::Requires(&[write("social.mark_read")]),
+    "ReadCircular": InboxReadTarget::ReadCircular { .. } => Access::Requires(&[write("social.mark_circular_read")]),
+    "ReadApplication": InboxReadTarget::ReadApplication { .. } => Access::Requires(&[write("social.mark_application_read")]),
+    "ReadPressNotice": InboxReadTarget::ReadPressNotice { .. } => Access::Requires(&[write("press.mark_notice_read")]),
+} }
+
+cases! { archive_inbox(InboxMoveTarget) {
+    "Report": InboxMoveTarget::Report { .. } => Access::Requires(&[write("reports.set_hidden")]),
+    "Conversation": InboxMoveTarget::Conversation { .. } => Access::Requires(&[write("social.hide")]),
+    "Circular": InboxMoveTarget::Circular { .. } => Access::Requires(&[write("social.hide_circular")]),
+    "PressNotice": InboxMoveTarget::PressNotice { .. } => Access::Requires(&[write("press.hide_notice")]),
+} }
+
+cases! { restore_inbox(InboxMoveTarget) {
+    "Report": InboxMoveTarget::Report { .. } => Access::Requires(&[write("reports.set_hidden")]),
+    "Conversation": InboxMoveTarget::Conversation { .. } => Access::Requires(&[write("social.restore")]),
+    "Circular": InboxMoveTarget::Circular { .. } => Access::Requires(&[write("social.restore_circular")]),
+    "PressNotice": InboxMoveTarget::PressNotice { .. } => Access::Requires(&[write("press.restore_notice")]),
+} }
+
 cases! { social_action(SocialAction) {
+    "ArchiveInbox": SocialAction::ArchiveInbox { .. } => Access::Each("archive_inbox"),
+    "RestoreInbox": SocialAction::RestoreInbox { .. } => Access::Each("restore_inbox"),
     "Send": SocialAction::Send { .. } => Access::Requires(&[write("social.send")]),
     "Read": SocialAction::Read { .. } => Access::Requires(&[write("social.mark_read")]),
     "Hide": SocialAction::Hide { .. } => Access::Requires(&[write("social.hide")]),
@@ -297,6 +321,9 @@ pub const GROUPS: &[(&str, CaseTable)] = &[
     ("chat_query", chat_query::CASES),
     ("chat_action", chat_action::CASES),
     ("social_query", social_query::CASES),
+    ("inbox_read", inbox_read::CASES),
+    ("archive_inbox", archive_inbox::CASES),
+    ("restore_inbox", restore_inbox::CASES),
     ("social_action", social_action::CASES),
     ("press_query", press_query::CASES),
     ("press_action", press_action::CASES),

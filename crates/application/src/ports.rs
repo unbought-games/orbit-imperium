@@ -680,6 +680,12 @@ pub trait GameStore: Send + Sync {
     {
         async { Err(StoreError::Unavailable) }
     }
+    fn mark_inbox_read(
+        &self,
+        _q: InboxReadRequest,
+    ) -> impl std::future::Future<Output = Result<ReportsReadResult, StoreError>> + Send {
+        async { Err(StoreError::Unavailable) }
+    }
     fn mark_reports_read(
         &self,
         _q: ReportsReadRequest,

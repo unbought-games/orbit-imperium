@@ -446,11 +446,22 @@ impl GameStore for PgStore {
             .await?
             .into_quote())
     }
+    async fn mark_inbox_read(&self, q: InboxReadRequest) -> Result<ReportsReadResult, StoreError> {
+        let selection = crate::inbox_reads::Selection::from_targets(&q.targets)?;
+        let reports = ReportsReadRequest {
+            context: q.context,
+            reports: selection.reports.iter().copied().collect(),
+        };
+        self.read_inbox_selection(reports, Some(selection)).await
+    }
     async fn mark_reports_read(
         &self,
         q: ReportsReadRequest,
     ) -> Result<ReportsReadResult, StoreError> {
-        self.read_report_selection(q).await
+        if !q.valid_size() {
+            return Err(StoreError::Conflict);
+        }
+        self.read_inbox_selection(q, None).await
     }
     async fn world_reports(
         &self,

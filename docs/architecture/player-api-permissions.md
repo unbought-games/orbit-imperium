@@ -82,6 +82,7 @@ These are writes. POST `commands` and POST `machine/commands` use the decoded co
 | SetTutorialPresentation, OpenTutorial, ReviewProductionSettings | `tutorial.set_presentation`, `tutorial.open`, `tutorial.review_production` |
 | RecordForegroundPresence via POST `presence` | `presence.record` |
 | MarkReportRead, MarkReportsRead, or POST `reports/read` | `reports.mark_read` |
+| POST `inbox/read` | Each selected target requires its corresponding write permission from `reports.mark_read`, `social.mark_read`, `social.mark_circular_read`, `social.mark_application_read`, or `press.mark_notice_read`. |
 | SetReportStarred | `reports.set_starred` |
 | SetReportHidden, SetReportsHidden | `reports.set_hidden` |
 | ArchiveReport | `reports.set_hidden`. Archiving preserves the public link for both values of the legacy `revoke_share` field. |
@@ -110,6 +111,7 @@ The prefix in the last column applies to every suffix on that row. For example, 
 | Same | Read | PressNotices | `press.inbox`. The summary grants unread counts only, including the optional press count. Circulars can include the recipient's application notices. |
 | POST `social/commands` | Write | Send, Read, Hide, Restore | `social` + `send`, `mark_read`, `hide`, `restore`. Read advances the message read state. |
 | Same | Write | Circular, ReadCircular, HideCircular, RestoreCircular, ReadApplication | `social` + `send_circular`, `mark_circular_read`, `hide_circular`, `restore_circular`, `mark_application_read` |
+| Same | Write | ArchiveInbox, RestoreInbox | Check every target against its report visibility, conversation, circular, or press notice permission for the requested direction. Up to 500 targets fit in each command. |
 | Same | Write | ReadPressNotice, HidePressNotice, RestorePressNotice | `press` + `mark_notice_read`, `hide_notice`, `restore_notice` |
 | Same | Write | RequestFriend, AcceptFriend, RemoveFriend, Block, Unblock | `social` + `request_friend`, `accept_friend`, `remove_friend`, `block`, `unblock` |
 | POST `newspaper/query` | Read | Desk, ArticleFeedback, Inbox, PreviewReport | `press` + `desk`, `feedback`, `inbox`, `preview_report`. PreviewReport also requires `reports.detail`. |
