@@ -14,13 +14,27 @@ pub(super) async fn add(
     r: &Ruleset,
     e: &WorldEdit,
 ) -> Result<Value> {
+    add_member(tx, i, r, e, false).await
+}
+
+pub(crate) async fn add_member(
+    tx: &mut Tx<'_>,
+    i: &OrderedInput,
+    r: &Ruleset,
+    e: &WorldEdit,
+    dedicated: bool,
+) -> Result<Value> {
     let name = e
         .user
         .as_deref()
         .or(e.name.as_deref())
         .ok_or("add-player/add-bot requires user")?
-        .trim()
-        .to_lowercase();
+        .trim();
+    let name = if dedicated {
+        name.to_owned()
+    } else {
+        name.to_lowercase()
+    };
     if name.is_empty() || name.len() > 80 || name.chars().any(char::is_control) {
         return Err("username must contain 1–80 bytes without control characters".into());
     }
@@ -29,6 +43,9 @@ pub(super) async fn add(
         .bind(&name)
         .fetch_all(&mut **tx)
         .await?;
+    if dedicated && !accounts.is_empty() {
+        return Err("campaign account name already in use".into());
+    }
     let account = match accounts.as_slice() {
         [] => Uuid::new_v4(),
         [a] => *a,
@@ -44,7 +61,9 @@ pub(super) async fn add(
     {
         return Err(format!("user {name} already belongs to this world; use set").into());
     }
-    let password = if bot {
+    let password = if dedicated {
+        "!campaign".into()
+    } else if bot {
         "!machine".into()
     } else if accounts.is_empty() {
         let p = e.password.as_deref().ok_or("new user requires password")?;
@@ -133,7 +152,11 @@ pub(super) async fn add(
     let member = Member {
         name: name.clone(),
         account,
-        player: Uuid::new_v4(),
+        player: if dedicated {
+            vigil_recruiter(i.universe, i.epoch).0
+        } else {
+            Uuid::new_v4()
+        },
         body: Uuid::new_v4(),
         homeworld: home,
     };
@@ -148,13 +171,22 @@ pub(super) async fn add(
         crate::bots::enroll(tx, binding, (((i.at / 60_000) + 720) % 1440) as u16, i.at).await?;
     }
     let label = coordinate_label(member.homeworld.coordinates);
+    let body_id = member.body;
     manifest.members.push(member);
     sqlx::query("UPDATE mvp_bootstraps SET manifest=$2 WHERE universe=$1")
         .bind(i.universe.0)
         .bind(sqlx::types::Json(manifest))
         .execute(&mut **tx)
         .await?;
-    crate::tutorial::enroll(tx, i.universe, i.epoch, binding.player, i.at, !bot).await?;
+    crate::tutorial::enroll(
+        tx,
+        i.universe,
+        i.epoch,
+        binding.player,
+        i.at,
+        !bot && !dedicated,
+    )
+    .await?;
     sqlx::query("UPDATE world_heads SET revision=revision+1 WHERE universe=$1")
         .bind(i.universe.0)
         .execute(&mut **tx)
@@ -165,7 +197,11 @@ pub(super) async fn add(
             .fetch_all(&mut **tx)
             .await?;
     notify(tx, i, viewers.into_iter().map(PlayerId).collect()).await?;
-    Ok(json!({"op":e.op,"user":name,"planet":label}))
+    if dedicated {
+        Ok(json!({"player":binding.player,"body":body_id}))
+    } else {
+        Ok(json!({"op":e.op,"user":name,"planet":label}))
+    }
 }
 pub(super) async fn message(
     tx: &mut Tx<'_>,
