@@ -14,3 +14,18 @@ pub struct OpeningDiscovery {
     pub player: Option<PlayerId>,
     pub at_ms: i64,
 }
+
+#[derive(Debug, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case", deny_unknown_fields)]
+pub enum OpeningMail {
+    Inbox,
+    Read {
+        channel: String,
+        inbound: Uuid,
+    },
+    Reply {
+        channel: String,
+        inbound: Uuid,
+        body: String,
+    },
+}

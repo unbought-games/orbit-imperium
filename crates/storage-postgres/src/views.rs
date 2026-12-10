@@ -180,6 +180,14 @@ impl GameStore for PgStore {
     async fn press_command(&self, q: PressCommandRequest) -> Result<PressReceipt, StoreError> {
         self.commit_press(q).await
     }
+    async fn opening_mail(
+        &self,
+        u: UniverseId,
+        digest: &str,
+        op: OpeningMail,
+    ) -> Result<serde_json::Value, StoreError> {
+        self.character_mail(u.0, digest, op).await
+    }
     async fn opening_status(
         &self,
         binding: Binding,

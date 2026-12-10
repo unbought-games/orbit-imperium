@@ -106,16 +106,26 @@ impl PgStore {
         &self,
         q: ChatCommandRequest,
     ) -> Result<ChatCommandResult, StoreError> {
+        let mut tx = self.begin_tx(self.admission_pool()?).await?;
+        let result = self.commit_chat_in(&mut tx, q).await?;
+        tx.commit().await.map_err(db_error)?;
+        Ok(result)
+    }
+
+    pub(crate) async fn commit_chat_in(
+        &self,
+        tx: &mut Tx<'_>,
+        q: ChatCommandRequest,
+    ) -> Result<ChatCommandResult, StoreError> {
         if let ChatAction::Send { body, .. } = &q.action
             && !valid_chat_body(body)
         {
             return Err(StoreError::Conflict);
         }
         let b = q.context.binding;
-        let mut tx = self.begin_tx(self.admission_pool()?).await?;
-        social::lock(&mut tx, b).await?;
+        social::lock(tx, b).await?;
         let hash = orbit_engine::hash(&serde_json::json!({"binding":b,"chat":q.action})).0;
-        crate::command_window::check(&mut tx, q.command_id).await?;
+        crate::command_window::check(tx, q.command_id).await?;
         // Share the existing social idempotency scope and retention policy.
         let existing: Option<String> = sqlx::query_scalar(
             "SELECT intent_hash FROM social_command_receipts WHERE universe=$1 AND epoch=$2 AND account=$3 AND player=$4 AND command_id=$5"
@@ -125,7 +135,7 @@ impl PgStore {
         .bind(b.account.0)
         .bind(b.player.0)
         .bind(q.command_id)
-         .fetch_optional(&mut *tx)
+         .fetch_optional(&mut **tx)
         .await.map_err(db_error)?;
         let result = ChatCommandResult {
             command_id: q.command_id,
@@ -137,17 +147,17 @@ impl PgStore {
             return Ok(result);
         }
         if !matches!(q.action, ChatAction::Read { .. }) {
-            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+            crate::binding::require_gameplay(tx, b.universe, b.player).await?;
         }
-        crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
+        crate::bots::charge(tx, b, "social", q.command_id, true).await?;
         match q.action {
             ChatAction::Send { room, body } => {
-                let room = resolve(&mut tx, b, &room).await?;
-                send(&mut tx, b, room, &body).await?;
+                let room = resolve(tx, b, &room).await?;
+                send(tx, b, room, &body).await?;
             }
             ChatAction::Read { room, through } => {
-                let room = resolve(&mut tx, b, &room).await?;
-                read(&mut tx, b, room, &through).await?;
+                let room = resolve(tx, b, &room).await?;
+                read(tx, b, room, &through).await?;
             }
         }
         sqlx::query("INSERT INTO social_command_receipts(universe,epoch,account,player,command_id,intent_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7)")
@@ -158,10 +168,9 @@ impl PgStore {
         .bind(q.command_id)
         .bind(hash)
             .bind(sqlx::types::Json(&result))
-        .execute(&mut *tx)
+        .execute(&mut **tx)
         .await.map_err(db_error)?;
-        crate::command_window::check(&mut tx, q.command_id).await?;
-        tx.commit().await.map_err(db_error)?;
+        crate::command_window::check(tx, q.command_id).await?;
         Ok(result)
     }
 }

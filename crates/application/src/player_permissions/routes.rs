@@ -35,6 +35,9 @@ pub const KEY_RENAME: Access = Access::AccountRequires(&[write("api_keys.rename"
 pub const KEY_REVOKE: Access = Access::AccountRequires(&[write("api_keys.revoke")]);
 
 routes! {
+    "POST" "/v1/universes/{universe}/opening/status" => Access::FirstParty,
+    "POST" "/v1/universes/{universe}/opening/discover" => Access::FirstParty,
+    "POST" "/v1/universes/{universe}/opening/character" => Access::Service,
     "GET" "/v1/universes/{universe}/api-keys" => KEY_LIST,
     "POST" "/v1/universes/{universe}/api-keys" => KEY_CREATE,
     "PATCH" "/v1/universes/{universe}/api-keys/{key}" => KEY_RENAME,

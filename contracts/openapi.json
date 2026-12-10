@@ -33299,7 +33299,10 @@
       "POST /v1/rewards/service/alliance-snapshot": "service",
       "POST /v1/rewards/service/diagnostics": "service",
       "POST /v1/rewards/service/invitation-evidence": "service",
-      "POST /v1/rewards/service/status": "service"
+      "POST /v1/rewards/service/status": "service",
+      "POST /v1/universes/{universe}/opening/character": "service",
+      "POST /v1/universes/{universe}/opening/discover": "first_party",
+      "POST /v1/universes/{universe}/opening/status": "first_party"
     }
   }
 }

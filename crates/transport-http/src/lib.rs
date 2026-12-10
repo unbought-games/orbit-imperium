@@ -342,6 +342,10 @@ where
             "/v1/universes/{id}/opening/discover",
             post(opening::handle::<true, S>),
         )
+        .route(
+            "/v1/universes/{id}/opening/character",
+            post(opening::character::<S>).layer(DefaultBodyLimit::max(32 * 1024)),
+        )
         .route("/v1/universes/{id}/chat/query", post(chat::query::<S>))
         .route(
             "/v1/universes/{id}/chat/commands",

@@ -8,6 +8,13 @@ use orbit_engine::*;
 use rand::{RngCore, rngs::OsRng};
 use uuid::Uuid;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EnrollmentKind {
+    Player,
+    Bot(u16),
+    Tern,
+}
+
 impl PgStore {
     /// Requires a prepared schema. With no explicit ID, reuse the only world or create one.
     /// The serving caller retains its operator guard across provisioning and HTTP lifetime.
@@ -90,21 +97,22 @@ impl PgStore {
         request: Registration,
         existing: Option<AccountId>,
     ) -> Result<AuthenticatedSession, StoreError> {
-        self.enroll_inner(request, existing, None, None, None).await
+        self.enroll_inner(request, existing, EnrollmentKind::Player, None, None)
+            .await
     }
     pub(crate) async fn enroll_machine(
         &self,
         request: Registration,
         sleep: u16,
     ) -> Result<AuthenticatedSession, StoreError> {
-        self.enroll_inner(request, None, Some(sleep), None, None)
+        self.enroll_inner(request, None, EnrollmentKind::Bot(sleep), None, None)
             .await
     }
     pub(crate) async fn enroll_inner(
         &self,
         request: Registration,
         existing: Option<AccountId>,
-        machine_sleep: Option<u16>,
+        kind: EnrollmentKind,
         expected_epoch: Option<Epoch>,
         attribution: Option<serde_json::Value>,
     ) -> Result<AuthenticatedSession, StoreError> {
@@ -131,7 +139,7 @@ impl PgStore {
                     return Err(StoreError::Conflict);
                 }
             }
-            if machine_sleep.is_some() {
+            if matches!(kind, EnrollmentKind::Bot(_)) {
                 crate::bots::admission(&mut tx, u).await?;
             }
             self.read_policy(&mut tx, u, true).await?;
@@ -297,7 +305,7 @@ impl PgStore {
             }
             let current = self.read_policy(&mut tx, u, true).await?;
             let max_players = if let Some(current) = &current {
-                if machine_sleep.is_none() && !current.policy.signup_enabled {
+                if kind == EnrollmentKind::Player && !current.policy.signup_enabled {
                     return Err(StoreError::SignupClosed);
                 }
                 current.policy.effective_max_players(&current.immutable)
@@ -326,7 +334,7 @@ impl PgStore {
                 .await?;
             }
             let account = AccountId(member.account);
-            if let Some(sleep) = machine_sleep {
+            if let EnrollmentKind::Bot(sleep) = kind {
                 crate::bots::enroll(
                     &mut tx,
                     Binding {
@@ -339,6 +347,11 @@ impl PgStore {
                     at,
                 )
                 .await?;
+            }
+            if kind == EnrollmentKind::Tern {
+                sqlx::query("INSERT INTO s001_opening_actors(universe,epoch,role,player) VALUES($1,$2,'tern',$3)")
+                    .bind(u.0).bind(manifest.epoch.0).bind(member.player)
+                    .execute(&mut *tx).await.map_err(db_error)?;
             }
             let player = PlayerId(member.player);
             let enrollment_epoch = manifest.epoch;
@@ -355,10 +368,10 @@ impl PgStore {
                 enrollment_epoch,
                 player,
                 at,
-                machine_sleep.is_none(),
+                kind == EnrollmentKind::Player,
             )
             .await?;
-            if machine_sleep.is_none() {
+            if kind == EnrollmentKind::Player {
                 crate::community_rewards::capture_first_join(&mut tx, account, false).await?;
                 crate::arrival::enroll(&mut tx, u, player).await?;
                 crate::arrival::set_recruitment(&mut tx, u, player, recruitment).await?;
@@ -383,7 +396,7 @@ impl PgStore {
                 .await
                 .map_err(db_error)?;
             }
-            let expires_at: i64 = if machine_sleep.is_some() {
+            let expires_at: i64 = if kind != EnrollmentKind::Player {
                 0
             } else {
                 sqlx::query_scalar("INSERT INTO sessions(digest,account,csrf,expires_at,authenticated_at) VALUES($1,$2,$3,floor(extract(epoch FROM clock_timestamp())*1000)::bigint+2592000000,floor(extract(epoch FROM clock_timestamp())*1000)::bigint) RETURNING expires_at")

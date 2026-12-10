@@ -121,6 +121,17 @@ impl PgStore {
         &self,
         q: SocialCommandRequest,
     ) -> Result<SocialCommandResult, StoreError> {
+        let mut tx = self.begin_tx(self.admission_pool()?).await?;
+        let result = self.commit_social_in(&mut tx, q).await?;
+        tx.commit().await.map_err(db_error)?;
+        Ok(result)
+    }
+
+    pub(crate) async fn commit_social_in(
+        &self,
+        tx: &mut Tx<'_>,
+        q: SocialCommandRequest,
+    ) -> Result<SocialCommandResult, StoreError> {
         if let SocialAction::Send { body, .. } | SocialAction::Circular { body, .. } = &q.action
             && !valid_social_body(body)
         {
@@ -137,12 +148,11 @@ impl PgStore {
             return Err(StoreError::NotFound);
         }
         let b = q.context.binding;
-        let mut tx = self.begin_tx(self.admission_pool()?).await?;
-        lock(&mut tx, b).await?;
+        lock(tx, b).await?;
         let hash = orbit_engine::hash(&serde_json::json!({"binding":b,"action":q.action})).0;
         let existing=sqlx::query("SELECT intent_hash,result FROM social_command_receipts WHERE universe=$1 AND epoch=$2 AND account=$3 AND player=$4 AND command_id=$5")
-            .bind(b.universe.0).bind(b.epoch.0).bind(b.account.0).bind(b.player.0).bind(q.command_id).fetch_optional(&mut *tx).await.map_err(db_error)?;
-        crate::command_window::check(&mut tx, q.command_id).await?;
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.account.0).bind(b.player.0).bind(q.command_id).fetch_optional(&mut **tx).await.map_err(db_error)?;
+        crate::command_window::check(tx, q.command_id).await?;
         if let Some(row) = existing {
             if row.try_get::<String, _>("intent_hash").map_err(db_error)? != hash {
                 return Err(StoreError::Conflict);
@@ -165,12 +175,12 @@ impl PgStore {
                 | SocialAction::HideCircular { .. }
                 | SocialAction::RestoreCircular { .. }
         ) {
-            crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
+            crate::binding::require_gameplay(tx, b.universe, b.player).await?;
         }
-        crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
-        let at = now(&mut tx).await?;
-        let message = commands::apply(&mut tx, b, &q.action, at).await?;
-        invalidate_social(&mut tx, b, &q.action, message).await?;
+        crate::bots::charge(tx, b, "social", q.command_id, true).await?;
+        let at = now(tx).await?;
+        let message = commands::apply(tx, b, &q.action, at).await?;
+        invalidate_social(tx, b, &q.action, message).await?;
         let result = SocialCommandResult {
             command_id: q.command_id,
             message,
@@ -183,11 +193,10 @@ impl PgStore {
             .bind(q.command_id)
             .bind(hash)
             .bind(sqlx::types::Json(&result))
-            .execute(&mut *tx)
+            .execute(&mut **tx)
             .await
             .map_err(db_error)?;
-        crate::command_window::check(&mut tx, q.command_id).await?;
-        tx.commit().await.map_err(db_error)?;
+        crate::command_window::check(tx, q.command_id).await?;
         Ok(result)
     }
 }
