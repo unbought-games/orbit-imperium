@@ -280,6 +280,10 @@ test('data-only installed registry loads a second independently authored package
     { id: 'orbit-base-battleship', revision: 'v1' },
     { id: 'orbit-base-bomber', revision: 'v1' },
     { id: 'orbit-base-small-cargo', revision: 'v1' },
+    { id: 'orbit-base-recycler', revision: 'v1' },
+    { id: 'orbit-base-recycler-small-cargo', revision: 'v1' },
+    { id: 'orbit-base-recycler-light-fighter', revision: 'v1' },
+    { id: 'orbit-base-recycler-heavy-fighter', revision: 'v1' },
   ])
   for (const entries of [
     [{ id: '../escape', revision: 'v1' }],
@@ -365,6 +369,28 @@ test('data-only installed registry loads a second independently authored package
   } finally {
     await rm(root, { recursive: true, force: true })
   }
+})
+
+test('the development Hangar offers each approved wreck under Recycler, with the open cradle first', async () => {
+  const catalog = JSON.parse(
+    await readFile(
+      new URL(
+        '../../crates/application/assets/ship-skins.json',
+        import.meta.url,
+      ),
+    ),
+  )
+  assert.deepEqual(
+    catalog
+      .filter((skin) => skin.target === 'Recycler')
+      .map((skin) => [skin.id, skin.name]),
+    [
+      ['orbit-base-recycler', 'Open cradle'],
+      ['orbit-base-recycler-small-cargo', 'Small Cargo wreck'],
+      ['orbit-base-recycler-light-fighter', 'Light Fighter wreck'],
+      ['orbit-base-recycler-heavy-fighter', 'Heavy Fighter wreck'],
+    ],
+  )
 })
 
 test('registry supports a full fourteen-hull collection and bounds the configured revision count', () => {

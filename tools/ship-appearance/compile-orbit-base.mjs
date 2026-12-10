@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import sharp from 'sharp'
+import { fitResponse } from '../../packages/ship-appearance/finish.mjs'
 import { linear } from '../../packages/ship-appearance/math.mjs'
 import { validateManifest } from '../../packages/ship-appearance/validation.mjs'
 import { compileDecalResponse } from '../ship-livery/emblem-authoring.mjs'
@@ -14,6 +15,14 @@ const ships = {
     drawing: 'livery.png',
     exactDrawing: true,
     emblemMaterial: 'accent',
+  },
+  recycler: {
+    directory: 'recycler-magnetic-cradle',
+    fitPaintChroma: true,
+    target: 'Recycler',
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
   },
   'large-cargo': {
     directory: 'large-cargo-freighter',
@@ -175,10 +184,11 @@ for (let i = 0; i < source.length; i += 4) {
     const pigment = swatches[0][c] * (1 - accent) + swatches[1][c] * accent
     commonDiffuse = Math.min(commonDiffuse, lut[source[i + c]] / pigment)
   }
-  // Bound the dye contribution by the darkest linear channel. The residual
-  // retains highlights and ambient light even when the player selects black.
-  const diffuse =
-    0.94 * Math.min(commonDiffuse, 1 + 0.28 * Math.max(0, commonDiffuse - 1))
+  // The darkest linear channel usually bounds the dye contribution. Enamel
+  // with a clipped source channel instead uses its measured chroma.
+  const diffuse = ships[ship].fitPaintChroma
+    ? fitResponse([lut[r], lut[g], lut[b]], swatches[Number(accent >= 0.5)])
+    : 0.94 * Math.min(commonDiffuse, 1 + 0.28 * Math.max(0, commonDiffuse - 1))
   response.writeUInt16BE(Math.round((Math.min(5, diffuse) * 65535) / 5), i)
   response[i + 3] = 255
   receiver[i + 3] = Math.round(

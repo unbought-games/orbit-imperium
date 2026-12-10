@@ -494,7 +494,16 @@ try {
   // goes through the real editor once. Recover its saved art from a fresh page.
   const shipArtifacts = { LightFighter: state.equipment[0].artwork.id }
   const mobileChecks = []
-  for (const [target, slug, name, revision, primary, accent, points] of [
+  for (const [
+    target,
+    slug,
+    name,
+    revision,
+    primary,
+    accent,
+    points,
+    skinSlug = slug,
+  ] of [
     [
       'HeavyFighter',
       'heavy-fighter',
@@ -599,6 +608,20 @@ try {
         [228, 450],
       ],
     ],
+    [
+      'Recycler',
+      'recycler',
+      'Recycler',
+      'v1',
+      'Red',
+      'Ivory',
+      [
+        [750, 700],
+        [1045, 627],
+        [510, 435],
+      ],
+      'recycler-small-cargo',
+    ],
   ]) {
     const path = `/u/${slugOfUniverse}/b/${body}/shipyard/${slug}`
     const editor = page.getByRole('dialog', { name, exact: true })
@@ -610,6 +633,11 @@ try {
     await page.setViewportSize({ width: 1440, height: 1000 })
     await navigate(path, target)
     await enter.click()
+    if (skinSlug !== slug) {
+      const picker = editor.getByRole('combobox', { name: 'Ship skin' })
+      await expect(picker).toHaveValue('orbit-base-' + slug)
+      await picker.selectOption('orbit-base-' + skinSlug)
+    }
     await expect(editor.locator('canvas')).toHaveCSS('opacity', '1')
     await editor
       .getByRole('button', { name: 'Primary: ' + primary, exact: true })
@@ -631,7 +659,7 @@ try {
     const saveResponse = await delivery
     assert.equal(saveResponse.status(), 200)
     const snapshot = await saveResponse.json()
-    checkDesign(snapshot, target, slug, revision, primary, accent)
+    checkDesign(snapshot, target, skinSlug, revision, primary, accent)
     const readyState = await readySnapshot(target)
     const equipment = readyState.equipment.find((row) => row.target === target)
     await expect(editor.locator('li[aria-current="step"]')).toHaveText('Saved')
@@ -697,6 +725,7 @@ try {
       primary,
       accent,
       artwork: equipment.artwork,
+      skinSlug,
     })
   }
   for (const [width, height] of [
@@ -778,6 +807,7 @@ try {
     primary,
     accent,
     artwork,
+    skinSlug,
   } of mobileChecks) {
     await page.setViewportSize({ width: 390, height: 844 })
     await navigate(path, target)
@@ -792,6 +822,10 @@ try {
     await page.getByRole('button', { name: 'Customize', exact: true }).click()
     const editor = page.getByRole('dialog', { name, exact: true })
     await expect(editor.locator('canvas')).toHaveCSS('opacity', '1')
+    if (skinSlug !== slug)
+      await expect(
+        editor.getByRole('combobox', { name: 'Ship skin' }),
+      ).toHaveValue('orbit-base-' + skinSlug)
     await expect(
       editor.getByRole('button', { name: 'Primary: ' + primary, exact: true }),
     ).toHaveAttribute('aria-pressed', 'true')
@@ -837,9 +871,10 @@ try {
     'Dreadnought',
     'HeavyFighter',
     'LightFighter',
+    'Recycler',
     'SmallCargo',
   ])
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 9)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 10)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,

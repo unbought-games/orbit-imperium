@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "masterSha256": "e30ed62c10f537d46360455260d23db04dfa32419b5129349dd343749e7d0575",
+  "loads": {
+    "small-cargo": {
+      "x": 373,
+      "y": 231,
+      "width": 610,
+      "height": 406,
+      "donorSha256": "fb038d3606c98dc03f30591a0c3b0efbcb86a11a16b85bef95a5ff35b28a96c8",
+      "sprite": {
+        "file": "small-cargo.png",
+        "sha256": "2b886f86542c3738897dae86d21a77ddf6382ae1cf8c4d054329ccf4989d00a9"
+      },
+      "contact": {
+        "file": "small-cargo-contact.png",
+        "sha256": "5d468dac7386da811e2e7e6a090a3470dbf6f1b176b9f6eb231e3f27fd0edb8a"
+      }
+    },
+    "light-fighter": {
+      "x": 392,
+      "y": 273,
+      "width": 604,
+      "height": 398,
+      "donorSha256": "f65310223357a8072436d0c81a57533bf0ddd64435d223bd5b84884ece12ee25",
+      "sprite": {
+        "file": "light-fighter.png",
+        "sha256": "22343f603891b216204290d3c7fe38b6c51d263404a248e45383120e4032be53"
+      },
+      "contact": {
+        "file": "light-fighter-contact.png",
+        "sha256": "5b3ffc24c9fd8006997ce6af98d3598c1950cd4ebd62080b04cd280bc1e0ab49"
+      }
+    },
+    "heavy-fighter": {
+      "x": 348,
+      "y": 257,
+      "width": 648,
+      "height": 359,
+      "donorSha256": "e96f4c2d8a8847a0519e4b190bb7631e1b9000fcb8fc25541388778c0bd39036",
+      "sprite": {
+        "file": "heavy-fighter.png",
+        "sha256": "4638a515ce1e284bf54ade3d8819a588a74aaf0d76ba75380278f9f510e2844f"
+      },
+      "contact": {
+        "file": "heavy-fighter-contact.png",
+        "sha256": "9ee6d6af9f9b73eafe5204f4a05f607e03771fa5b9aa10707f154a94a4865972"
+      }
+    }
+  }
+}
