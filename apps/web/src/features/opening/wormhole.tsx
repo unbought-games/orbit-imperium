@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSetAtom } from 'jotai'
 import { Pause, Play } from 'lucide-react'
 import { useReducedMotion } from '../../ui/use-reduced-motion'
@@ -8,6 +8,7 @@ import styles from './wormhole.module.css'
 import sky from './wormhole.webp'
 
 export function Wormhole() {
+  const controls = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const [paused, setPaused] = useState(false)
   const still = paused || reduced
@@ -25,6 +26,18 @@ export function Wormhole() {
       setSignal(null)
     }
   }, [setSignal, still])
+  // On a short phone the fixed command dock sits above the bottom navigation.
+  // scroll-margin reserves both surfaces, without moving a fully visible log.
+  function revealControls() {
+    if (window.matchMedia('(max-width: 767px) and (max-height: 760px)').matches)
+      controls.current?.scrollIntoView({
+        block: 'nearest',
+        behavior: 'instant',
+      })
+  }
+  useEffect(() => {
+    if (paused) revealControls()
+  }, [paused])
   return (
     <section className={styles.observation} aria-label="System 101 wormhole">
       <figure className={styles.exposure} data-still={still || undefined}>
@@ -44,8 +57,13 @@ export function Wormhole() {
         The red points on opposite edges flash in sync. Twice, a pause, then
         once.
       </p>
-      <div className={styles.controls}>
-        <details className={styles.transcript}>
+      <div ref={controls} className={styles.controls}>
+        <details
+          className={styles.transcript}
+          onToggle={(event) => {
+            if (event.currentTarget.open) revealControls()
+          }}
+        >
           <summary>Orb transcript</summary>
           <blockquote>“{orbTranscript}”</blockquote>
           <p>The signal cuts out before the last digit.</p>

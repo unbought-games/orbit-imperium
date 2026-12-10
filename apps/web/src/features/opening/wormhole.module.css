@@ -134,3 +134,12 @@
     height: clamp(260px, 42svh, 420px);
   }
 }
+
+@media (max-width: 767px) and (max-height: 760px) {
+  .observation:has(.transcript[open], .exposure[data-still]) {
+    padding-bottom: calc(220px + env(safe-area-inset-bottom));
+  }
+  .controls {
+    scroll-margin-block-end: calc(220px + env(safe-area-inset-bottom));
+  }
+}
