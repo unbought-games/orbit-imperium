@@ -5,6 +5,9 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 struct Installation {
     stage: String,
+    signal_sent: bool,
+    taunt_sent: bool,
+    docking_sent: bool,
     vigil: BodyId,
     bell: BodyId,
     tern_origin: BodyId,
@@ -36,26 +39,53 @@ impl PgStore {
         };
         let installation: Installation = serde_json::from_value(row)?;
         let stage = installation.stage.as_str();
+        let tern = actor(&mut tx, u, e, "tern").await?;
+        let sons = actor(&mut tx, u, e, "recruiter").await?;
+        if !installation.signal_sent {
+            let signal = format!(
+                "Three tones. Vigil [{}]. The Bell, Sensor Phalanx level 10. We heard you from here.",
+                coordinate_label(installation.coordinates)
+            );
+            if self.bell_radio(&mut tx, sons, signal).await? {
+                sqlx::query(
+                    "UPDATE s001_opening_bell SET signal_sent=true WHERE (universe,epoch)=($1,$2)",
+                )
+                .bind(u.0)
+                .bind(e.0)
+                .execute(&mut *tx)
+                .await?;
+                tx.commit().await?;
+                return Ok(());
+            }
+        }
+        if stage == "complete"
+            && installation.taunt_sent
+            && !installation.docking_sent
+            && self
+                .bell_radio(&mut tx, tern, "We never sent them our arrival time.".into())
+                .await?
+        {
+            sqlx::query(
+                "UPDATE s001_opening_bell SET docking_sent=true WHERE (universe,epoch)=($1,$2)",
+            )
+            .bind(u.0)
+            .bind(e.0)
+            .execute(&mut *tx)
+            .await?;
+            tx.commit().await?;
+            return Ok(());
+        }
         if matches!(stage, "complete" | "silent") {
             return Ok(());
         }
-        let tern = actor(&mut tx, u, e, "tern").await?;
-        let sons = actor(&mut tx, u, e, "recruiter").await?;
         let now = crate::ordering::now(&mut tx).await?;
         let next = match stage {
-            "signal" => {
-                let signal = format!(
-                    "Three tones. Vigil [{}]. The Bell, Sensor Phalanx level 10. We heard you from here.",
-                    coordinate_label(installation.coordinates)
-                );
-                self.bell_radio(&mut tx, sons, signal).await?;
-                "launch"
-            }
+            "signal" => "launch",
             "broadcast" => {
                 let eta = installation.arrival_at.ok_or("missing scan deadline")?;
                 let count = installation.observed_count.ok_or("missing scan manifest")?;
                 if eta <= now {
-                    "silent"
+                    "dock"
                 } else {
                     let sent = self
                         .bell_radio(
@@ -68,7 +98,11 @@ impl PgStore {
                             ),
                         )
                         .await?;
-                    if sent { "dock" } else { "silent" }
+                    if !sent {
+                        return Ok(());
+                    }
+                    sqlx::query("UPDATE s001_opening_bell SET taunt_sent=true WHERE (universe,epoch)=($1,$2)").bind(u.0).bind(e.0).execute(&mut *tx).await?;
+                    "dock"
                 }
             }
             "dock" => {
@@ -83,8 +117,6 @@ impl PgStore {
                     if Some(docked) != installation.arrival_at {
                         return Err("delivery disagrees with the paid observation".into());
                     }
-                    self.bell_radio(&mut tx, tern, "We never sent them our arrival time.".into())
-                        .await?;
                     sqlx::query(
                         "UPDATE s001_opening_bell SET docked_at=$3 WHERE (universe,epoch)=($1,$2)",
                     )

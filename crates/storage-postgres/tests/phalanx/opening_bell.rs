@@ -25,6 +25,7 @@ impl Rehearsal {
             {"op":"add-player","user":"middle","password":"password","planet":"1:50:8"},
             {"op":"set","user":"middle","planet":"1:50:8","ships":{"SmallCargo":2,"EspionageProbe":8,"LightFighter":3,"Recycler":1},"resources":{"deuterium":100000},"research":{"CombustionDrive":5,"EspionageTechnology":10,"ComputerTechnology":8}},
             {"op":"add-player","user":"west","password":"password","planet":"1:1:8"},
+            {"op":"alliance","user":"west","name":"Sons of the Last Sun","text":"SONS"},
             {"op":"add-player","user":"east","password":"password","planet":"1:100:8"},
             {"op":"set","user":"west","planet":"1:1:8","ships":{"SmallCargo":1},"resources":{"deuterium":10000},"research":{"CombustionDrive":4}},
             {"op":"set","user":"east","planet":"1:100:8","ships":{"SmallCargo":1},"resources":{"deuterium":10000},"research":{"CombustionDrive":4}}
@@ -38,7 +39,24 @@ impl Rehearsal {
         .await
         .unwrap();
         let epoch=Epoch(sqlx::query_scalar("UPDATE universes SET development=true,global_chat_enabled=true WHERE id=$1 RETURNING epoch").bind(u.0).fetch_one(&pool).await.unwrap());
+        sqlx::query("UPDATE universe_policies_v2 SET max_players=3 WHERE universe=$1")
+            .bind(u.0)
+            .execute(&pool)
+            .await
+            .unwrap();
         db.opening_tern(u.0, epoch.0).await.unwrap();
+        let new_signup = SessionService::new(db.clone())
+            .signup(
+                "another",
+                "fixture-password",
+                SignupPolicy {
+                    universe: u,
+                    max_players: 3,
+                },
+                None,
+            )
+            .await;
+        assert!(matches!(new_signup, Err(ServiceError::UniverseFull)));
         db.opening_schedule(u.0, epoch.0, "signal", AT, Some(AT + 1000))
             .await
             .unwrap();
@@ -211,6 +229,7 @@ fn flight(
 #[tokio::test]
 async fn paid_observation_predicts_one_real_docking_and_exposes_two_distinct_targets() {
     let f = Rehearsal::new(true).await;
+    f.db.set_global_chat_enabled(f.u, false).await.unwrap();
     let (a, b) = tokio::join!(
         f.db.advance_opening_bell(f.u, f.epoch),
         f.db.advance_opening_bell(f.u, f.epoch)
@@ -230,6 +249,28 @@ async fn paid_observation_predicts_one_real_docking_and_exposes_two_distinct_tar
     );
     assert_eq!(initial["moon_parent"], json!(vigil));
     assert_eq!(initial["phalanx"], 10);
+    let (name, tag): (String, String) =
+        sqlx::query_as("SELECT name,tag FROM alliances WHERE id=$1 AND leader=$2")
+            .bind(id(&installation["alliance"]))
+            .bind(sons.0)
+            .fetch_one(&f.pool)
+            .await
+            .unwrap();
+    assert_eq!(name, "Sons of the Last Sun (Vigil 1)");
+    assert_eq!(tag, "SUN1");
+    let original: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM alliances WHERE universe=$1 AND tag='SONS' AND leader<>$2",
+    )
+    .bind(f.u.0)
+    .bind(sons.0)
+    .fetch_one(&f.pool)
+    .await
+    .unwrap();
+    assert_eq!(original, 1);
+    f.scene_until("broadcast").await;
+    assert!(f.messages().await.is_empty());
+    f.db.set_global_chat_enabled(f.u, true).await.unwrap();
+
     assert_eq!(initial["fuel_micro"], 250000 * SCALE);
     let middle = binding(&f.db, "middle", f.u).await;
     let game = GameService::new(f.db.clone());
@@ -313,9 +354,13 @@ async fn paid_observation_predicts_one_real_docking_and_exposes_two_distinct_tar
             .await
             .contains(&format!("Tern. 3 Small Cargos. You dock at {time} UTC."))
     );
+    f.db.set_global_chat_enabled(f.u, false).await.unwrap();
     f.db.set_test_time(eta).await.unwrap();
     f.settle().await;
     f.scene_until("complete").await;
+    assert_eq!(f.messages().await.len(), 2);
+    f.db.set_global_chat_enabled(f.u, true).await.unwrap();
+    f.advance().await;
     f.advance().await;
     assert_eq!(f.status().await["installation"]["docked_at"], eta);
     assert_eq!(f.messages().await.len(), 3);
