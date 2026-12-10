@@ -1,3 +1,4 @@
+import { SalvageBriefing } from './salvage/briefing'
 import { probePreferenceReason } from '../client-model/player-preferences'
 import { usePlayerPreferences } from '../shell/player-preferences-context'
 import { scanTargetBlocker } from './phalanx-model'
@@ -223,6 +224,7 @@ export function Galaxy({
           )
         }
       />
+      {data?.salvage_open && <SalvageBriefing model={model} origin={origin} />}
       {!valid && (
         <p role="alert">These coordinates are outside this universe.</p>
       )}

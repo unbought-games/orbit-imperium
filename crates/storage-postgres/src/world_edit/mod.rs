@@ -30,7 +30,7 @@ impl PgStore {
             _ => Err("multiple universes; select --universe UUID".into()),
         }
     }
-    async fn drain_world(&self, u: UniverseId) -> Result<()> {
+    pub(crate) async fn drain_world(&self, u: UniverseId) -> Result<()> {
         let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM universes WHERE id=$1)")
             .bind(u.0)
             .fetch_one(&self.pool)
@@ -209,7 +209,7 @@ impl PgStore {
             return Ok(result);
         }
     }
-    pub(crate) async fn apply_edit(
+    async fn apply_edit(
         &self,
         tx: &mut Tx<'_>,
         rules: &Ruleset,
@@ -217,16 +217,6 @@ impl PgStore {
         e: &WorldEdit,
     ) -> Result<Value> {
         let op = e.op.to_ascii_lowercase();
-        if op == "s001-salvage" {
-            return self
-                .seed_s001_player(
-                    tx,
-                    rules,
-                    input,
-                    e.payload.as_ref().ok_or("missing salvage selection")?,
-                )
-                .await;
-        }
         if op == "add-player" || op == "add-bot" {
             let result = players::add(tx, input, rules, e).await?;
             if let Some(preset) = &e.preset {

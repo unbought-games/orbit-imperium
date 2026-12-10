@@ -1,0 +1,7 @@
+.briefing, .briefing section, .artifact {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+.briefing { gap: var(--space-5); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }

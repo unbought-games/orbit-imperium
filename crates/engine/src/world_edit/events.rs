@@ -315,6 +315,7 @@ pub(super) fn colony(
     records.colonies.insert(
         id,
         ColonyGenesis {
+            s001_station: e.op == "s001-station",
             body: id,
             diameter_km: g.diameter_km,
             created_at: i.at,

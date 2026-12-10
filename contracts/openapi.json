@@ -8369,6 +8369,57 @@
           ]
         }
       }
+    },
+    "/v1/universes/{universe}/opening/salvage": {
+      "post": {
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "context",
+                  "action"
+                ],
+                "properties": {
+                  "context": {
+                    "$ref": "#/components/schemas/QueryContext"
+                  },
+                  "action": {
+                    "$ref": "#/components/schemas/S001SalvageAction"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The captain’s current salvage briefing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S001SalvageBriefing"
+                }
+              }
+            }
+          }
+        },
+        "x-player-access": "first_party"
+      }
     }
   },
   "components": {
@@ -15055,6 +15106,9 @@
           },
           "body_appearances": {
             "$ref": "#/components/schemas/BodyAppearances"
+          },
+          "salvage_open": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -16291,6 +16345,92 @@
               "Moon",
               null
             ]
+          },
+          "salvage": {
+            "type": "object",
+            "required": [
+              "buoy",
+              "artifact"
+            ],
+            "properties": {
+              "buoy": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "coordinates"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "coordinates": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "artifact": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "bearing",
+                      "tile",
+                      "reel"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "route_observation": {
+            "type": "object",
+            "required": [
+              "angle",
+              "observed_at",
+              "fixes",
+              "tile",
+              "completed"
+            ],
+            "properties": {
+              "angle": {
+                "type": "integer"
+              },
+              "observed_at": {
+                "type": "integer"
+              },
+              "fixes": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              },
+              "tile": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "completed": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -32155,6 +32295,224 @@
             "description": "Bearer secret shown only at issuance."
           }
         }
+      },
+      "S001SalvageBriefing": {
+        "type": "object",
+        "required": [
+          "relief_claimed",
+          "field",
+          "rich",
+          "first_angle",
+          "artifacts",
+          "fixes",
+          "leads"
+        ],
+        "properties": {
+          "relief_claimed": {
+            "type": "boolean"
+          },
+          "field": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rich": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "first_angle": {
+            "type": "integer"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "used",
+                "mounted",
+                "flying"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "bearing",
+                    "tile",
+                    "reel"
+                  ]
+                },
+                "used": {
+                  "type": "boolean"
+                },
+                "mounted": {
+                  "type": "boolean"
+                },
+                "flying": {
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "fixes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "angle",
+                "player",
+                "at"
+              ],
+              "properties": {
+                "angle": {
+                  "type": "integer"
+                },
+                "player": {
+                  "type": "string"
+                },
+                "at": {
+                  "type": "integer"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "leads": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "coordinates",
+                "arrival",
+                "player"
+              ],
+              "properties": {
+                "coordinates": {
+                  "$ref": "#/components/schemas/Coordinates"
+                },
+                "arrival": {
+                  "type": "integer"
+                },
+                "player": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001SalvageAction": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Briefing"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "ClaimRelief"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "artifact"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Decode"
+                ]
+              },
+              "artifact": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "artifact"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Mount"
+                ]
+              },
+              "artifact": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "artifact"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Unmount"
+                ]
+              },
+              "artifact": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "securitySchemes": {

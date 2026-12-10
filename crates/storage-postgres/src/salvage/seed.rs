@@ -1,6 +1,6 @@
 use super::*;
 use crate::PgStore;
-use orbit_application::{ScenarioMode, WorldEdit, WorldEditError, WorldScenario};
+use orbit_application::{WorldEdit, WorldEditError};
 use orbit_engine::world_edit::coordinate_label;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -48,7 +48,7 @@ fn nearby(
         .min_by_key(|c| (galaxy_distance(home, *c), c.system, c.position))
 }
 async fn edit(
-    store: &PgStore,
+    _store: &PgStore,
     tx: &mut Tx<'_>,
     rules: &Ruleset,
     input: &OrderedInput,
@@ -59,7 +59,30 @@ async fn edit(
     step.id = InputId(derived_id(input.id, tag));
     step.sequence = crate::ordering::next_sequence(tx, input.universe).await?;
     let edit: WorldEdit = serde_json::from_value(values)?;
-    Box::pin(store.apply_edit(tx, rules, &step, &edit)).await?;
+    let owner:Uuid=sqlx::query_scalar("SELECT m.player FROM universe_memberships m JOIN accounts a ON a.id=m.account WHERE m.universe=$1 AND a.name=$2")
+        .bind(input.universe.0).bind(edit.user.as_deref().ok_or("missing stock owner")?).fetch_one(&mut **tx).await?;
+    let coord = orbit_engine::world_edit::coordinates(
+        edit.planet.as_deref().ok_or("missing stock coordinates")?,
+    )?;
+    let selection = crate::scoped_facts::Selection {
+        owners: BTreeSet::from([PlayerId(owner)]),
+        coordinates: BTreeSet::from([coord]),
+        ..Default::default()
+    };
+    let facts = Box::pin(crate::world::load_selected(
+        tx,
+        input.universe,
+        input.epoch,
+        rules,
+        &step.payload,
+        None,
+        selection,
+    ))
+    .await?;
+    let changes =
+        orbit_engine::world_edit::edit_world(&facts, rules, &step, &edit, Some(PlayerId(owner)))?;
+    crate::commit::persist_changes(tx, &step, &facts, rules, &changes, None).await?;
+    crate::updates::append_updates(tx, &step, None, &changes.affected_viewers).await?;
     Ok(step.id)
 }
 impl PgStore {
@@ -138,38 +161,65 @@ impl PgStore {
             InputId(b.epoch.0),
             &format!("salvage:{}:{wave}:{relief}", b.player),
         );
-        self.apply_world_scenario(
-            b.universe,
-            &WorldScenario {
-                version: 1,
-                name: None,
-                policy: None,
-                rules: None,
-                retained_rules: vec![],
-                edits: vec![WorldEdit {
-                    op: "s001-salvage".into(),
-                    payload: Some(json!(Selection {
-                        binding: b,
-                        wave,
-                        relief
-                    })),
-                    ..Default::default()
-                }],
-            },
-            ScenarioMode::Patch,
-            operation,
-        )
-        .await
+        loop {
+            Box::pin(self.drain_world(b.universe)).await?;
+            let mut tx = self.begin_unlocked(&self.pool).await?;
+            crate::pools::world_edit_gate(&mut tx, true).await?;
+            crate::binding::check_read(&mut tx, b).await?;
+            let at = crate::ordering::now(&mut tx).await?;
+            if sqlx::query_scalar::<_, bool>(
+                "SELECT EXISTS(SELECT FROM pending_inputs WHERE universe=$1 AND at_ms<=$2)",
+            )
+            .bind(b.universe.0)
+            .bind(at)
+            .fetch_one(&mut *tx)
+            .await?
+            {
+                tx.rollback().await?;
+                continue;
+            }
+            let rules = crate::facts::rules(&mut tx, b.universe).await?;
+            sqlx::query("UPDATE universe_runtime SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL,frontier=greatest(frontier,$2),ordering_floor=greatest(ordering_floor,$2) WHERE universe=$1")
+                .bind(b.universe.0).bind(at).execute(&mut *tx).await?;
+            sqlx::query("UPDATE execution_scopes SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL WHERE universe=$1").bind(b.universe.0).execute(&mut *tx).await?;
+            let input = OrderedInput {
+                schema_version: 4,
+                protocol: 4,
+                id: InputId(operation),
+                universe: b.universe,
+                epoch: b.epoch,
+                actor: Actor::Scheduler,
+                at,
+                phase: 1,
+                sequence: crate::ordering::next_sequence(&mut tx, b.universe).await?,
+                profile_hash: rules.hash.clone(),
+                payload: Input::Command(Command::RecallFleet {
+                    fleet: FleetId::default(),
+                }),
+            };
+            let result = Box::pin(self.seed_s001_player(
+                &mut tx,
+                &rules,
+                &input,
+                Selection {
+                    binding: b,
+                    wave,
+                    relief,
+                },
+            ))
+            .await?;
+            tx.commit().await?;
+            return Ok(result);
+        }
     }
 
-    pub(crate) async fn seed_s001_player(
+    async fn seed_s001_player(
         &self,
         tx: &mut Tx<'_>,
         rules: &Ruleset,
         i: &OrderedInput,
-        payload: &Value,
+        selection: Selection,
     ) -> Result<Value> {
-        let selection: Selection = serde_json::from_value(payload.clone())?;
         let b = selection.binding;
         if (i.universe, i.epoch) != (b.universe, b.epoch)
             || !(0..7).contains(&selection.wave)
@@ -240,7 +290,7 @@ impl PgStore {
             ("starter", starter, [36000, 18000, 6000]),
             ("rich", rich, [180000, 90000, 30000]),
         ] {
-            let step=edit(self,tx,rules,i,tier,json!({"op":"debris","planet":coordinate_label(coord),
+            let step=edit(self,tx,rules,i,tier,json!({"op":"debris","user":user,"planet":coordinate_label(coord),
                 "resources":{"metal":resources[0],"crystal":resources[1],"deuterium":resources[2]}})).await?;
             sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)")
                 .bind(b.universe.0)
