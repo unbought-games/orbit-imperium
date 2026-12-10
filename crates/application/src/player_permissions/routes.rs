@@ -112,6 +112,7 @@ routes! {
     "POST" "/v1/universes/{universe}/commands" => Access::Cases("command"),
     "GET" "/v1/universes/{universe}/commands/{command_id}" => COMMANDS_RECEIPT,
     "POST" "/v1/universes/{universe}/dispatch-observations" => Access::Telemetry,
+    "POST" "/v1/universes/{universe}/inbox/read" => Access::Each("inbox_read"),
     "POST" "/v1/universes/{universe}/insignias" => Access::Cases("insignia"),
     "GET" "/v1/universes/{universe}/invitations/{token}" => Access::Public,
     "POST" "/v1/universes/{universe}/machine/commands" => Access::Cases("command"),

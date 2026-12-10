@@ -5087,6 +5087,23 @@ export interface paths {
         patch: operations["renamePlayerKey"];
         trace?: never;
     };
+    "/v1/universes/{universe}/inbox/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Atomically mark the selected inbox items as read. Conversation reads stop at the supplied message. The result contains confirmed report headers and the committed viewer revision. */
+        post: operations["markShownInboxRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8192,6 +8209,14 @@ export interface components {
             type: "RestorePressNotice";
             /** Format: uuid */
             notice: string;
+        } | {
+            /** @constant */
+            type: "ArchiveInbox";
+            targets: components["schemas"]["InboxMoveTarget"][];
+        } | {
+            /** @constant */
+            type: "RestoreInbox";
+            targets: components["schemas"]["InboxMoveTarget"][];
         };
         SocialQuery: {
             /** @constant */
@@ -8257,6 +8282,7 @@ export interface components {
             /** Format: uuid */
             command_id: string;
             message: string | null;
+            viewer_revision?: string;
         };
         SocialMessage: {
             /** Format: uuid */
@@ -10574,6 +10600,61 @@ export interface components {
             /** @description Bearer secret shown only at issuance. */
             secret: string;
         };
+        InboxReadTarget: {
+            /** @constant */
+            type: "ReadReport";
+            /** Format: uuid */
+            report: string;
+        } | {
+            /** @constant */
+            type: "Read";
+            /** Format: uuid */
+            player: string;
+            /** Format: uuid */
+            message: string;
+        } | {
+            /** @constant */
+            type: "ReadApplication";
+            /** Format: uuid */
+            application: string;
+        } | {
+            /** @constant */
+            type: "ReadCircular";
+            /** Format: uuid */
+            circular: string;
+        } | {
+            /** @constant */
+            type: "ReadPressNotice";
+            /** Format: uuid */
+            notice: string;
+        };
+        InboxReadRequest: {
+            context: components["schemas"]["QueryContext"];
+            targets: components["schemas"]["InboxReadTarget"][];
+        };
+        InboxMoveTarget: {
+            /** @constant */
+            type: "Report";
+            /** Format: uuid */
+            report: string;
+        } | {
+            /** @constant */
+            type: "Conversation";
+            /** Format: uuid */
+            player: string;
+            /** Format: uuid */
+            message: string;
+        } | {
+            /** @constant */
+            type: "Circular";
+            /** Format: uuid */
+            circular: string;
+        } | {
+            /** @constant */
+            type: "PressNotice";
+            /** Format: uuid */
+            notice: string;
+        };
         PlannedBuilding: {
             building: components["schemas"]["BuildingId3"];
             /** @enum {string} */
@@ -12483,6 +12564,124 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markShownInboxRead: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": string;
+            };
+            path: {
+                universe: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxReadRequest"];
+            };
+        };
+        responses: {
+            /** @description Committed inbox selection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportsReadResult"];
+                };
+            };
+            /** @description Typed service problem */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Access or bot participation denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BotDenial"] | components["schemas"]["Problem"];
+                };
+            };
+            /** @description Typed service problem */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
+                };
+            };
+            /** @description Typed service problem */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem4"];
                 };
             };
         };

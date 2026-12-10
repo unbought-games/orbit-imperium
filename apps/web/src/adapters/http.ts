@@ -277,6 +277,19 @@ export function gamePort(csrf: string): GamePort {
         ),
       )
     },
+    async markInboxRead(context, targets) {
+      return decodeResponse(
+        'ReportsReadResult',
+        await request(
+          `${universeApi(context.binding.universe)}/inbox/read`,
+          'POST',
+          { context, targets },
+          csrf,
+          10000,
+          reportPreviewHeaders,
+        ),
+      )
+    },
     async markReportsRead(context, reports) {
       return decodeResponse(
         'ReportsReadResult',
