@@ -86,8 +86,7 @@ impl PgStore {
         args: &Value,
         now: i64,
     ) -> Result<Value, StoreError> {
-        let mut q: PressEvidenceQuery =
-            serde_json::from_value(args.clone()).map_err(|_| StoreError::InvalidCursor)?;
+        let mut q: PressEvidenceQuery = tools::arguments(name, args)?;
         q.limit = Some(q.limit.unwrap_or(20).clamp(1, 100));
         let u = UniverseId(t.universe);
         let e = Epoch(t.epoch);

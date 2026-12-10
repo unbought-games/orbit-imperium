@@ -15,8 +15,28 @@ pub struct ActiveRules {
 pub struct RulesDocument {
     pub universe: UniverseId,
     pub base_revision: i64,
+    #[serde(serialize_with = "serialize_editable_artifact")]
     pub artifact: RulesArtifact,
     pub speed: i32,
+}
+// Stored rules omit legacy defaults to preserve their hashes. Operator documents
+// show the effective limit so changing a universe only requires editing its value.
+fn editable_artifact(artifact: &RulesArtifact) -> serde_json::Result<Value> {
+    let mut value = serde_json::to_value(artifact)?;
+    if let Some(progression) = &artifact.progression {
+        value["progression"]["development_queue_depth"] =
+            progression.development_queue_depth.into();
+    }
+    Ok(value)
+}
+
+fn serialize_editable_artifact<S: serde::Serializer>(
+    artifact: &RulesArtifact,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    editable_artifact(artifact)
+        .map_err(serde::ser::Error::custom)?
+        .serialize(serializer)
 }
 #[derive(Debug, Serialize)]
 pub struct RuleChange {
@@ -153,8 +173,8 @@ impl<S: RulesStore> RulesService<S> {
         );
         difference(
             "",
-            Some(&serde_json::to_value(&current.rules.artifact).expect("rules serialize")),
-            Some(&serde_json::to_value(&next.artifact).expect("rules serialize")),
+            Some(&editable_artifact(&current.rules.artifact).expect("rules serialize")),
+            Some(&editable_artifact(&next.artifact).expect("rules serialize")),
             &mut changes,
         );
         Ok(RulesDiff {

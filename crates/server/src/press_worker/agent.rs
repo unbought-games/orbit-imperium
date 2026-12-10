@@ -103,26 +103,35 @@ impl Runtime {
         // the operator advances the clock at each invocation, including retries.
         t.history[0]["round_at"] = json!(now);
         t.history[0]["controlled_clock"] = json!(controlled);
-        t.history[0]["last_error"] = json!(t.last_failure);
         if t.pending.is_none() {
             let model = if t.desk == "editor" {
                 &self.config.editor_model
             } else {
                 &self.config.writer_model
             };
-            let (output, usage) = self.respond(t, model, &tools, now).await?;
+            let context = super::prompts::round_context(t, now);
+            let (output, usage, request_id) = self.respond(t, model, &tools, &context).await?;
+            t.history[0]["pending_context"] = json!(context);
             let rounds = t.history[0]["provider_requests"].as_u64().unwrap_or(0) + 1;
             t.history[0]["provider_requests"] = json!(rounds);
             t.history[0]
                 .as_object_mut()
                 .ok_or("press_history_invalid")?
                 .remove("last_error");
-            for field in ["input_tokens", "output_tokens", "total_tokens"] {
-                let total = t.history[0]["usage"][field].as_u64().unwrap_or(0)
-                    + usage[field].as_u64().unwrap_or(0);
-                t.history[0]["usage"][field] = json!(total);
+            let details = &usage["input_tokens_details"];
+            for (field, value) in [
+                ("input_tokens", &usage["input_tokens"]),
+                ("output_tokens", &usage["output_tokens"]),
+                ("total_tokens", &usage["total_tokens"]),
+                ("cached_tokens", &details["cached_tokens"]),
+                ("cache_write_tokens", &details["cache_write_tokens"]),
+            ] {
+                if let Some(count) = value.as_u64() {
+                    let total = t.history[0]["usage"][field].as_u64().unwrap_or(0) + count;
+                    t.history[0]["usage"][field] = json!(total);
+                }
             }
-            tracing::info!(event="press_model_response",turn=%t.id,model=%model,round=rounds,input_tokens=usage["input_tokens"].as_u64(),output_tokens=usage["output_tokens"].as_u64());
+            tracing::info!(event="press_model_response",turn=%t.id,desk=%t.desk,request_id,model=%model,round=rounds,input_tokens=usage["input_tokens"].as_u64(),output_tokens=usage["output_tokens"].as_u64(),cached_tokens=details["cached_tokens"].as_u64(),cache_write_tokens=details["cache_write_tokens"].as_u64());
             t.pending = Some(output);
         }
         self.store
@@ -141,22 +150,23 @@ impl Runtime {
         for item in output.iter().filter(|v| v["type"] == "function_call") {
             let call = item["call_id"].as_str().ok_or("press_missing_call_id")?;
             let name = item["name"].as_str().ok_or("press_missing_tool")?;
-            let args = item["arguments"]
-                .as_str()
-                .and_then(|v| serde_json::from_str(v).ok());
+            let args = serde_json::from_str(item["arguments"].as_str().unwrap_or_default());
             let (result, error) = match args {
-                Some(args) => client.execute(call, name, args).await?,
-                None => (
-                    "Invalid JSON arguments. Correct the tool call or continue with another lead."
-                        .into(),
-                    true,
-                ),
+                Ok(args) => client.execute(call, name, args).await?,
+                Err(error) => (format!("{name} arguments: {error}"), true),
             };
             tool_error |= error;
             results.push(json!({"type":"function_call_output","call_id":call,"output":result}));
         }
         let finished = results.is_empty();
-        let entry = json!({"output":output,"tool_results":results,"tool_error":tool_error});
+        let mut entry = json!({"output":output,"tool_results":results,"tool_error":tool_error});
+        // A reclaimed response keeps the context of its original provider request.
+        if let Some(context) = t.history[0]
+            .as_object_mut()
+            .and_then(|h| h.remove("pending_context"))
+        {
+            entry["context"] = context;
+        }
         t.history
             .as_array_mut()
             .ok_or("press_history_invalid")?
@@ -177,24 +187,14 @@ impl Runtime {
         t: &Turn,
         model: &str,
         tools: &[Value],
-        now: i64,
-    ) -> Result<(Value, Value), String> {
+        context: &str,
+    ) -> Result<(Value, Value, String), String> {
         let key = if self.responses.starts_with("https://api.openai.com/") {
             self.config.api_key.as_str()
         } else {
             "local-press-test"
         };
-        let request = json!({
-            "model": model,
-            "instructions": super::prompts::instructions(t, now),
-            "input": inputs(&t.history)?,
-            "store": false,
-            "include": ["reasoning.encrypted_content"],
-            "tools": tools,
-            "tool_choice": "auto",
-            "parallel_tool_calls": true,
-            "truncation": "auto"
-        });
+        let request = model_request(t, model, tools, context)?;
         let r = self
             .http
             .post(&self.responses)
@@ -203,7 +203,7 @@ impl Runtime {
             .json(&request)
             .send()
             .await
-            .map_err(|_| "press_provider_unavailable")?;
+            .map_err(|e| format!("press_provider_unavailable: {}", e.without_url()))?;
         let status = r.status();
         let request_id = r
             .headers()
@@ -211,12 +211,17 @@ impl Runtime {
             .and_then(|v| v.to_str().ok())
             .unwrap_or("")
             .to_owned();
-        let body: Value = r.json().await.map_err(|_| "press_provider_invalid_json")?;
+        let body: Value = r.json().await.map_err(|e| {
+            format!(
+                "press_provider_invalid_json (HTTP {status}): {}",
+                e.without_url()
+            )
+        })?;
         if status.is_success()
             && matches!(body["status"].as_str(), None | Some("completed"))
             && has_action_or_message(&body["output"])
         {
-            return Ok((body["output"].clone(), body["usage"].clone()));
+            return Ok((body["output"].clone(), body["usage"].clone(), request_id));
         }
         let code = match status.as_u16() {
             200..=299 => "press_provider_incomplete",
@@ -237,8 +242,46 @@ impl Runtime {
             _ => "press_provider_request_rejected",
         };
         tracing::warn!(event="press_provider_response_failed",turn=%t.id,model,http_status=status.as_u16(),request_id,code,reason=body["incomplete_details"]["reason"].as_str(),provider_code=body["error"]["code"].as_str(),input_tokens=body["usage"]["input_tokens"].as_u64(),output_tokens=body["usage"]["output_tokens"].as_u64());
-        Err(code.into())
+        let detail = provider_failure_detail(&body, key);
+        Err(format!(
+            "{code} (HTTP {status}, request {request_id}): {detail}"
+        ))
     }
+}
+
+fn provider_failure_detail(body: &Value, key: &str) -> String {
+    let error = &body["error"];
+    let message = error["message"]
+        .as_str()
+        .or_else(|| error.as_str())
+        .or_else(|| body["incomplete_details"]["reason"].as_str())
+        .unwrap_or("response contained no usable action or message");
+    let mut detail = message.replace(key, "[redacted]");
+    // The provider can echo a masked credential that no longer matches the full key.
+    if error["code"] == "invalid_api_key" && detail.contains("sk-") {
+        detail = "Invalid API key.".into();
+    }
+    if let Some(code) = error["code"].as_str() {
+        detail.push_str(&format!(" (code: {code})"));
+    }
+    if let Some(param) = error["param"].as_str() {
+        detail.push_str(&format!(" (parameter: {param})"));
+    }
+    detail
+}
+
+fn model_request(t: &Turn, model: &str, tools: &[Value], context: &str) -> Result<Value, String> {
+    Ok(json!({
+        "model": model,
+        "prompt_cache_key": t.staff.to_string(),
+        "input": inputs(&t.history, &super::prompts::instructions(t), context)?,
+        "store": false,
+        "include": ["reasoning.encrypted_content"],
+        "tools": tools,
+        "tool_choice": "auto",
+        "parallel_tool_calls": true,
+        "truncation": "auto"
+    }))
 }
 
 fn has_action_or_message(output: &Value) -> bool {
@@ -259,11 +302,17 @@ fn has_action_or_message(output: &Value) -> bool {
     })
 }
 
-fn inputs(history: &Value) -> Result<Vec<Value>, String> {
+fn inputs(history: &Value, instructions: &str, context: &str) -> Result<Vec<Value>, String> {
     let history = history.as_array().ok_or("press_history_invalid")?;
     let header = history.first().ok_or("press_missing_handoff")?;
-    let mut input = vec![json!({"role":"user","content":header["handoff"].to_string()})];
+    let mut input = vec![
+        json!({"role":"developer","content":instructions}),
+        json!({"role":"user","content":header["handoff"].to_string()}),
+    ];
     for entry in &history[1..] {
+        if let Some(previous) = entry["context"].as_str() {
+            input.push(json!({"role":"user","content":previous}));
+        }
         input.extend(
             entry["output"]
                 .as_array()
@@ -279,15 +328,27 @@ fn inputs(history: &Value) -> Result<Vec<Value>, String> {
                 .cloned(),
         );
     }
-    if let Some(code) = header["last_error"].as_str() {
-        input.push(json!({"role":"user","content":format!("Your last attempt returned {code}. Your saved work is available. You may try a different approach or finish this session.")}));
-    }
+    input.push(json!({"role":"user","content":context}));
     Ok(input)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn provider_diagnostics_keep_the_rejected_parameter_and_protect_echoed_credentials() {
+        let body = json!({"error":{"message":"Unrecognized setting","code":"invalid_value","param":"tools[2].name"}});
+        assert_eq!(
+            provider_failure_detail(&body, "secret"),
+            "Unrecognized setting (code: invalid_value) (parameter: tools[2].name)"
+        );
+        let auth = json!({"error":{"message":"Incorrect key provided: sk-secret***123","code":"invalid_api_key"}});
+        assert_eq!(
+            provider_failure_detail(&auth, "secret-key"),
+            "Invalid API key. (code: invalid_api_key)"
+        );
+    }
 
     #[test]
     fn accepts_a_reporter_finishing_without_a_filing_but_rejects_empty_generation() {
@@ -298,16 +359,52 @@ mod tests {
     }
 
     #[test]
+    fn next_request_extends_the_entire_previous_input_after_the_clock_and_lineup_change() {
+        let id = uuid::Uuid::nil();
+        let mut turn = Turn {
+            id,
+            production: id,
+            universe: id,
+            epoch: id,
+            staff: id,
+            desk: "editor".into(),
+            deadline: 10000,
+            byline: "Vell".into(),
+            persona: "Editor".into(),
+            purpose: "edit".into(),
+            assignment: String::new(),
+            brief: None,
+            history: json!([{"handoff":{"assignment":"Edit"}}]),
+            pending: None,
+            last_failure: None,
+            running_order: vec![],
+            token: id,
+        };
+        let tools = super::super::catalog::tools("edit");
+        let context = super::super::prompts::round_context(&turn, 1000);
+        let first = model_request(&turn, "editor", &tools, &context).unwrap();
+        turn.history.as_array_mut().unwrap().push(json!({"context":context,"output":[{"type":"function_call","call_id":"r","name":"list_copy","arguments":"{}"}],"tool_results":[{"type":"function_call_output","call_id":"r","output":"drafts"}]}));
+        turn.running_order.push(id);
+        turn.last_failure = Some("temporary provider failure".into());
+        let next_context = super::super::prompts::round_context(&turn, 2000);
+        let next = model_request(&turn, "editor", &tools, &next_context).unwrap();
+        let next_input = next["input"].as_array().unwrap();
+        assert!(next_input.starts_with(first["input"].as_array().unwrap()));
+        assert_eq!(first["input"][0]["role"], "developer");
+        assert!(next.get("instructions").is_none());
+        assert_eq!(first["prompt_cache_key"], next["prompt_cache_key"]);
+        assert_eq!(first["tools"], next["tools"]);
+        assert!(next_context.contains("00:00:02") && next_context.contains(&id.to_string()));
+        assert!(next_context.contains("temporary provider failure"));
+        assert_eq!(next_input.last().unwrap()["content"], next_context);
+    }
+
+    #[test]
     fn resumed_session_preserves_tool_results_without_legacy_forced_filing_instructions() {
         let history = json!([{"handoff":{"assignment":"Follow the news"},"last_error":"press_provider_incomplete"},{"output":[{"type":"function_call","name":"file_story","call_id":"a"}],"tool_results":[{"type":"function_call_output","call_id":"a","output":"saved"}],"needs_action":true}]);
-        let entries = inputs(&history).unwrap();
-        assert_eq!(entries[2]["output"], "saved");
-        assert!(
-            entries[3]["content"]
-                .as_str()
-                .unwrap()
-                .contains("press_provider_incomplete")
-        );
+        let entries = inputs(&history, "editor", "current time and retry detail").unwrap();
+        assert_eq!(entries[3]["output"], "saved");
+        assert_eq!(entries[4]["content"], "current time and retry detail");
         assert!(
             !json!(entries)
                 .to_string()

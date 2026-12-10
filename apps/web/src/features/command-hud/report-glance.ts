@@ -1,4 +1,5 @@
 import {
+  ListX,
   CornerDownLeft,
   Crosshair,
   Eclipse,
@@ -216,6 +217,12 @@ export function orbReportGlance(
         player: p.target?.owner,
       }
     }
+    case 'DevelopmentQueueCleared':
+      return glance(
+        'Development queue cleared',
+        `${label(p.item.id)} · Level ${p.target_level}`,
+        ListX,
+      )
     case 'Combat':
       return combatGlance(p, viewer)
     case 'ContactLost':

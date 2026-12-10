@@ -1,3 +1,4 @@
+import { buildingInspectorAction } from './options'
 import { useState } from 'react'
 import { Settings } from 'lucide-react'
 import { ButtonLink } from '../../ui/button'
@@ -123,7 +124,6 @@ function ResourceInspector({
   ...props
 }: ProgressionProps & { building: (typeof resourceBuildings)[number] }) {
   const { coordinator: model, view, body } = props
-  const progress = buildingProgress(model.store.getState(), body.id)
   const entry = view.catalog.find(
     (entry) => entry.key.kind === 'Building' && entry.key.id === building.id,
   )
@@ -133,12 +133,7 @@ function ResourceInspector({
     view,
     !buildingUnavailableReason(entry, body, building.id)
       ? {
-          type:
-            progress?.building === building.id
-              ? progress.direction === 'down'
-                ? 'Demolition'
-                : 'Upgrade'
-              : action,
+          type: buildingInspectorAction(view, body, building.id, action),
           body: body.id,
           building: building.id as components['schemas']['BuildingId3'],
         }

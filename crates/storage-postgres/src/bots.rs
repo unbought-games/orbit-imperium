@@ -619,6 +619,19 @@ pub(crate) async fn participation_body(
         Command::World{action:WorldAction::ScrapMissiles{body,..}}=>Ok(Some(*body)),
         Command::World{action:WorldAction::RenamePlanet{body,..} | WorldAction::AbandonPlanet{body,..}}=>Ok(Some(*body)),
         Command::World{action:WorldAction::LaunchFleet{intent,..}}=>Ok(Some(intent.origin)),
+        Command::TrimDevelopmentQueue {operation, ..} => {
+            sqlx::query_scalar::<_, uuid::Uuid>(
+                "SELECT body FROM constructions WHERE universe=$1 AND id=$2 AND owner=$3
+                 UNION ALL SELECT body FROM research_operations WHERE universe=$1 AND id=$2 AND owner=$3"
+            )
+            .bind(b.universe.0)
+            .bind(operation.0)
+            .bind(b.player.0)
+            .fetch_optional(&mut **tx)
+            .await
+            .map(|id| id.map(BodyId))
+            .map_err(db_error)
+        }
         Command::CancelConstruction{operation}=>sqlx::query_scalar::<_,uuid::Uuid>("SELECT body FROM constructions WHERE universe=$1 AND id=$2 AND owner=$3").bind(b.universe.0).bind(operation.0).bind(b.player.0).fetch_optional(&mut **tx).await.map(|id|id.map(BodyId)).map_err(db_error),
         Command::CancelResearch{operation}=>sqlx::query_scalar::<_,uuid::Uuid>("SELECT body FROM research_operations WHERE universe=$1 AND id=$2 AND owner=$3").bind(b.universe.0).bind(operation.0).bind(b.player.0).fetch_optional(&mut **tx).await.map(|id|id.map(BodyId)).map_err(db_error),
         Command::World{action:WorldAction::RecallMission{fleet}}=>sqlx::query_scalar::<_,serde_json::Value>("SELECT data->'intent'->'origin' FROM mission_fleets WHERE universe=$1 AND id=$2 AND owner=$3").bind(b.universe.0).bind(fleet.0).bind(b.player.0).fetch_optional(&mut **tx).await.map_err(db_error)?.map(crate::ordering::decode).transpose(),

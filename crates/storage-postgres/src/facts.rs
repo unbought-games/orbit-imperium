@@ -126,6 +126,7 @@ pub(crate) async fn load(
             | Command::StartDemolition { .. }
             | Command::StartResearch { .. }
             | Command::CancelResearch { .. }
+            | Command::TrimDevelopmentQueue { .. }
             | Command::StartManufacture { .. },
         )
         | Input::Event(

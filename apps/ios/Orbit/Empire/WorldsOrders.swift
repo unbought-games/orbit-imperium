@@ -37,6 +37,15 @@ struct WorldOrders: View {
                             .frame(minWidth: 44, minHeight: 44).disabled(game.isSubmitting || game.pendingCommand)
                             .accessibilityLabel("Cancel construction of \(DevelopFormat.label(asset))")
                     }
+                    ForEach(WaitingLevelOrder.entries(in: building)) { entry in
+                        HStack {
+                            WorldOrderLine(title: "\(entry.name) · \(entry.target)") {
+                                Text("Queued").font(.caption).foregroundStyle(OrbitPalette.muted)
+                            }
+                            Spacer()
+                            RemoveWaitingOrder(entry: entry)
+                        }
+                    }
                 } else if pendingType == "StartUpgrade" || pendingType == "StartDemolition" {
                     Label("Checking construction order", systemImage: "clock")
                 } else { Text("No construction in progress.").foregroundStyle(OrbitPalette.muted) }
@@ -58,7 +67,7 @@ struct WorldOrders: View {
         .font(.subheadline)
         .sheet(isPresented: $reviewing) {
             if let asset = building["building"].stringValue, let id = building["id"].stringValue {
-                WorldCancelConstruction(id: id, asset: asset, paid: building["paid"])
+                WorldCancelConstruction(id: id, asset: asset, paid: building["paid"], hasWaiting: !building["waiting"].arrayValue.isEmpty)
             }
         }
         .onChange(of: building["id"]) { _, _ in reviewing = false }
@@ -116,12 +125,22 @@ private struct WorldBatch: View {
     var body: some View {
         let producing = batch["state"] == "Producing"
         let name = DevelopFormat.label(batch["item"]["id"].stringValue ?? "")
-        VStack(alignment: .leading, spacing: 3) {
-            Text("\(name) · \(DevelopFormat.amount(batch["remaining"].stringValue, micro: false)) remaining")
-                .fontWeight(.medium)
+        WorldOrderLine(title: "\(name) · \(DevelopFormat.amount(batch["remaining"].stringValue, micro: false)) remaining") {
             WorldDeadline(due: batch[producing ? "next_due_at" : "first_start_at"].intValue, label: producing ? "Next unit" : "Starts in")
             WorldDeadline(due: batch["final_due_at"].intValue, label: "Order complete")
             if let queueDue { WorldDeadline(due: queueDue, label: "Entire queue") }
+        }
+    }
+}
+
+private struct WorldOrderLine<Detail: View>: View {
+    let title: String
+    @ViewBuilder let detail: Detail
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(title).fontWeight(.medium)
+            detail
         }.padding(.vertical, 3)
     }
 }
@@ -132,6 +151,7 @@ private struct WorldCancelConstruction: View {
     let id: String
     let asset: String
     let paid: JSONValue
+    let hasWaiting: Bool
     @State private var failure: OrbitFailure?
     @State private var submitting = false
 
@@ -140,6 +160,7 @@ private struct WorldCancelConstruction: View {
             List {
                 Section {
                     Text("Stop \(DevelopFormat.label(asset))? Progress will be lost.")
+                    if hasWaiting { Text("All waiting orders will also be cleared.") }
                     ForEach(DevelopFormat.resources, id: \.self) { key in
                         LabeledContent(key.capitalized) {
                             ResourceAmount(resource: key, amount: DevelopFormat.amount(paid[key].stringValue, exact: true))

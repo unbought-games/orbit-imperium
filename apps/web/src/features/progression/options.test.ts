@@ -878,3 +878,26 @@ it.each(['PrerequisiteMissing', 'NoFreeField', 'ActiveConstruction'] as const)(
     ).toContain(code.replace(/([a-z])([A-Z])/g, '$1 $2'))
   },
 )
+
+it('keeps an unfunded queue offer actionable without removing capacity blockers', () => {
+  const current = structuredClone(view)
+  current.bodies[0].amounts = { metal: '0', crystal: '0', deuterium: '0' }
+  const queued = { ...researchOptions(), queue_position: 2, blockers: [] }
+  expect(currentProgressionOptions(queued, current)?.blockers).toEqual([])
+  const full = {
+    ...queued,
+    blockers: [
+      {
+        code: 'QueueCapacity' as const,
+        actual: null,
+        required: null,
+        requirement: null,
+        resource: null,
+        unit: null,
+      },
+    ],
+  }
+  expect(currentProgressionOptions(full, current)?.blockers).toEqual(
+    full.blockers,
+  )
+})

@@ -76,6 +76,10 @@ export function ConfirmationButton({
             className={styles.dialog}
             aria-labelledby={titleId}
             aria-describedby={descriptionId}
+            onKeyDown={(event) => {
+              // The native modal owns Escape while a parent popover is open.
+              if (event.key === 'Escape') event.stopPropagation()
+            }}
             onCancel={(event) => {
               event.preventDefault()
               dismiss()

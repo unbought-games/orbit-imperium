@@ -95,6 +95,8 @@ impl WorldEdit {
                 "paid",
                 "paid_rules_hash",
                 "first_in",
+                "waiting_buildings",
+                "waiting_research",
             ],
             "finish" | "clear" => &["user", "planet", "all_planets"],
             "message" => &["user", "from", "text"],
@@ -111,6 +113,19 @@ impl WorldEdit {
             {
                 return Err(format!("{key} is not supported by {op}"));
             }
+        }
+        if self.waiting_buildings.len() >= MAX_DEVELOPMENT_QUEUE_DEPTH
+            || self.waiting_research.len() >= MAX_DEVELOPMENT_QUEUE_DEPTH
+        {
+            return Err(format!(
+                "at most {} waiting entries can follow an active order",
+                MAX_DEVELOPMENT_QUEUE_DEPTH - 1
+            ));
+        }
+        if (!self.waiting_buildings.is_empty() && self.buildings.is_empty())
+            || (!self.waiting_research.is_empty() && self.research.is_empty())
+        {
+            return Err("waiting orders must belong to the active order's queue".into());
         }
         if matches!(op.as_str(), "ban" | "unban")
             && self

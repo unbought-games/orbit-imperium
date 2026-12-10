@@ -456,6 +456,7 @@ async fn concurrent_spend_deadline_ordering_and_restart_preserve_state() {
             assert!(view.bodies[0].amounts.metal.parse::<i64>().unwrap() > 10000 * SCALE);
         }
     }
+    Box::pin(queued_orders_survive_restart_and_promote_at_the_paid_deadline(&mut j, &url)).await;
     assert_eq!(
         sqlx::query_scalar::<_, i64>("SELECT count(*) FROM legacy_body_capacities")
             .fetch_one(&pool)
@@ -463,6 +464,137 @@ async fn concurrent_spend_deadline_ordering_and_restart_preserve_state() {
             .unwrap(),
         0
     );
+}
+
+// Both kinds of active work carry an unpaid list through different database
+// encodings. Reopen a new worker before advancing the fake clock to ensure it
+// reloads the list and creates just one successor at the original deadline.
+async fn queued_orders_survive_restart_and_promote_at_the_paid_deadline(
+    j: &mut Journey,
+    url: &str,
+) {
+    let building = Building::MetalMine;
+    let research = ResearchId::ComputerTechnology;
+    for research_lane in [false, true] {
+        let request = if research_lane {
+            QuoteRequest::Research {
+                host: j.body,
+                research,
+            }
+        } else {
+            QuoteRequest::Upgrade {
+                body: j.body,
+                building,
+            }
+        };
+        let command = |hash| {
+            if research_lane {
+                Command::StartResearch {
+                    host: j.body,
+                    research,
+                    expected_terms_hash: hash,
+                }
+            } else {
+                Command::StartUpgrade {
+                    body: j.body,
+                    building,
+                    expected_terms_hash: hash,
+                }
+            }
+        };
+        let (_, receipt) = j.command(command(j.quote(request.clone()).await)).await;
+        assert!(matches!(receipt.status, ReceiptStatus::Committed { .. }));
+        let active = j.view().await;
+        let (due, target) = if research_lane {
+            let op = active.progression.research_operation.as_ref().unwrap();
+            (op.due_at, op.target_level)
+        } else {
+            (
+                active.constructions[0].due_at,
+                active.constructions[0].target_level,
+            )
+        };
+        if !research_lane {
+            let options = j
+                .game
+                .progression_options(
+                    j.principal(),
+                    j.context(),
+                    QuoteRequestDto3::Progression(request.clone()),
+                )
+                .await
+                .unwrap()
+                .facts;
+            let running = options.active_forecast.unwrap();
+            assert_eq!(running.operation.0.to_string(), active.constructions[0].id);
+            let running = running.forecast.building_energy;
+            let planned = options.inspection.building_energy.unwrap();
+            assert_ne!(running.current_consumption, running.target_consumption);
+            assert_eq!(running.target_consumption, planned.current_consumption);
+            assert_ne!(planned.current_consumption, planned.target_consumption);
+        }
+        let (queued, receipt) = j.command(command(j.quote(request).await)).await;
+        assert!(matches!(receipt.status, ReceiptStatus::Committed { .. }));
+        j.game
+            .progression_submit(j.principal(), queued)
+            .await
+            .unwrap();
+        j.store = PgStore::connect(url).await.unwrap();
+        j.game = GameService::new(j.store.clone());
+        let view = j.view().await;
+        assert_eq!(view.progression.limits.development_queue_depth, 3);
+        assert_eq!(view.bodies[0].amounts.metal, active.bodies[0].amounts.metal);
+        assert_eq!(
+            view.bodies[0].amounts.crystal,
+            active.bodies[0].amounts.crystal
+        );
+        assert_eq!(
+            view.bodies[0].amounts.deuterium,
+            active.bodies[0].amounts.deuterium
+        );
+        if research_lane {
+            let waiting = &view.progression.research_operation.unwrap().waiting;
+            assert_eq!(waiting.len(), 1);
+            assert_eq!(
+                (waiting[0].target_level, waiting[0].host),
+                (target + 1, j.body)
+            );
+        } else {
+            let waiting = &view.constructions[0].waiting;
+            assert_eq!(waiting.len(), 1);
+            assert_eq!(waiting[0].target_level, target + 1);
+        }
+        j.time(due).await;
+        let view = j.view().await;
+        let (start, end, next_level) = if research_lane {
+            let op = view.progression.research_operation.unwrap();
+            assert!(op.waiting.is_empty());
+            (op.started_at, op.due_at, op.target_level)
+        } else {
+            assert_eq!(view.constructions.len(), 1);
+            let op = &view.constructions[0];
+            assert!(op.waiting.is_empty());
+            (op.started_at, op.due_at, op.target_level)
+        };
+        assert_eq!(start, due);
+        assert_eq!(next_level, target + 1);
+        j.time(end).await;
+        let done = j.view().await;
+        if research_lane {
+            assert!(done.progression.research_operation.is_none());
+            assert_eq!(
+                done.research
+                    .iter()
+                    .find(|r| r.research == research)
+                    .unwrap()
+                    .level,
+                next_level
+            );
+        } else {
+            assert!(done.constructions.is_empty());
+            assert_eq!(done.bodies[0].levels[&building], next_level);
+        }
+    }
 }
 
 impl Journey {

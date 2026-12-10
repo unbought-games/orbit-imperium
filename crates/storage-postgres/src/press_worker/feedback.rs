@@ -195,8 +195,7 @@ pub(super) async fn review(
     args: &Value,
     at: i64,
 ) -> Result<Value, StoreError> {
-    let decisions: Vec<Decision> = serde_json::from_value(args["decisions"].clone())
-        .map_err(|_| detail("Provide a decision and reason for each letter in the handoff."))?;
+    let decisions: Vec<Decision> = tools::arguments("decisions", &args["decisions"])?;
     lock_guidance(tx, t).await?;
     let submitted: BTreeSet<_> = decisions.iter().map(|d| d.letter).collect();
     let batch: Vec<BatchLetter> = sqlx::query_as(

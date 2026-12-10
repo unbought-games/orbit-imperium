@@ -14,15 +14,3 @@ export function attackGroupStatus(group: S['AttackGroup4'], now: number) {
         : 'Joining open',
   }
 }
-export function groupFlightSchedule(
-  duration: number,
-  now: number,
-  sharedArrival: number,
-) {
-  const arrival = Math.max(sharedArrival, now + duration)
-  return {
-    arrival,
-    returnAt: arrival + duration,
-    total: arrival + duration - now,
-  }
-}

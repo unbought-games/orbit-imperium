@@ -77,3 +77,16 @@ it('keeps moon targets distinct from planets at the same coordinates', () => {
     kind: 'Moon',
   })
 })
+
+it('waits for the shared arrival and keeps an independent return', () => {
+  expect(flightSchedule(500, 1000, 'Attack', 0, 2000)).toEqual({
+    arrival: 2000,
+    returnAt: 2500,
+    total: 1500,
+  })
+  expect(flightSchedule(1300, 1000, 'Attack', 0, 2000)).toEqual({
+    arrival: 2300,
+    returnAt: 3600,
+    total: 2600,
+  })
+})

@@ -1,3 +1,4 @@
+import { QueueTerms } from './development-queue'
 import { JumpGate } from '../jump-gate'
 import { PhalanxFacility } from '../phalanx-facility'
 import { AllianceDepot } from '../alliance-depot'
@@ -66,7 +67,11 @@ export function BuildingDetails({
   const progress = buildingProgress(state, body.id)
   const work = progress?.building === building.id ? progress : null
   const title = label(building.id)
-  const firstBuild = level === 0 && action === 'Upgrade'
+  const queued = proposal?.queue_position
+  const firstBuild =
+    (proposal?.terms?.type === 'Building'
+      ? proposal.terms.source_level
+      : level) === 0 && action === 'Upgrade'
   const terms = proposal?.terms?.type === 'Building' ? proposal.terms : null
   const freeDemolition =
     action === 'Demolition' &&
@@ -77,10 +82,19 @@ export function BuildingDetails({
   )
   const unavailable = buildingUnavailableReason(entry, body, building.id)
   const command = progressionCommand(proposal)
-  const projection = work
-    ? constructionProjection(proposal, body, work)
-    : proposal
-  const insight = buildingInsights(view, body, building.id, projection)
+  const runningForecast = proposal?.active_forecast
+  const activeProjection = work
+    ? runningForecast?.operation === work.operationId
+      ? runningForecast
+      : queued
+        ? null
+        : constructionProjection(proposal, body, work)
+    : null
+  const insight = buildingInsights(view, body, building.id, proposal)
+  const currentInsight =
+    queued || work
+      ? buildingInsights(view, body, building.id, activeProjection)
+      : insight
   const isMine = insight.benefit?.kind.endsWith('PerHour') ?? false
   const canBuild =
     !unavailable &&
@@ -94,11 +108,15 @@ export function BuildingDetails({
     if (canBuild && command) void model.send(command, proposal ?? undefined)
   }
   const actionText = terms
-    ? action === 'Upgrade'
-      ? firstBuild
-        ? `Build ${title}`
-        : `Build level ${terms.target_level}`
-      : `Demolish to level ${terms.target_level}`
+    ? queued
+      ? action === 'Demolition'
+        ? `Queue demolition to level ${terms.target_level}`
+        : `Queue level ${terms.target_level}`
+      : action === 'Upgrade'
+        ? firstBuild
+          ? `Build ${title}`
+          : `Build level ${terms.target_level}`
+        : `Demolish to level ${terms.target_level}`
     : loading
       ? 'Loading…'
       : 'Unavailable'
@@ -107,7 +125,7 @@ export function BuildingDetails({
       content={building}
       back={props.selection.back}
       footer={
-        !work &&
+        (!work || queued) &&
         !unavailable &&
         !['Terraformer', 'LunarBase'].includes(building.id) &&
         (level > 0 || action === 'Demolition') && (
@@ -137,11 +155,13 @@ export function BuildingDetails({
         <DetailSection label="Current level and benefit">
           <div className={styles.stats}>
             <DetailStat label="Current level">Level {level}</DetailStat>
-            {insight.benefit && (
-              <DetailStat label={benefitLabel(insight.benefit, body.kind)}>
+            {currentInsight.benefit && (
+              <DetailStat
+                label={benefitLabel(currentInsight.benefit, body.kind)}
+              >
                 <span className={styles.productionValue}>
-                  <BenefitValue insight={insight.benefit} />
-                  {insight.productionPaused && (
+                  <BenefitValue insight={currentInsight.benefit} />
+                  {currentInsight.productionPaused && (
                     <InfoTooltip
                       label="Storage capacity reached"
                       description="Production is paused because storage is full. It resumes when storage has room. The values shown are production before storage limits."
@@ -154,21 +174,21 @@ export function BuildingDetails({
               </DetailStat>
             )}
           </div>
-          {insight.storage && !isMine && (
+          {currentInsight.storage && !isMine && (
             <StorageInsight
-              storage={insight.storage}
-              showRate={!insight.benefit?.planetTotal}
+              storage={currentInsight.storage}
+              showRate={!currentInsight.benefit?.planetTotal}
             />
           )}
         </DetailSection>
       )}
-      {insight.productionPaused && level === 0 && (
+      {currentInsight.productionPaused && level === 0 && (
         <p className={styles.note}>
           Production is paused because storage is full. It resumes when storage
           has room.
         </p>
       )}
-      {work ? (
+      {work && (
         <ConstructionDetails
           work={work}
           model={model}
@@ -183,35 +203,39 @@ export function BuildingDetails({
                   </Button>
                 </p>
               )}
-              {projection && (insight.benefit || insight.energy.show) ? (
+              {activeProjection &&
+              (currentInsight.benefit || currentInsight.energy.show) ? (
                 <>
                   <dl className={styles.compare}>
                     <BuildingBenefits
-                      insight={insight}
+                      insight={currentInsight}
                       action={
                         work.direction === 'down' ? 'Demolition' : 'Upgrade'
                       }
-                      firstBuild={firstBuild}
+                      firstBuild={level === 0 && work.direction === 'up'}
                       building={building}
                       view={view}
                       body={body}
                     />
                   </dl>
                   <p className={styles.note}>
-                    {insight.benefit?.qualifier
-                      ? `On completion: ${insight.benefit.qualifier.toLowerCase()}.`
+                    {currentInsight.benefit?.qualifier
+                      ? `On completion: ${currentInsight.benefit.qualifier.toLowerCase()}.`
                       : 'On completion.'}
                   </p>
                 </>
               ) : (
-                !projection &&
+                !activeProjection &&
                 !loading &&
                 !error && <p role="status">Completion forecast unavailable.</p>
               )}
             </>
           }
         />
-      ) : (
+      )}
+      {(!work ||
+        queued ||
+        proposal?.blockers.some((b) => b.code === 'QueueCapacity')) && (
         <DetailSection
           title={
             firstBuild
@@ -305,6 +329,9 @@ export function BuildingDetails({
                 )}
             </>
           )}
+          {queued && !proposal?.blockers.length && (
+            <QueueTerms position={queued} />
+          )}
           {proposal && (
             <ProgressionBlockers
               proposal={proposal}
@@ -322,7 +349,7 @@ export function BuildingDetails({
                   key={`${building.id}:${terms?.target_level}:${proposal?.terms_hash}`}
                   className={styles.action}
                   variant="destructive"
-                  aria-label="Confirm demolition"
+                  aria-label={queued ? actionText : 'Confirm demolition'}
                   disabled={!canBuild}
                   dialogTitle={`Tear down ${title}?`}
                   confirmLabel="Confirm demolition"
@@ -330,8 +357,8 @@ export function BuildingDetails({
                   review={
                     <>
                       <p>
-                        Reduce {title} from level {level} to{' '}
-                        {terms?.target_level}. Its benefits will decrease.
+                        Reduce {title} from level {terms?.source_level ?? level}{' '}
+                        to {terms?.target_level}. Its benefits will decrease.
                       </p>
                       {terms && (
                         <>
@@ -358,7 +385,7 @@ export function BuildingDetails({
               ) : (
                 <Button
                   className={styles.action}
-                  aria-label="Confirm upgrade"
+                  aria-label={queued ? actionText : 'Confirm upgrade'}
                   data-analytics="confirm_upgrade"
                   disabled={!canBuild}
                   onClick={submit}

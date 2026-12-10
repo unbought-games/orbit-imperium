@@ -76,40 +76,20 @@ export function dispatchSendLabel(
   return `${verb} with ${manifest}`
 }
 
-export const missionReturn = {
-  Hold: {
-    label: 'Return if surviving',
-    note: 'Ships defend during the prepaid hold and return with their cargo. Holding fuel is not refunded. The host can extend the hold with a Depot; you can recall at any time.',
-  },
-  Transport: {
-    label: 'Estimated return',
-    note: 'Ships return after delivering cargo.',
-  },
-  Deploy: {
-    label: 'No scheduled return',
-    note: 'Successful deployment transfers ships and cargo permanently; half the paid fuel is credited, rounded down.',
-  },
-  Attack: {
-    label: 'Return if surviving',
-    note: 'Combat may destroy ships. Only surviving ships return.',
-  },
-  DestroyMoon: {
-    label: 'Return if surviving',
-    note: 'Surviving ships return with their cargo and loot if the fleet escapes destruction.',
-  },
-  Espionage: {
-    label: 'Return if surviving',
-    note: 'Espionage may enter combat. Only surviving ships return; espionage never loots.',
-  },
-  Harvest: {
-    label: 'Estimated return',
-    note: 'Harvest depends on debris remaining at arrival.',
-  },
-  Colonize: {
-    label: 'Return if needed',
-    note: 'Success consumes one Colony Ship. Escorts and extra Colony Ships return; a lone successful Colony Ship has no return leg. If colonization fails, the fleet returns.',
-  },
-} satisfies Record<S['Mission4'], { label: string; note: string }>
+export const missionReturnNote = {
+  Hold: 'Ships defend during the prepaid hold and return with their cargo. Holding fuel is not refunded. The host can extend the hold with a Depot; you can recall at any time.',
+  Transport: 'Ships return after delivering cargo.',
+  Deploy:
+    'Successful deployment transfers ships and cargo permanently; half the paid fuel is credited, rounded down.',
+  Attack: 'Combat may destroy ships. Only surviving ships return.',
+  DestroyMoon:
+    'Surviving ships return with their cargo and loot if the fleet escapes destruction.',
+  Espionage:
+    'Espionage may enter combat. Only surviving ships return; espionage never loots.',
+  Harvest: 'Harvest depends on debris remaining at arrival.',
+  Colonize:
+    'Success consumes one Colony Ship. Escorts and extra Colony Ships return; a lone successful Colony Ship has no return leg. If colonization fails, the fleet returns.',
+} satisfies Record<S['Mission4'], string>
 
 export function cargoEstimateNote(fill: S['FleetIntent4']['cargo_fill']) {
   const resources = fill?.groups.flat()

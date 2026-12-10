@@ -49,3 +49,22 @@ test('only bans accept moderation text and each ban requires a nonblank reason',
     assert.equal(check({ version: 1, edits: [edit] }), false)
   }
 })
+
+test('development queues accept unpaid plans and preserve missing host identities', () => {
+  const cost = { metal: '50000000', crystal: '30000000', deuterium: '0' }
+  const build = { building: 'MetalMine', action: 'Upgrade', target_level: 5, cost }
+  const live = { host: { planet: '1:2:8' }, research: 'CombustionDrive', target_level: 4, cost }
+  const lost = { ...live, host: { lost: '11111111-0000-4000-8000-000000000001' } }
+  const construction = { op: 'queue', planet: '1:1:8', buildings: { MetalMine: 4 }, waiting_buildings: [build] }
+  const research = { op: 'queue', planet: '1:1:8', research: { ComputerTechnology: 1 }, waiting_research: [live, lost] }
+  assert.ok(check({ version: 1, edits: [construction, research] }), JSON.stringify(check.errors))
+  for (const edit of [
+    { ...construction, op: 'set' },
+    { ...construction, waiting_research: [lost] },
+    { ...research, waiting_research: [{ ...live, host: {} }] },
+    { ...research, waiting_research: [{ ...live, host: { ...live.host, ...lost.host } }] },
+    { ...construction, waiting_buildings: [{ ...build, cost: { ...cost, crystal: -1 } }] },
+  ]) {
+    assert.equal(check({ version: 1, edits: [edit] }), false)
+  }
+})

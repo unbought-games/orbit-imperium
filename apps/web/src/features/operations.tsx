@@ -31,6 +31,10 @@ import { type Quote, type QuoteRequest } from '../client-model/commands'
 import { useCommands } from '../client-model/use-commands'
 import { Economy } from './construction'
 import { MissionTrajectory } from './mission-trajectory'
+import {
+  FleetPlanningTimestamp,
+  fleetTimeLabels,
+} from './fleet-planning-timestamp'
 import { exactTime } from './mission-presentation'
 import missionStyles from './missions.module.css'
 export type CommandActions = ReturnType<typeof useCommands> & { busy: boolean }
@@ -301,18 +305,20 @@ function TransportSchedule({
 }) {
   const schedule = flightSchedule(duration, departure, 'Transport')
   const times = [
-    ['Estimated arrival', schedule.arrival],
-    ['Estimated return', departure + schedule.total],
+    ['arrival', schedule.arrival],
+    ['return', departure + schedule.total],
   ] as const
   return (
     <dl className={missionStyles.reviewFacts}>
-      {times.map(([label, timestamp]) => (
-        <div key={label}>
-          <dt>{label}</dt>
+      {times.map(([event, timestamp]) => (
+        <div key={event}>
+          <dt>{fleetTimeLabels[event]}</dt>
           <dd>
-            <time dateTime={new Date(timestamp).toISOString()}>
-              {exactTime(timestamp)}
-            </time>
+            <FleetPlanningTimestamp
+              event={event}
+              value={timestamp}
+              now={departure}
+            />
           </dd>
         </div>
       ))}

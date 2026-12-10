@@ -25,7 +25,7 @@ import {
 } from './technology-dialog'
 import { WorkSummaries } from '../work-summaries'
 import styles from './technology-page.module.css'
-import { technologyRequest } from './options'
+import { buildingInspectorAction, technologyRequest } from './options'
 import { useProgressionOptions } from './use-progression-options'
 import { buildingProgress } from '../../client-model/building-progress'
 import { researchProgress } from '../../client-model/research-progress'
@@ -247,29 +247,26 @@ export function TechnologyInspector({
   orderLayout?: 'inline' | 'stacked'
 }) {
   const { view, body, coordinator: model } = props
-  const progress = buildingProgress(model.store.getState(), body.id)
-  const research = researchProgress(model.store.getState())
   const [technology, setTechnology] = useState(false)
   const [action, setAction] = useState<'Upgrade' | 'Demolition'>('Upgrade')
   const [quantity, setQuantity] = useState('1')
   const request =
+    !(
+      selected.key.kind === 'Research' &&
+      !view.progression.limits.development_queue_depth &&
+      view.progression.research_operation?.research === selected.key.id
+    ) &&
     selected.enabled &&
     selected.body_kinds.includes(body.kind) &&
     !(
       selected.key.kind === 'Building' &&
       buildingUnavailableReason(selected, body)
-    ) &&
-    !(
-      selected.key.kind === 'Research' && research?.research === selected.key.id
     )
       ? technologyRequest(
           selected.key,
           body.id,
-          selected.key.kind === 'Building' &&
-            progress?.building === selected.key.id
-            ? progress.direction === 'down'
-              ? 'Demolition'
-              : 'Upgrade'
+          selected.key.kind === 'Building'
+            ? buildingInspectorAction(view, body, selected.key.id, action)
             : action,
           '1',
         )

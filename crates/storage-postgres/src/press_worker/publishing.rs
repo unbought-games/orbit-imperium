@@ -9,8 +9,7 @@ pub(super) async fn select(
     args: &Value,
     now: i64,
 ) -> Result<Value, StoreError> {
-    let ids: Vec<Uuid> =
-        serde_json::from_value(args["articles"].clone()).map_err(|_| StoreError::Conflict)?;
+    let ids: Vec<Uuid> = tools::arguments("articles", &args["articles"])?;
     if ids.iter().collect::<HashSet<_>>().len() != ids.len() {
         return Err(StoreError::PressFiling(
             "Place each story in the lineup once.".into(),
@@ -28,18 +27,22 @@ pub(super) async fn select(
         .map(|v| {
             v.as_str()
                 .filter(|s| orbit_application::readable_public_text(s))
-                .ok_or(StoreError::Conflict)
+                .ok_or_else(|| {
+                    StoreError::PressFiling("masthead must contain readable text.".into())
+                })
         })
         .transpose()?;
     let figures: Option<Vec<PressFigure>> = args
         .get("figures")
-        .map(|v| serde_json::from_value(v.clone()).map_err(|_| StoreError::Conflict))
+        .map(|v| tools::arguments("figures", v))
         .transpose()?;
     if figures.iter().flatten().any(|f| {
         !orbit_application::readable_public_text(&f.label)
             || !orbit_application::readable_public_text(&f.value)
     }) {
-        return Err(StoreError::Conflict);
+        return Err(StoreError::PressFiling(
+            "Each figure needs a readable label and value.".into(),
+        ));
     }
     let saved=sqlx::query("UPDATE press_production SET selection=$2,masthead=coalesce($3,masthead),figures=coalesce($4,figures)
         WHERE id=$1 AND NOT published AND NOT missed")

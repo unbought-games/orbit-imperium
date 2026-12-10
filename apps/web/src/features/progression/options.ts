@@ -9,28 +9,72 @@ import type { ProgressionProps } from './shared'
 
 export type ProgressionRequest = BoundProgressionOptions['request']
 
-// Catalog material costs depend on the rules profile and source level, not
-// active queues, available fields, balances, or production eligibility.
+// Older servers inspect the running level itself when an inspector is opened.
+export function buildingInspectorAction(
+  view: ProgressionProps['view'],
+  body: ProgressionProps['body'],
+  id: string,
+  choice: 'Upgrade' | 'Demolition',
+) {
+  if (view.progression.limits.development_queue_depth != null) return choice
+  const active = view.constructions.find(
+    (order) => order.body === body.id && order.building === id,
+  )
+  if (!active) return choice
+  return active.target_level < (body.levels[active.building] ?? 0)
+    ? 'Demolition'
+    : 'Upgrade'
+}
+
+// An unpaid order targets the level reached by the time earlier orders finish.
+function quotedSourceLevel(
+  view: ProgressionProps['view'],
+  request: ProgressionRequest | null,
+) {
+  if (request?.type === 'Upgrade') {
+    const current = view.bodies.find((b) => b.id === request.body)?.levels[
+      request.building
+    ]
+    const work = view.constructions.find((c) => c.body === request.body)
+    if (!work || !view.progression.limits.development_queue_depth)
+      return current
+    const planned = work.waiting
+      ?.slice()
+      .reverse()
+      .find((entry) => entry.building === request.building)
+    return (
+      planned?.target_level ??
+      (work.building === request.building ? work.target_level : current)
+    )
+  }
+  if (request?.type === 'Research') {
+    const current =
+      view.research.find((r) => r.research === request.research)?.level ?? 0
+    const work = view.progression.research_operation
+    if (!work || !view.progression.limits.development_queue_depth)
+      return current
+    const planned = work.waiting
+      ?.slice()
+      .reverse()
+      .find((entry) => entry.research === request.research)
+    return (
+      planned?.target_level ??
+      (work.research === request.research ? work.target_level : current)
+    )
+  }
+  return null
+}
+
 export function catalogCostContext(
   view: ProgressionProps['view'],
   request: ProgressionRequest | null,
 ) {
-  const body =
-    request?.type === 'Upgrade'
-      ? view.bodies.find((body) => body.id === request.body)
-      : null
   return canonical({
     protocol: view.protocol,
     binding: view.binding,
     profile: view.profile_hash,
     request,
-    level:
-      body && request?.type === 'Upgrade'
-        ? body.levels[request.building as keyof typeof body.levels]
-        : request?.type === 'Research'
-          ? (view.research.find((entry) => entry.research === request.research)
-              ?.level ?? 0)
-          : null,
+    level: quotedSourceLevel(view, request),
   })
 }
 
@@ -54,16 +98,13 @@ export function currentCatalogCost(
       if (
         terms.action !== 'Upgrade' ||
         !body ||
-        body.levels[terms.building as keyof typeof body.levels] !==
-          terms.source_level
+        quotedSourceLevel(view, proposal.request) !== terms.source_level
       )
         return null
       return terms.paid
     }
     case 'Research': {
-      const level =
-        view.research.find((entry) => entry.research === terms.research)
-          ?.level ?? 0
+      const level = quotedSourceLevel(view, proposal.request)
       if (
         !view.bodies.some((body) => body.id === terms.host) ||
         level !== terms.source_level
@@ -115,14 +156,17 @@ export function progressionContext(view: ProgressionProps['view']) {
 }
 
 export function currentProgressionOptions<
-  T extends Pick<BoundProgressionOptions, 'request' | 'terms' | 'blockers'>,
+  T extends Pick<
+    BoundProgressionOptions,
+    'request' | 'terms' | 'blockers' | 'queue_position'
+  >,
 >(proposal: T, view: ProgressionProps['view']): T | null {
   const request = proposal.request
   const id = request.type === 'Research' ? request.host : request.body
   const body = view.bodies.find((body) => body.id === id)
   if (!body) return null
   const terms = proposal.terms
-  if (!terms || !('paid' in terms)) return proposal
+  if (!terms || !('paid' in terms) || proposal.queue_position) return proposal
   const resources = {
     metal: 'Metal',
     crystal: 'Crystal',

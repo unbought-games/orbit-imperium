@@ -35,6 +35,7 @@ pub fn report_preview(payload: &Value) -> Value {
     let fields: &[&str] = match payload["kind"].as_str() {
         Some("MoonFleetRedirected" | "MoonTargetLost") => &["mission", "coordinates", "due_at"],
         Some("MoonCreated" | "MoonDestroyed") => &["coordinates", "diameter_km"],
+        Some("DevelopmentQueueCleared") => &["body", "item", "target_level", "reason", "cleared"],
         Some("MissileImpact") => &[
             "attacker",
             "origin",

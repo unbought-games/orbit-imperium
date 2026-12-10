@@ -136,6 +136,8 @@ pub struct QuoteTerms3 {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BoundQuote3 {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_position: Option<usize>,
     pub protocol: i32,
     pub binding: Binding,
     pub request_id: uuid::Uuid,
@@ -146,7 +148,15 @@ pub struct BoundQuote3 {
     pub terms: QuoteTerms3,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct ActiveBuildingForecast {
+    pub operation: OperationId,
+    #[serde(flatten)]
+    pub forecast: BuildingForecast,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BoundProgressionOptions {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_forecast: Option<ActiveBuildingForecast>,
     pub protocol: i32,
     pub binding: Binding,
     pub request_id: uuid::Uuid,
@@ -233,7 +243,17 @@ pub struct ProductionDto {
     pub fuel_utilization: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct PlannedResearchDto {
+    pub host: BodyId,
+    pub research: ResearchId,
+    pub target_level: u32,
+}
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ResearchOperationDto {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting: Vec<PlannedResearchDto>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub queue_revision: Option<String>,
     pub id: OperationId,
     pub host: BodyId,
     pub research: ResearchId,
@@ -265,7 +285,13 @@ pub struct ManufacturingBatchDto {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProgressionLimits {
+    #[serde(default = "legacy_queue_depth")]
+    pub development_queue_depth: usize,
     pub max_active_manufacturing_entries: usize,
+}
+// Older servers expose only the active building or research order.
+fn legacy_queue_depth() -> usize {
+    1
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ProgressionView {
@@ -369,6 +395,7 @@ impl<S: GameStore> GameService<S> {
         Ok(ReadSnapshot {
             progress,
             facts: BoundQuote3 {
+                queue_position: x.inspection.queue_position,
                 protocol: x.protocol,
                 binding: x.binding,
                 request_id: x.request_id,
@@ -416,6 +443,12 @@ pub(crate) fn progression_projection(
         .progression
         .as_ref()
         .or(facts.world.as_ref())
+        .ok_or(ServiceError::InvariantFailure)?;
+    let limits = facts
+        .rules
+        .artifact
+        .progression
+        .as_ref()
         .ok_or(ServiceError::InvariantFailure)?;
     let projection = orbit_engine::project(facts, facts.at, &facts.rules)
         .map_err(|_| ServiceError::InvariantFailure)?;
@@ -541,8 +574,18 @@ pub(crate) fn progression_projection(
     let research_operation = s
         .research_operations
         .values()
-        .find(|x| x.status == ResearchStatus::Active)
+        .find(|x| x.owner == facts.player && x.status == ResearchStatus::Active)
         .map(|x| ResearchOperationDto {
+            queue_revision: (!x.waiting.is_empty()).then(|| x.revision.to_string()),
+            waiting: x
+                .waiting
+                .iter()
+                .map(|entry| PlannedResearchDto {
+                    host: entry.host,
+                    research: entry.research,
+                    target_level: entry.target_level,
+                })
+                .collect(),
             id: x.id,
             host: x.host,
             research: x.research,
@@ -638,6 +681,8 @@ pub(crate) fn progression_projection(
             .constructions
             .into_iter()
             .map(|x| ConstructionDto {
+                queue_revision: (!x.waiting.is_empty()).then(|| x.revision.to_string()),
+                waiting: x.waiting.into_iter().map(Into::into).collect(),
                 id: x.id.to_string(),
                 body: x.body,
                 building: x.building,
@@ -657,7 +702,8 @@ pub(crate) fn progression_projection(
             research_operation,
             manufacturing,
             limits: ProgressionLimits {
-                max_active_manufacturing_entries: 256,
+                max_active_manufacturing_entries: limits.max_active_manufacturing_entries,
+                development_queue_depth: limits.development_queue_depth,
             },
         },
     })
@@ -687,6 +733,47 @@ pub fn progression_batch_requests(
         .collect()
 }
 
+// A queue quote describes a future level. The active order's forecast uses
+// completed levels on the same snapshot, including the actual upgrade direction.
+fn active_building_forecast(
+    facts: &QuoteSnapshot,
+    request: &QuoteRequest,
+) -> Result<Option<ActiveBuildingForecast>, ServiceError> {
+    let (QuoteRequest::Upgrade { body, building } | QuoteRequest::Demolition { body, building }) =
+        request
+    else {
+        return Ok(None);
+    };
+    let Some(active) = facts.state.constructions.values().find(|op| {
+        op.body == *body && op.building == *building && op.status == ConstructionStatus::Active
+    }) else {
+        return Ok(None);
+    };
+    let Some(ProgressionMaterial::Building {
+        source_level,
+        target_level,
+        ..
+    }) = &active.progression
+    else {
+        return Ok(None);
+    };
+    let colony = facts.state.bodies.get(body).ok_or(ServiceError::NotFound)?;
+    let forecast = building_forecast(
+        &facts.state,
+        colony,
+        *building,
+        *source_level,
+        *target_level,
+        facts.at,
+        &facts.rules,
+    )
+    .map_err(|_| ServiceError::InvariantFailure)?;
+    Ok(Some(ActiveBuildingForecast {
+        operation: active.id,
+        forecast,
+    }))
+}
+
 fn progression_option(
     facts: &QuoteSnapshot,
     revision: i64,
@@ -712,7 +799,7 @@ fn progression_option(
     }) {
         return Err(ServiceError::NotFound);
     }
-    let inspection = inspect_progression(
+    let inspection = inspect_development_order(
         &facts.state,
         Actor::Player(c.binding.player),
         q,
@@ -728,6 +815,7 @@ fn progression_option(
         return Err(ServiceError::NotFound);
     }
     Ok(BoundProgressionOptions {
+        active_forecast: active_building_forecast(facts, q)?,
         protocol: facts.rules.protocol(),
         binding: c.binding,
         request_id: c.request_id,
@@ -746,6 +834,20 @@ mod contract_tests {
         let request = serde_json::json!({"type":"Transport","origin":uuid::Uuid::nil(),"target":uuid::Uuid::nil(),"ships":[],"cargo":{"metal":0,"crystal":0,"deuterium":0},"speed_percent":100});
         let dto: QuoteRequestDto3 = serde_json::from_value(request).unwrap();
         assert!(matches!(dto.domain(), Err(ServiceError::Malformed)));
+    }
+    #[test]
+    fn queue_trimming_round_trips_exact_revision_strings() {
+        let command = serde_json::json!({
+            "type": "TrimDevelopmentQueue",
+            "operation": uuid::Uuid::nil(),
+            "keep_waiting": 1,
+            "expected_revision": "9007199254740993"
+        });
+        let decoded: CommandDto3 = serde_json::from_value(command.clone()).unwrap();
+        assert_eq!(serde_json::to_value(decoded).unwrap(), command);
+        let mut numeric = command;
+        numeric["expected_revision"] = serde_json::json!(9007199254740993_i64);
+        assert!(serde_json::from_value::<CommandDto3>(numeric).is_err());
     }
     #[test]
     fn version_three_requires_exact_complete_settings_and_revision_strings() {

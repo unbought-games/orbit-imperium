@@ -9,8 +9,12 @@ fn world(s: &GameState) -> EditResult<WorldRecords> {
     Ok(s.world.as_ref().ok_or("missing world")?.records.clone())
 }
 fn apply(s: &mut GameState, r: &Ruleset, i: &OrderedInput) -> EditResult<ChangeSet> {
-    let mut c = crate::progression::resolve(s, i, r).map_err(fault)?;
+    let mut report = None;
+    let mut c = crate::progression::resolve_with_report(s, i, r, &mut report).map_err(fault)?;
     let mut w = world(s)?;
+    if let Some(report) = report {
+        w.reports.insert(report.id, report);
+    }
     crate::valuation::progression_valuation(s, r, &c, &mut w, None).map_err(error)?;
     c.world = Some(WorldChanges {
         records: w,
@@ -43,13 +47,13 @@ pub(super) fn finish(
     let clear = e.op.eq_ignore_ascii_case("clear");
     let mut working = s.clone();
     let mut result = ChangeSet::new(s, i, r);
-    let mut steps = Vec::new();
+    let mut steps = std::collections::VecDeque::new();
     for x in s
         .constructions
         .values()
         .filter(|x| ids.contains(&x.body) && x.status == ConstructionStatus::Active)
     {
-        steps.push((
+        steps.push_back((
             x.id,
             x.owner,
             ScheduledEvent::ConstructionDue {
@@ -61,7 +65,7 @@ pub(super) fn finish(
     for x in s.research_operations.values().filter(|x| {
         (ids.contains(&x.host) || owner == Some(x.owner)) && x.status == ResearchStatus::Active
     }) {
-        steps.push((
+        steps.push_back((
             x.id,
             x.owner,
             ScheduledEvent::ResearchDue {
@@ -70,7 +74,10 @@ pub(super) fn finish(
             },
         ));
     }
-    for (id, p, event) in steps {
+    result
+        .cancelled_events
+        .extend(steps.iter().map(|(_, _, event)| event.clone()));
+    while let Some((id, p, event)) = steps.pop_front() {
         let mut input = i.clone();
         input.id = InputId(derived_id(i.id, &id.to_string()));
         input.actor = if clear {
@@ -94,8 +101,23 @@ pub(super) fn finish(
             }
             Input::Event(event.clone())
         };
-        apply(&mut working, r, &input)?;
-        result.cancelled_events.push(event);
+        // Operator edits load the entire live world. Finishing the current job
+        // may create a new operation immediately from its first unpaid entry.
+        for kind in ["construction:0", "research:0"] {
+            let next = OperationId(derived_id(input.id, kind));
+            working.coverage.operations.insert(next);
+            working.coverage.research_operation_ids.insert(next);
+            working.coverage.manufacturing_operation_ids.insert(next);
+        }
+        let change = apply(&mut working, r, &input)?;
+        for next in change.events {
+            let (ScheduledEvent::ConstructionDue { operation, .. }
+            | ScheduledEvent::ResearchDue { operation, .. }) = next.event
+            else {
+                return Err("unexpected event while finishing a development queue".into());
+            };
+            steps.push_back((operation, p, next.event));
+        }
     }
     let mut batches = s
         .manufacturing_batches
@@ -268,6 +290,7 @@ pub(super) fn start(
         };
         let at = deadline(i, e, &terms)?;
         c.constructions.push(Construction {
+            waiting: e.waiting_buildings.clone(),
             progression: Some(terms.clone()),
             id: operation,
             body: id,
@@ -308,7 +331,39 @@ pub(super) fn start(
         let labs = research_labs(s, b, key, r).map_err(error)?;
         let terms = research_terms_with_labs(b, levels, key, r, labs.clone()).map_err(error)?;
         let at = deadline(i, e, &terms)?;
+        let waiting = e
+            .waiting_research
+            .iter()
+            .map(|plan| {
+                let host = match &plan.host {
+                    ScenarioResearchHost::Planet(label) => {
+                        let host = planet_id(s, label)?;
+                        if s.bodies[&host].owner != b.owner {
+                            return Err("planned research host belongs to another empire".into());
+                        }
+                        host
+                    }
+                    // Preserve the lost identity rather than resolving coordinates
+                    // that might belong to a new colony after recolonization.
+                    ScenarioResearchHost::Lost(id) if !s.bodies.contains_key(id) => *id,
+                    ScenarioResearchHost::Lost(id) => {
+                        let missing = BodyId(derived_id(i.id, &format!("lost-research-host:{id}")));
+                        if s.bodies.contains_key(&missing) {
+                            return Err("lost research host collides with a live body".into());
+                        }
+                        missing
+                    }
+                };
+                Ok(PlannedResearch {
+                    host,
+                    research: plan.research,
+                    target_level: plan.target_level,
+                    cost: plan.cost,
+                })
+            })
+            .collect::<EditResult<Vec<_>>>()?;
         c.research_operations.push(ResearchOperation {
+            waiting,
             id: operation,
             owner: b.owner,
             host: id,

@@ -16,18 +16,22 @@ struct DevelopmentOrder: View {
     @State private var failed = false
     @State private var retry = 0
     @State private var submitting = false
+    @State private var demolition = false
+    @State private var reviewedDemolition: JSONValue?
     @State private var confirmation: DevelopmentConfirmation?
+    @State private var revealedCommand: String?
     let area: DevelopmentArea
     let itemID: String
 
     private var snapshot: DevelopmentSnapshot { .init(view: game.overview, body: game.selectedBody) }
     private var item: DevelopmentItem? { snapshot.catalog(area).first { $0.id == itemID } }
+    private var canPlan: Bool { (game.overview["progression"]["limits"]["development_queue_depth"].intValue ?? 1) > 1 }
     private var inspection: OrderInspection {
         let available = item.map {
-            $0.entry["enabled"] == true && $0.supports(game.selectedBody) && !snapshot.isLevelInProgress($0)
+            $0.entry["enabled"] == true && $0.supports(game.selectedBody) && (canPlan || !snapshot.isLevelInProgress($0))
         } ?? false
         return OrderInspection(binding: game.binding,
-                               request: available ? item?.request(body: game.selectedBodyID, quantity: quantity) : nil,
+                               request: available ? item?.request(body: game.selectedBodyID, quantity: quantity, demolition: demolition) : nil,
                                revision: game.revision, retry: retry)
     }
     private var currentQuote: DevelopmentQuote? {
@@ -36,22 +40,21 @@ struct DevelopmentOrder: View {
     }
 
     var body: some View {
-        DevelopPage(title: DevelopFormat.label(itemID)) {
-            if let item {
-                HStack(spacing: 16) {
-                    DevelopmentArt(id: item.id, large: true)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(item.status(in: snapshot)).font(.system(.title2, design: .serif).weight(.semibold))
-                        Text(ColonyLabel.name(game.selectedBody)).font(.subheadline).foregroundStyle(OrbitPalette.muted)
+        ScrollViewReader { scroll in
+            DevelopPage(title: DevelopFormat.label(itemID)) {
+                if let item {
+                    HStack(spacing: 16) {
+                        DevelopmentArt(id: item.id, large: true)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(item.status(in: snapshot)).font(.system(.title2, design: .serif).weight(.semibold))
+                            Text(ColonyLabel.name(game.selectedBody)).font(.subheadline).foregroundStyle(OrbitPalette.muted)
+                        }
                     }
-                }
-                if !snapshot.isLevelInProgress(item), let message = confirmation?.message(for: item, snapshot: snapshot) {
-                    Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(OrbitPalette.ice)
-                        .accessibilityIdentifier("development-confirmation")
-                }
-                DevelopmentQueue(scope: area, itemID: item.id)
-                if !snapshot.isLevelInProgress(item) { orderControls(item) }
-            } else { Text("This item is unavailable on the selected body.") }
+                    DevelopmentQueue(scope: area, itemID: item.id)
+                    confirmationNotice(for: item, scroll: scroll)
+                    if canPlan || !snapshot.isLevelInProgress(item) { orderControls(item) }
+                } else { Text("This item is unavailable on the selected body.") }
+            }
         }
         .scrollDismissesKeyboard(.interactively)
         .toolbar {
@@ -61,13 +64,49 @@ struct DevelopmentOrder: View {
             }
         }
         .task(id: inspection) { await inspect(inspection) }
+        .confirmationDialog("Confirm demolition?", isPresented: Binding(get: { reviewedDemolition != nil }, set: { if !$0 { reviewedDemolition = nil } }), titleVisibility: .visible) {
+            Button("Confirm demolition", role: .destructive) {
+                guard let cmd = reviewedDemolition, let item, !submitting,
+                      currentQuote?.command(for: inspection.request, binding: game.binding) == cmd else { return }
+                reviewedDemolition = nil
+                submitting = true
+                Task { await submit(cmd, item: item) }
+            }
+            Button("Keep building", role: .cancel) { reviewedDemolition = nil }
+        } message: {
+            if let item, let target = currentQuote?.terms["target_level"].intValue {
+                Text("Reduce \(item.name) to level \(target). Its benefits will decrease.")
+            }
+        }
         .onChange(of: quantity) { _, _ in confirmation = nil }
+    }
+
+    @ViewBuilder private func confirmationNotice(for item: DevelopmentItem, scroll: ScrollViewProxy) -> some View {
+        if let confirmation, let message = confirmation.message(for: item, snapshot: snapshot) {
+            // Wait for the refreshed action to have its final height before positioning the receipt.
+            let ready = currentQuote != nil || failed || inspection.request == nil
+            let commandToReveal = ready ? confirmation.commandID : nil
+            Label(message, systemImage: "checkmark.circle.fill").foregroundStyle(OrbitPalette.ice)
+                .accessibilityIdentifier("development-confirmation")
+                .id("development-confirmation")
+                .task(id: commandToReveal) {
+                    guard let commandID = commandToReveal, commandID != revealedCommand else { return }
+                    // Leave the rest of the viewport for the next quote and its action.
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    revealedCommand = commandID
+                    scroll.scrollTo("development-confirmation", anchor: .top)
+                }
+        }
     }
 
     @ViewBuilder private func orderControls(_ item: DevelopmentItem) -> some View {
         if item.isManufactured { quantityControl }
         if let quote = currentQuote, quote.terms != .null {
             DevelopmentTerms(quote: quote)
+            if let position = quote.reply["queue_position"].intValue, quote.blockers.isEmpty {
+                Text("Queue position \(position). Resources are charged when this order starts. If it cannot start, this order and all later orders are cleared.").font(.footnote).foregroundStyle(OrbitPalette.muted)
+            }
         }
         requirements(item)
         if !item.supports(game.selectedBody) || item.entry["enabled"] != true {
@@ -85,8 +124,8 @@ struct DevelopmentOrder: View {
                 OrbitPrimaryButton(title: actionTitle(item, quote), busy: submitting) {
                     editingQuantity = false
                     guard !submitting else { return }
-                    submitting = true
-                    Task { await submit(command, item: item) }
+                    if demolition { reviewedDemolition = command }
+                    else { submitting = true; Task { await submit(command, item: item) } }
                 }
                 .disabled(submitting || game.isSubmitting || game.pendingCommand)
                 .accessibilityIdentifier("development-submit")
@@ -99,6 +138,13 @@ struct DevelopmentOrder: View {
             } else {
                 ProgressView("Checking cost and availability…")
             }
+        }
+        if item.kind == "Building", !["Terraformer", "LunarBase"].contains(item.id),
+           demolition || (snapshot.level(kind: item.kind, id: item.id) ?? 0) > 0 {
+            Button(demolition ? "Review upgrade" : "Review demolition") {
+                demolition.toggle()
+                confirmation = nil
+            }.frame(minHeight: 44).disabled(submitting || game.pendingCommand)
         }
     }
 
@@ -139,6 +185,12 @@ struct DevelopmentOrder: View {
 
     private func actionTitle(_ item: DevelopmentItem, _ quote: DevelopmentQuote) -> String {
         if item.isManufactured { return "Build \(quantity) " + (quantity == "1" ? "unit" : "units") }
+        if demolition, let level = quote.terms["target_level"].intValue {
+            return quote.reply["queue_position"].intValue == nil ? "Demolish to level \(level)" : "Queue demolition to level \(level)"
+        }
+        if quote.reply["queue_position"].intValue != nil, let level = quote.terms["target_level"].intValue {
+            return item.kind == "Research" ? "Queue research level \(level)" : "Queue level \(level)"
+        }
         let verb = item.kind == "Research" ? "Research" : "Upgrade to"
         if let level = quote.terms["target_level"].intValue { return "\(verb) level \(level)" }
         return item.kind == "Research" ? "Start research" : "Start upgrade"
@@ -165,14 +217,13 @@ struct DevelopmentOrder: View {
 
     @MainActor private func submit(_ command: JSONValue, item: DevelopmentItem) async {
         defer { submitting = false }
-        guard currentQuote?.command(for: inspection.request, binding: game.binding) == command else { return }
+        guard let acceptedQuote = currentQuote,
+              acceptedQuote.command(for: inspection.request, binding: game.binding) == command else { return }
         let origin = game.selectedBodyID
-        let targetLevel = currentQuote?.terms["target_level"].intValue
         do {
             let receipt = try await game.submit(command: command)
             guard origin == game.selectedBodyID else { return }
-            confirmation = .init(operationIDs: Set(receipt["result_ids"].arrayValue.compactMap(\.stringValue)),
-                                 targetLevel: targetLevel)
+            confirmation = .init(quote: acceptedQuote, receipt: receipt)
         } catch {
             if !(error is CancellationError) { game.report(error, operation: "Start \(item.name)") }
         }
@@ -185,7 +236,7 @@ private struct DevelopmentTerms: View {
 
     var body: some View {
         let terms = quote.terms
-        DevelopSection(title: terms["type"] == "Research" ? "Research cost" : terms["type"] == "Manufacture" ? "Order cost" : "Upgrade cost") {
+        DevelopSection(title: terms["type"] == "Research" ? "Research cost" : terms["type"] == "Manufacture" ? "Order cost" : terms["action"] == "Demolition" ? "Demolition cost" : "Upgrade cost") {
             VStack(spacing: 10) {
                 ForEach(DevelopFormat.resources, id: \.self) { key in
                     if let raw = terms["paid"][key].stringValue, raw != "0" {
@@ -253,7 +304,7 @@ private struct DevelopmentBlocker: View {
         case "LabLocked": return "The research lab is busy."
         case "YardLocked": return "The shipyard is busy."
         case "NoFreeField": return "This body needs a free building field."
-        case "QueueCapacity": return "The manufacturing queue is full. Wait for an order to finish."
+        case "QueueCapacity": return item.isManufactured ? "The manufacturing queue is full. Wait for an order to finish." : "Queue full. Wait for an order to finish or remove a waiting order."
         case "CapacityReserved":
             if item.kind == "Missile" { return "This order exceeds the available silo space. Reduce the quantity or expand the Missile Silo." }
             if ["SmallShieldDome", "LargeShieldDome"].contains(item.id) {

@@ -5647,6 +5647,9 @@ export interface components {
             paid: components["schemas"]["Resources"];
             /** @description Recorded server start time. Older servers may omit this field. */
             started_at?: number;
+            /** @description Unpaid orders in execution order. */
+            waiting?: components["schemas"]["PlannedBuilding"][];
+            queue_revision?: components["schemas"]["Decimal"];
         };
         ShipRequest3: {
             /** Format: uuid */
@@ -5758,6 +5761,13 @@ export interface components {
             item: components["schemas"]["ItemKey3"];
             quantity: components["schemas"]["Decimal"];
             expected_terms_hash: string;
+        } | {
+            /** @constant */
+            type: "TrimDevelopmentQueue";
+            /** Format: uuid */
+            operation: string;
+            keep_waiting: number;
+            expected_revision: components["schemas"]["Decimal"];
         };
         QuoteRequest3: {
             /** @constant */
@@ -5889,6 +5899,8 @@ export interface components {
             request: components["schemas"]["QuoteRequest3"];
             terms: components["schemas"]["QuoteTerms3"];
             progress?: components["schemas"]["SnapshotProgress"];
+            /** @description This order will wait in the indicated position and will be charged when it starts. */
+            queue_position?: number;
         };
         /** @enum {unknown} */
         GameError3: "NumericRange" | "UnavailableContent" | "NotOwned" | "NotFound" | "InsufficientResources" | "ActiveConstruction" | "NoFreeField" | "QuoteChanged" | "OperationNotActive" | "InvalidInput" | "InsufficientShips" | "NoFleetSlot" | "CargoCapacity" | "NotOutbound" | "SettingsChanged" | "PrerequisiteMissing" | "ResearchActive" | "LabLocked" | "YardLocked" | "CapacityReserved" | "QueueCapacity" | "EnergyRequired" | "BodyKindNotAllowed" | "NotDemolishable" | "ModeRestricted" | "ActorBanned" | "ActorVacation" | "InsufficientMissiles" | "OutOfRange" | "SiloBusy" | "AllianceLeader" | "DeletionDue" | "ReauthenticationRequired";
@@ -5922,6 +5934,9 @@ export interface components {
             building_energy?: components["schemas"]["BuildingEnergy"];
             building_benefit?: components["schemas"]["BuildingBenefit"];
             building_production?: components["schemas"]["BuildingProduction"];
+            /** @description Position including the active order when this request would join the queue. */
+            queue_position?: number;
+            active_forecast?: components["schemas"]["ActiveBuildingForecast"];
         };
         ProductionDto: {
             /** Format: uuid */
@@ -5963,6 +5978,9 @@ export interface components {
             labs: components["schemas"]["LabTerm"][];
             effective_lab: components["schemas"]["Decimal"];
             can_cancel: boolean;
+            /** @description Unpaid orders in execution order. */
+            waiting?: components["schemas"]["PlannedResearch"][];
+            queue_revision?: components["schemas"]["Decimal"];
         };
         ManufacturingBatchDto: {
             /** Format: uuid */
@@ -5991,6 +6009,8 @@ export interface components {
             limits: {
                 /** @constant */
                 max_active_manufacturing_entries: 256;
+                /** @description Total orders per construction or research queue, including the active order. */
+                development_queue_depth?: number;
             };
         };
         BodyV3: {
@@ -6479,6 +6499,8 @@ export interface components {
             request: components["schemas"]["QuoteRequest3"];
             terms: components["schemas"]["QuoteTerms3"];
             progress?: components["schemas"]["SnapshotProgress"];
+            /** @description This order will wait in the indicated position and will be charged when it starts. */
+            queue_position?: number;
         };
         BoundProgressionOptions4: {
             /** @constant */
@@ -6498,6 +6520,9 @@ export interface components {
             building_energy?: components["schemas"]["BuildingEnergy"];
             building_benefit?: components["schemas"]["BuildingBenefit"];
             building_production?: components["schemas"]["BuildingProduction"];
+            /** @description Position including the active order when this request would join the queue. */
+            queue_position?: number;
+            active_forecast?: components["schemas"]["ActiveBuildingForecast"];
         };
         GameProgressionOptions: components["schemas"]["BoundProgressionOptions"] | components["schemas"]["BoundProgressionOptions4"];
         Attempt4: {
@@ -7093,7 +7118,7 @@ export interface components {
             /** @enum {unknown} */
             target_kind?: "Planet" | "Moon" | null;
         };
-        ReportPayload4: components["schemas"]["EspionagePayload4"] | components["schemas"]["SpyContactPayload4"] | components["schemas"]["DeliveredPayload4"] | components["schemas"]["MissionOutcomePayload4"] | components["schemas"]["CombatPayload4"] | components["schemas"]["ContactLostPayload4"] | components["schemas"]["ColonizedPayload4"] | components["schemas"]["ColonizationFailedPayload4"] | components["schemas"]["MissileImpactPayload4"] | components["schemas"]["PlanetAbandonedPayload4"] | components["schemas"]["MoonCreatedPayload4"] | components["schemas"]["PhalanxPayload4"] | components["schemas"]["SiteEncounterPayload4"] | components["schemas"]["MoonDestroyedPayload4"] | components["schemas"]["MoonFleetRedirectedPayload4"] | components["schemas"]["MoonTargetLostPayload4"];
+        ReportPayload4: components["schemas"]["EspionagePayload4"] | components["schemas"]["SpyContactPayload4"] | components["schemas"]["DeliveredPayload4"] | components["schemas"]["MissionOutcomePayload4"] | components["schemas"]["CombatPayload4"] | components["schemas"]["ContactLostPayload4"] | components["schemas"]["ColonizedPayload4"] | components["schemas"]["ColonizationFailedPayload4"] | components["schemas"]["MissileImpactPayload4"] | components["schemas"]["PlanetAbandonedPayload4"] | components["schemas"]["MoonCreatedPayload4"] | components["schemas"]["PhalanxPayload4"] | components["schemas"]["SiteEncounterPayload4"] | components["schemas"]["MoonDestroyedPayload4"] | components["schemas"]["MoonFleetRedirectedPayload4"] | components["schemas"]["MoonTargetLostPayload4"] | components["schemas"]["DevelopmentQueueClearedPayload4"];
         Problem4: {
             /** @constant */
             type: "about:blank";
@@ -7549,7 +7574,7 @@ export interface components {
             mission: components["schemas"]["Mission4"];
             coordinates: components["schemas"]["Coordinates"];
             due_at: number;
-        };
+        } | components["schemas"]["DevelopmentQueueClearedPayload4"];
         RankingPlayer: {
             /** Format: uuid */
             player: string;
@@ -9050,6 +9075,8 @@ export interface components {
             building_energy?: components["schemas"]["BuildingEnergy"];
             building_benefit?: components["schemas"]["BuildingBenefit"];
             building_production?: components["schemas"]["BuildingProduction"];
+            /** @description Position including the active order when this request would join the queue. */
+            queue_position?: number;
         };
         TutorialObjective4: {
             id: string;
@@ -10627,6 +10654,35 @@ export interface components {
             type: "PressNotice";
             /** Format: uuid */
             notice: string;
+        };
+        PlannedBuilding: {
+            building: components["schemas"]["BuildingId3"];
+            /** @enum {string} */
+            action: "Upgrade" | "Demolition";
+            target_level: number;
+        };
+        PlannedResearch: {
+            /** Format: uuid */
+            host: string;
+            research: components["schemas"]["ResearchId3"];
+            target_level: number;
+        };
+        DevelopmentQueueClearedPayload4: {
+            /** @constant */
+            kind: "DevelopmentQueueCleared";
+            /** Format: uuid */
+            body: string;
+            item: components["schemas"]["CatalogKey3"];
+            target_level: number;
+            reason: components["schemas"]["GameError4"];
+            cleared: number;
+        };
+        ActiveBuildingForecast: {
+            /** Format: uuid */
+            operation: string;
+            building_benefit?: components["schemas"]["BuildingBenefit"];
+            building_energy: components["schemas"]["BuildingEnergy"];
+            building_production?: components["schemas"]["BuildingProduction"];
         };
     };
     responses: never;

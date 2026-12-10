@@ -157,7 +157,7 @@ struct InboxReportPreview {
     static let kinds = ["Phalanx", "Combat", "SiteEncounter", "Espionage", "Returned", "Delivered", "Harvested",
                         "Deployed", "Recalled", "SpyContact", "ContactLost", "MissionFailed", "Colonized",
                         "ColonizationFailed", "MissileImpact", "PlanetAbandoned", "MoonCreated", "MoonDestroyed",
-                        "MoonFleetRedirected", "MoonTargetLost"]
+                        "MoonFleetRedirected", "MoonTargetLost", "DevelopmentQueueCleared"]
     static func kindLabel(_ kind: String) -> String {
         if kind == "SiteEncounter" { return "NPC encounter" }
         if kind == "Returned" { return "Fleet returned" }
@@ -229,6 +229,9 @@ struct InboxReportPreview {
             if let reason = reasons[p.mailText("reason")] { details.insert(reason, at: 0) }
         case "MoonCreated": title = "Moon formed"
         case "MoonFleetRedirected": title = "Fleet redirected to parent"
+        case "DevelopmentQueueCleared":
+            title = "Development queue cleared"
+            details.append("\(ReportObservation.name(p["item"]["id"])) · Level \(ReportObservation.count(p["target_level"]))")
         case "MoonTargetLost": title = "Fleet target lost"
         case "SiteEncounter":
             let outcome = p.mailText("outcome")

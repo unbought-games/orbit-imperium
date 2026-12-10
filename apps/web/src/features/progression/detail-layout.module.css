@@ -75,7 +75,7 @@
   align-items: center;
   gap: 4px;
 }
-.capacityWarning {
+.productionValue .capacityWarning {
   color: var(--warning);
   min-width: 44px;
   min-height: 44px;

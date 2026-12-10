@@ -69,8 +69,24 @@ for (const width of [390, 1440]) {
         await expect(
           summary.getByText('Time remaining', { exact: true }),
         ).toBeVisible()
-        await expect(summary.getByRole('list')).toHaveCount(0)
-        await expect(summary.getByText(/queue/i)).toHaveCount(0)
+        const queue = summary.getByRole('list', {
+          name: screen === 'research' ? 'Research queue' : 'Construction queue',
+          exact: true,
+        })
+        const activeOrder = queue.getByRole('listitem')
+        await expect(activeOrder).toHaveCount(1)
+        await expect(
+          activeOrder.getByRole('link', {
+            name:
+              screen === 'research'
+                ? 'Energy Technology · Level 5'
+                : 'Metal Mine · Level 5',
+            exact: true,
+          }),
+        ).toBeVisible()
+        await expect(
+          summary.getByText('No further orders queued', { exact: true }),
+        ).toBeVisible()
         const cancel = summary.getByRole('button', {
           name:
             screen === 'research' ? 'Cancel research' : 'Cancel construction',

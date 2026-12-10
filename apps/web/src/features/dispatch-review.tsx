@@ -1,5 +1,8 @@
 import { Button } from '../ui/button'
-import { groupFlightSchedule } from './attack-group-model'
+import {
+  FleetPlanningTimestamp,
+  fleetTimeLabels,
+} from './fleet-planning-timestamp'
 import { useProfileSource } from '../shell/player-profiles-context'
 import { missionOptions } from './mission-options'
 import type { Ref, ReactNode } from 'react'
@@ -16,11 +19,10 @@ import {
 import { QuoteAction, QuotePanel } from '../ui/quote-panel'
 import { CoordinateLink } from './coordinate-link'
 import { PlayerName } from './player-name'
-import { exactTime } from './mission-presentation'
 import {
   cargoEstimateNote,
   dispatchSendLabel,
-  missionReturn,
+  missionReturnNote,
   reviewDestination,
   type DispatchTarget,
 } from './dispatch-review-model'
@@ -82,19 +84,16 @@ export function DispatchReview({
       : null,
   )
 
-  const independentSchedule = flightSchedule(
-    quote.duration_ms,
-    now,
-    mission,
-    quote.holding?.duration_ms ?? 0,
-  )
   const group = view.attack_groups?.find(
     (g) => g.id === quote.intent.attack_group,
   )
-  const schedule = group
-    ? groupFlightSchedule(quote.duration_ms, now, group.arrival_at)
-    : independentSchedule
-  const returning = missionReturn[mission]
+  const schedule = flightSchedule(
+    quote.duration_ms,
+    now,
+    mission,
+    quote.holding?.duration_ms,
+    group?.arrival_at,
+  )
   const shipCount = fleetShipCount(quote.intent.ships)
   return (
     <QuotePanel
@@ -269,11 +268,13 @@ export function DispatchReview({
               </dd>
             </div>
             <div>
-              <dt>{group ? 'Shared group arrival' : 'Estimated arrival'}</dt>
+              <dt>{fleetTimeLabels.arrival}</dt>
               <dd>
-                <time dateTime={new Date(schedule.arrival).toISOString()}>
-                  {exactTime(schedule.arrival)}
-                </time>
+                <FleetPlanningTimestamp
+                  event="arrival"
+                  value={schedule.arrival}
+                  now={now}
+                />
               </dd>
             </div>
             {quote.holding && (
@@ -290,14 +291,16 @@ export function DispatchReview({
               </div>
             )}
             <div>
-              <dt>{returning.label}</dt>
+              <dt>{fleetTimeLabels.return}</dt>
               <dd>
                 {schedule.returnAt === null ? (
                   'One-way deployment'
                 ) : (
-                  <time dateTime={new Date(schedule.returnAt).toISOString()}>
-                    {exactTime(schedule.returnAt)}
-                  </time>
+                  <FleetPlanningTimestamp
+                    event="return"
+                    value={schedule.returnAt}
+                    now={now}
+                  />
                 )}
               </dd>
             </div>
@@ -305,7 +308,7 @@ export function DispatchReview({
           <Text className={styles.reviewNote}>
             {group
               ? 'Your fleet waits for the shared arrival. Later joins may delay it further. Survivors return using this fleet’s original one-way flight time.'
-              : returning.note}
+              : missionReturnNote[mission]}
           </Text>
         </section>
       </div>

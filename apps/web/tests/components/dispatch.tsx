@@ -37,6 +37,7 @@ export type DispatchSceneControl = Pick<
   'snapshot' | 'hold' | 'release' | 'configure' | 'settleLaunch'
 > & {
   setOrigin: (id: string) => void
+  tick: (milliseconds: number) => void
 }
 declare global {
   interface Window {
@@ -172,7 +173,8 @@ function Scene({ variant }: { variant: Variant }) {
   useEffect(() => {
     let disposed = false
     let active: DispatchFixture | undefined
-    void createDispatchFixture().then(async (next) => {
+    let elapsed = 0
+    void createDispatchFixture(undefined, () => elapsed).then(async (next) => {
       active = next
       if (disposed) {
         next.dispose()
@@ -213,6 +215,10 @@ function Scene({ variant }: { variant: Variant }) {
       window.dispatchScene = {
         ...next,
         setOrigin,
+        tick: (milliseconds) => {
+          elapsed += milliseconds
+          next.model.tick()
+        },
         configure: async (patch) => {
           await next.configure(patch)
           applyProfiles()
