@@ -11,9 +11,9 @@ includes every other binary automatically. Each group compiles only its selected
 binaries. Run them locally with `make test-db-rules`, `make test-db-world`, or
 `make test-db-rest`; `make test-db` still runs everything.
 
-Make limits database execution to four isolated binaries at a time;
-`make test-db DB_JOBS=2` can lower that bound on smaller hosts. Tests within each
-binary remain serial, and each binary retains its own disposable database.
+Local Make runs up to four isolated binaries at once. Hosted CI sets `DB_JOBS=1`
+inside each of its three parallel PostgreSQL groups. Each binary has a disposable
+database and runs its tests serially.
 Compose project names include the matrix group. The Rust jobs restore the same
 trusted-main dependency cache (`shared-key: check-native`); only native checks
 on main write it. The cache's environment hash includes both Cargo debug-profile

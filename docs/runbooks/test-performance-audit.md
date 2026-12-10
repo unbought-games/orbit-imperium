@@ -2648,3 +2648,9 @@ first repair. It pauses the browser clock, remounts with the caption visible
 and checks that the remount clears it before virtual time advances. A second confirmed loss still checks that the remounted
 HUD retains the commander's humor cooldown. The caption engine unit test
 checks the last visible millisecond and exact expiry using its controlled clock.
+
+### Hosted PostgreSQL cold starts, 2026-12-09
+
+The first Recycler merge group at `4f608617` ran two isolated databases concurrently on the same PostgreSQL instance. Both `migrations::account_membership_lookup_is_selective` and `jump_gates::worker_attempt_measures_actual_inventory_io_and_only_acknowledges_a_new_commit` failed inside fresh schema preparation at its ten-second deadline. Neither reached its domain assertion. The PR-head database check had passed. [Merge-group log](https://github.com/unbought-games/orbit-imperium/actions/runs/48457034005/job/148847806206)
+
+This recurs after the earlier reduction from four concurrent database binaries to two. CI now runs one binary at a time per PostgreSQL instance. The three hosted database groups still run independently. The focused rerun compiled in 50.32 seconds, passed all 6 jump-gate tests in 17.772 seconds and all 20 migration tests in 13.697 seconds, then removed the disposable database project. Schema readiness, lock deadlines and test assertions retain their production behavior.
