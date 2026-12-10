@@ -197,13 +197,11 @@ it.each(['archive', 'restore'] as const)(
         expect(req.action.targets).toEqual(
           expect.arrayContaining([
             { type: 'Report', report: id(10) },
-            ...conversations
-              .slice(1)
-              .map((row) => ({
-                type: 'Conversation',
-                player: row.contact.player,
-                message: row.latest.id,
-              })),
+            ...conversations.slice(1).map((row) => ({
+              type: 'Conversation',
+              player: row.contact.player,
+              message: row.latest.id,
+            })),
           ]),
         )
         return new Response(
