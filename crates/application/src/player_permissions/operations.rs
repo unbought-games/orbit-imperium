@@ -74,6 +74,7 @@ cases! { command(Command) {
     "SetProduction": Command::SetProduction { .. } => Access::Requires(&[write("production.configure")]),
     "StartDemolition": Command::StartDemolition { .. } => Access::Requires(&[write("construction.demolish")]),
     "StartResearch": Command::StartResearch { .. } => Access::Requires(&[write("research.start")]),
+    "TrimDevelopmentQueue": Command::TrimDevelopmentQueue { .. } => Access::Requires(&[write("development.trim_queue")]),
     "CancelResearch": Command::CancelResearch { .. } => Access::Requires(&[write("research.cancel")]),
     "LaunchTransport": Command::LaunchTransport { .. } => Access::Requires(&[write("fleet.transport")]),
     "RecallFleet": Command::RecallFleet { .. } => Access::Requires(&[write("fleet.recall")]),

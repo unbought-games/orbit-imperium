@@ -39,25 +39,9 @@ export function formatCountdown(milliseconds: number): string {
   return milliseconds > 0 ? `in ${duration}` : `${duration} ago`
 }
 
-/** Absolute formats are computed once per instant/locale/zone, not on every tick. */
-export function absoluteTimestamp(
-  value: TimestampInput,
-  locale?: string,
-  timeZone?: string,
-) {
-  const milliseconds = timestampMilliseconds(value)
+/** Reuse Intl formatters while a projected arrival changes on each clock tick. */
+export function timestampFormatter(locale?: string, timeZone?: string) {
   const zone = timeZone ?? new Intl.DateTimeFormat().resolvedOptions().timeZone
-  if (milliseconds === null)
-    return {
-      milliseconds,
-      zone,
-      iso: undefined,
-      local: 'Time unavailable',
-      utc: 'Time unavailable',
-      localCopy: '',
-      utcCopy: '',
-    }
-  const date = new Date(milliseconds)
   const options: Intl.DateTimeFormatOptions = {
     year: 'numeric',
     month: 'short',
@@ -68,31 +52,42 @@ export function absoluteTimestamp(
     hourCycle: 'h23',
     timeZoneName: 'short',
   }
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const copy = new Intl.DateTimeFormat('en-CA', {
     ...options,
     month: '2-digit',
     day: '2-digit',
     timeZone: zone,
     timeZoneName: 'longOffset',
-  }).formatToParts(date)
-  const part = (type: Intl.DateTimeFormatPartTypes) =>
-    parts.find((part) => part.type === type)?.value ?? ''
-  const offset = part('timeZoneName').replace('GMT', '') || '+00:00'
-  // Keep milliseconds in copies so they still identify the exact supplied instant.
-  const fraction = date.toISOString().slice(19, 23)
-  return {
-    milliseconds,
-    zone,
-    iso: date.toISOString(),
-    local: new Intl.DateTimeFormat(locale, {
-      ...options,
-      timeZone: zone,
-    }).format(date),
-    utc: new Intl.DateTimeFormat(locale, {
-      ...options,
-      timeZone: 'UTC',
-    }).format(date),
-    localCopy: `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}:${part('second')}${fraction}${offset} [${zone}]`,
-    utcCopy: date.toISOString(),
+  })
+  const local = new Intl.DateTimeFormat(locale, { ...options, timeZone: zone })
+  const utc = new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+  return (value: TimestampInput) => {
+    const milliseconds = timestampMilliseconds(value)
+    if (milliseconds === null)
+      return {
+        milliseconds,
+        zone,
+        iso: undefined,
+        local: 'Time unavailable',
+        utc: 'Time unavailable',
+        localCopy: '',
+        utcCopy: '',
+      }
+    const date = new Date(milliseconds)
+    const parts = copy.formatToParts(date)
+    const part = (type: Intl.DateTimeFormatPartTypes) =>
+      parts.find((part) => part.type === type)?.value ?? ''
+    const offset = part('timeZoneName').replace('GMT', '') || '+00:00'
+    // Keep milliseconds in copies so they still identify the exact supplied instant.
+    const fraction = date.toISOString().slice(19, 23)
+    return {
+      milliseconds,
+      zone,
+      iso: date.toISOString(),
+      local: local.format(date),
+      utc: utc.format(date),
+      localCopy: `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}:${part('second')}${fraction}${offset} [${zone}]`,
+      utcCopy: date.toISOString(),
+    }
   }
 }

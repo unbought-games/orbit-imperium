@@ -159,13 +159,12 @@ Diff and standard-upgrade previews include an `impact` alongside the existing
 
 - `Unchanged`: the interpreted rules are equivalent; applying them retains the
   active identity and revision, including historical default/identifier variants.
-- `RulesOnly`: only `artifact.world.combat.ship_debris_bps` and/or
-  `artifact.world.combat.deuterium_in_debris` change. Activation
+- `RulesOnly` applies to changes confined to the development queue depth and the
+  two debris settings, `ship_debris_bps` and `deuterium_in_debris`, in signup universes. Activation
   publishes the rules without reading or rewriting planets, their production
   checkpoints, inventories, queues, or fleet records.
 - `SettleAndInitialize`: every other change follows the existing production
-  settlement, state validation, and initialization path. Combining a debris edit
-  with another change also takes this path.
+  settlement, state validation, and initialization path. Edits that also affect the economy take this path.
 
 Impact is derived again at execution from the actual current and proposed rules;
 it is not stored in the rules or trusted from the preview. Both paths retain the
@@ -185,6 +184,23 @@ for generation, collection, and rollout semantics.
 Enabled content needs complete definitions and prerequisites. A binary recognizing a content name does not mean its specialized mechanics are implemented. The validator rejects unsupported content and invalid references. Disabling a catalog entry prevents new production/research of it; retain definitions needed by owned assets and pending work.
 
 This update command preserves topology, resource units, and protocol family. It does not perform destructive structural conversions or remove definitions still needed by the game. Specialized new features supply their initialization with their implementation.
+
+## Changing development queue depth
+
+Edit `artifact.progression.development_queue_depth` in the exported universe rules,
+then use the ordinary `rules diff` and `rules apply` commands. The default value
+is 3. The accepted range is 1 through 256, including the active order. A depth
+of 1 allows only immediate starts. One setting governs construction on each
+planet and moon and research across the empire in that universe. Ships and
+defenses use their existing manufacturing limits.
+
+The first rollout includes migration 0083. Update the API and worker processes
+together before reopening gameplay. An older worker completing active work
+cannot promote the waiting entries attached to it.
+
+Lowering the limit preserves orders the player has already placed. New orders
+can join once the number of active and waiting orders falls below the limit.
+Raising it allows players to add orders immediately after the rules change.
 
 ## Changing universe speed
 

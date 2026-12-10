@@ -44,6 +44,7 @@ pub fn canonical_command(command: &Command) -> Value {
         | Command::StartDemolition { .. }
         | Command::StartResearch { .. }
         | Command::CancelResearch { .. }
+        | Command::TrimDevelopmentQueue { .. }
         | Command::StartManufacture { .. } => {
             serde_json::to_value(command).expect("command serialization")
         }

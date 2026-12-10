@@ -21,6 +21,19 @@ pub struct ProgressionRules {
     pub research: BTreeMap<ResearchId, BuildingRule>,
     pub unit_costs: Vec<UnitCost>,
     pub max_active_manufacturing_entries: usize,
+    /// Total levels in each body construction queue and in each empire research queue.
+    #[serde(
+        default = "default_development_queue_depth",
+        skip_serializing_if = "is_default_queue_depth"
+    )]
+    pub development_queue_depth: usize,
+}
+pub const MAX_DEVELOPMENT_QUEUE_DEPTH: usize = 256;
+pub const fn default_development_queue_depth() -> usize {
+    3
+}
+fn is_default_queue_depth(value: &usize) -> bool {
+    *value == default_development_queue_depth()
 }
 pub const ION_DEMOLITION_FORMULA: &str = "DemolitionIon";
 
@@ -46,6 +59,7 @@ impl ProgressionRules {
                 && !(self.ion_demolition()
                     && self.research.contains_key(&ResearchId::IonTechnology)))
             || self.max_active_manufacturing_entries != 256
+            || !(1..=MAX_DEVELOPMENT_QUEUE_DEPTH).contains(&self.development_queue_depth)
             || self.storage_capacities.len() != 34
             || self.storage_capacities[0] != 10000
             || !self.storage_capacities.windows(2).all(|p| p[0] < p[1])

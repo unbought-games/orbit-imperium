@@ -4,6 +4,8 @@ Universes own their saved configuration in PostgreSQL. New production worlds def
 
 Speed is one integer from 1 through 100; change it with the ordered [rules activation workflow](rules-updates.md#changing-universe-speed). Galaxies (1–100), systems per galaxy (1–1000) and positions per system (exactly 15) are creation-only. Signup availability, optional player ceiling, signup attempts and command admission limits support live policy edits. Capacity is derived as `galaxies × systems × 9`; only the optional ceiling is stored. Lowering the ceiling below the existing population prevents further admission without removing players.
 
+Development queues default to one active order and two waiting. Change the total for a single universe with its [development queue depth setting](rules-updates.md#changing-development-queue-depth).
+
 ## Universe names and browser addresses
 
 Every universe receives an unused real-galaxy name automatically, including development worlds and retained worlds during migration. The pool starts with familiar names such as Andromeda, Triangulum and Whirlpool, followed by 500 NGC galaxy identifiers. The catalog uses Type G entries from [OpenNGC](https://github.com/mattiaverga/OpenNGC/blob/master/database_files/NGC.csv) (OpenNGC contributors, CC BY-SA 4.0). Selection and uniqueness are enforced transactionally in PostgreSQL. If all 512 names are occupied, creation fails; expand the pool with a migration before provisioning more worlds. The pool contains no numeric suffixes invented to resolve collisions.

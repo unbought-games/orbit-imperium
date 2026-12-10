@@ -130,6 +130,18 @@ export function commandBody(command: Command, view: BoundView | null) {
   if ('body' in command) return command.body
   if ('host' in command) return command.host
   if ('origin' in command) return command.origin
+  if (command.type === 'TrimDevelopmentQueue') {
+    const construction = view?.constructions.find(
+      (work) => work.id === command.operation,
+    )
+    if (construction) return construction.body
+    if (
+      view &&
+      view.protocol !== 2 &&
+      view.progression.research_operation?.id === command.operation
+    )
+      return view.progression.research_operation.host
+  }
   if (command.type === 'CancelConstruction')
     return view?.constructions.find((work) => work.id === command.operation)
       ?.body
@@ -540,6 +552,10 @@ function quoteProfile(quote: SubmittedQuote) {
   return legacyTerms(quote)?.profile_hash
 }
 
+export function developmentQueuePosition(quote?: SubmittedQuote) {
+  return quote && 'queue_position' in quote ? quote.queue_position : undefined
+}
+
 function material(quote?: SubmittedQuote): S['ProgressionMaterial'] | null {
   if (!quote || !('request' in quote)) return null
   if ('terms_hash' in quote) return quote.terms
@@ -581,7 +597,8 @@ export function pendingConstruction(state: GameState, body: string) {
     const command = attempt.envelope.command
     if (
       (command.type !== 'StartUpgrade' && command.type !== 'StartDemolition') ||
-      command.body !== body
+      command.body !== body ||
+      developmentQueuePosition(intent.quote)
     )
       continue
     const terms = material(intent.quote),
@@ -612,7 +629,11 @@ export function pendingConstruction(state: GameState, body: string) {
 
 export function pendingProgression(state: GameState) {
   return submittedIntents(state).flatMap(({ attempt, intent }) => {
-    if (!overlayApplies(attempt, intent, state.view!)) return []
+    if (
+      developmentQueuePosition(intent.quote) ||
+      !overlayApplies(attempt, intent, state.view!)
+    )
+      return []
     const terms = material(intent.quote)
     return terms && terms.type !== 'Transport'
       ? [
@@ -766,6 +787,7 @@ function payment(
   view: BoundView,
   state?: GameState,
 ): { body: string; delta: S['Resources']; refund?: boolean } | null {
+  if (developmentQueuePosition(intent.quote)) return null
   const terms = material(intent.quote),
     legacy = legacyTerms(intent.quote)
   if (terms && 'paid' in terms)
@@ -935,7 +957,11 @@ export function projectGameView(state: GameState): BoundView | null {
     for (const { attempt, intent } of active) {
       const command = attempt.envelope.command
       const terms = material(intent.quote)
-      if (terms?.type === 'Building' && terms.body === body.id)
+      if (
+        !developmentQueuePosition(intent.quote) &&
+        terms?.type === 'Building' &&
+        terms.body === body.id
+      )
         body.fields_reserved += terms.reserve_fields
       if (
         command.type === 'CancelConstruction' &&

@@ -5,7 +5,6 @@ import { useGameScreen } from '../shell/screen-context'
 import { SettingsNavigation } from '../shell/settings-navigation'
 import { routeTarget } from '../shell/route-target'
 import { useDesktopNavigation } from '../shell/use-desktop-navigation'
-import { DestinationLayout } from '../ui/destination-layout'
 
 export function SettingsIndexScreen() {
   const { universeName, body, view } = useGameScreen()
@@ -37,13 +36,11 @@ export function SettingsIndexScreen() {
   ])
   if (target || !atIndex) return null
   return (
-    <DestinationLayout>
-      <SettingsNavigation
-        universeName={universeName}
-        body={body?.id}
-        appearance="page"
-        protocol={view.protocol}
-      />
-    </DestinationLayout>
+    <SettingsNavigation
+      universeName={universeName}
+      body={body?.id}
+      appearance="page"
+      protocol={view.protocol}
+    />
   )
 }

@@ -326,7 +326,7 @@
     "titlePath": [
       "mobile settings menu opens isolated sections and returns through back, history and reload"
     ],
-    "risk": "An actual mobile Settings section must restore the correct editor and current body after Back, Forward and reload."
+    "risk": "Mobile Settings rows must span the game column in tablet landscape. Section navigation, Back and reload must preserve the correct destination and selected body."
   },
   {
     "file": "desktop-navigation.spec.ts",
@@ -981,7 +981,7 @@
     "titlePath": [
       "iOS installed app keeps scrolling, fixed navigation and menu taps after resizing"
     ],
-    "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
+    "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations. Opening and dismissing Command uplink must preserve the page position and keep the orb and dock anchored."
   },
   {
     "file": "live-chat.spec.ts",

@@ -46,6 +46,20 @@ for (const kind of ['CancelConstruction', 'CancelResearch'] as const) {
         })
       },
     )
+    it('reviews the loss of waiting orders even when the new active level just started', () => {
+      const { state, view } = fixture(500)
+      if (kind === 'CancelConstruction')
+        view.constructions[0].waiting = [
+          { building: 'MetalMine', action: 'Upgrade', target_level: 3 },
+        ]
+      else
+        view.progression.research_operation!.waiting = [
+          { host: 'body', research: 'EnergyTechnology', target_level: 3 },
+        ]
+      expect(workCancellation(state, kind, 'work').requiresConfirmation).toBe(
+        true,
+      )
+    })
     it('rechecks completion, identity and inaccessible research', () => {
       const { state, view } = fixture(60_000)
       expect(workCancellation(state, kind, 'other').canCancel).toBe(false)

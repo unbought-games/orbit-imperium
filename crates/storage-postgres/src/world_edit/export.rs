@@ -250,6 +250,7 @@ impl PgStore {
                     i64::from(c.target_level),
                 )]),
                 arrives_in: Some(format!("{}ms", (c.due_at - at).max(1))),
+                waiting_buildings: c.waiting.clone(),
                 paid: Some(c.paid),
                 paid_rules_hash: Some(c.profile_hash.clone()),
                 ..Default::default()
@@ -260,8 +261,28 @@ impl PgStore {
             .values()
             .filter(|c| c.status == ResearchStatus::Active)
         {
+            let waiting_research = c
+                .waiting
+                .iter()
+                .map(|plan| {
+                    use orbit_engine::world_edit::{ScenarioResearchHost, ScenarioResearchPlan};
+                    let host = match s.bodies.get(&plan.host) {
+                        Some(body) if body.owner == c.owner => {
+                            ScenarioResearchHost::Planet(coordinate_label(body.coordinates))
+                        }
+                        _ => ScenarioResearchHost::Lost(plan.host),
+                    };
+                    ScenarioResearchPlan {
+                        host,
+                        research: plan.research,
+                        target_level: plan.target_level,
+                        cost: plan.cost,
+                    }
+                })
+                .collect();
             edits.push(WorldEdit {
                 op: "queue".into(),
+                waiting_research,
                 planet: Some(coordinate_label(s.bodies[&c.host].coordinates)),
                 research: BTreeMap::from([(
                     format!("{:?}", c.research),

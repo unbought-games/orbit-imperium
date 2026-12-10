@@ -184,3 +184,38 @@ fn impact_preview_is_read_only_and_preserves_semantic_noops() {
         assert_eq!(writes.load(Ordering::SeqCst), 0);
     });
 }
+
+#[test]
+fn editable_queue_depth_round_trips_and_changes_only_admission_for_this_universe() {
+    futures::executor::block_on(async {
+        let rules = standard_signup_rules(UniverseProfile::signup(1, 5).unwrap(), 3).unwrap();
+        let (service, _, writes) = service(rules);
+        let document = service
+            .export(uuid::Uuid::from_u128(1).into())
+            .await
+            .unwrap();
+        let mut json = serde_json::to_value(document).unwrap();
+        let field = "/artifact/progression/development_queue_depth";
+        assert_eq!(json.pointer(field), Some(&3.into()));
+        for depth in [0, 1, 3, 5, 256, 257] {
+            *json.pointer_mut(field).unwrap() = depth.into();
+            let edited = serde_json::from_value(json.clone()).unwrap();
+            let diff = service.diff(&edited).await;
+            if !(1..=256).contains(&depth) {
+                assert!(diff.is_err());
+                assert!(service.apply(&edited).await.is_err());
+            } else if depth == 3 {
+                assert_eq!(diff.unwrap().impact, RulesUpdateImpact::Unchanged);
+            } else {
+                let diff = diff.unwrap();
+                assert_eq!(diff.impact, RulesUpdateImpact::RulesOnly);
+                assert_eq!(diff.changes.len(), 1);
+                assert_eq!(diff.changes[0].path, "/progression/development_queue_depth");
+                assert_eq!(diff.changes[0].before, Some(3.into()));
+                assert_eq!(diff.changes[0].after, Some(depth.into()));
+                service.apply(&edited).await.unwrap();
+            }
+        }
+        assert_eq!(writes.load(Ordering::SeqCst), 3);
+    });
+}

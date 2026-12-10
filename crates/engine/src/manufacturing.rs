@@ -22,6 +22,8 @@ pub enum ResearchStatus {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ResearchOperation {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub waiting: Vec<PlannedResearch>,
     pub id: OperationId,
     pub owner: PlayerId,
     pub host: BodyId,

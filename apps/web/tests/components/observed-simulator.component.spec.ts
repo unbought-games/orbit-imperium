@@ -548,3 +548,45 @@ for (const hidden of [false, true])
       await expect(results).toHaveCount(0)
     }
   })
+
+test('a live attack estimate can switch time zones inside the report simulator', async ({
+  page,
+  mount,
+}) => {
+  const epoch = Date.UTC(2026, 11, 8, 23, 59, 58)
+  const input: EmpireSceneInput = {
+    sampledAt: epoch,
+    catalog,
+    simulationReport: observation as components['schemas']['EspionagePayload4'],
+    simulationFlightMs: 41000,
+  }
+  await page.addInitScript((input) => {
+    window.empireInput = input
+  }, input)
+  await mount('empire')
+  await page.getByRole('button', { name: 'Simulate combat' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Combat simulation' })
+  await dialog.getByLabel('Attacker Light Fighter', { exact: true }).fill('1')
+  const timing = dialog.getByRole('region', { name: 'Flight timing' })
+  const arrival = timing
+    .getByText('Estimated arrival', { exact: true })
+    .locator('+ dd button')
+  const home = timing
+    .getByText('Estimated return', { exact: true })
+    .locator('+ dd button')
+  await arrival.click()
+  const picker = dialog.getByRole('dialog', { name: 'Estimated arrival' })
+  await picker.getByRole('button', { name: /^UTC / }).click()
+  await expect(arrival).toHaveText('Dec 9, 2026, 00:00:39 UTC')
+  await expect(home).toHaveText('Dec 9, 2026, 00:01:20 UTC')
+  await page.evaluate(() => window.empireScene.tick(1000))
+  await expect(arrival).toHaveText('Dec 9, 2026, 00:00:40 UTC')
+  await expect(home).toHaveText('Dec 9, 2026, 00:01:21 UTC')
+  await home.click()
+  await dialog
+    .getByRole('dialog', { name: 'Estimated return' })
+    .getByRole('button', { name: /^Relative / })
+    .click()
+  await expect(home).toHaveText('in 1m 22s')
+  await expect(arrival).toHaveText('in 41s')
+})

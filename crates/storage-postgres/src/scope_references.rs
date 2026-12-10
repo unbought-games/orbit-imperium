@@ -271,7 +271,8 @@ pub(crate) async fn load(
         }
         Input::Command(
             Command::CancelConstruction { operation: id }
-            | Command::CancelResearch { operation: id },
+            | Command::CancelResearch { operation: id }
+            | Command::TrimDevelopmentQueue { operation: id, .. },
         )
         | Input::Event(
             ScheduledEvent::ConstructionDue { operation: id, .. }

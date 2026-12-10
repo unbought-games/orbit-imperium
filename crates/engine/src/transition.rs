@@ -140,6 +140,7 @@ fn resolve(
             | Command::StartDemolition { .. }
             | Command::StartResearch { .. }
             | Command::CancelResearch { .. }
+            | Command::TrimDevelopmentQueue { .. }
             | Command::StartManufacture { .. },
         ) => return Err(GameError::UnavailableContent.into()),
         Input::Event(
@@ -203,6 +204,7 @@ fn resolve(
                 return Err(invariant("derived operation ID already exists"));
             }
             let operation = Construction {
+                waiting: vec![],
                 progression: None,
                 id,
                 body: *body,

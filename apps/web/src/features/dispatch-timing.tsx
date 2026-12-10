@@ -1,16 +1,12 @@
 import { ResourceQuantity } from '../ui/number-value'
 import type { components } from '../contracts'
 import { flightDuration, flightSchedule } from '../client-model/dispatch-timing'
-import { exactTime } from './mission-presentation'
+import {
+  FleetPlanningTimestamp,
+  fleetTimeLabels,
+} from './fleet-planning-timestamp'
 import styles from './missions.module.css'
 
-const flightTime = new Intl.DateTimeFormat(undefined, {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-  second: '2-digit',
-})
 export function DispatchTiming({
   terms,
   mission,
@@ -18,12 +14,14 @@ export function DispatchTiming({
   message,
   availableFuel,
   holdingMs = 0,
+  sharedArrival,
 }: {
   terms?: Pick<components['schemas']['FleetTerms4'], 'duration_ms' | 'fuel'>
   mission: components['schemas']['Mission4']
   now: number
   message?: string
   availableFuel?: string
+  sharedArrival?: number
   holdingMs?: number
 }) {
   const insufficientFuel =
@@ -31,43 +29,50 @@ export function DispatchTiming({
     availableFuel !== undefined &&
     BigInt(terms.fuel) > BigInt(availableFuel)
   const schedule = terms
-    ? flightSchedule(terms.duration_ms, now, mission, holdingMs)
+    ? flightSchedule(terms.duration_ms, now, mission, holdingMs, sharedArrival)
     : null
-  const timestamp =
-    mission === 'Deploy' ? schedule?.arrival : schedule?.returnAt
   return (
     <section
       className={styles.flightTiming}
       aria-label="Flight timing"
       title="Estimated timing if sent now"
     >
-      <dl>
+      <dl className={styles.flightEndpoints}>
         <div>
-          <dt>To destination</dt>
-          <dd title={schedule ? exactTime(schedule.arrival) : undefined}>
-            {terms ? flightDuration(terms.duration_ms) : '—'}
-          </dd>
-        </div>
-        <div>
-          <dt>
-            {mission === 'Deploy'
-              ? 'Arrives at'
-              : mission === 'Colonize'
-                ? 'Back if needed'
-                : 'Back at'}
-          </dt>
+          <dt>{fleetTimeLabels.arrival}</dt>
           <dd>
-            {timestamp != null ? (
-              <time
-                dateTime={new Date(timestamp).toISOString()}
-                title={exactTime(timestamp)}
-              >
-                {flightTime.format(timestamp)}
-              </time>
+            {schedule ? (
+              <FleetPlanningTimestamp
+                event="arrival"
+                value={schedule.arrival}
+                now={now}
+              />
             ) : (
               '—'
             )}
           </dd>
+        </div>
+        {mission !== 'Deploy' && (
+          <div>
+            <dt>{fleetTimeLabels.return}</dt>
+            <dd>
+              {schedule?.returnAt != null ? (
+                <FleetPlanningTimestamp
+                  event="return"
+                  value={schedule.returnAt}
+                  now={now}
+                />
+              ) : (
+                '—'
+              )}
+            </dd>
+          </div>
+        )}
+      </dl>
+      <dl className={styles.flightCosts}>
+        <div>
+          <dt>One-way flight</dt>
+          <dd>{terms ? flightDuration(terms.duration_ms) : '—'}</dd>
         </div>
         {mission !== 'Deploy' && (
           <div>

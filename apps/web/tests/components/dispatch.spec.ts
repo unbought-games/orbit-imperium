@@ -1,4 +1,4 @@
-import { test, expect } from './fixture'
+import { test, expect, type Page } from './fixture'
 import { setDestination, coordinatePattern } from '../fixtures/coordinates'
 import { originBody as body, id, player } from './dispatch-data'
 import {
@@ -16,6 +16,13 @@ import {
   release,
 } from './dispatch-driver'
 const binding = { player }
+
+function flightFact(page: Page, label: string) {
+  return page
+    .getByRole('region', { name: 'Flight timing' })
+    .getByText(label, { exact: true })
+    .locator('+ dd')
+}
 
 test('Enter reviews the fleet, then sends once from the focused review panel', async ({
   page,
@@ -114,30 +121,30 @@ test('flight timing updates with speed and selected ships without opening review
   await setup(page, mount)
   const timing = page.getByRole('region', { name: 'Flight timing' })
   const ship = page.getByLabel('Small Cargo · 2 available')
-  await expect(timing.locator('dd').nth(0)).toHaveText('1m 40s')
+  await expect(flightFact(page, 'One-way flight')).toHaveText('1m 40s')
   await ship.blur()
   await ship.click()
   const initialShipPosition = (await ship.boundingBox())!.y
   await ship.press('Backspace')
   await expect(ship).toHaveValue('')
-  await expect(timing.locator('dd')).toHaveText(['—', '—', '—', '—'])
+  await expect(timing.locator('dd')).toHaveText(['—', '—', '—', '—', '—'])
   expect((await ship.boundingBox())!.y).toBe(initialShipPosition)
   await expect(timing.locator('p')).toHaveText(
     'Select ships to see flight times.',
   )
   await ship.fill('1')
-  await expect(timing.locator('dd').nth(0)).toHaveText('1m 40s')
-  await expect(timing.locator('dd').nth(2)).toHaveText('3m 20s')
+  await expect(flightFact(page, 'One-way flight')).toHaveText('1m 40s')
+  await expect(flightFact(page, 'Total flight')).toHaveText('3m 20s')
   expect((await ship.boundingBox())!.y).toBe(initialShipPosition)
   const firstReturn = Date.parse(
-    (await timing.locator('time').getAttribute('datetime'))!,
+    (await flightFact(page, 'Estimated return').locator('time').getAttribute('datetime'))!,
   )
   const started = await page.evaluate(() => performance.now())
   await setSpeed(page, 50)
-  await expect(timing.locator('dd').nth(0)).toHaveText('3m 20s')
-  await expect(timing.locator('dd').nth(2)).toHaveText('6m 40s')
+  await expect(flightFact(page, 'One-way flight')).toHaveText('3m 20s')
+  await expect(flightFact(page, 'Total flight')).toHaveText('6m 40s')
   const slowerReturn = Date.parse(
-    (await timing.locator('time').getAttribute('datetime'))!,
+    (await flightFact(page, 'Estimated return').locator('time').getAttribute('datetime'))!,
   )
   // The game's monotonic clock keeps advancing while the estimate is fetched.
   const elapsed = (await page.evaluate(() => performance.now())) - started
@@ -153,9 +160,62 @@ test('flight timing updates with speed and selected ships without opening review
     .at(-1)!
   expect(estimated.intent.ships[0]?.count).toBe('2')
   expect(estimated.intent.speed_percent).toBe(50)
-  await expect(timing.locator('dd').nth(0)).toHaveText('3m 20s')
+  await expect(flightFact(page, 'One-way flight')).toHaveText('3m 20s')
   await expect(page.getByRole('region', { name: 'Fleet quote' })).toHaveCount(0)
   expect((await counts(page)).launches).toBe(0)
+})
+
+test.describe('Fleet planning times', () => {
+  test.use({ locale: 'en-US', timezoneId: 'America/New_York' })
+  test('fleet review keeps the time display selected in dispatch without sending an order', async ({
+    page,
+    mount,
+  }) => {
+    await setup(page, mount)
+    const arrival = flightFact(page, 'Estimated arrival').getByRole('button')
+    const picker = page.getByRole('dialog', { name: 'Estimated arrival' })
+    await expect(arrival).toHaveText('Nov 9, 2026, 07:01:40 EST')
+    await arrival.press('Enter')
+    await picker.getByRole('button', { name: /^UTC / }).click()
+    const times = page
+      .getByRole('region', { name: 'Flight timing' })
+      .locator('time')
+    await expect(times).toHaveText([
+      'Nov 9, 2026, 12:01:40 UTC',
+      'Nov 9, 2026, 12:03:20 UTC',
+    ])
+    await page.evaluate(() => window.dispatchScene!.tick(1000))
+    await expect(times).toHaveText([
+      'Nov 9, 2026, 12:01:41 UTC',
+      'Nov 9, 2026, 12:03:21 UTC',
+    ])
+    await review(page).click()
+    const schedule = page.getByRole('region', { name: 'Flight schedule' })
+    await expect(schedule.locator('time')).toHaveText([
+      'Nov 9, 2026, 12:01:41 UTC',
+      'Nov 9, 2026, 12:03:21 UTC',
+    ])
+    await page.evaluate(() => window.dispatchScene!.tick(1000))
+    await expect(schedule.locator('time')).toHaveText([
+      'Nov 9, 2026, 12:01:42 UTC',
+      'Nov 9, 2026, 12:03:22 UTC',
+    ])
+    await schedule
+      .getByRole('button', { name: 'Nov 9, 2026, 12:01:42 UTC' })
+      .press('Enter')
+    await picker.getByRole('button', { name: /^Relative / }).click()
+    await expect(schedule.locator('time')).toHaveText([
+      'in 1m 40s',
+      'in 3m 20s',
+    ])
+    await schedule.getByRole('button', { name: 'in 1m 40s' }).press('Enter')
+    await picker.getByRole('button', { name: /^Local time/ }).click()
+    await expect(schedule.locator('time')).toHaveText([
+      'Nov 9, 2026, 07:01:42 EST',
+      'Nov 9, 2026, 07:03:22 EST',
+    ])
+    expect((await counts(page)).launches).toBe(0)
+  })
 })
 
 for (const width of [320, 390, 1280]) {
@@ -176,8 +236,9 @@ for (const width of [320, 390, 1280]) {
       has: page.locator('dt').getByText('Deuterium consumed', { exact: true }),
     })
     await expect(timing.locator('dt')).toHaveText([
-      'To destination',
-      'Back at',
+      'Estimated arrival',
+      'Estimated return',
+      'One-way flight',
       'Total flight',
       'Deuterium consumed',
     ])
@@ -198,17 +259,17 @@ for (const width of [320, 390, 1280]) {
     await configure(page, { fuel: '250000000' })
     await setSpeed(page, 50)
     await expect(fuel.locator('dd')).toHaveText('250')
-    await expect(timing.locator('dd').nth(0)).toHaveText('3m 20s')
+    await expect(flightFact(page, 'One-way flight')).toHaveText('3m 20s')
     await page.getByRole('radio', { name: 'Deploy', exact: true }).check()
     await selectDestinationPlanet(page, id(6))
     await expect(timing.locator('dt')).toHaveText([
-      'To destination',
-      'Arrives at',
+      'Estimated arrival',
+      'One-way flight',
       'Deuterium consumed',
     ])
     await expect(timing.locator('time')).toBeVisible()
     await expect(timing.getByText('One-way', { exact: true })).toHaveCount(0)
-    await expect(timing.locator('dd').first()).toHaveText('3m 20s')
+    await expect(flightFact(page, 'One-way flight')).toHaveText('3m 20s')
     const arrival = Date.parse(
       (await timing.locator('time').getAttribute('datetime'))!,
     )
@@ -216,7 +277,7 @@ for (const width of [320, 390, 1280]) {
     await expect(fuel.locator('dd')).toHaveText('250')
     await page.getByLabel('Small Cargo · 2 available').fill('')
     await expect(timing.locator('dd')).toHaveText(['—', '—', '—'])
-    await expect(timing.getByText('Back at', { exact: true })).toHaveCount(0)
+    await expect(timing.getByText('Estimated return', { exact: true })).toHaveCount(0)
     await expect(timing.locator('time')).toHaveCount(0)
     expect(
       await page.evaluate(
@@ -229,7 +290,7 @@ for (const width of [320, 390, 1280]) {
       await configure(page, { duration: 250000 })
       await selectDestinationPlanet(page, body.id)
       await page.getByLabel('Small Cargo · 2 available').fill('1')
-      await expect(timing.locator('dd').first()).toHaveText('8m 20s')
+      await expect(flightFact(page, 'One-way flight')).toHaveText('8m 20s')
       await expect(timing.locator('time')).toBeVisible()
       expect(
         Date.parse((await timing.locator('time').getAttribute('datetime'))!),
@@ -486,7 +547,7 @@ for (const width of [320, 390, 1280]) {
       exact: true,
     })
     await expect(
-      page.getByRole('region', { name: 'Flight timing' }).locator('time'),
+      flightFact(page, 'Estimated arrival').locator('time'),
     ).toBeVisible()
     await expect(
       page
@@ -625,7 +686,7 @@ for (const kind of ['Attack', 'Deploy', 'Harvest', 'Colonize'] as const) {
     })
     await expect(action).toBeEnabled()
     if (kind === 'Deploy') {
-      await expect(quote).toContainText('No scheduled return')
+      await expect(quote).toContainText('One-way deployment')
       await expect(
         quote.getByRole('region', { name: 'Flight schedule' }).locator('time'),
       ).toHaveCount(1)
@@ -643,7 +704,7 @@ for (const kind of ['Attack', 'Deploy', 'Harvest', 'Colonize'] as const) {
     }
     if (kind === 'Colonize') {
       await expect(quote).toContainText('Empty position')
-      await expect(quote).toContainText('Return if needed')
+      await expect(quote).toContainText('Estimated return')
       await expect(quote).toContainText('no return leg')
     }
     if (kind === 'Harvest') {
@@ -660,7 +721,7 @@ for (const kind of ['Attack', 'Deploy', 'Harvest', 'Colonize'] as const) {
       await page.keyboard.press('Escape')
     }
     if (kind === 'Attack')
-      await expect(quote).toContainText('Return if surviving')
+      await expect(quote).toContainText('Only surviving ships return')
     if (['Attack', 'Transport', 'Espionage'].includes(kind)) {
       await expect(quote).toContainText('Ember Watch')
       await expect(quote).toContainText('Stargazer')
@@ -1128,7 +1189,7 @@ for (const width of [390, 1440]) {
     await setSpeed(page, 90)
     const timing = page.getByRole('region', { name: 'Flight timing' })
     await expect(timing).toContainText('4,000 · Insufficient fuel')
-    await expect(timing.locator('dd').first()).not.toHaveText('—')
+    await expect(flightFact(page, 'One-way flight')).not.toHaveText('—')
     await review(page).click()
     await expect(page.getByRole('alert')).toContainText(
       'Not enough deuterium for fuel',
@@ -1139,7 +1200,7 @@ for (const width of [390, 1440]) {
     await configure(page, { quoteError: null })
     await selectDestinationPlanet(page, id(6))
     await setSpeed(page, 100)
-    await expect(timing.locator('dd').first()).toHaveText('1m 40s')
+    await expect(flightFact(page, 'One-way flight')).toHaveText('1m 40s')
 
     await review(page).click()
     await expect(
@@ -1228,7 +1289,7 @@ for (const width of [320, 390, 1440]) {
       'Ember Watch',
     )
     await expect(
-      page.getByRole('region', { name: 'Flight timing' }).locator('dd').first(),
+      flightFact(page, 'One-way flight'),
     ).toHaveText('1m 40s')
 
     await slots.click()
@@ -1248,7 +1309,7 @@ for (const width of [320, 390, 1440]) {
     await slider.press('ArrowLeft')
     await expect(slider).toHaveAttribute('aria-valuetext', '95%')
     await expect(
-      page.getByRole('region', { name: 'Flight timing' }).locator('dd').first(),
+      flightFact(page, 'One-way flight'),
     ).toHaveText('1m 46s')
 
     await review(page).click()
@@ -1294,7 +1355,7 @@ for (const width of [390, 1440]) {
     )
     await expect(origin.getByRole('link', { name: /origin/ })).toBeVisible()
     await expect(
-      page.getByRole('region', { name: 'Flight timing' }).locator('dd').first(),
+      flightFact(page, 'One-way flight'),
     ).toHaveText('1m 40s')
 
     await page.getByRole('combobox', { name: 'Your planets and moons' }).click()
@@ -1391,7 +1452,7 @@ for (const width of [320, 390, 640, 768, 1440]) {
     await expect(selector.getByRole('radio', { checked: true })).toHaveCount(1)
     await expect(page.getByLabel('Small Cargo · 2 available')).toHaveValue('1')
     await expect(
-      page.getByRole('region', { name: 'Flight timing' }).locator('dd').first(),
+      flightFact(page, 'One-way flight'),
     ).toHaveText('1m 40s')
 
     expect(
@@ -1498,7 +1559,7 @@ for (const width of [320, 390, 1440]) {
     )
     expect((await counts(page)).launches).toBe(0)
     await expect(
-      page.getByRole('region', { name: 'Flight timing' }).locator('dd').first(),
+      flightFact(page, 'One-way flight'),
     ).toHaveText('1m 40s')
 
     expect(
@@ -1892,7 +1953,7 @@ for (const width of [390]) {
     await setup(page, mount)
     const timing = page.getByRole('region', { name: 'Flight timing' })
     const preview = page.getByLabel('Destination preview')
-    await expect(timing.locator('dd').first()).toHaveText('1m 40s')
+    await expect(flightFact(page, 'One-way flight')).toHaveText('1m 40s')
     const previewText = await preview.textContent()
     const ships = page.getByLabel('Small Cargo · 2 available')
     await ships.focus()
@@ -1904,8 +1965,8 @@ for (const width of [390]) {
       await expect
         .poll(async () => (await counts(page)).estimates)
         .toBeGreaterThan(before)
-      await expect(timing.locator('dd').first()).toHaveText('1m 40s')
-      await expect(timing.locator('dd').nth(2)).toHaveText('3m 20s')
+      await expect(flightFact(page, 'One-way flight')).toHaveText('1m 40s')
+      await expect(flightFact(page, 'Total flight')).toHaveText('3m 20s')
       for (const value of await timing.locator('dd').allTextContents())
         expect(value).not.toBe('—')
       await expect(timing).not.toContainText('Updating flight times…')

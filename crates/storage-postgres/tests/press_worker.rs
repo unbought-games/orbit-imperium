@@ -63,6 +63,91 @@ impl Newsroom {
 }
 
 #[tokio::test]
+async fn reporters_get_the_interview_receipt_and_the_field_that_prevented_a_write() {
+    let n = Newsroom::new().await;
+    let editor = n.claim(OPEN).await;
+    let writer = n.claim(OPEN).await;
+    let story = n
+        .tool(
+            &writer,
+            "lead",
+            "open_story",
+            json!({"title":"Raids","handoff":"Interview the trader."}),
+            OPEN,
+        )
+        .await;
+    let player: Uuid =
+        sqlx::query_scalar("SELECT player FROM universe_memberships WHERE universe=$1 LIMIT 1")
+            .bind(n.u.0)
+            .fetch_one(&n.db)
+            .await
+            .unwrap();
+    let ask = json!({"player":player, "story":story,"question":"What happened?"});
+    let receipt = n
+        .tool(&writer, "ask", "request_comment", ask.clone(), OPEN)
+        .await;
+    assert!(receipt["message"].as_str().unwrap().contains("inbox"));
+    let interview: Uuid = serde_json::from_value(receipt["interview"].clone()).unwrap();
+    assert_eq!(
+        n.tool(&writer, "ask", "request_comment", ask, OPEN).await,
+        receipt
+    );
+    n.finish(&editor).await;
+    n.finish(&writer).await;
+    while let Some(t) = n.store.press_claim(n.u, OPEN).await.unwrap() {
+        n.finish(&t).await;
+    }
+    let at = OPEN + 1;
+    let reply = Uuid::new_v4();
+    sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES($1,$2,$3,'Reply',$4,$5)")
+        .bind(reply).bind(n.u.0).bind(writer.epoch).bind(at).bind(json!({"interview":interview,"body":"We saw the raid."})).execute(&n.db).await.unwrap();
+    n.store.press_schedule(n.u, at).await.unwrap();
+    let awake = loop {
+        let t = n.claim(at).await;
+        if t.staff == writer.staff {
+            break t;
+        }
+        n.finish(&t).await;
+    };
+    let inbox = n
+        .tool(
+            &awake,
+            "inbox",
+            "search_newsroom",
+            json!({"kind":"Reply"}),
+            at,
+        )
+        .await;
+    assert_eq!(inbox["results"][0]["id"], json!(reply));
+    let missing = Uuid::new_v4();
+    let note = json!({"story":story,"body":"Keep this lead","sources":[{"kind":"Observation","id":missing}]});
+    let err = n
+        .store
+        .press_worker_tool(&awake, "bad-source", "create_note", &note, at)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err,StoreError::PressFiling(ref detail) if detail.contains("sources[0]") && detail.contains(&missing.to_string()) && detail.contains("Observation"))
+    );
+    let change = json!({"story":story,"title":"Raids","handoff":"Check the numbers.","closed":false,"revision":4,"sources":[]});
+    let err = n
+        .store
+        .press_worker_tool(&awake, "stale", "revise_story", &change, at)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err,StoreError::PressFiling(ref detail) if detail.contains("revision 4") && detail.contains("current revision is 1"))
+    );
+    let malformed = json!({"story":story,"body":"Keep this lead","sources":[{"kind":"Observation","id":"invalid"}]});
+    let err = n
+        .store
+        .press_worker_tool(&awake, "bad-uuid", "create_note", &malformed, at)
+        .await
+        .unwrap_err();
+    assert!(matches!(err,StoreError::PressFiling(ref detail) if detail.contains("sources[0].id")));
+}
+
+#[tokio::test]
 async fn lease_takeover_replays_the_saved_filing_and_fences_its_predecessor() {
     let n = Newsroom::new().await;
     // An older worker could leave the briefing in a day-long step-limit hold.

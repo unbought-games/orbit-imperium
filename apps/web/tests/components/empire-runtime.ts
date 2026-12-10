@@ -20,6 +20,7 @@ export type EmpireSceneInput = {
   production?: S['ProductionDto'][]
   surface?: 'rename' | 'settings' | 'abandonment' | 'simulation'
   showActionStatus?: boolean
+  simulationFlightMs?: number
   simulationSamples?: S['SimulationResponse']['samples']
   simulationReport?: S['EspionagePayload4']
   deliveredReport?: Extract<S['ReportPayload4'], { kind: 'Delivered' }>
@@ -195,6 +196,37 @@ export async function createEmpireScene(input: EmpireSceneInput = {}) {
     view: async (context) =>
       structuredClone({ ...view, request_id: context.request_id }),
     world: async (context, query) => {
+      if (
+        input.simulationReport &&
+        input.simulationFlightMs !== undefined &&
+        (query.type === 'ResolveDestination' || query.type === 'FleetEstimate')
+      ) {
+        const target = input.simulationReport.target
+        return {
+          protocol: 4,
+          ...context,
+          viewer_revision: view.viewer_revision,
+          sampled_at: epoch,
+          as_of_ms: epoch,
+          data:
+            query.type === 'ResolveDestination'
+              ? {
+                  type: 'Body',
+                  id: target.body,
+                  expected_kind: target.kind,
+                  expected_owner: target.owner,
+                }
+              : {
+                  estimate: true,
+                  intent: query.intent,
+                  duration_ms: input.simulationFlightMs,
+                  fuel: '1000000',
+                  capacity: '5000000',
+                  maximum_payload: '4000000',
+                  profile_hash: view.profile_hash,
+                },
+        }
+      }
       if (query.type === 'DepotSupplyQuote') {
         const depot = view.depots?.find(
           (depot) => depot.body === query.intent.source_planet,

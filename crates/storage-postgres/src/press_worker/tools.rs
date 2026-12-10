@@ -22,7 +22,6 @@ pub fn permitted(purpose: &str, name: &str) -> bool {
         | "read_reader_response"
         | "read_guidance_history"
         | "file_story"
-        | "await_comment"
         | "schedule_wake"
         | "read_field_guide"
         | "look_up_universe"
@@ -39,15 +38,34 @@ pub fn permitted(purpose: &str, name: &str) -> bool {
         _ => false,
     }
 }
+pub(super) fn arguments<T: serde::de::DeserializeOwned>(
+    field: &str,
+    value: &Value,
+) -> Result<T, StoreError> {
+    serde_path_to_error::deserialize(value)
+        .map_err(|e| StoreError::PressFiling(format!("{field}: {e}")))
+}
+
 pub(super) fn string<'a>(args: &'a Value, field: &str, max: usize) -> Result<&'a str, StoreError> {
-    args.get(field)
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|s| !s.is_empty() && s.chars().count() <= max)
-        .ok_or(StoreError::Conflict)
+    let value = args[field]
+        .as_str()
+        .ok_or_else(|| StoreError::PressFiling(format!("{field}: expected a string.")))?
+        .trim();
+    if value.is_empty() {
+        return Err(StoreError::PressFiling(format!(
+            "{field}: expected nonempty text."
+        )));
+    }
+    if value.chars().count() > max {
+        return Err(StoreError::PressFiling(format!(
+            "{field}: exceeds {max} characters."
+        )));
+    }
+    Ok(value)
 }
 pub(super) fn uuid(args: &Value, field: &str) -> Result<Uuid, StoreError> {
-    Uuid::parse_str(string(args, field, 36)?).map_err(|_| StoreError::Conflict)
+    Uuid::parse_str(string(args, field, 36)?)
+        .map_err(|e| StoreError::PressFiling(format!("{field}: {e}")))
 }
 fn command_id(turn: Uuid, call: &str) -> Uuid {
     let mut hash = Sha256::new();
@@ -65,7 +83,11 @@ impl PgStore {
         args: &Value,
         now: i64,
     ) -> Result<Value, StoreError> {
-        if !permitted(&turn.purpose, name) || call.is_empty() || call.len() > 256 {
+        // An older checkpoint may still contain a call to the retired interview tool.
+        if (!permitted(&turn.purpose, name) && name != "await_comment")
+            || call.is_empty()
+            || call.len() > 256
+        {
             return Err(StoreError::Conflict);
         }
         if now >= turn.deadline {
@@ -121,7 +143,15 @@ impl PgStore {
                 Err(StoreError::Conflict)
             };
         }
+        if !args.is_object() {
+            return Err(StoreError::PressFiling(format!(
+                "{name}: expected a JSON object of named arguments."
+            )));
+        }
         let result = match name {
+            "await_comment" => Err(StoreError::PressFiling(
+                "Interview replies arrive automatically in the newsroom inbox.".into(),
+            )),
             "review_reader_letters" => {
                 feedback::review(&mut tx, turn, args, now.min(turn.deadline)).await
             }
@@ -148,7 +178,6 @@ impl PgStore {
             "select_for_edition" => publishing::select(&mut tx, turn, args, now).await,
             "file_story" => file_copy(&mut tx, turn, args, now).await,
             "edit_copy" => edit_copy(&mut tx, turn, args, now).await,
-            "await_comment" => newsroom::await_comment(&mut tx, turn, args).await,
             "look_up_universe" | "search_observations" => {
                 self.worker_evidence(turn, name, args, now).await
             }
@@ -243,7 +272,9 @@ async fn dismiss(
             .transpose()
             .and_then(|value| {
                 if value.is_some_and(|s| !orbit_application::readable_public_text(s)) {
-                    Err(StoreError::Conflict)
+                    Err(StoreError::PressFiling(format!(
+                        "{key} must contain readable public text."
+                    )))
                 } else {
                     Ok(value)
                 }
@@ -252,7 +283,9 @@ async fn dismiss(
     let bio = public_text("replacement_bio")?;
     let public_reason = public_text("public_reason")?;
     if !orbit_application::readable_public_text(byline) {
-        return Err(StoreError::Conflict);
+        return Err(StoreError::PressFiling(
+            "replacement_byline must contain readable public text.".into(),
+        ));
     }
     let (desk,former):(String,String)=sqlx::query_as("UPDATE press_staff SET dismissed_at=$4,dismissal_reason=$5 WHERE id=$1 AND universe=$2 AND epoch=$3 AND desk<>'editor' AND dismissed_at IS NULL RETURNING desk,byline")
        .bind(staff).bind(turn.universe).bind(turn.epoch).bind(now).bind(reason).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
@@ -307,7 +340,9 @@ async fn brief(tx: &mut Tx<'_>, turn: &Turn, args: &Value, now: i64) -> Result<V
                 staff,
                 "report",
                 &format!("desk:{desk}"),
-                assignment.as_str().ok_or(StoreError::Conflict)?,
+                assignment.as_str().ok_or_else(|| {
+                    StoreError::PressFiling(format!("assignments.{desk}: expected a string."))
+                })?,
                 now,
             )
             .await?;
@@ -330,9 +365,7 @@ async fn file_copy(
 ) -> Result<Value, StoreError> {
     let mut article = args.clone();
     article["byline"] = json!(turn.byline);
-    let mut draft: ArticleDraft = serde_json::from_value(article).map_err(|error| {
-        StoreError::PressFiling(format!("Correct the file_story arguments: {error}"))
-    })?;
+    let mut draft: ArticleDraft = arguments("file_story", &article)?;
     prepare_copy(&mut draft)?;
     publishing::validate_copy(tx, turn, &mut draft, now).await?;
     let id: Uuid = sqlx::query_scalar(
@@ -358,7 +391,7 @@ async fn edit_copy(
     now: i64,
 ) -> Result<Value, StoreError> {
     let id = uuid(args, "id")?;
-    let expected = args["revision"].as_i64().ok_or(StoreError::Conflict)?;
+    let expected: i64 = arguments("revision", &args["revision"])?;
     // The production lock also fences emergency publication. Both the read
     // and the write must belong to this editor's still-open edition.
     let (current, revision): (Value, i32) = sqlx::query_as(
@@ -377,9 +410,9 @@ async fn edit_copy(
     .map_err(db_error)?
     .ok_or(StoreError::NotFound)?;
     if i64::from(revision) != expected {
-        return Err(StoreError::PressFiling(
-            "This copy has changed. Read list_copy and edit its current revision.".into(),
-        ));
+        return Err(StoreError::PressFiling(format!(
+            "Draft {id} revision {expected} is stale; current revision is {revision}. Read list_copy before editing."
+        )));
     }
     let mut updated = current;
     let mut changed = false;
@@ -396,9 +429,7 @@ async fn edit_copy(
             "Supply a changed article field.".into(),
         ));
     }
-    let mut draft: ArticleDraft = serde_json::from_value(updated).map_err(|error| {
-        StoreError::PressFiling(format!("Correct the edit_copy arguments: {error}"))
-    })?;
+    let mut draft: ArticleDraft = arguments("edit_copy", &updated)?;
     if args.get("quotes").is_none() {
         draft.quotes.retain(|quote| {
             [&draft.headline, &draft.dek, &draft.body]
@@ -436,7 +467,7 @@ async fn commission(
     let desk: String = sqlx::query_scalar("SELECT desk FROM press_staff WHERE universe=$1 AND epoch=$2 AND id=$3 AND dismissed_at IS NULL")
         .bind(t.universe).bind(t.epoch).bind(target).fetch_optional(&mut **tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
     let at = match args.get("at_ms") {
-        Some(v) => v.as_i64().ok_or(StoreError::Conflict)?.max(now),
+        Some(v) => arguments::<i64>("at_ms", v)?.max(now),
         None => now,
     };
     let assignment = string(args, "assignment", usize::MAX)?;
@@ -448,7 +479,9 @@ async fn commission(
             .checked_add(1)
             .and_then(|day| day.checked_mul(DAY_MS))
             .and_then(|day| day.checked_add(NOON_MS))
-            .ok_or(StoreError::Conflict)?;
+            .ok_or_else(|| {
+                StoreError::PressFiling("at_ms exceeds the last supported edition deadline.".into())
+            })?;
         sqlx::query_scalar(
             "INSERT INTO press_production(universe,epoch,deadline,rehearsal)
             SELECT universe,epoch,$2,rehearsal FROM press_production WHERE id=$1
@@ -508,7 +541,7 @@ async fn staff_work(tx: &mut Tx<'_>, t: &Turn, args: &Value, at: i64) -> Result<
     let staff = uuid(args, "staff")?;
     let before = args
         .get("before_deadline")
-        .map(|v| v.as_i64().ok_or(StoreError::Conflict))
+        .map(|v| arguments::<i64>("before_deadline", v))
         .transpose()?;
     let deadline: Option<i64> = sqlx::query_scalar("SELECT max(p.deadline) FROM press_production p JOIN press_turns w ON w.production=p.id WHERE p.universe=$1 AND p.epoch=$2 AND w.staff=$3 AND w.available_at<=$4 AND ($5::bigint IS NULL OR p.deadline<$5)")
         .bind(t.universe).bind(t.epoch).bind(staff).bind(at).bind(before).fetch_one(&mut **tx).await.map_err(db_error)?;
@@ -532,8 +565,7 @@ async fn staff_work(tx: &mut Tx<'_>, t: &Turn, args: &Value, at: i64) -> Result<
 
 async fn manage_art(tx: &mut Tx<'_>, t: &Turn, args: &Value) -> Result<Value, StoreError> {
     if let Some(selection) = args.get("articles") {
-        let ids: Vec<Uuid> =
-            serde_json::from_value(selection.clone()).map_err(|_| StoreError::Conflict)?;
+        let ids: Vec<Uuid> = arguments("articles", selection)?;
         let count:i64=sqlx::query_scalar("SELECT count(*) FROM press_filed_copy c JOIN press_turns w ON w.id=c.author_turn_id WHERE c.id=ANY($1) AND w.production=$2")
             .bind(&ids).bind(t.production).fetch_one(&mut **tx).await.map_err(db_error)?;
         if count as usize != ids.len() {

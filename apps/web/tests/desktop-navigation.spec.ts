@@ -377,6 +377,17 @@ test('mobile settings menu opens isolated sections and returns through back, his
     .getByRole('link', { name: 'Back to Settings', exact: true })
     .click()
   await expect(menu).toBeVisible()
+  // The settings index fills the game column up to the desktop sidebar breakpoint.
+  await page.setViewportSize({ width: 1023, height: 768 })
+  const rowInsets = await menu
+    .getByRole('link', { name: 'Empire identity' })
+    .evaluate((row) => {
+      const bounds = row.getBoundingClientRect()
+      const column = row.closest('main')!.getBoundingClientRect()
+      return [bounds.left - column.left, column.right - bounds.right]
+    })
+  expect(rowInsets).toEqual([0, 0])
+  await page.setViewportSize({ width: 390, height: 844 })
   await menu.getByRole('link', { name: 'Back to Menu', exact: true }).click()
   await expect(
     page.getByRole('navigation', { name: 'Menu destinations' }),

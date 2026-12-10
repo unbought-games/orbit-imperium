@@ -130,3 +130,59 @@ for (const [kind, elapsed] of [
     ).toBeVisible()
   })
 }
+
+test('Escape from a queued research removal returns to its open order details', async ({
+  page,
+  mount,
+}) => {
+  const now = 1800000000000
+  const options: EmpireSceneInput = {
+    screen: 'research',
+    sampledAt: now,
+    bodies: [body],
+    researchOperation: {
+      id: id(10),
+      host: body.id,
+      research: 'EnergyTechnology',
+      source_level: 0,
+      target_level: 1,
+      paid: resources,
+      started_at: now,
+      due_at: now + 76000,
+      labs: [],
+      effective_lab: '1',
+      can_cancel: true,
+      queue_revision: '1',
+      waiting: [
+        { host: body.id, research: 'ComputerTechnology', target_level: 1 },
+      ],
+    },
+  }
+  await page.addInitScript((input) => {
+    window.empireInput = input
+  }, options)
+  await mount('empire')
+  const tile = page.getByRole('button', {
+    name: 'Computer Technology · Level 1 details',
+  })
+  await tile.focus()
+  await page.keyboard.press('Enter')
+  const details = page.getByRole('dialog', {
+    name: 'Computer Technology · Level 1',
+    exact: true,
+  })
+  const remove = details.getByRole('button', { name: 'Remove from queue' })
+  await expect(remove).toBeFocused()
+  await page.keyboard.press('Enter')
+  const confirmation = page.getByRole('dialog', { name: 'Remove this order?' })
+  await expect(
+    confirmation.getByRole('button', { name: 'Keep orders' }),
+  ).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(confirmation).toHaveCount(0)
+  await expect(remove).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(details).toHaveCount(0)
+  await expect(tile).toBeFocused()
+  expect(await page.evaluate(() => window.empireScene.sent)).toEqual([])
+})

@@ -63,6 +63,12 @@ function projectReportPreview(preview: Preview | undefined): {
   let at: S['Coordinates'] | undefined
   let identity = ''
   switch (preview.kind) {
+    case 'DevelopmentQueueCleared':
+      facts.push(
+        `${label(preview.item.id)} · Level ${preview.target_level}`,
+        `${preview.cleared} waiting ${preview.cleared === 1 ? 'order' : 'orders'} cleared`,
+      )
+      break
     case 'SiteEncounter':
       at = preview.coordinates
       identity = 'Personal NPC site'
