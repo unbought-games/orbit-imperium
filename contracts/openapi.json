@@ -8369,6 +8369,175 @@
           ]
         }
       }
+    },
+    "/v1/universes/{universe}/inbox/read": {
+      "post": {
+        "parameters": [
+          {
+            "name": "universe",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Committed inbox selection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportsReadResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access or bot participation denied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/BotDenial"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Problem"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "426": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Typed service problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem4"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InboxReadRequest"
+              }
+            }
+          }
+        },
+        "operationId": "markShownInboxRead",
+        "x-bot-category": "social-or-status",
+        "security": [
+          {
+            "MachineBearer": []
+          },
+          {
+            "BrowserSession": []
+          },
+          {
+            "NativePlayer": []
+          }
+        ],
+        "description": "Atomically mark the selected inbox items as read. Conversation reads stop at the supplied message. The result contains confirmed report headers and the committed viewer revision.",
+        "x-player-access": {
+          "each": "inbox_read"
+        }
+      }
     }
   },
   "components": {
@@ -21320,6 +21489,48 @@
                 "format": "uuid"
               }
             }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "ArchiveInbox"
+              },
+              "targets": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 500,
+                "items": {
+                  "$ref": "#/components/schemas/InboxMoveTarget"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "targets"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "RestoreInbox"
+              },
+              "targets": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 500,
+                "items": {
+                  "$ref": "#/components/schemas/InboxMoveTarget"
+                }
+              }
+            },
+            "required": [
+              "type",
+              "targets"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -21655,6 +21866,10 @@
                 "type": "null"
               }
             ]
+          },
+          "viewer_revision": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
           }
         }
       },
@@ -32155,6 +32370,203 @@
             "description": "Bearer secret shown only at issuance."
           }
         }
+      },
+      "InboxReadTarget": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "report"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadReport"
+              },
+              "report": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "player",
+              "message"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Read"
+              },
+              "player": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "message": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "application"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadApplication"
+              },
+              "application": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "circular"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadCircular"
+              },
+              "circular": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "type",
+              "notice"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "ReadPressNotice"
+              },
+              "notice": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          }
+        ]
+      },
+      "InboxReadRequest": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "$ref": "#/components/schemas/QueryContext"
+          },
+          "targets": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 10000,
+            "items": {
+              "$ref": "#/components/schemas/InboxReadTarget"
+            }
+          }
+        },
+        "required": [
+          "context",
+          "targets"
+        ],
+        "additionalProperties": false
+      },
+      "InboxMoveTarget": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Report"
+              },
+              "report": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "report"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Conversation"
+              },
+              "player": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "message": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "player",
+              "message"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Circular"
+              },
+              "circular": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "circular"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "PressNotice"
+              },
+              "notice": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "notice"
+            ],
+            "additionalProperties": false
+          }
+        ]
       }
     },
     "securitySchemes": {
@@ -32519,6 +32931,28 @@
           ]
         }
       },
+      "archive_inbox": {
+        "Circular": {
+          "requires": [
+            "social.hide_circular"
+          ]
+        },
+        "Conversation": {
+          "requires": [
+            "social.hide"
+          ]
+        },
+        "PressNotice": {
+          "requires": [
+            "press.hide_notice"
+          ]
+        },
+        "Report": {
+          "requires": [
+            "reports.set_hidden"
+          ]
+        }
+      },
       "arrival": {
         "Complete": {
           "requires": [
@@ -32611,6 +33045,33 @@
         },
         "World.action": {
           "cases": "world_action"
+        }
+      },
+      "inbox_read": {
+        "Read": {
+          "requires": [
+            "social.mark_read"
+          ]
+        },
+        "ReadApplication": {
+          "requires": [
+            "social.mark_application_read"
+          ]
+        },
+        "ReadCircular": {
+          "requires": [
+            "social.mark_circular_read"
+          ]
+        },
+        "ReadPressNotice": {
+          "requires": [
+            "press.mark_notice_read"
+          ]
+        },
+        "ReadReport": {
+          "requires": [
+            "reports.mark_read"
+          ]
         }
       },
       "insignia": {
@@ -32929,6 +33390,28 @@
           ]
         }
       },
+      "restore_inbox": {
+        "Circular": {
+          "requires": [
+            "social.restore_circular"
+          ]
+        },
+        "Conversation": {
+          "requires": [
+            "social.restore"
+          ]
+        },
+        "PressNotice": {
+          "requires": [
+            "press.restore_notice"
+          ]
+        },
+        "Report": {
+          "requires": [
+            "reports.set_hidden"
+          ]
+        }
+      },
       "ship_appearance": {
         "Cancel": {
           "projection": [
@@ -32967,6 +33450,9 @@
           "requires": [
             "social.accept_friend"
           ]
+        },
+        "ArchiveInbox": {
+          "each": "archive_inbox"
         },
         "Block": {
           "requires": [
@@ -33032,6 +33518,9 @@
           "requires": [
             "social.restore_circular"
           ]
+        },
+        "RestoreInbox": {
+          "each": "restore_inbox"
         },
         "RestorePressNotice": {
           "requires": [

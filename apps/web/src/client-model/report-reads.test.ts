@@ -1,5 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { Coordinator } from './coordinator'
+import { applyInboxWork, inboxWork } from '../features/social/inbox-management'
+import { mailItems } from '../features/social/mail-items'
 import { gamePort } from '../adapters/http'
 import { id, readyFixture } from '../test-support/bootstrap'
 import { mergeReportHeaders } from './report-state'
@@ -69,6 +71,158 @@ it('sends only the displayed selection in one HTTP mutation, including lists ove
     fetcher.mockRestore()
   }
 })
+
+it('marks a mixed inbox in one HTTP write and leaves a later message unread', async () => {
+  const { model, header } = await setup()
+  const conversations = Array.from({ length: 50 }, (_, i) => ({
+    contact: {
+      player: id(100 + i),
+      username: 'Peer',
+      blocked: false,
+      accepted: true,
+      request: null,
+      requested_by: null,
+    },
+    latest: {
+      id: id(200 + i),
+      sender: id(100 + i),
+      sequence: '1',
+      body: 'Hello',
+      sent_at: 1,
+    },
+    unread: true,
+  }))
+  const mailbox = {
+    conversations,
+    circulars: [],
+    applicationNotices: [
+      { id: id(400), username: 'Applicant', created_at: 2, read: false },
+    ],
+  }
+  const rows = mailItems(
+    mailbox,
+    [header(10), { ...header(11), read: true }],
+    'viewer',
+  )
+  const newer = {
+    ...conversations[0],
+    latest: { ...conversations[0].latest, id: id(500), sequence: '2' },
+  }
+  model.store.setState({
+    mailbox: { ...mailbox, conversations: [newer, ...conversations.slice(1)] },
+  })
+  const fetcher = vi
+    .spyOn(globalThis, 'fetch')
+    .mockImplementation(async (url, init) => {
+      expect(String(url)).toMatch(/\/inbox\/read$/)
+      expect(init?.method).toBe('POST')
+      const { context, targets } = JSON.parse(String(init?.body))
+      expect(targets).toHaveLength(52)
+      expect(targets).toEqual(
+        expect.arrayContaining([
+          ...conversations.map((row) => ({
+            type: 'Read',
+            player: row.contact.player,
+            message: row.latest.id,
+          })),
+          { type: 'ReadReport', report: id(10) },
+          { type: 'ReadApplication', application: id(400) },
+        ]),
+      )
+      return new Response(
+        JSON.stringify({
+          ...context,
+          viewer_revision: '2',
+          items: [{ ...header(10), read: true }],
+        }),
+      )
+    })
+  try {
+    await applyInboxWork(model, inboxWork(rows, 'read'))
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    expect(
+      model.store.getState().mailbox?.conversations.filter((row) => row.unread),
+    ).toEqual([newer])
+    expect(model.store.getState().mailbox?.applicationNotices?.[0].read).toBe(
+      true,
+    )
+  } finally {
+    fetcher.mockRestore()
+    model.invalidate()
+  }
+})
+
+it.each(['archive', 'restore'] as const)(
+  'submits a mixed %s in one HTTP write per 500 targets',
+  async (action) => {
+    const { model, header } = await setup()
+    const conversations = Array.from({ length: 500 }, (_, i) => ({
+      contact: {
+        player: id(1000 + i),
+        username: 'Peer',
+        blocked: false,
+        accepted: true,
+        request: null,
+        requested_by: null,
+      },
+      latest: {
+        id: id(2000 + i),
+        sender: id(1000 + i),
+        sequence: '1',
+        body: 'Hello',
+        sent_at: 1,
+      },
+      unread: true,
+    }))
+    const archived = action === 'restore'
+    const rows = mailItems(
+      { conversations, circulars: [] },
+      [{ ...header(10), hidden: archived }],
+      'viewer',
+      undefined,
+      archived,
+    )
+    // Leave room for the report in the same write as the displayed conversations.
+    const selected = rows.filter((row) => row.id !== id(1000))
+    const fetcher = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async (url, init) => {
+        expect(String(url)).toMatch(/\/social\/commands$/)
+        expect(init?.method).toBe('POST')
+        const body = String(init?.body)
+        expect(Buffer.byteLength(body)).toBeLessThanOrEqual(64 * 1024)
+        const req = JSON.parse(body)
+        expect(req.action.type).toBe(archived ? 'RestoreInbox' : 'ArchiveInbox')
+        expect(req.action.targets).toHaveLength(500)
+        expect(req.action.targets).toEqual(
+          expect.arrayContaining([
+            { type: 'Report', report: id(10) },
+            ...conversations
+              .slice(1)
+              .map((row) => ({
+                type: 'Conversation',
+                player: row.contact.player,
+                message: row.latest.id,
+              })),
+          ]),
+        )
+        return new Response(
+          JSON.stringify({
+            command_id: req.command_id,
+            message: null,
+            viewer_revision: '2',
+          }),
+        )
+      })
+    try {
+      await applyInboxWork(model, inboxWork(selected, action))
+      expect(fetcher).toHaveBeenCalledTimes(1)
+    } finally {
+      fetcher.mockRestore()
+      model.invalidate()
+    }
+  },
+)
 
 it('applies a delayed read confirmation without replacing newer partial preference receipts', async () => {
   const { model, port, header } = await setup()

@@ -96,7 +96,7 @@ type DispatchContext = {
 }
 
 export class Coordinator {
-  private mailboxReads = new Map<string, import('./social').SocialAction>()
+  private mailboxReads = new Set<string>()
   private newspaperEnabled = false
   private mailboxVersion = 0
   private mailboxRequests = new Map<boolean, Promise<void>>()
@@ -928,7 +928,7 @@ export class Coordinator {
         this.store.setState({
           [archived ? 'archivedMailbox' : 'mailbox']: reconcileMailboxReads(
             mailbox,
-            this.mailboxReads.values(),
+            this.mailboxReads,
           ),
         })
       },
@@ -941,6 +941,16 @@ export class Coordinator {
     })
     this.mailboxRequests.set(archived, work)
     return work
+  }
+  private rememberMailboxRead(action: import('./social').SocialAction) {
+    if (action.type === 'Read')
+      this.mailboxReads.add(`message:${action.player}:${action.message}`)
+    if (action.type === 'ReadApplication')
+      this.mailboxReads.add(`application:${action.application}`)
+    if (action.type === 'ReadPressNotice')
+      this.mailboxReads.add(`press:${action.notice}`)
+    if (action.type === 'ReadCircular')
+      this.mailboxReads.add(`circular:${action.circular}`)
   }
   async socialCommand(
     request: import('./social').SocialRequest,
@@ -962,16 +972,20 @@ export class Coordinator {
       if (!this.current(pending.generation, pending.context.binding))
         return null
       const action = request.action
-      if (action.type === 'Read')
-        this.mailboxReads.set(`message:${action.message}`, action)
-      if (action.type === 'ReadApplication')
-        this.mailboxReads.set(`application:${action.application}`, action)
-      if (action.type === 'ReadPressNotice')
-        this.mailboxReads.set(`press:${action.notice}`, action)
-      if (action.type === 'ReadCircular')
-        this.mailboxReads.set(`circular:${action.circular}`, action)
+      this.rememberMailboxRead(action)
       this.mailboxVersion++
-      this.store.setState((state) => updateMailboxFolders(state, action))
+      if (action.type === 'ArchiveInbox' || action.type === 'RestoreInbox') {
+        // A replay can confirm an older move after another tab restored the
+        // selection. Reload current folders and their revision from the server.
+        const { mailbox, archivedMailbox } = this.store.getState()
+        await Promise.allSettled([
+          this.refresh(result.viewer_revision),
+          mailbox && this.refreshMailbox(),
+          archivedMailbox && this.refreshMailbox(true),
+        ])
+      } else {
+        this.store.setState((state) => updateMailboxFolders(state, action))
+      }
       return result
     } catch (error) {
       const f = failure(error)
@@ -1195,33 +1209,57 @@ export class Coordinator {
   refreshReportInbox(more = false) {
     return this.reports.refreshInbox(more)
   }
-  async markReportsRead(reports: string[]) {
-    if (!reports.length) return
-    if (!this.port.markReportsRead || this.protocol !== 4)
-      throw new Error('Report read changes are unavailable')
+  markReportsRead(reports: string[]) {
+    return this.markInboxRead(reports, [])
+  }
+  async markInboxRead(
+    reports: string[],
+    messages: import('./social').InboxSocialRead[],
+  ) {
+    if (!reports.length && !messages.length) return
     const pending = this.captureRequest()
-    if (!pending) throw new Error('Report context changed')
-    const request = validate<
-      import('../contracts').components['schemas']['ReportsReadRequest']
-    >('ReportsReadRequest', {
-      context: pending.context,
-      reports: [...new Set(reports)],
-    })
+    if (!pending || this.protocol !== 4)
+      throw new Error('Inbox context changed')
+    const reportIds = [...new Set(reports)]
+    const context = pending.context
+    let receipt
+    if (messages.length) {
+      if (!this.port.markInboxRead)
+        throw new Error('Inbox read changes are unavailable')
+      const targets = [
+        ...messages,
+        ...reportIds.map((report) => ({ type: 'ReadReport' as const, report })),
+      ]
+      validate('InboxReadRequest', { context, targets })
+      receipt = await this.port.markInboxRead(context, targets)
+    } else {
+      if (!this.port.markReportsRead)
+        throw new Error('Report read changes are unavailable')
+      validate('ReportsReadRequest', { context, reports: reportIds })
+      receipt = await this.port.markReportsRead(context, reportIds)
+    }
     const result = validate<
       import('../contracts').components['schemas']['ReportsReadResult']
-    >(
-      'ReportsReadResult',
-      await this.port.markReportsRead(request.context, request.reports),
-    )
+    >('ReportsReadResult', receipt)
     if (!this.ready || !this.responseMatches(pending, result))
       throw new Error('Report context changed')
     const returned = new Set(result.items.map((item) => item.id))
     if (
-      returned.size !== request.reports.length ||
-      request.reports.some((id) => !returned.has(id)) ||
+      returned.size !== reportIds.length ||
+      reportIds.some((id) => !returned.has(id)) ||
       result.items.some((item) => !item.read)
     )
       throw new Error('Incomplete report read confirmation')
+    if (messages.length) {
+      for (const action of messages) this.rememberMailboxRead(action)
+      this.mailboxVersion++
+      this.store.setState(({ mailbox, archivedMailbox }) => ({
+        mailbox: mailbox && reconcileMailboxReads(mailbox, this.mailboxReads),
+        archivedMailbox:
+          archivedMailbox &&
+          reconcileMailboxReads(archivedMailbox, this.mailboxReads),
+      }))
+    }
     this.store.setState({
       reportHeaders: mergeReportHeaders(
         this.store.getState().reportHeaders,

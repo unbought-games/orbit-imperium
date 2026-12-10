@@ -8,6 +8,7 @@ use orbit_application::*;
 use sqlx::{Row, postgres::PgRow};
 use uuid::Uuid;
 pub(crate) mod commands;
+mod move_inbox;
 mod reads;
 
 pub(crate) async fn lock(tx: &mut Tx<'_>, b: Binding) -> Result<(), StoreError> {
@@ -92,7 +93,9 @@ async fn invalidate_social(
             .map_err(db_error)?;
             recipients.extend(players.into_iter().map(PlayerId));
         }
-        SocialAction::ReadPressNotice { .. }
+        SocialAction::ArchiveInbox { .. }
+        | SocialAction::RestoreInbox { .. }
+        | SocialAction::ReadPressNotice { .. }
         | SocialAction::HidePressNotice { .. }
         | SocialAction::RestorePressNotice { .. }
         | SocialAction::Read { .. }
@@ -126,6 +129,19 @@ impl PgStore {
         {
             return Err(StoreError::Conflict);
         }
+        let inbox_move = q.action.inbox_move();
+        if let Some((targets, _)) = inbox_move {
+            if !(1..=500).contains(&targets.len()) {
+                return Err(StoreError::Conflict);
+            }
+            if !self.newspaper_enabled
+                && targets
+                    .iter()
+                    .any(|item| matches!(item, InboxMoveTarget::PressNotice { .. }))
+            {
+                return Err(StoreError::NotFound);
+            }
+        }
         if !self.newspaper_enabled
             && matches!(
                 &q.action,
@@ -154,7 +170,9 @@ impl PgStore {
         }
         if !matches!(
             q.action,
-            SocialAction::Read { .. }
+            SocialAction::ArchiveInbox { .. }
+                | SocialAction::RestoreInbox { .. }
+                | SocialAction::Read { .. }
                 | SocialAction::Hide { .. }
                 | SocialAction::Restore { .. }
                 | SocialAction::ReadApplication { .. }
@@ -169,9 +187,28 @@ impl PgStore {
         }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;
         let at = now(&mut tx).await?;
-        let message = commands::apply(&mut tx, b, &q.action, at).await?;
+        let message = if let Some((targets, archive)) = inbox_move {
+            move_inbox::apply(&mut tx, b, targets, archive, at).await?;
+            None
+        } else {
+            commands::apply(&mut tx, b, &q.action, at).await?
+        };
         invalidate_social(&mut tx, b, &q.action, message).await?;
+        let viewer_revision = if inbox_move.is_some() {
+            let revision: i64 = sqlx::query_scalar(
+                "SELECT revision FROM viewer_heads WHERE universe=$1 AND player=$2",
+            )
+            .bind(b.universe.0)
+            .bind(b.player.0)
+            .fetch_one(&mut *tx)
+            .await
+            .map_err(db_error)?;
+            Some(revision.to_string())
+        } else {
+            None
+        };
         let result = SocialCommandResult {
+            viewer_revision,
             command_id: q.command_id,
             message,
         };
