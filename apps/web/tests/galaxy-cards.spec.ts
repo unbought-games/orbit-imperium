@@ -7,6 +7,7 @@ import { diagnosticScreenshot } from './fixtures/diagnostic-screenshot'
 import { withGalaxyResponse } from './fixtures/galaxy'
 import { test, expect, type Page } from './fixtures/test'
 import {
+  matchesFixtureContext,
   installGameFixture,
   shellFixture,
   refreshGame,
@@ -971,3 +972,79 @@ for (const [width, target] of [[1280, 'planet']] as const) {
 }
 
 // This journey protects hotkey-to-router wiring and real system response delivery.
+
+test('the last occupied system opens a bookmarkable wormhole and returns through the same controls', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const opening = '/v1/universes/' + binding.universe + '/opening/'
+  let visits = 0
+  await page.route(
+    (url) => url.pathname.startsWith(opening),
+    async (route) => {
+      const request = route.request()
+      expect(request.method()).toBe('POST')
+      expect(request.headers()['x-csrf-token']).toBe('fixture')
+      expect(matchesFixtureContext(request.postDataJSON())).toBe(true)
+      const operation = new URL(request.url()).pathname.slice(opening.length)
+      expect(['status', 'discover']).toContain(operation)
+      if (operation === 'discover') visits++
+      await route.fulfill({
+        json: {
+          beat: 'signal',
+          discovery: visits
+            ? {
+                source_id: id(180),
+                player: binding.player,
+                at_ms: 1797033600000,
+              }
+            : null,
+        },
+      })
+    },
+  )
+  const read = (operation: string, action: () => Promise<unknown>) =>
+    withFixtureResponse(
+      page,
+      (r) =>
+        r.request().method() === 'POST' &&
+        new URL(r.url()).pathname === opening + operation,
+      action,
+    )
+  await read('status', () =>
+    setup(page, null, {
+      bodies: [
+        { ...body, coordinates: { galaxy: 1, system: 100, position: 1 } },
+      ],
+      dimensions: { galaxies: 2, systems_per_galaxy: 100 },
+      missions: {
+        fleets: [],
+        incoming: [],
+        score_value_micro: '0',
+        fleet_slots: '1',
+      },
+    }),
+  )
+  const occupied = rows(page).first()
+  await expect(occupied).toContainText('Your planet')
+  expect(visits).toBe(0)
+  await read('discover', () =>
+    page.getByRole('button', { name: 'Next system' }).click(),
+  )
+  await expect(page).toHaveURL(/\/galaxy\?galaxy=1&system=101$/)
+  await expect(
+    page.getByRole('region', { name: 'Galaxy positions' }),
+  ).toHaveCount(0)
+  const scene = page.getByRole('region', { name: 'System 101 wormhole' })
+  await expect(scene.getByText(/flash in sync/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Next system' })).toBeDisabled()
+  await read('status', () => page.reload())
+  await scene.getByText('Orb transcript', { exact: true }).click()
+  await expect(scene.getByText(/signal cuts out/)).toBeVisible()
+  await withGalaxyResponse(page, () =>
+    page.getByRole('button', { name: 'Previous system' }).click(),
+  )
+  await expect(page).toHaveURL(/\/galaxy\?galaxy=1&system=100$/)
+  await expect(occupied).toContainText('Your planet')
+  expect(visits).toBe(1)
+})

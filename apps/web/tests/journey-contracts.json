@@ -452,6 +452,14 @@
     "file": "galaxy-cards.spec.ts",
     "project": "",
     "titlePath": [
+      "the last occupied system opens a bookmarkable wormhole and returns through the same controls"
+    ],
+    "risk": "The season's next arrow must enter a real, reloadable observation with its own visit request and return to the occupied map."
+  },
+  {
+    "file": "galaxy-cards.spec.ts",
+    "project": "",
+    "titlePath": [
       "shared columns align all debris and controls; mobile rows reach both edges without horizontal overflow"
     ],
     "risk": "Galaxy controls must stick below the active shell navigation, align the debris/action columns and leave the phone rows within the actual document edges."

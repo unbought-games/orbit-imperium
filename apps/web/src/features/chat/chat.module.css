@@ -266,3 +266,11 @@ button.directRow {
   justify-content: flex-end;
   padding-top: var(--space-2);
 }
+
+.preview[data-observing] .snippet {
+  white-space: normal;
+  text-align: start;
+}
+.preview[data-observing]::before {
+  inset-block: 0;
+}

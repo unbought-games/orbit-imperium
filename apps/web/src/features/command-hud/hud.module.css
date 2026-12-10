@@ -1369,3 +1369,18 @@
     );
   }
 }
+.orb:has([data-signal='quiet'])::before,
+.orb:has([data-signal='quiet'])::after {
+  display: none;
+}
+.silentCommand {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  background: var(--surface-page);
+  color: var(--hud);
+  pointer-events: none;
+}
