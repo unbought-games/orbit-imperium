@@ -139,16 +139,13 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     let doc = document(json!([
         {"op":"add-player","user":"captain","password":"fixture","planet":"1:40:8"},
         {"op":"set","user":"captain","research":{"combustiondrive":6,"computertechnology":2,"espionagetechnology":4}},
-        {"op":"set","user":"captain","planet":"1:40:8","buildings":{"shipyard":4,"roboticsfactory":2},"resources":{"metal":0,"crystal":0,"deuterium":0}},
-        {"op":"add-player","user":"quartermaster","password":"fixture","planet":"1:70:8"},
-        {"op":"alliance","user":"quartermaster","name":"Sons of the Last Sun","text":"SONS"}
+        {"op":"set","user":"captain","planet":"1:40:8","buildings":{"shipyard":4,"roboticsfactory":2},"resources":{"metal":0,"crystal":0,"deuterium":0}}
     ]));
     store
         .apply_world_scenario(u, &doc, ScenarioMode::Create, Uuid::new_v4())
         .await
         .unwrap();
     let (player,account,home,epoch):(Uuid,Uuid,Uuid,Uuid)=sqlx::query_as("SELECT m.player,m.account,b.id,u.epoch FROM universe_memberships m JOIN universes u ON u.id=m.universe JOIN accounts a ON a.id=m.account JOIN bodies b ON b.owner=m.player WHERE a.name='captain'").fetch_one(&pool).await.unwrap();
-    let sons:Uuid=sqlx::query_scalar("SELECT m.player FROM universe_memberships m JOIN accounts a ON a.id=m.account WHERE a.name='quartermaster'").fetch_one(&pool).await.unwrap();
     let b = Binding {
         account: AccountId(account),
         player: PlayerId(player),
@@ -161,16 +158,35 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         b,
         home: BodyId(home),
     };
-    sqlx::query("INSERT INTO s001_opening(universe,epoch,signal_ms,dawn_ms,vigil_ms,salvage_ms,rehearsal_ms) VALUES($1,$2,1,2,3,$3,$3-1)").bind(u.0).bind(epoch).bind(START).execute(&c.pool).await.unwrap();
-    sqlx::query(
-        "INSERT INTO s001_opening_actors(universe,epoch,role,player) VALUES($1,$2,'recruiter',$3)",
-    )
-    .bind(u.0)
-    .bind(epoch)
-    .bind(sons)
-    .execute(&c.pool)
-    .await
-    .unwrap();
+    sqlx::query("UPDATE universes SET development=true,global_chat_enabled=true WHERE id=$1")
+        .bind(u.0)
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    c.store.opening_tern(u.0, epoch).await.unwrap();
+    c.store
+        .opening_schedule(u.0, epoch, "signal", START - 2000, Some(START - 1500))
+        .await
+        .unwrap();
+    c.store
+        .opening_schedule(u.0, epoch, "vigil", START - 1000, None)
+        .await
+        .unwrap();
+    c.store
+        .opening_schedule(u.0, epoch, "salvage", START, None)
+        .await
+        .unwrap();
+    c.store
+        .opening_rehearse(u.0, epoch, START - 1)
+        .await
+        .unwrap();
+    let controller = c.store.opening_controller().unwrap();
+    let bell = controller.clone();
+    tokio::spawn(async move { bell.advance_opening_bell(u, Epoch(epoch)).await })
+        .await
+        .unwrap()
+        .unwrap();
+    let sons = vigil_recruiter(u, Epoch(epoch)).0;
     c.store.salvage_install(u, b.epoch).await.unwrap();
     assert!(
         c.store
@@ -182,6 +198,8 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .execute(&c.pool)
         .await
         .unwrap();
+    c.store.advance_salvage(u, b.epoch).await.unwrap();
+    c.drain().await;
     c.store.advance_salvage(u, b.epoch).await.unwrap();
     let log = c
         .store
@@ -209,24 +227,83 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         coordinates: start,
         field_identity: OperationId(field),
     };
-    // Pick a fixture universe secret that makes this captain's one roll a star tile.
-    for n in 0..=255u8 {
-        let secret = [n; 32];
-        let key = InputId(derived_id(InputId(field), &b.player.to_string()));
-        let ticket = RandomStream::new(&secret, u, b.epoch, key, "salvage")
+    // A late join gets a funded home and its own public placements after the wave.
+    c.store
+        .apply_world_scenario(
+            u,
+            &document(
+                json!([{"op":"add-player","user":"scout","password":"fixture","planet":"1:41:8"}]),
+            ),
+            ScenarioMode::Patch,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    let (late_account,late_player):(Uuid,Uuid)=sqlx::query_as("SELECT m.account,m.player FROM universe_memberships m JOIN accounts a ON a.id=m.account WHERE m.universe=$1 AND a.name='scout'").bind(u.0).fetch_one(&c.pool).await.unwrap();
+    let scout = Binding {
+        account: AccountId(late_account),
+        player: PlayerId(late_player),
+        ..b
+    };
+    let relief = c
+        .store
+        .opening_salvage(scout, SalvageAction::ClaimRelief)
+        .await
+        .unwrap();
+    assert!(
+        serde_json::from_value::<Coordinates>(relief["field"].clone())
             .unwrap()
-            .read_byte()
-            .unwrap();
-        if (16..32).contains(&ticket) {
-            sqlx::query("UPDATE mvp_bootstraps SET secret=$2 WHERE universe=$1")
-                .bind(u.0)
-                .bind(secret.as_slice())
-                .execute(&c.pool)
-                .await
-                .unwrap();
-            break;
-        }
-    }
+            .system
+            .abs_diff(41)
+            <= 1
+    );
+    let fields: Vec<(Uuid, String, Uuid, Value)> = sqlx::query_as(
+        "SELECT sponsor,tier,field,coordinates FROM s001_salvage_fields ORDER BY sponsor,tier",
+    )
+    .fetch_all(&c.pool)
+    .await
+    .unwrap();
+    assert_eq!(fields.len(), 4);
+    // Select one deterministic rehearsal secret before the first harvest. Drive all
+    // four outcomes through actual trips. The game exposes no forced-drop switch.
+    let desired: Vec<_> = fields
+        .iter()
+        .map(|(sponsor, tier, id, _)| {
+            let range = match (*sponsor == player, tier.as_str()) {
+                (true, "starter") => 16..32,
+                (true, _) => 0..16,
+                (false, "starter") => 32..48,
+                _ => 48..256,
+            };
+            (
+                InputId(derived_id(InputId(*id), &b.player.to_string())),
+                range,
+            )
+        })
+        .collect();
+    let secret = (0u32..)
+        .find_map(|n| {
+            let mut secret = [0; 32];
+            secret[..4].copy_from_slice(&n.to_le_bytes());
+            desired
+                .iter()
+                .all(|(id, range)| {
+                    range.contains(
+                        &(RandomStream::new(&secret, u, b.epoch, *id, "salvage")
+                            .unwrap()
+                            .read_byte()
+                            .unwrap() as u16),
+                    )
+                })
+                .then_some(secret)
+        })
+        .unwrap();
+    sqlx::query("UPDATE mvp_bootstraps SET secret=$2 WHERE universe=$1")
+        .bind(u.0)
+        .bind(secret.as_slice())
+        .execute(&c.pool)
+        .await
+        .unwrap();
     let harvest = c
         .launch(Mission::Harvest, dest.clone(), &[(ShipType::Recycler, 2)])
         .await;
@@ -352,4 +429,115 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .unwrap();
     assert_eq!(log["fixes"].as_array().unwrap().len(), 2);
     assert_eq!(log["artifacts"][0]["used"], true);
+    assert_eq!(
+        c.report("Returned", survey.id).await["route_observation"]["fixes"],
+        json!([1, 2])
+    );
+    for (sponsor, tier, id, coordinates) in fields {
+        if id == field {
+            continue;
+        }
+        let target = MissionDestination::Debris {
+            coordinates: serde_json::from_value(coordinates).unwrap(),
+            field_identity: OperationId(id),
+        };
+        let flight = c
+            .launch(Mission::Harvest, target, &[(ShipType::Recycler, 1)])
+            .await;
+        c.at(flight.due_at).await;
+        let find = c.report("Harvested", flight.id).await;
+        let expected = if sponsor == player {
+            json!("bearing")
+        } else if tier == "starter" {
+            json!("reel")
+        } else {
+            Value::Null
+        };
+        assert_eq!(find["salvage"]["artifact"], expected);
+        c.at(flight.due_at + flight.terms.duration_ms).await;
+    }
+    let inventory = c
+        .store
+        .opening_salvage(b, SalvageAction::Briefing)
+        .await
+        .unwrap();
+    let pieces = inventory["artifacts"].as_array().unwrap();
+    assert_eq!(pieces.len(), 3);
+    let bearing = pieces.iter().find(|a| a["kind"] == "bearing").unwrap()["id"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    // No future committed tender: decoding keeps the piece. A new shift buys
+    // a real shipment and two retries reveal its exact destination and ETA once.
+    let action = SalvageAction::Decode { artifact: bearing };
+    assert!(
+        c.store.opening_salvage(b, action).await.unwrap()["leads"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    c.store
+        .opening_rehearse(u.0, epoch, START + 8 * 3_600_000)
+        .await
+        .unwrap();
+    c.store.advance_salvage(u, b.epoch).await.unwrap();
+    c.drain().await;
+    c.store.advance_salvage(u, b.epoch).await.unwrap();
+    let decoded = c.store.opening_salvage(b, action).await.unwrap();
+    assert_eq!(decoded, c.store.opening_salvage(b, action).await.unwrap());
+    let (destination,arrival):(Value,i64)=sqlx::query_as("SELECT t.data->'destination_coordinates',(t.data->>'due_at')::bigint FROM s001_salvage_runs r JOIN mission_fleets t ON t.id=r.fleet WHERE shift=1").fetch_one(&c.pool).await.unwrap();
+    assert_eq!(decoded["leads"][0]["coordinates"], destination);
+    assert_eq!(decoded["leads"][0]["arrival"], arrival);
+    assert_eq!(
+        c.store
+            .opening_salvage(scout, SalvageAction::Briefing)
+            .await
+            .unwrap()["leads"],
+        decoded["leads"]
+    );
+    assert_eq!(
+        decoded["artifacts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["kind"] == "reel")
+            .unwrap()["used"],
+        false
+    );
+    c.store
+        .opening_rehearse(u.0, epoch, START + 8 * 3_600_000 + 1_800_000)
+        .await
+        .unwrap();
+    for angle in [3, 4] {
+        let flight = c
+            .launch(
+                Mission::Espionage,
+                MissionDestination::EmptyPosition {
+                    coordinates: Coordinates {
+                        galaxy: 1,
+                        system: 101,
+                        position: angle,
+                    },
+                    slot_revision: 0,
+                },
+                &[(ShipType::EspionageProbe, 1)],
+            )
+            .await;
+        c.at(flight.due_at + flight.terms.duration_ms).await;
+        assert_eq!(
+            c.report("Returned", flight.id).await["route_observation"]["fixes"],
+            json!([angle])
+        );
+    }
+    assert_eq!(
+        c.store
+            .opening_salvage(scout, SalvageAction::Briefing)
+            .await
+            .unwrap()["fixes"]
+            .as_array()
+            .unwrap()
+            .len(),
+        4
+    );
 }

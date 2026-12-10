@@ -1,7 +1,19 @@
-.briefing, .briefing section, .artifact {
+.log {
+  border-bottom: 1px solid var(--border);
+  padding-inline: var(--space-3);
+}
+.briefing {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  align-items: start;
+  gap: var(--space-5) var(--space-6);
+  padding-block: var(--space-2) var(--space-5);
+}
+.briefing section, .artifact {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
 }
-.briefing { gap: var(--space-5); }
-.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.briefing :is(h3,p) {margin:0;}
+.actions {display:flex; flex-wrap:wrap; gap:var(--space-2);}
+@media (min-width: 768px) {.log {padding-inline:0;}}

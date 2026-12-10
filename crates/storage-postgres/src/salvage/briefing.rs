@@ -15,7 +15,7 @@ impl PgStore {
         }
         let mut tx = self.begin_tx(&self.pool).await?;
         binding::check_read(&mut tx, b).await?;
-        let sky = super::sky(&mut tx, b.universe, b.epoch, &[])
+        let sky = super::sky(&mut tx, b.universe, b.epoch)
             .await?
             .ok_or(StoreError::NotFound)?;
         if !matches!(action, SalvageAction::Briefing | SalvageAction::ClaimRelief) {
@@ -25,11 +25,11 @@ impl PgStore {
         match action {
             SalvageAction::Decode { artifact } => decode(&mut tx, b, artifact).await?,
             SalvageAction::Mount { artifact } => {
-                sqlx::query("INSERT INTO s001_salvage_mounts SELECT universe,epoch,player,harvest_report FROM s001_salvage_recoveries r
+                sqlx::query("INSERT INTO s001_salvage_mounts SELECT universe,epoch,player,$5,harvest_report FROM s001_salvage_recoveries r
                     WHERE (universe,epoch,player,harvest_report)=($1,$2,$3,$4) AND artifact='tile' AND return_report IS NOT NULL AND used_source IS NULL
                     AND NOT EXISTS(SELECT FROM s001_salvage_surveys WHERE tile=$4 AND settled_at IS NULL)
                     AND NOT EXISTS(SELECT FROM s001_salvage_fixes WHERE (universe,epoch)=($1,$2) AND angle BETWEEN $5 AND $5+1)
-                    ON CONFLICT DO NOTHING").bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(artifact)
+                    ON CONFLICT (universe,epoch,player) DO UPDATE SET first_angle=EXCLUDED.first_angle,artifact=EXCLUDED.artifact WHERE s001_salvage_mounts.first_angle<>EXCLUDED.first_angle").bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(artifact)
                     .bind(sky.first_angle as i32).execute(&mut *tx).await.map_err(db_error)?;
             }
             SalvageAction::Unmount { artifact } => {
@@ -55,7 +55,7 @@ async fn decode(tx: &mut Tx<'_>, b: Binding, artifact: Uuid) -> Result<(), Store
     let fleet:Option<Uuid>=sqlx::query_scalar("INSERT INTO s001_salvage_leads
         SELECT r.universe,r.epoch,t.id,r.player,r.harvest_report,$5,t.data->'destination_coordinates',(t.data->>'due_at')::bigint
         FROM s001_salvage_recoveries r JOIN s001_opening_actors a USING(universe,epoch)
-        JOIN mission_fleets t ON (t.universe,t.owner)=(a.universe,a.player)
+        JOIN s001_salvage_runs run ON (run.universe,run.epoch)=(r.universe,r.epoch) JOIN mission_fleets t ON (t.universe,t.owner,t.id)=(a.universe,a.player,run.fleet)
         WHERE (r.universe,r.epoch,r.player,r.harvest_report)=($1,$2,$3,$4) AND r.artifact='bearing' AND r.return_report IS NOT NULL AND r.used_source IS NULL
         AND a.role='recruiter' AND t.data->>'leg'='Outbound' AND t.data->'intent'->>'mission'='Transport'
         AND (t.data->>'due_at')::bigint>$5 AND EXISTS(SELECT FROM jsonb_each_text(t.data->'cargo') c WHERE c.value::bigint>0)

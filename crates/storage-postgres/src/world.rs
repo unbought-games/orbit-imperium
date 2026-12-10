@@ -701,7 +701,7 @@ pub(crate) async fn load_selected(
     .await
     .map_err(db_error)?;
     s.world = Some(WorldFacts {
-        salvage: crate::salvage::sky(tx, u, epoch, &body_ids).await?,
+        salvage: crate::salvage::sky(tx, u, epoch).await?,
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
         } else {

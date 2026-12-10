@@ -329,14 +329,30 @@ pub(super) fn colony(
 }
 pub(super) fn debris(s: &mut GameState, i: &OrderedInput, e: &WorldEdit) -> EditResult<()> {
     let coordinates = coordinates(e.planet.as_deref().ok_or("debris requires coordinates")?)?;
-    let r = values(&e.resources)?;
+    let mut r = values(&e.resources)?;
     let w = &mut s.world.as_mut().ok_or("missing world")?.records;
     let id = w
         .debris
         .values()
         .find(|f| f.coordinates == coordinates)
         .map(|f| f.id)
-        .unwrap_or(OperationId(derived_id(i.id, "debris")));
+        .unwrap_or_else(|| {
+            if e.op == "s001-debris" {
+                combat_debris_id(i.universe, i.epoch, coordinates)
+            } else {
+                OperationId(derived_id(i.id, "debris"))
+            }
+        });
+    if e.op == "s001-debris"
+        && let Some(old) = w.debris.get(&id)
+    {
+        r = crate::transition::resources(
+            r,
+            Resources::from_values([old.metal, old.crystal, old.deuterium]),
+            true,
+        )
+        .map_err(error)?;
+    }
     let rev = w.debris.get(&id).map(|f| f.revision + 1).unwrap_or(0);
     w.debris.insert(
         id,

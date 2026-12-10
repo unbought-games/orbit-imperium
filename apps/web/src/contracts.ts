@@ -10630,6 +10630,10 @@ export interface components {
                 arrival: number;
                 player: string;
             }[];
+            relief_open: boolean;
+            window_remaining_ms: number;
+            field_available: boolean;
+            rich_available: boolean;
         };
         S001SalvageAction: {
             /** @enum {string} */

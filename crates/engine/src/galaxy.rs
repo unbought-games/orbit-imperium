@@ -215,10 +215,9 @@ pub fn galaxy_system(
                 inactivity: inactivity(p.last_presence_at, at)
                     .map_err(|_| GameError::InvalidInput)?,
                 vacation: p.vacation.is_active(),
-                attack_blocker: crate::s001::target_eligibility(
+                attack_blocker: check_mission_eligibility(
                     s,
                     viewer,
-                    Some(b.id),
                     Some(b.owner),
                     Mission::Attack,
                     at,
@@ -226,10 +225,9 @@ pub fn galaxy_system(
                 )
                 .err(),
                 espionage_eligible: b.owner != viewer
-                    && crate::s001::target_eligibility(
+                    && check_mission_eligibility(
                         s,
                         viewer,
-                        Some(b.id),
                         Some(b.owner),
                         Mission::Espionage,
                         at,

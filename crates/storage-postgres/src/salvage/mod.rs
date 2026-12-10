@@ -8,6 +8,7 @@ mod briefing;
 pub(crate) mod chart;
 mod hunt;
 mod seed;
+mod tender;
 
 fn positive(value: &Value) -> bool {
     ["metal", "crystal", "deuterium"].iter().any(|key| {
@@ -99,6 +100,17 @@ pub(super) async fn annotate(
     if !matches!(report.kind.as_str(), "Returned" | "Harvested") {
         return Ok(());
     }
+    if report.kind == "Returned" && payload["destination"]["type"] == "EmptyPosition" {
+        let route:Option<Value>=sqlx::query_scalar("SELECT jsonb_build_object('angle',s.angle,'observed_at',s.observation_at,'completed',s.completed,
+            'fixes',COALESCE((SELECT jsonb_agg(angle ORDER BY angle) FROM s001_salvage_fixes WHERE fleet=s.fleet),'[]'),
+            'tile',CASE WHEN tile IS NULL THEN NULL WHEN r.used_source=s.fleet THEN 'used' ELSE 'returned' END)
+            FROM s001_salvage_surveys s LEFT JOIN s001_salvage_recoveries r ON r.harvest_report=s.tile
+            WHERE (s.universe,s.epoch,s.player,s.report)=($1,$2,$3,$4)")
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(report.id.0).fetch_optional(&mut **tx).await.map_err(db_error)?;
+        if let Some(route) = route {
+            payload["route_observation"] = route;
+        }
+    }
     let result: Option<(Option<Value>, Option<String>)> = sqlx::query_as(
         "SELECT CASE WHEN buoy.report=$4 THEN f.buoy END,r.artifact
         FROM s001_salvage_recoveries r JOIN s001_salvage_fields f USING(universe,epoch,field)
@@ -122,18 +134,12 @@ pub(super) async fn sky(
     tx: &mut Tx<'_>,
     u: UniverseId,
     e: Epoch,
-    bodies: &[uuid::Uuid],
 ) -> Result<Option<orbit_engine::s001::SalvageSky>, StoreError> {
     let window:Option<i32>=sqlx::query_scalar("SELECT (1+2*((s001_opening_now(o.rehearsal_ms)-o.salvage_ms)/1800000%2))::int
         FROM s001_salvage s JOIN s001_opening o USING(universe,epoch) WHERE (s.universe,s.epoch)=($1,$2) AND s001_opening_beat($1,$2)='salvage'")
         .bind(u.0).bind(e.0).fetch_optional(&mut **tx).await.map_err(db_error)?;
     let Some(angle) = window else { return Ok(None) };
-    let stations:Vec<uuid::Uuid>=sqlx::query_scalar("SELECT st.body FROM s001_salvage_stations st
-        JOIN bodies b ON b.id=st.body JOIN s001_opening_actors a ON (a.universe,a.epoch,a.player)=(st.universe,st.epoch,b.owner)
-        WHERE (st.universe,st.epoch)=($1,$2) AND a.role='recruiter' AND st.body=ANY($3)")
-        .bind(u.0).bind(e.0).bind(bodies).fetch_all(&mut **tx).await.map_err(db_error)?;
     Ok(Some(orbit_engine::s001::SalvageSky {
-        stations: stations.into_iter().map(BodyId).collect(),
         first_angle: angle as u32,
     }))
 }

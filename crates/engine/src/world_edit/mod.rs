@@ -246,7 +246,10 @@ fn edit_world_target(
     let mut change = ChangeSet::new(state, input, rules);
     let ids = if let Some(target) = target {
         vec![target]
-    } else if matches!(op.as_str(), "add-planet" | "s001-station" | "debris") {
+    } else if matches!(
+        op.as_str(),
+        "add-planet" | "s001-station" | "debris" | "s001-debris"
+    ) {
         vec![]
     } else if let Some(label) = &edit.planet {
         let id = planet_id(state, label)?;
@@ -387,7 +390,7 @@ fn edit_world_target(
                 owner.ok_or("add-planet requires user")?,
             );
         }
-        "debris" => {
+        "debris" | "s001-debris" => {
             let coord = coordinates(edit.planet.as_deref().ok_or("debris requires planet")?)?;
             if !rules
                 .artifact

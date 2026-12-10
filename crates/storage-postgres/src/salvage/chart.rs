@@ -19,9 +19,8 @@ pub(crate) async fn launch(
     lock(tx, i.universe, i.epoch).await?;
     let first = 1 + 2 * ((angle as i32 - 1) / 2);
     let tile:Option<uuid::Uuid>=sqlx::query_scalar("DELETE FROM s001_salvage_mounts WHERE (universe,epoch,player)=($1,$2,$3)
-        AND NOT EXISTS(SELECT FROM s001_salvage_fixes WHERE (universe,epoch)=($1,$2) AND angle BETWEEN $4 AND $4+1)
-        RETURNING artifact").bind(i.universe.0).bind(i.epoch.0).bind(f.owner.0).bind(first)
-        .fetch_optional(&mut **tx).await.map_err(db_error)?;
+        RETURNING CASE WHEN first_angle=$4 AND NOT EXISTS(SELECT FROM s001_salvage_fixes WHERE (universe,epoch)=($1,$2) AND angle BETWEEN $4 AND $4+1) THEN artifact END").bind(i.universe.0).bind(i.epoch.0).bind(f.owner.0).bind(first)
+        .fetch_optional(&mut **tx).await.map_err(db_error)?.flatten();
     sqlx::query("INSERT INTO s001_salvage_surveys(universe,epoch,fleet,player,angle,tile,launched_at,observation_at)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8)").bind(i.universe.0).bind(i.epoch.0).bind(f.id.0).bind(f.owner.0)
         .bind(angle as i32).bind(tile).bind(i.at).bind(f.due_at).execute(&mut **tx).await.map_err(db_error)?;
@@ -37,7 +36,7 @@ pub(super) async fn settle(
 ) -> Result<(), StoreError> {
     lock(tx, i.universe, i.epoch).await?;
     let tile: Option<uuid::Uuid> = sqlx::query_scalar(
-        "UPDATE s001_salvage_surveys SET settled_at=$4,report=$5
+        "UPDATE s001_salvage_surveys SET settled_at=$4,report=$5,completed=$6
         WHERE (universe,epoch,fleet)=($1,$2,$3) AND settled_at IS NULL RETURNING tile",
     )
     .bind(i.universe.0)
@@ -45,6 +44,7 @@ pub(super) async fn settle(
     .bind(f.id.0)
     .bind(i.at)
     .bind(report.0)
+    .bind(f.return_reason == Some(MissionReturnReason::MissionComplete))
     .fetch_one(&mut **tx)
     .await
     .map_err(db_error)?;

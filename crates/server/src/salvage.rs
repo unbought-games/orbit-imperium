@@ -31,6 +31,9 @@ pub async fn command(args: &[String]) -> Result<(), Box<dyn std::error::Error>> 
 }
 
 pub async fn run(store: PgStore, mut drain: watch::Receiver<bool>) {
+    let Ok(store) = store.opening_controller() else {
+        return;
+    };
     while !*drain.borrow() {
         tokio::select! {
             _=drain.changed()=>return,

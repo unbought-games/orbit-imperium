@@ -660,7 +660,11 @@ function ReportObservationContent({
             reportKindLabel(text(kind))
           )}
         </Text>
-        {Boolean(payload.salvage || payload.route_observation) && <SalvageReport payload={payload as components['schemas']['MissionOutcomePayload4']} />}
+        {Boolean(payload.salvage || payload.route_observation) && (
+          <SalvageReport
+            payload={payload as components['schemas']['MissionOutcomePayload4']}
+          />
+        )}
         {kind === 'Harvested' && (
           <>
             <Heading level={3}>Harvested resources</Heading>

@@ -32305,7 +32305,11 @@
           "first_angle",
           "artifacts",
           "fixes",
-          "leads"
+          "leads",
+          "relief_open",
+          "window_remaining_ms",
+          "field_available",
+          "rich_available"
         ],
         "properties": {
           "relief_claimed": {
@@ -32416,6 +32420,18 @@
               },
               "additionalProperties": false
             }
+          },
+          "relief_open": {
+            "type": "boolean"
+          },
+          "window_remaining_ms": {
+            "type": "integer"
+          },
+          "field_available": {
+            "type": "boolean"
+          },
+          "rich_available": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false

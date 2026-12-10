@@ -359,24 +359,10 @@ fn quote_inner(
     };
     if matches!(intent.destination, MissionDestination::Site { .. }) {
         check_site_attack_eligibility(s, owner, at, r)?;
+    } else if survey.is_some() {
+        crate::policy::check_survey_eligibility(s, owner, at, r)?;
     } else {
-        if survey.is_some() {
-            crate::policy::check_survey_eligibility(s, owner, at, r)?;
-        } else {
-            let target_body = match intent.destination {
-                MissionDestination::Body { id, .. } => Some(id),
-                _ => None,
-            };
-            crate::s001::target_eligibility(
-                s,
-                owner,
-                target_body,
-                target_owner,
-                intent.mission,
-                at,
-                r,
-            )?;
-        }
+        check_mission_eligibility(s, owner, target_owner, intent.mission, at, r)?;
     }
     if intent.mission == Mission::Hold
         && !matches!(

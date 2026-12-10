@@ -33,22 +33,29 @@ fn nearby(
     max: u32,
     range: std::ops::RangeInclusive<u32>,
     occupied: &BTreeSet<Coordinates>,
-    station: bool,
+    positions: std::ops::RangeInclusive<u32>,
+    allow_existing: bool,
 ) -> Option<Coordinates> {
     (1..=max)
         .filter(|s| range.contains(&home.system.abs_diff(*s)))
         .flat_map(|system| {
-            (1..=15).map(move |position| Coordinates {
+            positions.clone().map(move |position| Coordinates {
                 system,
                 position,
                 ..home
             })
         })
-        .filter(|c| (!station || (4..=12).contains(&c.position)) && !occupied.contains(c))
-        .min_by_key(|c| (galaxy_distance(home, *c), c.system, c.position))
+        .filter(|c| allow_existing || !occupied.contains(c))
+        .min_by_key(|c| {
+            (
+                occupied.contains(c),
+                galaxy_distance(home, *c),
+                c.system,
+                c.position,
+            )
+        })
 }
 async fn edit(
-    _store: &PgStore,
     tx: &mut Tx<'_>,
     rules: &Ruleset,
     input: &OrderedInput,
@@ -125,7 +132,7 @@ impl PgStore {
             WHERE m.universe=$1 AND (p.data->>'last_presence_at')::bigint >= $3
             AND NOT EXISTS(SELECT FROM bot_participation WHERE universe=$1 AND player=m.player)
             AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE universe=$1 AND epoch=$2 AND player=m.player)
-            AND NOT EXISTS(SELECT FROM s001_salvage_fields WHERE (universe,epoch,sponsor,wave)=($1,$2,m.player,$4))
+            AND NOT EXISTS(SELECT FROM s001_salvage_assignments WHERE (universe,epoch,sponsor,wave)=($1,$2,m.player,$4))
             ORDER BY m.player").bind(u.0).bind(e.0).bind(crate::ordering::now(&mut tx).await?-7*DAY).bind(wave)
             .fetch_all(&mut *tx).await?;
         tx.commit().await?;
@@ -142,12 +149,17 @@ impl PgStore {
             )
             .await?;
         }
+        // Poll ordinary order admission on its own task, outside the world-edit stack.
+        let controller = self.clone();
+        tokio::spawn(async move { controller.advance_tender(u, e).await }).await??;
         self.salvage_status(u, e).await
     }
 
     pub(crate) async fn claim_salvage(&self, b: Binding) -> Result<()> {
         let mut tx = self.begin_tx(&self.pool).await?;
         crate::binding::check_read(&mut tx, b).await?;
+        if sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT FROM s001_salvage_relief WHERE (universe,epoch,player)=($1,$2,$3))")
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).fetch_one(&mut *tx).await? { return Ok(()) }
         let wave = day(&mut tx, b.universe, b.epoch)
             .await?
             .ok_or("salvage is closed")?;
@@ -162,7 +174,9 @@ impl PgStore {
             &format!("salvage:{}:{wave}:{relief}", b.player),
         );
         loop {
-            Box::pin(self.drain_world(b.universe)).await?;
+            if !relief {
+                Box::pin(self.drain_world(b.universe)).await?;
+            }
             let mut tx = self.begin_unlocked(&self.pool).await?;
             crate::pools::world_edit_gate(&mut tx, true).await?;
             crate::binding::check_read(&mut tx, b).await?;
@@ -176,12 +190,11 @@ impl PgStore {
             .await?
             {
                 tx.rollback().await?;
+                tokio::time::sleep(std::time::Duration::from_millis(25)).await;
                 continue;
             }
             let rules = crate::facts::rules(&mut tx, b.universe).await?;
-            sqlx::query("UPDATE universe_runtime SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL,frontier=greatest(frontier,$2),ordering_floor=greatest(ordering_floor,$2) WHERE universe=$1")
-                .bind(b.universe.0).bind(at).execute(&mut *tx).await?;
-            sqlx::query("UPDATE execution_scopes SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL WHERE universe=$1").bind(b.universe.0).execute(&mut *tx).await?;
+            crate::world_edit::fence_world_edits(&mut tx, b.universe, at).await?;
             let input = OrderedInput {
                 schema_version: 4,
                 protocol: 4,
@@ -254,18 +267,33 @@ impl PgStore {
             .execute(&mut **tx)
             .await?;
             if inserted.rows_affected() == 1 {
-                edit(self,tx,rules,i,"relief",json!({"op":"give","user":user,"planet":coordinate_label(home),
+                edit(tx,rules,i,"relief",json!({"op":"give","user":user,"planet":coordinate_label(home),
                     "ships":{"EspionageProbe":3,"Recycler":2,"SmallCargo":2},"resources":{"deuterium":5000}})).await?;
             }
         }
-        let seeded:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM s001_salvage_fields WHERE (universe,epoch,sponsor,wave)=($1,$2,$3,$4))")
+        let seeded:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM s001_salvage_assignments WHERE (universe,epoch,sponsor,wave)=($1,$2,$3,$4))")
             .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(selection.wave).fetch_one(&mut **tx).await?;
         if seeded {
             return Ok(json!({"seeded":false}));
         }
-        let sons:String=sqlx::query_scalar("SELECT a.name FROM s001_opening_actors s JOIN universe_memberships m USING(universe,player) JOIN accounts a ON a.id=m.account
-            JOIN alliance_memberships am USING(universe,epoch,player) WHERE (s.universe,s.epoch)=($1,$2) AND s.role='recruiter'")
-            .bind(b.universe.0).bind(b.epoch.0).fetch_optional(&mut **tx).await?.ok_or("Sons faction must be provisioned first")?;
+        let (sons,vigil):(String,Uuid)=sqlx::query_as("SELECT a.name,v.vigil FROM s001_opening_bell v JOIN universe_memberships m ON (m.universe,m.player)=(v.universe,v.recruiter)
+            JOIN accounts a ON a.id=m.account JOIN alliance_memberships am ON (am.universe,am.epoch,am.player,am.alliance)=(v.universe,v.epoch,v.recruiter,v.alliance)
+            WHERE (v.universe,v.epoch)=($1,$2)").bind(b.universe.0).bind(b.epoch.0).fetch_optional(&mut **tx).await?.ok_or("Sons faction must be provisioned first")?;
+        if sqlx::query(
+            "INSERT INTO s001_salvage_supply(universe,epoch) VALUES($1,$2) ON CONFLICT DO NOTHING",
+        )
+        .bind(b.universe.0)
+        .bind(b.epoch.0)
+        .execute(&mut **tx)
+        .await?
+        .rows_affected()
+            == 1
+        {
+            let coordinates:Value=sqlx::query_scalar("SELECT jsonb_build_object('galaxy',galaxy,'system',system,'position',position) FROM bodies WHERE universe=$1 AND id=$2")
+                .bind(b.universe.0).bind(vigil).fetch_one(&mut **tx).await?;
+            edit(tx,rules,i,"tender-reserve",json!({"op":"give","user":sons,"planet":coordinate_label(serde_json::from_value(coordinates)?),
+                "ships":{"SmallCargo":2,"LightFighter":2},"resources":{"metal":25000,"crystal":20000,"deuterium":35000}})).await?;
+        }
         let max = rules
             .artifact
             .universe
@@ -281,8 +309,9 @@ impl PgStore {
             .into_iter()
             .map(serde_json::from_value)
             .collect::<std::result::Result<BTreeSet<Coordinates>, _>>()?;
-        let starter = nearby(home, max, 0..=1, &occupied, false).ok_or("no free starter field")?;
-        let rich = nearby(home, max, 5..=10, &occupied, false).ok_or("no free rich field")?;
+        let starter =
+            nearby(home, max, 0..=1, &occupied, 4..=15, true).ok_or("no free starter field")?;
+        let rich = nearby(home, max, 5..=10, &occupied, 1..=3, true).ok_or("no free rich field")?;
         let (station, buoy) = self
             .salvage_station(tx, rules, i, starter, max, &sons)
             .await?;
@@ -290,18 +319,29 @@ impl PgStore {
             ("starter", starter, [36000, 18000, 6000]),
             ("rich", rich, [180000, 90000, 30000]),
         ] {
-            let step=edit(self,tx,rules,i,tier,json!({"op":"debris","user":user,"planet":coordinate_label(coord),
+            edit(tx,rules,i,tier,json!({"op":"s001-debris","user":user,"planet":coordinate_label(coord),
                 "resources":{"metal":resources[0],"crystal":resources[1],"deuterium":resources[2]}})).await?;
-            sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)")
+            let field:Uuid=sqlx::query_scalar("SELECT id FROM debris_fields WHERE universe=$1 AND data->'coordinates'=$2 ORDER BY id LIMIT 1")
+                .bind(b.universe.0).bind(json!(coord)).fetch_one(&mut **tx).await?;
+            sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(universe,epoch,field) DO NOTHING")
                 .bind(b.universe.0)
                 .bind(b.epoch.0)
-                .bind(derived_id(step, "debris"))
+                .bind(field)
                 .bind(b.player.0)
                 .bind(selection.wave)
                 .bind(tier)
                 .bind(json!(coord))
                 .bind((tier == "starter").then_some(station))
                 .bind((tier == "starter").then_some(&buoy))
+                .execute(&mut **tx)
+                .await?;
+            sqlx::query("INSERT INTO s001_salvage_assignments VALUES($1,$2,$3,$4,$5,$6)")
+                .bind(b.universe.0)
+                .bind(b.epoch.0)
+                .bind(b.player.0)
+                .bind(selection.wave)
+                .bind(tier)
+                .bind(field)
                 .execute(&mut **tx)
                 .await?;
         }
@@ -336,11 +376,11 @@ impl PgStore {
                 ..field
             })
             .collect();
-        let coord = nearby(field, max, 0..=2, &taken, true).ok_or("no free nearby station")?;
+        let coord =
+            nearby(field, max, 0..=2, &taken, 4..=12, false).ok_or("no free nearby station")?;
         let label = coordinate_label(coord);
         let name = format!("Cinder Station {}", coord.system);
         let step = edit(
-            self,
             tx,
             rules,
             i,
@@ -349,7 +389,7 @@ impl PgStore {
         )
         .await?;
         let body = derived_id(step, "colony:0");
-        edit(self,tx,rules,i,"garrison",json!({"op":"give","user":sons,"planet":label,
+        edit(tx,rules,i,"garrison",json!({"op":"give","user":sons,"planet":label,
             "ships":{"LightFighter":2},"resources":{"metal":12000,"crystal":6000,"deuterium":14000}})).await?;
         sqlx::query("INSERT INTO s001_salvage_stations VALUES($1,$2,$3)")
             .bind(i.universe.0)
