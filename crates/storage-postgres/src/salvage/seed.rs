@@ -307,10 +307,13 @@ impl PgStore {
                         i,
                         "relief-debris",
                         &user,
-                        serde_json::from_value(cleared)?,
+                        serde_json::from_value(cleared.clone())?,
                         false,
                     )
                     .await?;
+                    sqlx::query("UPDATE s001_salvage_fields f SET generation=(d.data->>'generation')::bigint FROM debris_fields d
+                        WHERE f.universe=$1 AND f.epoch=$2 AND f.field=d.id AND f.coordinates=$3")
+                        .bind(b.universe.0).bind(b.epoch.0).bind(&cleared).execute(&mut **tx).await?;
                 }
             }
         }
@@ -360,9 +363,9 @@ impl PgStore {
             .await?;
         for (tier, coord) in [("starter", starter), ("rich", rich)] {
             deposit(tx, rules, i, tier, &user, coord, tier == "rich").await?;
-            let field:Uuid=sqlx::query_scalar("SELECT id FROM debris_fields WHERE universe=$1 AND data->'coordinates'=$2 ORDER BY id LIMIT 1")
+            let (field,generation):(Uuid,i64)=sqlx::query_as("SELECT id,(data->>'generation')::bigint FROM debris_fields WHERE universe=$1 AND data->'coordinates'=$2 ORDER BY id LIMIT 1")
                 .bind(b.universe.0).bind(json!(coord)).fetch_one(&mut **tx).await?;
-            sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(universe,epoch,field) DO NOTHING")
+            sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT(universe,epoch,field) DO UPDATE SET generation=EXCLUDED.generation")
                 .bind(b.universe.0)
                 .bind(b.epoch.0)
                 .bind(field)
@@ -371,7 +374,7 @@ impl PgStore {
                 .bind(tier)
                 .bind(json!(coord))
                 .bind((tier == "starter").then_some(station))
-                .bind((tier == "starter").then_some(&buoy))
+                .bind((tier == "starter").then_some(&buoy)).bind(generation)
                 .execute(&mut **tx)
                 .await?;
             sqlx::query("INSERT INTO s001_salvage_assignments VALUES($1,$2,$3,$4,$5,$6)")

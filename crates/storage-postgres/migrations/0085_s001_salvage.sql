@@ -18,7 +18,7 @@ $$;
 CREATE TABLE s001_salvage_fields (
     universe uuid NOT NULL, epoch uuid NOT NULL, field uuid NOT NULL,
     sponsor uuid NOT NULL, wave integer NOT NULL, tier text NOT NULL CHECK(tier IN ('starter','rich')),
-    coordinates jsonb NOT NULL, station uuid, buoy jsonb,
+    coordinates jsonb NOT NULL, station uuid, buoy jsonb, generation bigint NOT NULL,
     PRIMARY KEY (universe,epoch,field),
     UNIQUE (universe,epoch,sponsor,wave,tier),
     FOREIGN KEY (universe,epoch) REFERENCES s001_salvage ON DELETE CASCADE,

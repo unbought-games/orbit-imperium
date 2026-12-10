@@ -1,6 +1,6 @@
 WITH assigned AS (
     SELECT DISTINCT ON (x.tier) x.tier,f.coordinates,
-      s001_salvage_visible(d.data) AS visible
+      s001_salvage_visible(d.data) AND (d.data->>'generation')::bigint=f.generation AS visible
     FROM s001_salvage_assignments x JOIN s001_salvage_fields f USING(universe,epoch,field)
     LEFT JOIN debris_fields d ON (d.universe,d.id)=(x.universe,x.field)
     WHERE (x.universe,x.epoch,x.sponsor)=($1,$2,$3) ORDER BY x.tier,x.wave DESC

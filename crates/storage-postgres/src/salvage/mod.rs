@@ -36,7 +36,15 @@ pub(super) async fn capture(
     }
     match (report.kind.as_str(), &f.intent.destination) {
         ("Harvested", MissionDestination::Debris { field_identity, .. }) => {
-            let harvested = &report.payloads[&f.owner]["harvested"];
+            let field = changes
+                .records
+                .debris
+                .get(field_identity)
+                .ok_or(StoreError::CorruptData)?;
+            let harvested = &report
+                .payloads
+                .get(&f.owner)
+                .ok_or(StoreError::CorruptData)?["harvested"];
             if !positive(harvested) {
                 return Ok(());
             }
@@ -53,12 +61,12 @@ pub(super) async fn capture(
             };
             let inserted = sqlx::query("INSERT INTO s001_salvage_recoveries(universe,epoch,field,player,fleet,harvest_report,harvested,discovered_at,artifact)
                 SELECT universe,epoch,field,$4,$5,$6,$7,$8,$9 FROM s001_salvage_fields
-                WHERE (universe,epoch,field)=($1,$2,$3) AND s001_opening_beat($1,$2)='salvage'
+                WHERE (universe,epoch,field)=($1,$2,$3) AND generation=$10 AND s001_opening_beat($1,$2)='salvage'
                 AND NOT EXISTS(SELECT FROM bot_participation WHERE universe=$1 AND player=$4)
                 AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE universe=$1 AND epoch=$2 AND player=$4)
                 ON CONFLICT DO NOTHING")
                 .bind(i.universe.0).bind(i.epoch.0).bind(field_identity.0).bind(f.owner.0).bind(f.id.0)
-                .bind(report.id.0).bind(harvested).bind(i.at).bind(artifact)
+                .bind(report.id.0).bind(harvested).bind(i.at).bind(artifact).bind(field.generation)
                 .execute(&mut **tx).await.map_err(db_error)?.rows_affected();
             if inserted == 1 {
                 sqlx::query("INSERT INTO s001_salvage_buoys SELECT universe,epoch,$4,$5 FROM s001_salvage_fields
