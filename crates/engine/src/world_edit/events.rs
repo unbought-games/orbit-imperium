@@ -268,8 +268,9 @@ pub(super) fn colony(
         return Err("planet slot is occupied".into());
     }
     let astro = completed_astrophysics(s, owner).map_err(error)?;
-    if !colony_capacity_available(astro, owned_planet_count(s, owner).map_err(error)?)
-        || !colony_position_unlocked(astro, coordinates.position)
+    if e.op != "s001-station"
+        && (!colony_capacity_available(astro, owned_planet_count(s, owner).map_err(error)?)
+            || !colony_position_unlocked(astro, coordinates.position))
     {
         return Err("raise Astrophysics before adding this colony".into());
     }

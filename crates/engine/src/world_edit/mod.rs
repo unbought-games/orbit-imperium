@@ -246,7 +246,7 @@ fn edit_world_target(
     let mut change = ChangeSet::new(state, input, rules);
     let ids = if let Some(target) = target {
         vec![target]
-    } else if matches!(op.as_str(), "add-planet" | "debris") {
+    } else if matches!(op.as_str(), "add-planet" | "s001-station" | "debris") {
         vec![]
     } else if let Some(label) = &edit.planet {
         let id = planet_id(state, label)?;
@@ -378,7 +378,7 @@ fn edit_world_target(
         "finish" | "clear" | "queue" => {
             return events::queues(state, rules, input, edit, &ids, owner);
         }
-        "add-planet" => {
+        "add-planet" | "s001-station" => {
             return events::colony(
                 state,
                 rules,

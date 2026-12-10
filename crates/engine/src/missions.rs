@@ -143,7 +143,7 @@ fn flight_terms(
         .as_ref()
         .ok_or(GameError::UnavailableContent)?;
     if !p.contains(origin)
-        || !p.contains(target)
+        || (!p.contains(target) && crate::s001::survey_angle(intent).is_none())
         || intent.ships.is_empty()
         || intent.ships.len() > r.artifact.ships.len()
         || intent
@@ -338,11 +338,45 @@ fn quote_inner(
         return Err(invariant("incomplete fleet coverage"));
     }
     crate::site_encounter::authorize(s, owner, intent)?;
-    let (coords, target_owner) = target(s, &intent.destination, r)?;
+    let survey = crate::s001::survey_angle(intent);
+    let (coords, target_owner) = if let Some(angle) = survey {
+        let sky = w.salvage.as_ref().ok_or(GameError::UnavailableContent)?;
+        if w.machine_players.contains(&owner)
+            || !(sky.first_angle..=sky.first_angle + 1).contains(&angle)
+        {
+            return Err(GameError::UnavailableContent.into());
+        }
+        (
+            Coordinates {
+                galaxy: 1,
+                system: 101,
+                position: angle,
+            },
+            None,
+        )
+    } else {
+        target(s, &intent.destination, r)?
+    };
     if matches!(intent.destination, MissionDestination::Site { .. }) {
         check_site_attack_eligibility(s, owner, at, r)?;
     } else {
-        check_mission_eligibility(s, owner, target_owner, intent.mission, at, r)?;
+        if survey.is_some() {
+            crate::policy::check_survey_eligibility(s, owner, at, r)?;
+        } else {
+            let target_body = match intent.destination {
+                MissionDestination::Body { id, .. } => Some(id),
+                _ => None,
+            };
+            crate::s001::target_eligibility(
+                s,
+                owner,
+                target_body,
+                target_owner,
+                intent.mission,
+                at,
+                r,
+            )?;
+        }
     }
     if intent.mission == Mission::Hold
         && !matches!(
@@ -404,6 +438,7 @@ fn quote_inner(
             }
         }
         (Mission::DestroyMoon, _) => return Err(GameError::BodyKindNotAllowed.into()),
+        (Mission::Espionage, MissionDestination::EmptyPosition { .. }) if survey.is_some() => {}
         (Mission::Attack, MissionDestination::Site { .. }) => {}
         (Mission::Harvest, MissionDestination::Debris { .. })
             if intent
@@ -754,7 +789,7 @@ fn terminal_return(
     crate::site_encounter::settle_reference(w, i, f)?;
     f.leg = MissionLeg::Returned;
     signal(w, home.id, i, ActivityCause::Return);
-    if !is_probe_only_espionage(f) {
+    if !is_probe_only_espionage(f) || crate::s001::survey_angle(&f.intent).is_some() {
         own_report(s, w, i, f, "Returned");
     }
     Ok(())
@@ -1072,7 +1107,18 @@ pub(crate) fn resolve(
             let q = crate::fleet_cargo::authorize(q, intent, expected_terms_hash, format)?;
             let intent = &q.intent;
             let origin = body(s, intent.origin, r)?;
-            let (coords, target_owner) = target(s, &intent.destination, r)?;
+            let (coords, target_owner) = if let Some(angle) = crate::s001::survey_angle(intent) {
+                (
+                    Coordinates {
+                        galaxy: 1,
+                        system: 101,
+                        position: angle,
+                    },
+                    None,
+                )
+            } else {
+                target(s, &intent.destination, r)?
+            };
             let id = FleetId(derived_id(i.id, "mission:0"));
             if w.fleets.contains_key(&id) {
                 return Err(invariant("duplicate fleet identity"));
@@ -1237,7 +1283,12 @@ pub(crate) fn resolve(
                     c.affected_viewers.insert(host);
                 }
             } else if f.leg == MissionLeg::Outbound {
-                let physical = target(s, &f.intent.destination, r);
+                let survey = crate::s001::survey_angle(&f.intent).is_some();
+                let physical = if survey {
+                    Ok((f.destination_coordinates, None))
+                } else {
+                    target(s, &f.intent.destination, r)
+                };
                 let invalid_target = matches!(physical, Err(Fault::Game(GameError::NotFound)));
                 match physical {
                     Err(Fault::Game(GameError::NotFound)) => {
@@ -1397,6 +1448,7 @@ pub(crate) fn resolve(
                                     &mut audits,
                                 )?
                             }
+                            Mission::Espionage if survey => {}
                             Mission::Espionage => crate::encounter::spy_encounter(
                                 s,
                                 i,

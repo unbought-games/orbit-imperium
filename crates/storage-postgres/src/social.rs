@@ -66,7 +66,7 @@ async fn message_sequence(
 }
 // A read/hide is private to its actor. A send or relationship change affects
 // both participants. Circular delivery follows the stored recipient list.
-async fn invalidate_social(
+pub(crate) async fn invalidate_social(
     tx: &mut Tx<'_>,
     b: Binding,
     action: &SocialAction,

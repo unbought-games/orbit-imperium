@@ -209,7 +209,7 @@ impl PgStore {
             return Ok(result);
         }
     }
-    async fn apply_edit(
+    pub(crate) async fn apply_edit(
         &self,
         tx: &mut Tx<'_>,
         rules: &Ruleset,
@@ -217,6 +217,16 @@ impl PgStore {
         e: &WorldEdit,
     ) -> Result<Value> {
         let op = e.op.to_ascii_lowercase();
+        if op == "s001-salvage" {
+            return self
+                .seed_s001_player(
+                    tx,
+                    rules,
+                    input,
+                    e.payload.as_ref().ok_or("missing salvage selection")?,
+                )
+                .await;
+        }
         if op == "add-player" || op == "add-bot" {
             let result = players::add(tx, input, rules, e).await?;
             if let Some(preset) = &e.preset {

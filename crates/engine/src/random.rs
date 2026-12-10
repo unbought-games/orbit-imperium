@@ -35,6 +35,7 @@ impl RandomStream {
                 | "moon-destroy"
                 | "missile-target"
                 | "expedition"
+                | "salvage"
         ) {
             return Err(InvariantError("unregistered RNG domain".into()));
         }

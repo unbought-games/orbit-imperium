@@ -1,0 +1,14 @@
+SELECT jsonb_build_object(
+    'relief_claimed',EXISTS(SELECT FROM s001_salvage_relief WHERE (universe,epoch,player)=($1,$2,$3)),
+    'field',(SELECT coordinates FROM s001_salvage_fields WHERE (universe,epoch,sponsor)=($1,$2,$3) AND tier='starter' ORDER BY wave DESC LIMIT 1),
+    'rich',(SELECT coordinates FROM s001_salvage_fields WHERE (universe,epoch,sponsor)=($1,$2,$3) AND tier='rich' ORDER BY wave DESC LIMIT 1),
+    'first_angle',$4::int,
+    'artifacts',coalesce((SELECT jsonb_agg(jsonb_build_object('id',r.harvest_report,'kind',r.artifact,'used',r.used_source IS NOT NULL,
+        'mounted',m.artifact IS NOT NULL,'flying',EXISTS(SELECT FROM s001_salvage_surveys WHERE tile=r.harvest_report AND settled_at IS NULL)) ORDER BY r.discovered_at,r.harvest_report)
+        FROM s001_salvage_recoveries r LEFT JOIN s001_salvage_mounts m ON m.artifact=r.harvest_report
+        WHERE (r.universe,r.epoch,r.player)=($1,$2,$3) AND r.artifact IS NOT NULL AND r.return_report IS NOT NULL),'[]'),
+    'fixes',coalesce((SELECT jsonb_agg(jsonb_build_object('angle',f.angle,'player',a.name,'at',s.observation_at) ORDER BY f.angle)
+        FROM s001_salvage_fixes f JOIN s001_salvage_surveys s ON s.fleet=f.fleet JOIN universe_memberships m ON (m.universe,m.player)=(s.universe,s.player)
+        JOIN accounts a ON a.id=m.account WHERE (f.universe,f.epoch)=($1,$2)),'[]'),
+    'leads',coalesce((SELECT jsonb_agg(jsonb_build_object('coordinates',l.destination,'arrival',l.arrival,'player',a.name) ORDER BY l.decoded_at DESC)
+        FROM s001_salvage_leads l JOIN universe_memberships m USING(universe,player) JOIN accounts a ON a.id=m.account WHERE (l.universe,l.epoch)=($1,$2)),'[]'))

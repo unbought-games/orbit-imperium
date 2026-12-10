@@ -701,6 +701,7 @@ pub(crate) async fn load_selected(
     .await
     .map_err(db_error)?;
     s.world = Some(WorldFacts {
+        salvage: crate::salvage::sky(tx, u, epoch, &body_ids).await?,
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
         } else {
@@ -983,6 +984,11 @@ pub(crate) async fn save(
     }
     crate::attack_groups::save(tx, i, &old.attack_groups, &c.records).await?;
     for (x, f) in &c.records.fleets {
+        if !old.fleets.contains_key(x)
+            && let Some(angle) = s001::survey_angle(&f.intent)
+        {
+            crate::salvage::chart::launch(tx, i, f, angle).await?;
+        }
         if old.fleets.get(x) != Some(f) {
             sqlx::query("INSERT INTO mission_fleets(universe,id,owner,data) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE mission_fleets.universe=excluded.universe").bind(u.0).bind(x.0).bind(f.owner.0).bind(sqlx::types::Json(f)).execute(&mut **tx).await.map_err(db_error)?;
         }
@@ -1019,6 +1025,7 @@ pub(crate) async fn save(
         )
         .await?;
         crate::empire_history::capture_report(tx, s, c, report).await?;
+        crate::salvage::capture(tx, i, world, c, report).await?;
         for recipient in report.payloads.keys() {
             let revision:i64=sqlx::query_scalar("UPDATE mission_report_heads SET revision=revision+1 WHERE universe=$1 AND recipient=$2 RETURNING revision").bind(u.0).bind(recipient.0).fetch_one(&mut **tx).await.map_err(db_error)?;
             sqlx::query("INSERT INTO mission_report_recipients(report,recipient,created_revision) VALUES($1,$2,$3)").bind(id.0).bind(recipient.0).bind(revision).execute(&mut **tx).await.map_err(db_error)?;
@@ -1484,20 +1491,17 @@ impl PgStore {
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
         let identities: PublicPlayerAlliances =
             decode(row.try_get("alliance_identities").map_err(db_error)?)?;
-        let payload = r
+        let mut payload = r
             .payloads
             .get(&b.player)
             .cloned()
             .ok_or(StoreError::CorruptData)?;
+        crate::salvage::annotate(&mut tx, b, &r, &mut payload).await?;
         let detail = ReportDetail4 {
             player_alliances: visible_report_alliances(&payload, &identities),
             player_names: Default::default(),
             header: header(&row, &rules)?,
-            payload: r
-                .payloads
-                .get(&b.player)
-                .cloned()
-                .ok_or(StoreError::CorruptData)?,
+            payload,
         };
         let rev =
             sqlx::query_scalar("SELECT revision FROM viewer_heads WHERE universe=$1 AND player=$2")

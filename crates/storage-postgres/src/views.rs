@@ -188,6 +188,13 @@ impl GameStore for PgStore {
     ) -> Result<serde_json::Value, StoreError> {
         self.character_mail(u.0, digest, op).await
     }
+    async fn opening_salvage(
+        &self,
+        b: Binding,
+        a: SalvageAction,
+    ) -> Result<serde_json::Value, StoreError> {
+        self.salvage_action(b, a).await
+    }
     async fn opening_status(
         &self,
         binding: Binding,

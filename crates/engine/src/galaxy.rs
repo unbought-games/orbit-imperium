@@ -51,6 +51,8 @@ impl PublicDebris {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GalaxySystem {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub salvage_open: bool,
     pub galaxy: u32,
     pub system: u32,
     pub positions: Vec<GalaxyPosition>,
@@ -213,9 +215,10 @@ pub fn galaxy_system(
                 inactivity: inactivity(p.last_presence_at, at)
                     .map_err(|_| GameError::InvalidInput)?,
                 vacation: p.vacation.is_active(),
-                attack_blocker: check_mission_eligibility(
+                attack_blocker: crate::s001::target_eligibility(
                     s,
                     viewer,
+                    Some(b.id),
                     Some(b.owner),
                     Mission::Attack,
                     at,
@@ -223,9 +226,10 @@ pub fn galaxy_system(
                 )
                 .err(),
                 espionage_eligible: b.owner != viewer
-                    && check_mission_eligibility(
+                    && crate::s001::target_eligibility(
                         s,
                         viewer,
+                        Some(b.id),
                         Some(b.owner),
                         Mission::Espionage,
                         at,
@@ -277,6 +281,7 @@ pub fn galaxy_system(
         });
     }
     Ok(GalaxySystem {
+        salvage_open: w.salvage.is_some(),
         galaxy,
         system,
         positions,

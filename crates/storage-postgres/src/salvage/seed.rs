@@ -1,0 +1,324 @@
+use super::*;
+use crate::PgStore;
+use orbit_application::{ScenarioMode, WorldEdit, WorldEditError, WorldScenario};
+use orbit_engine::world_edit::coordinate_label;
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeSet;
+use uuid::Uuid;
+
+type Result<T> = std::result::Result<T, WorldEditError>;
+const DAY: i64 = 86_400_000;
+
+#[derive(Serialize, Deserialize)]
+struct Selection {
+    binding: Binding,
+    wave: i32,
+    relief: bool,
+}
+
+async fn day(tx: &mut Tx<'_>, u: UniverseId, e: Epoch) -> Result<Option<i32>> {
+    Ok(sqlx::query_scalar(
+        "SELECT ((s001_opening_now(o.rehearsal_ms)-o.salvage_ms)/86400000)::int
+        FROM s001_salvage s JOIN s001_opening o USING(universe,epoch)
+        WHERE (s.universe,s.epoch)=($1,$2) AND s001_opening_beat($1,$2)='salvage'",
+    )
+    .bind(u.0)
+    .bind(e.0)
+    .fetch_optional(&mut **tx)
+    .await?)
+}
+
+fn nearby(
+    home: Coordinates,
+    max: u32,
+    range: std::ops::RangeInclusive<u32>,
+    occupied: &BTreeSet<Coordinates>,
+    station: bool,
+) -> Option<Coordinates> {
+    (1..=max)
+        .filter(|s| range.contains(&home.system.abs_diff(*s)))
+        .flat_map(|system| {
+            (1..=15).map(move |position| Coordinates {
+                system,
+                position,
+                ..home
+            })
+        })
+        .filter(|c| (!station || (4..=12).contains(&c.position)) && !occupied.contains(c))
+        .min_by_key(|c| (galaxy_distance(home, *c), c.system, c.position))
+}
+async fn edit(
+    store: &PgStore,
+    tx: &mut Tx<'_>,
+    rules: &Ruleset,
+    input: &OrderedInput,
+    tag: &str,
+    values: Value,
+) -> Result<InputId> {
+    let mut step = input.clone();
+    step.id = InputId(derived_id(input.id, tag));
+    step.sequence = crate::ordering::next_sequence(tx, input.universe).await?;
+    let edit: WorldEdit = serde_json::from_value(values)?;
+    Box::pin(store.apply_edit(tx, rules, &step, &edit)).await?;
+    Ok(step.id)
+}
+impl PgStore {
+    pub async fn salvage_install(&self, u: UniverseId, e: Epoch) -> Result<Value> {
+        let mut tx = self.begin_tx(&self.pool).await?;
+        let exists:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM s001_opening o JOIN universes w ON (w.id,w.epoch)=(o.universe,o.epoch) WHERE (o.universe,o.epoch)=($1,$2))").bind(u.0).bind(e.0).fetch_one(&mut *tx).await?;
+        if !exists {
+            return Err("opening is not installed for the current universe and epoch".into());
+        }
+        sqlx::query("INSERT INTO s001_salvage VALUES($1,$2,$3) ON CONFLICT DO NOTHING")
+            .bind(u.0)
+            .bind(e.0)
+            .bind(crate::ordering::now(&mut tx).await?)
+            .execute(&mut *tx)
+            .await?;
+        tx.commit().await?;
+        self.salvage_status(u, e).await
+    }
+
+    pub async fn salvage_status(&self, u: UniverseId, e: Epoch) -> Result<Value> {
+        Ok(sqlx::query_scalar("SELECT jsonb_build_object('universe',u.id,'epoch',u.epoch,'beat',s001_opening_beat($1,$2),
+            'installed',EXISTS(SELECT FROM s001_salvage WHERE (universe,epoch)=($1,$2)),
+            'fields',(SELECT count(*) FROM s001_salvage_fields WHERE (universe,epoch)=($1,$2)),
+            'relief_claims',(SELECT count(*) FROM s001_salvage_relief WHERE (universe,epoch)=($1,$2)),
+            'sample_buoy',(SELECT jsonb_build_object('field',f.coordinates,'return_address',f.buoy,'station_present',b.id IS NOT NULL)
+                FROM s001_salvage_fields f LEFT JOIN bodies b ON b.id=f.station WHERE (f.universe,f.epoch)=($1,$2) AND f.buoy IS NOT NULL ORDER BY f.wave,f.field LIMIT 1))
+            FROM universes u WHERE (u.id,u.epoch)=($1,$2)").bind(u.0).bind(e.0).fetch_one(&self.pool).await?)
+    }
+
+    pub async fn advance_salvage(&self, u: UniverseId, e: Epoch) -> Result<Value> {
+        let mut tx = self.begin_tx(&self.pool).await?;
+        let wave = day(&mut tx, u, e)
+            .await?
+            .ok_or("salvage must be installed and open")?;
+        if !(0..7).contains(&wave) {
+            return Err("the opening wave window has closed".into());
+        }
+        let players:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT m.account,m.player FROM universe_memberships m
+            JOIN player_policies p ON (p.universe,p.id)=(m.universe,m.player)
+            WHERE m.universe=$1 AND (p.data->>'last_presence_at')::bigint >= $3
+            AND NOT EXISTS(SELECT FROM bot_participation WHERE universe=$1 AND player=m.player)
+            AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE universe=$1 AND epoch=$2 AND player=m.player)
+            AND NOT EXISTS(SELECT FROM s001_salvage_fields WHERE (universe,epoch,sponsor,wave)=($1,$2,m.player,$4))
+            ORDER BY m.player").bind(u.0).bind(e.0).bind(crate::ordering::now(&mut tx).await?-7*DAY).bind(wave)
+            .fetch_all(&mut *tx).await?;
+        tx.commit().await?;
+        for (account, player) in players {
+            self.salvage_wave(
+                Binding {
+                    universe: u,
+                    epoch: e,
+                    account: AccountId(account),
+                    player: PlayerId(player),
+                },
+                wave,
+                false,
+            )
+            .await?;
+        }
+        self.salvage_status(u, e).await
+    }
+
+    pub(crate) async fn claim_salvage(&self, b: Binding) -> Result<()> {
+        let mut tx = self.begin_tx(&self.pool).await?;
+        crate::binding::check_read(&mut tx, b).await?;
+        let wave = day(&mut tx, b.universe, b.epoch)
+            .await?
+            .ok_or("salvage is closed")?;
+        tx.commit().await?;
+        self.salvage_wave(b, wave, true).await?;
+        Ok(())
+    }
+
+    async fn salvage_wave(&self, b: Binding, wave: i32, relief: bool) -> Result<Value> {
+        let operation = derived_id(
+            InputId(b.epoch.0),
+            &format!("salvage:{}:{wave}:{relief}", b.player),
+        );
+        self.apply_world_scenario(
+            b.universe,
+            &WorldScenario {
+                version: 1,
+                name: None,
+                policy: None,
+                rules: None,
+                retained_rules: vec![],
+                edits: vec![WorldEdit {
+                    op: "s001-salvage".into(),
+                    payload: Some(json!(Selection {
+                        binding: b,
+                        wave,
+                        relief
+                    })),
+                    ..Default::default()
+                }],
+            },
+            ScenarioMode::Patch,
+            operation,
+        )
+        .await
+    }
+
+    pub(crate) async fn seed_s001_player(
+        &self,
+        tx: &mut Tx<'_>,
+        rules: &Ruleset,
+        i: &OrderedInput,
+        payload: &Value,
+    ) -> Result<Value> {
+        let selection: Selection = serde_json::from_value(payload.clone())?;
+        let b = selection.binding;
+        if (i.universe, i.epoch) != (b.universe, b.epoch)
+            || !(0..7).contains(&selection.wave)
+            || day(tx, i.universe, i.epoch).await? != Some(selection.wave)
+        {
+            return Err("opening wave is unavailable".into());
+        }
+        crate::binding::check_read(tx, b).await?;
+        if selection.relief {
+            crate::binding::require_gameplay(tx, b.universe, b.player).await?
+        }
+        let human:bool=sqlx::query_scalar("SELECT NOT EXISTS(SELECT FROM bot_participation WHERE universe=$1 AND player=$3)
+            AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE universe=$1 AND epoch=$2 AND player=$3)")
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).fetch_one(&mut **tx).await?;
+        if !human {
+            return Err("relief is for human empires".into());
+        }
+        let (home_id,home,user):(Uuid,Value,String)=sqlx::query_as("SELECT b.id,jsonb_build_object('galaxy',b.galaxy,'system',b.system,'position',b.position),a.name
+            FROM bodies b JOIN accounts a ON a.id=$3 WHERE b.universe=$1 AND b.owner=$2 AND b.kind='Planet' ORDER BY b.galaxy,b.system,b.position LIMIT 1")
+            .bind(b.universe.0).bind(b.player.0).bind(b.account.0).fetch_one(&mut **tx).await?;
+        let home: Coordinates = serde_json::from_value(home)?;
+        if selection.relief {
+            let inserted = sqlx::query(
+                "INSERT INTO s001_salvage_relief VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT DO NOTHING",
+            )
+            .bind(b.universe.0)
+            .bind(b.epoch.0)
+            .bind(b.player.0)
+            .bind(home_id)
+            .bind(i.id.0)
+            .bind(i.at)
+            .execute(&mut **tx)
+            .await?;
+            if inserted.rows_affected() == 1 {
+                edit(self,tx,rules,i,"relief",json!({"op":"give","user":user,"planet":coordinate_label(home),
+                    "ships":{"EspionageProbe":3,"Recycler":2,"SmallCargo":2},"resources":{"deuterium":5000}})).await?;
+            }
+        }
+        let seeded:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM s001_salvage_fields WHERE (universe,epoch,sponsor,wave)=($1,$2,$3,$4))")
+            .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(selection.wave).fetch_one(&mut **tx).await?;
+        if seeded {
+            return Ok(json!({"seeded":false}));
+        }
+        let sons:String=sqlx::query_scalar("SELECT a.name FROM s001_opening_actors s JOIN universe_memberships m USING(universe,player) JOIN accounts a ON a.id=m.account
+            JOIN alliance_memberships am USING(universe,epoch,player) WHERE (s.universe,s.epoch)=($1,$2) AND s.role='recruiter'")
+            .bind(b.universe.0).bind(b.epoch.0).fetch_optional(&mut **tx).await?.ok_or("Sons faction must be provisioned first")?;
+        let max = rules
+            .artifact
+            .universe
+            .as_ref()
+            .ok_or("missing topology")?
+            .systems_per_galaxy;
+        let rows: Vec<Value> =
+            sqlx::query_scalar("SELECT data->'coordinates' FROM debris_fields WHERE universe=$1")
+                .bind(b.universe.0)
+                .fetch_all(&mut **tx)
+                .await?;
+        let occupied = rows
+            .into_iter()
+            .map(serde_json::from_value)
+            .collect::<std::result::Result<BTreeSet<Coordinates>, _>>()?;
+        let starter = nearby(home, max, 0..=1, &occupied, false).ok_or("no free starter field")?;
+        let rich = nearby(home, max, 5..=10, &occupied, false).ok_or("no free rich field")?;
+        let (station, buoy) = self
+            .salvage_station(tx, rules, i, starter, max, &sons)
+            .await?;
+        for (tier, coord, resources) in [
+            ("starter", starter, [36000, 18000, 6000]),
+            ("rich", rich, [180000, 90000, 30000]),
+        ] {
+            let step=edit(self,tx,rules,i,tier,json!({"op":"debris","planet":coordinate_label(coord),
+                "resources":{"metal":resources[0],"crystal":resources[1],"deuterium":resources[2]}})).await?;
+            sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)")
+                .bind(b.universe.0)
+                .bind(b.epoch.0)
+                .bind(derived_id(step, "debris"))
+                .bind(b.player.0)
+                .bind(selection.wave)
+                .bind(tier)
+                .bind(json!(coord))
+                .bind((tier == "starter").then_some(station))
+                .bind((tier == "starter").then_some(&buoy))
+                .execute(&mut **tx)
+                .await?;
+        }
+        Ok(json!({"starter":starter,"rich":rich,"station":buoy}))
+    }
+
+    async fn salvage_station(
+        &self,
+        tx: &mut Tx<'_>,
+        rules: &Ruleset,
+        i: &OrderedInput,
+        field: Coordinates,
+        max: u32,
+        sons: &str,
+    ) -> Result<(Uuid, Value)> {
+        let existing:Option<(Uuid,Value)>=sqlx::query_as("SELECT b.id,jsonb_build_object('name',b.name,'coordinates',jsonb_build_object('galaxy',b.galaxy,'system',b.system,'position',b.position))
+            FROM s001_salvage_stations st JOIN bodies b ON b.id=st.body JOIN s001_opening_actors a ON (a.universe,a.epoch,a.player)=(st.universe,st.epoch,b.owner)
+            WHERE (st.universe,st.epoch)=($1,$2) AND a.role='recruiter' AND b.galaxy=$3 AND abs(b.system-$4)<=2 ORDER BY abs(b.system-$4),b.position LIMIT 1")
+            .bind(i.universe.0).bind(i.epoch.0).bind(field.galaxy as i32).bind(field.system as i32).fetch_optional(&mut **tx).await?;
+        if let Some(pair) = existing {
+            return Ok(pair);
+        }
+        let rows:Vec<(i32,i32)>=sqlx::query_as("SELECT system,position FROM bodies WHERE universe=$1 AND galaxy=$2 AND kind='Planet'
+            UNION SELECT (data->'coordinates'->>'system')::integer,(data->'coordinates'->>'position')::integer FROM planet_abandonments
+            WHERE universe=$1 AND (data->'coordinates'->>'galaxy')::integer=$2 AND NOT (data->>'released')::boolean")
+            .bind(i.universe.0).bind(field.galaxy as i32).fetch_all(&mut **tx).await?;
+        let taken = rows
+            .into_iter()
+            .map(|(s, p)| Coordinates {
+                system: s as u32,
+                position: p as u32,
+                ..field
+            })
+            .collect();
+        let coord = nearby(field, max, 0..=2, &taken, true).ok_or("no free nearby station")?;
+        let label = coordinate_label(coord);
+        let name = format!("Cinder Station {}", coord.system);
+        let step = edit(
+            self,
+            tx,
+            rules,
+            i,
+            "station",
+            json!({"op":"s001-station","user":sons,"planet":label,"name":name}),
+        )
+        .await?;
+        let body = derived_id(step, "colony:0");
+        edit(self,tx,rules,i,"garrison",json!({"op":"give","user":sons,"planet":label,
+            "ships":{"LightFighter":2},"resources":{"metal":12000,"crystal":6000,"deuterium":14000}})).await?;
+        sqlx::query("INSERT INTO s001_salvage_stations VALUES($1,$2,$3)")
+            .bind(i.universe.0)
+            .bind(i.epoch.0)
+            .bind(body)
+            .execute(&mut **tx)
+            .await?;
+        Ok((body, json!({"name":name,"coordinates":coord})))
+    }
+}
+
+impl PgStore {
+    pub async fn advance_installed_salvage(&self) -> Result<()> {
+        let open:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT s.universe,s.epoch FROM s001_salvage s JOIN s001_opening o USING(universe,epoch)
+            WHERE s001_opening_beat(s.universe,s.epoch)='salvage' AND s001_opening_now(o.rehearsal_ms)<o.salvage_ms+604800000")
+            .fetch_all(&self.pool).await?;
+        for (u, e) in open {
+            self.advance_salvage(UniverseId(u), Epoch(e)).await?;
+        }
+        Ok(())
+    }
+}

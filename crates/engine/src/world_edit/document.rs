@@ -100,6 +100,7 @@ impl WorldEdit {
             "message" => &["user", "from", "text"],
             "report" => &["user", "kind", "resources", "payload"],
             "debris" => &["planet", "resources"],
+            "s001-salvage" => &["payload"],
             "alliance" => &["user", "name", "text"],
             _ => return Err(format!("unknown operation {}", self.op)),
         };
