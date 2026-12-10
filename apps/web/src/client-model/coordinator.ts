@@ -942,6 +942,25 @@ export class Coordinator {
     this.mailboxRequests.set(archived, work)
     return work
   }
+  private async refreshMovedMailbox(
+    archived: boolean,
+    pending: CapturedRequest,
+  ) {
+    const key = archived ? 'archivedMailbox' : 'mailbox'
+    const previous = this.store.getState()[key]
+    try {
+      await this.refreshMailbox(archived)
+      if (!this.ready || !this.requestIsCurrent(pending))
+        throw new Error('Inbox context changed')
+    } catch (error) {
+      if (
+        this.requestIsCurrent(pending) &&
+        this.store.getState()[key] === previous
+      )
+        this.store.setState({ [key]: null })
+      throw error
+    }
+  }
   private rememberMailboxRead(action: import('./social').SocialAction) {
     if (action.type === 'Read')
       this.mailboxReads.add(`message:${action.player}:${action.message}`)
@@ -975,14 +994,40 @@ export class Coordinator {
       this.rememberMailboxRead(action)
       this.mailboxVersion++
       if (action.type === 'ArchiveInbox' || action.type === 'RestoreInbox') {
-        // A replay can confirm an older move after another tab restored the
-        // selection. Reload current folders and their revision from the server.
-        const { mailbox, archivedMailbox } = this.store.getState()
-        await Promise.allSettled([
-          this.refresh(result.viewer_revision),
-          mailbox && this.refreshMailbox(),
-          archivedMailbox && this.refreshMailbox(true),
+        const revision = result.viewer_revision
+        if (!revision) throw new Error('Missing inbox move revision')
+        const archive = action.type === 'ArchiveInbox'
+        const reports = action.targets.flatMap((target) =>
+          target.type === 'Report' ? [target.report] : [],
+        )
+        if (reports.length) {
+          this.store.setState(({ reportHeaders }) => ({
+            reportHeaders: mergeReportHeaders(
+              reportHeaders,
+              reports.flatMap((id) => {
+                const previous = reportHeaders.get(id)
+                return previous ? [{ ...previous.header, hidden: archive }] : []
+              }),
+              revision,
+            ),
+          }))
+        }
+        const reloads: Promise<void>[] = []
+        if (reports.length < action.targets.length) {
+          // The source may have been invalidated by a previous failed reload.
+          // Always reload it on retry, using the original command receipt.
+          reloads.push(this.refreshMovedMailbox(!archive, pending))
+          if (this.store.getState()[archive ? 'archivedMailbox' : 'mailbox'])
+            reloads.push(this.refreshMovedMailbox(archive, pending))
+        }
+        const outcomes = await Promise.allSettled([
+          this.refresh(revision),
+          ...reloads,
         ])
+        const failed = outcomes.find((outcome) => outcome.status === 'rejected')
+        if (failed) throw failed.reason
+        if (!this.ready || !this.requestIsCurrent(pending))
+          throw new Error('Inbox context changed')
       } else {
         this.store.setState((state) => updateMailboxFolders(state, action))
       }

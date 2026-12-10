@@ -156,6 +156,7 @@ it.each(['archive', 'restore'] as const)(
   'submits a mixed %s in one HTTP write per 500 targets',
   async (action) => {
     const { model, header } = await setup()
+    vi.spyOn(model, 'refreshMailbox').mockResolvedValue()
     const conversations = Array.from({ length: 500 }, (_, i) => ({
       contact: {
         player: id(1000 + i),
@@ -221,6 +222,54 @@ it.each(['archive', 'restore'] as const)(
     }
   },
 )
+
+it('retains the move ID after a failed folder reload and preserves a later restore on retry', async () => {
+  const { model, port, header } = await setup()
+  const mailbox = { conversations: [], circulars: [] }
+  model.store.setState({ mailbox })
+  const receipt = vi.fn<NonNullable<typeof port.socialCommand>>(
+    async (_context, request) => ({
+      command_id: request.command_id,
+      message: null,
+      viewer_revision: '2',
+    }),
+  )
+  port.socialCommand = receipt
+  const reload = vi
+    .spyOn(model, 'refreshMailbox')
+    .mockRejectedValueOnce(Error('Folder unavailable'))
+  const work = {
+    action: 'archive' as const,
+    reports: [id(10)],
+    messages: [{ type: 'Circular' as const, circular: id(11) }],
+    commandId: undefined,
+  }
+  await expect(applyInboxWork(model, work)).rejects.toThrow(
+    'Folder unavailable',
+  )
+  expect(model.store.getState().mailbox).toBeNull()
+  expect(model.store.getState().reportHeaders.get(id(10))?.header.hidden).toBe(
+    true,
+  )
+  expect(work.commandId).toBe(receipt.mock.calls[0][1].command_id)
+  model.store.setState(({ reportHeaders }) => ({
+    reportHeaders: mergeReportHeaders(reportHeaders, [header(10)], '3'),
+  }))
+  reload.mockImplementationOnce(async () => {
+    model.store.setState({ mailbox })
+  })
+  await applyInboxWork(model, work)
+  expect(receipt.mock.calls.map(([, request]) => request)).toEqual([
+    receipt.mock.calls[0][1],
+    receipt.mock.calls[0][1],
+  ])
+  expect(reload.mock.calls).toEqual([[false], [false]])
+  expect(model.store.getState().reportHeaders.get(id(10))?.header.hidden).toBe(
+    false,
+  )
+  expect(work.reports).toEqual([])
+  model.invalidate()
+})
 
 it('applies a delayed read confirmation without replacing newer partial preference receipts', async () => {
   const { model, port, header } = await setup()
