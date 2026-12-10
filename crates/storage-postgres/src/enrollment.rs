@@ -318,7 +318,9 @@ impl PgStore {
                     .fetch_one(&mut *tx)
                     .await
                     .map_err(db_error)?;
-            if active_members >= i64::from(max_players) {
+            // A dedicated scheduled character can occupy an available legal
+            // slot after public signup is full. Topology and occupancy still apply.
+            if kind != EnrollmentKind::Tern && active_members >= i64::from(max_players) {
                 return Err(StoreError::UniverseFull);
             }
             insert_member(&mut tx, u, &member, &password_hash, at, &rules).await?;
