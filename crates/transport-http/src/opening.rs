@@ -33,7 +33,11 @@ pub(super) async fn character<S: GameStore + IdentityStore>(
         .get(header::AUTHORIZATION)
         .and_then(|h| h.to_str().ok())
         .and_then(|s| s.strip_prefix("Bearer "))
-        .filter(|s| s.starts_with("s001_") && s.len() <= 256)
+        .filter(|s| {
+            s.strip_prefix("s001_").is_some_and(|secret| {
+                secret.len() == 64 && secret.bytes().all(|b| b.is_ascii_hexdigit())
+            })
+        })
         .ok_or(ServiceError::Unauthenticated)?;
     Ok(bound_api::no_store_json(
         s.updates

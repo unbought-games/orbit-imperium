@@ -153,24 +153,36 @@ impl PgStore {
         tx.commit().await.map_err(db_error)
     }
 
-    pub async fn opening_key(&self, u: Uuid, e: Uuid, role: &str) -> Result<String, StoreError> {
+    pub async fn opening_key(
+        &self,
+        u: Uuid,
+        e: Uuid,
+        role: &str,
+        digest: Option<&str>,
+    ) -> Result<(), StoreError> {
+        if digest.is_some_and(|d| {
+            d.len() != 64
+                || !d
+                    .bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+        }) {
+            return Err(StoreError::Conflict);
+        }
         let mut tx = self.begin_tx(&self.pool).await?;
         scope(&mut tx, u, e).await?;
-        let key = format!("s001_{}", unbought_auth::random_secret());
         let count= sqlx::query(
             "UPDATE s001_opening_actors SET inbox_key_digest=$4 WHERE (universe,epoch,role)=($1,$2,$3)",
         )
         .bind(u)
         .bind(e)
         .bind(role)
-        .bind(token_digest(&key))
+        .bind(digest)
         .execute(&mut *tx)
         .await
         .map_err(db_error)?.rows_affected();
         if count != 1 {
             return Err(StoreError::NotFound);
         }
-        tx.commit().await.map_err(db_error)?;
-        Ok(key)
+        tx.commit().await.map_err(db_error)
     }
 }

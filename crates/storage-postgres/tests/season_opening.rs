@@ -123,7 +123,8 @@ async fn deployment_is_dark_and_restarted_reveal_and_character_pass_send_once() 
             .is_err()
     );
 
-    let key = token_digest(&db.opening_key(u.0, e, "tern").await.unwrap());
+    let key = token_digest("s001_fixture_a");
+    db.opening_key(u.0, e, "tern", Some(&key)).await.unwrap();
     let id = mail(&db, a, tern, "What did you see?").await;
     let unrelated = mail(&db, a, b.player, "private").await;
     let inbox = db.opening_mail(u, &key, OpeningMail::Inbox).await.unwrap();
@@ -255,7 +256,10 @@ async fn dawn_observation_survives_delivery_failure_and_scoped_http_replies_stay
     restarted.opening_tick(u.0, e).await.unwrap();
     assert_eq!(radio_count(&pool, u.0).await, 1);
 
-    let key = db.opening_key(u.0, e, "tern").await.unwrap();
+    let key = format!("s001_{}", "ab".repeat(32));
+    db.opening_key(u.0, e, "tern", Some(&token_digest(&key)))
+        .await
+        .unwrap();
     let app = orbit_transport_http::router(
         db.clone(),
         orbit_transport_http::HttpConfig {

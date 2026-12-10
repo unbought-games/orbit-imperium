@@ -8,10 +8,11 @@ orbit opening prepare-tern UNIVERSE EPOCH
 orbit opening schedule UNIVERSE EPOCH signal OPEN_AT DAWN_AT
 orbit opening schedule UNIVERSE EPOCH vigil|salvage OPEN_AT
 orbit opening rehearse UNIVERSE EPOCH AT
-orbit opening issue-key UNIVERSE EPOCH tern|recruiter
+orbit opening set-key UNIVERSE EPOCH tern|recruiter SHA256
+orbit opening revoke-key UNIVERSE EPOCH tern|recruiter
 
 Times use RFC3339 with an explicit offset. Rehearsal requires a development universe.
-issue-key rotates the character's correspondence credential and prints it once.";
+set-key accepts the SHA-256 digest of the character credential generated on the operator host.";
 
 fn instant(s: &str) -> Result<i64, Box<dyn Error>> {
     Ok(chrono::DateTime::parse_from_rfc3339(s)?.timestamp_millis())
@@ -37,9 +38,11 @@ pub async fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
                 .await?
         }
         ["rehearse", _, e, at] => db.opening_rehearse(u, e.parse()?, instant(at)?).await?,
-        ["issue-key", _, e, role @ ("tern" | "recruiter")] => {
-            println!("{}", db.opening_key(u, e.parse()?, role).await?);
-            return Ok(());
+        ["set-key", _, e, role @ ("tern" | "recruiter"), digest] => {
+            db.opening_key(u, e.parse()?, role, Some(digest)).await?;
+        }
+        ["revoke-key", _, e, role @ ("tern" | "recruiter")] => {
+            db.opening_key(u, e.parse()?, role, None).await?;
         }
         _ => return Err(HELP.into()),
     }

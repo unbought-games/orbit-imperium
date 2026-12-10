@@ -32,11 +32,23 @@ For a disposable development universe, schedule the signal in the future and use
 
 ## Mini character pass
 
-Each key grants correspondence access for one registered role, universe and live epoch. The recruiter becomes available after registration and its release. Issue the key into the Mini's protected secret store once. Issuing another key revokes the preceding one. To save the credential to a local secret file, run the following commands.
+Each key grants correspondence access for one registered role, universe and live epoch. The recruiter becomes available after registration and its release. Generate the credential on the Mini. Register only its SHA-256 digest with the server. The same file can be used across restarts.
 
 ```sh
-umask 077
-orbit opening issue-key "$U" "$E" tern > "${TERN_KEY_FILE:?set a private key file}"
+: "${KEY_FILE:?set the path for this character on the Mini}"
+(
+  umask 077
+  set -Ce
+  secret=$(openssl rand -hex 32)
+  printf 's001_%s' "$secret" > "$KEY_FILE"
+)
+DIGEST=$(shasum -a 256 "$KEY_FILE" | cut -d' ' -f1)
+```
+
+Run the following command through the release operator shell using the digest from the Mini. Repeating it with the same digest preserves the credential. To rotate it, register a new digest. To stop a character's access, run `orbit opening revoke-key "$U" "$E" tern`.
+
+```sh
+orbit opening set-key "$U" "$E" tern "$DIGEST"
 ```
 
 Run this shell function on the Mini with `ORBIT_ORIGIN` set to the approved HTTPS game origin, `U` set to the universe above and `KEY_FILE` selected for the character. It takes a JSON request on standard input. The credential stays out of the curl argument list.
