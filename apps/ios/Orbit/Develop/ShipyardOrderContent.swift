@@ -7,7 +7,6 @@ struct ShipyardDetailScreen: View {
 
     var body: some View {
         DevelopmentOrder(area: .shipyard, itemID: itemID, shipyardEmbedded: embedded, shipyardBack: backToCatalog)
-            .shipyardChrome()
     }
 }
 
@@ -27,6 +26,7 @@ struct ShipyardOrderContent: View {
     let failed: Bool
     let confirmation: DevelopmentConfirmation?
     let embedded: Bool
+    let backTitle: String
     let backToCatalog: (() -> Void)?
     let retry: () -> Void
     let submit: (DevelopmentItem) -> Void
@@ -53,7 +53,7 @@ struct ShipyardOrderContent: View {
                             .padding(.horizontal, 16).padding(.top, 14)
                         EmpirePressTipLink(source: "Shipyard").modifier(EmpirePressSource()).padding(.horizontal, 16)
                     } else {
-                        ShipyardBackButton(title: "Shipyard", action: returnToCatalog).padding(.horizontal, 16)
+                        ShipyardBackButton(title: backTitle, action: returnToCatalog).padding(.horizontal, 16)
                         Text("This ship is unavailable on the selected body.")
                             .foregroundStyle(OrbitPalette.muted).padding()
                     }
@@ -95,10 +95,10 @@ struct ShipyardOrderContent: View {
                 HStack(alignment: .center, spacing: 12) {
                     title(item).fixedSize(horizontal: true, vertical: false)
                     Spacer(minLength: 0)
-                    if !embedded { ShipyardBackButton(title: "Shipyard", action: returnToCatalog).fixedSize() }
+                    if !embedded { ShipyardBackButton(title: backTitle, action: returnToCatalog).fixedSize() }
                 }
                 VStack(alignment: .leading, spacing: 3) {
-                    if !embedded { ShipyardBackButton(title: "Shipyard", action: returnToCatalog) }
+                    if !embedded { ShipyardBackButton(title: backTitle, action: returnToCatalog) }
                     title(item)
                 }
             }
@@ -157,6 +157,7 @@ struct ShipyardOrderContent: View {
                 .padding(.horizontal, compact ? 4 : 18).padding(.top, 4)
                 .padding(.bottom, appearances.canCustomize(item.id) ? (compact ? 16 : 27) : 8)
         }
+        .allowsHitTesting(false)
         .overlay(alignment: .bottomTrailing) {
             if appearances.canCustomize(item.id) {
                 Button { customizing = true } label: {

@@ -22,6 +22,7 @@ struct DevelopmentOrder: View {
     @State private var revealedCommand: String?
     let area: DevelopmentArea
     let itemID: String
+    var shipyardBackTitle = "Shipyard"
     var shipyardEmbedded = false
     var shipyardBack: (() -> Void)?
 
@@ -47,13 +48,14 @@ struct DevelopmentOrder: View {
                 ShipyardOrderContent(
                     item: item, snapshot: snapshot, quote: currentQuote, quantity: $quantity,
                     submitting: submitting, failed: failed, confirmation: confirmation,
-                    embedded: shipyardEmbedded, backToCatalog: shipyardBack, retry: { retry += 1 }
+                    embedded: shipyardEmbedded, backTitle: shipyardBackTitle, backToCatalog: shipyardBack, retry: { retry += 1 }
                 ) { orderItem in
                     guard !submitting, !game.isSubmitting, !game.pendingCommand,
                           let command = currentQuote?.command(for: inspection.request, binding: game.binding) else { return }
                     submitting = true
                     Task { await submit(command, item: orderItem) }
                 }
+                .shipyardChrome()
             } else {
                 standardOrder
             }

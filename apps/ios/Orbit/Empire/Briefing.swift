@@ -301,7 +301,7 @@ private struct BriefingObjective: View {
                 ["LightFighter", "SmallCargo"].contains(id) ? .shipyard :
                 ["EnergyTechnology", "CombustionDrive"].contains(id) ? .research : .facilities
             NavigationLink("Open \(DevelopFormat.label(id))") {
-                DevelopmentOrder(area: area, itemID: id)
+                DevelopmentOrder(area: area, itemID: id, shipyardBackTitle: Self.title(current))
                     .onAppear { selectHome() }
             }
         } else if current.briefingID == "production-settings" {
@@ -331,7 +331,7 @@ private struct BriefingObjective: View {
             } else { NavigationLink("Choose a target") { GalaxyScreen().onAppear { selectHome() } } }
             if let ship = action["ships"].arrayValue.first?.stringValue {
                 NavigationLink("Build \(DevelopFormat.label(ship))") {
-                    DevelopmentOrder(area: .shipyard, itemID: ship).onAppear { selectHome() }
+                    DevelopmentOrder(area: .shipyard, itemID: ship, shipyardBackTitle: Self.title(current)).onAppear { selectHome() }
                 }
             }
         }

@@ -35,7 +35,9 @@ struct EmpireHoldings: View {
         .navigationDestination(item: $destination) { route in
             switch route {
             case let .catalog(area): DevelopmentCatalog(area: area, backTitle: "Empire")
-            case let .item(area, item): DevelopmentOrder(area: area, itemID: item).id(game.selectedBodyID + item)
+            case let .item(area, item):
+                DevelopmentOrder(area: area, itemID: item, shipyardBackTitle: "Empire")
+                    .id(game.selectedBodyID + item)
             }
         }
     }
