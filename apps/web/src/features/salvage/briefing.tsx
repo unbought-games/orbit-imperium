@@ -26,13 +26,18 @@ export function SalvageBriefing({
   model: Coordinator
   origin: string
 }) {
-  const [open,setOpen] = useState(()=>typeof window!=='undefined' && window.location.hash==='#salvage-log')
+  const [open, setOpen] = useState(
+    () =>
+      typeof window !== 'undefined' && window.location.hash === '#salvage-log',
+  )
   const auth = useContext(AuthContext)
   const binding = useStore(model.store, (s) => s.binding)
   if (auth?.runtime.status !== 'authenticated' || !binding) return null
   return (
     <Disclosure
-      id="salvage-log" open={open} className={styles.log}
+      id="salvage-log"
+      open={open}
+      className={styles.log}
       summary="Salvage log and route chart"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
@@ -197,7 +202,23 @@ export function BriefingContents({
         <Heading level={3}>Public salvage fields</Heading>
         {data.field && (
           <Text>
-            {data.field_available ? <>Starter field <CoordinateLink target="debris" at={data.field} inline /></> : 'Starter field cleared'} · {data.rich_available ? <>Rich field <CoordinateLink target="debris" at={data.rich} inline /></> : 'Rich field cleared'}
+            {data.field_available ? (
+              <>
+                Starter field{' '}
+                <CoordinateLink target="debris" at={data.field} inline />
+              </>
+            ) : (
+              'Starter field cleared'
+            )}{' '}
+            ·{' '}
+            {data.rich_available ? (
+              <>
+                Rich field{' '}
+                <CoordinateLink target="debris" at={data.rich} inline />
+              </>
+            ) : (
+              'Rich field cleared'
+            )}
           </Text>
         )}
         {data.relief_open && !data.relief_claimed && (
@@ -249,7 +270,8 @@ export function BriefingContents({
         ) : (
           data.fixes.length < 4 && (
             <Text>
-              The next pair of angles opens in {Math.ceil(data.window_remaining_ms/60000)} minutes.
+              The next pair of angles opens in{' '}
+              {Math.ceil(data.window_remaining_ms / 60000)} minutes.
             </Text>
           )
         )}
@@ -261,7 +283,11 @@ export function BriefingContents({
             <div key={a.id} className={styles.artifact}>
               <strong>{artifactNames[a.kind]}</strong>
               {a.used ? (
-                <Text>{a.kind==='tile'?'Used on the route chart.':'Used to decode a tender flight.'}</Text>
+                <Text>
+                  {a.kind === 'tile'
+                    ? 'Used on the route chart.'
+                    : 'Used to decode a tender flight.'}
+                </Text>
               ) : a.flying ? (
                 <Text>Aboard a survey probe.</Text>
               ) : a.kind === 'reel' ? (

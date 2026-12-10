@@ -9,11 +9,22 @@
   gap: var(--space-5) var(--space-6);
   padding-block: var(--space-2) var(--space-5);
 }
-.briefing section, .artifact {
+.briefing section,
+.artifact {
   display: grid;
   justify-items: start;
   gap: var(--space-2);
 }
-.briefing :is(h3,p) {margin:0;}
-.actions {display:flex; flex-wrap:wrap; gap:var(--space-2);}
-@media (min-width: 768px) {.log {padding-inline:0;}}
+.briefing :is(h3, p) {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+@media (min-width: 768px) {
+  .log {
+    padding-inline: 0;
+  }
+}

@@ -8418,7 +8418,8 @@
             }
           }
         },
-        "x-player-access": "first_party"
+        "x-player-access": "first_party",
+        "x-bot-category": "player-session-only"
       }
     }
   },

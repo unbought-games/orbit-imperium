@@ -224,7 +224,6 @@ export function Galaxy({
           )
         }
       />
-      {data?.salvage_open && <SalvageBriefing model={model} origin={origin} />}
       {!valid && (
         <p role="alert">These coordinates are outside this universe.</p>
       )}
@@ -241,6 +240,7 @@ export function Galaxy({
           Loading system…
         </p>
       )}
+      {data?.salvage_open && <SalvageBriefing model={model} origin={origin} />}
       {valid && tutorial.error && (
         <div className={tutorial.data ? styles.loading : styles.error}>
           <p role={tutorial.data ? 'status' : 'alert'}>

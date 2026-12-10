@@ -32,9 +32,6 @@ pub(super) async fn capture(
     let Some(detail) = report.payloads.get(&sons) else {
         return Ok(());
     };
-    if !escort_units(&detail["participants"], sons) {
-        return Ok(());
-    }
     let lost = escort_units(&detail["permanent_losses"], sons);
     let sender = Binding {
         universe: i.universe,

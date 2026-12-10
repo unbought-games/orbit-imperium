@@ -393,6 +393,33 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         battle["loot"]
     );
     c.at(raid.due_at + raid.terms.duration_ms).await;
+    let scout_home =
+        sqlx::query_scalar::<_, Uuid>("SELECT id FROM bodies WHERE owner=$1 AND kind='Planet'")
+            .bind(late_player)
+            .fetch_one(&c.pool)
+            .await
+            .unwrap();
+    let second = Captain {
+        store: c.store.clone(),
+        pool: c.pool.clone(),
+        b: scout,
+        home: BodyId(scout_home),
+    };
+    let clean = second
+        .launch(
+            Mission::Attack,
+            MissionDestination::Body {
+                id: BodyId(station),
+                expected_kind: BodyKind::Planet,
+                expected_owner: PlayerId(sons),
+            },
+            &[(ShipType::SmallCargo, 1)],
+        )
+        .await;
+    c.at(clean.due_at + clean.terms.duration_ms).await;
+    let letter:String=sqlx::query_scalar("SELECT m.body FROM s001_salvage_hunts h JOIN conversation_messages m ON m.id=h.message WHERE h.player=$1 AND NOT h.escort_loss")
+        .bind(late_player).fetch_one(&c.pool).await.unwrap();
+    assert!(letter.contains("How far did it get you?") && !letter.contains("wreck"));
     for expected in [true, false] {
         let repeat = c
             .launch(Mission::Harvest, dest.clone(), &[(ShipType::Recycler, 2)])
