@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "id": "orbit-base-recycler-light-fighter",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "Recycler"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1774,
+  "height": 887,
+  "reference": [
+    "#346183",
+    "#e56b1f"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "f314218977157936b145b83f910f2a7e0a6dc48ff278cf2ed74c3cb44d63a1fc",
+      "bytes": 2717472
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "2b91a91db42ee075cde160aa20d3ae9dcb9f723ef102166603e0efac519f2dd5",
+      "bytes": 246840
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "75c0ff59cfa8cf353e9e8fec2c800a7c417440fef1076be54ac78f3ab3b8e647",
+      "bytes": 1298630
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "b50b43ddd27bd4bd38a34ba860c16f33707cf231c96e3763489cc5f809cc5e7f",
+      "bytes": 213722
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "c696d61364a4ec0de03e8d2cfa94c22a3bfe4fb4508513c19ddb56a1f44ed4db",
+      "bytes": 1391743
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          1175,
+          612
+        ],
+        [
+          1364,
+          501
+        ],
+        [
+          1364,
+          597
+        ],
+        [
+          1175,
+          707
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-livery/recycler/install-loads.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/recycler-magnetic-cradle",
+    "inputs": {
+      "master.png": "e30ed62c10f537d46360455260d23db04dfa32419b5129349dd343749e7d0575",
+      "livery.png": "d5dece9414d9333828ef85dedfb60a82c8f74503f67fbc228aa75fa4ae6993d8",
+      "emblem-slots.json": "ea8f7c0e639329a366268b8e9fd40c29480c1dc8237b2ea28b9372934df0b828",
+      "paint.json": "fbae092ff52ae410aaaec532da7d85ec13029b846f0d11a5b1d9a39e8e417007",
+      "wrecks/v1/light-fighter.png": "22343f603891b216204290d3c7fe38b6c51d263404a248e45383120e4032be53",
+      "wrecks/v1/light-fighter-contact.png": "5b3ffc24c9fd8006997ce6af98d3598c1950cd4ebd62080b04cd280bc1e0ab49"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}

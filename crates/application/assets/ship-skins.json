@@ -58,5 +58,29 @@
     "revision": "v1",
     "name": "Orbit Base",
     "target": "SmallCargo"
+  },
+  {
+    "id": "orbit-base-recycler",
+    "revision": "v1",
+    "name": "Open cradle",
+    "target": "Recycler"
+  },
+  {
+    "id": "orbit-base-recycler-small-cargo",
+    "revision": "v1",
+    "name": "Small Cargo wreck",
+    "target": "Recycler"
+  },
+  {
+    "id": "orbit-base-recycler-light-fighter",
+    "revision": "v1",
+    "name": "Light Fighter wreck",
+    "target": "Recycler"
+  },
+  {
+    "id": "orbit-base-recycler-heavy-fighter",
+    "revision": "v1",
+    "name": "Heavy Fighter wreck",
+    "target": "Recycler"
   }
 ]
