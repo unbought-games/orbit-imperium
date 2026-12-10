@@ -105,15 +105,17 @@ struct EmpirePressLead: View {
 }
 
 struct EmpirePressTipLink: View {
+    var source = "Empire"
     @EnvironmentObject private var press: EmpirePressObservation
     var body: some View {
         if press.enabled {
             NavigationLink {
-                EmpirePressTip(edition: press.latest)
+                EmpirePressTip(edition: press.latest, source: source)
+                    .toolbar(.visible, for: .navigationBar)
             } label: {
                 Label("Tip the paper", systemImage: "paperplane").font(.subheadline.weight(.semibold))
                     .frame(minHeight: 44)
-            }.accessibilityIdentifier("empire-press-tip")
+            }.accessibilityIdentifier("\(source.lowercased())-press-tip")
         }
     }
 }

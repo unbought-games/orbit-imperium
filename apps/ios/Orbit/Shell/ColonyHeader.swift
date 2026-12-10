@@ -4,12 +4,30 @@ struct ColonyHeader<Trailing: View>: View {
     @EnvironmentObject private var game: GameStore
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var singleRowWidth = 600.0
+    var shipyard = false
     let openDevelopment: (ColonyResource) -> Void
     @ViewBuilder let trailing: Trailing
 
     var body: some View {
         VStack(spacing: 0) {
-            controls
+            if shipyard && !typeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 2) {
+                        ColonyPicker(shipyard: true).fixedSize(horizontal: true, vertical: false)
+                        Spacer(minLength: 0)
+                        ForEach(ColonyResource.allCases) { resource in
+                            ColonyResourceButton(resource: resource, openDevelopment: openDevelopment, compact: true)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: 0) {
+                        ColonyPicker(shipyard: true)
+                        resourceRow(ColonyResource.allCases)
+                    }
+                }
+                .padding(.horizontal, 12).padding(.vertical, 4)
+                .clearingWindowControls()
+            } else { controls }
             Divider()
             if game.pendingCommand {
                 HStack {
@@ -66,14 +84,17 @@ private struct ColonyResourceButton: View {
     let resource: ColonyResource
     let openDevelopment: (ColonyResource) -> Void
 
+    var compact = false
+
     var body: some View {
         let snapshot = DevelopmentSnapshot(view: game.overview, body: game.selectedBody)
         let reading = ColonyResourceReading(resource, body: snapshot.body, production: snapshot.production)
         return Button { showing = true } label: {
-            HStack(spacing: 5) {
-                Image(resource.name).resizable().scaledToFit().frame(width: 23, height: 23)
+            let layout = compact ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 5))
+            layout {
+                Image(resource.name).resizable().scaledToFit().frame(width: compact ? 19 : 23, height: compact ? 19 : 23)
                 Text(verbatim: ColonyResourceReading.compact(reading.amount))
-                    .font(.body.weight(.semibold)).monospacedDigit()
+                    .font(compact ? .caption.weight(.semibold) : .body.weight(.semibold)).monospacedDigit()
                     .foregroundStyle(reading.shortfall ? Color.red : reading.storageFull ? OrbitPalette.gold : Color.primary)
             }
             .fixedSize(horizontal: true, vertical: false)

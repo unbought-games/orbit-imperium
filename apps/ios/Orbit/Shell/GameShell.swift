@@ -84,6 +84,7 @@ private extension EnvironmentValues {
 struct GameShell: View {
     @EnvironmentObject private var game: GameStore
     @Environment(\.horizontalSizeClass) private var windowSizeClass
+    @Environment(\.dynamicTypeSize) private var dynamicType
     @Environment(\.fitsOrbitMenuTab) private var fitsSystemMenuTab
     private let usesBottomBar = UIDevice.current.userInterfaceIdiom == .pad
     private var fitsMenuTab: Bool { usesBottomBar || fitsSystemMenuTab }
@@ -92,18 +93,33 @@ struct GameShell: View {
     // Only the secondary root is value-routed. Features push their details using native view links.
     @State private var menuPath: [GameDestination] = []
     @State private var headerDestination: ColonyResource?
+    @StateObject private var appearances = ShipAppearanceStore()
+    @Environment(\.scenePhase) private var phase
+    @State private var visibleYardScreens: Set<UUID> = []
+    @State private var visiblePaintScreens: Set<UUID> = []
+    private var atShipyard: Bool { !visibleYardScreens.isEmpty }
 
     var body: some View {
         VStack(spacing: 0) {
-            if usesBottomBar {
-                ColonyHeader(openDevelopment: openDevelopment) { EmptyView() }
+            if usesBottomBar && visiblePaintScreens.isEmpty {
+                ColonyHeader(shipyard: atShipyard, openDevelopment: openDevelopment) { EmptyView() }
             }
             tabs
                 // The hidden system bar must keep all six stacks even in a narrow iPad window.
                 .transformEnvironment(\.horizontalSizeClass) { if usesBottomBar { $0 = .regular } }
-            if usesBottomBar {
+            if atShipyard {
+                shipyardDock
+            } else if usesBottomBar {
                 GameBottomBar(selection: $selection, unread: unreadLabel)
             }
+        }
+        .environmentObject(appearances)
+        .environment(\.shipyardVisibility, { id, visible, paint in
+            if paint && visible { visiblePaintScreens.insert(id) } else { visiblePaintScreens.remove(id) }
+            if visible { visibleYardScreens.insert(id) } else { visibleYardScreens.remove(id) }
+        })
+        .task(id: phase == .active && atShipyard ? game.player : nil) {
+            if phase == .active && atShipyard { await appearances.observe(game) }
         }
         .onChange(of: compactDestinations) { _, _ in Task { await game.renewIfActive() } }
         .onChange(of: menuPath) { _, _ in Task { await game.renewIfActive() } }
@@ -153,6 +169,49 @@ struct GameShell: View {
         }
     }
 
+    private var shipyardDock: some View {
+        HStack(spacing: 0) {
+            ForEach(GameDestination.primary + [.menu]) { item in
+                Button {
+                    if item == .menu && !fitsMenuTab { compactDestinations[selection] = .menu }
+                    else { selection = item }
+                } label: {
+                    VStack(spacing: 3) {
+                        ShipyardDockMark(destination: item.rawValue)
+                        if !dynamicType.isAccessibilitySize {
+                            Text(item.rawValue).font(.caption2.weight(.semibold)).lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .foregroundStyle(selection == item ? OrbitPalette.ice : OrbitPalette.muted)
+                    .overlay(alignment: .top) {
+                        if item == selection { Capsule().fill(OrbitPalette.ice).frame(width: 28, height: 2) }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if item == .inbox, let unreadLabel {
+                            if dynamicType.isAccessibilitySize {
+                                Circle().fill(OrbitPalette.gold).frame(width: 6, height: 6)
+                                    .padding(.top, 5).padding(.trailing, 6).accessibilityHidden(true)
+                            } else {
+                                Text(unreadLabel).font(.caption2.bold()).padding(.horizontal, 4)
+                                    .background(OrbitPalette.gold, in: Capsule()).foregroundStyle(OrbitPalette.background)
+                            }
+                        }
+                    }.contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityShowsLargeContentViewer { Label(item.rawValue, systemImage: item.symbol) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(item == .inbox ? unreadLabel.map { $0 == "!" ? "Inbox, unread items" : "Inbox, \($0) unread" } ?? "Inbox" : item.rawValue)
+                .accessibilityAddTraits(selection == item ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 8).padding(.top, 2)
+        .background(OrbitPalette.background)
+        .overlay(alignment: .top) { Rectangle().fill(OrbitPalette.gold.opacity(0.35)).frame(height: 1) }
+        .accessibilityElement(children: .contain).accessibilityAddTraits(.isTabBar)
+    }
+
     private var unreadLabel: String? {
         guard game.hasUnreadInbox else { return nil }
         return game.unreadBadge == nil ? "!" : game.unreadBadgeLabel
@@ -164,8 +223,8 @@ struct GameShell: View {
 
     private func page<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(spacing: 0) {
-            if !usesBottomBar {
-                ColonyHeader(openDevelopment: openDevelopment) {
+            if !usesBottomBar && visiblePaintScreens.isEmpty {
+                ColonyHeader(shipyard: atShipyard, openDevelopment: openDevelopment) {
                     if !fitsMenuTab {
                         Menu {
                             ForEach(GameDestination.secondary) { item in
@@ -182,7 +241,7 @@ struct GameShell: View {
             content()
         }
         .environment(\.horizontalSizeClass, windowSizeClass)
-        .toolbar(usesBottomBar ? .hidden : .automatic, for: .tabBar)
+        .toolbar(usesBottomBar || atShipyard ? .hidden : .automatic, for: .tabBar)
     }
 
     private func openDevelopment(_ resource: ColonyResource) {

@@ -84,7 +84,6 @@ struct DevelopmentLink: View {
 struct ResourcesScreen: View { var body: some View { DevelopmentCatalog(area: .resources) } }
 struct FacilitiesScreen: View { var body: some View { DevelopmentCatalog(area: .facilities) } }
 struct ResearchScreen: View { var body: some View { DevelopmentCatalog(area: .research) } }
-struct ShipyardScreen: View { var body: some View { DevelopmentCatalog(area: .shipyard) } }
 struct DefenseScreen: View { var body: some View { DevelopmentCatalog(area: .defense) } }
 
 struct DevelopRootView: View {
@@ -113,9 +112,18 @@ private struct DevelopmentAreaLinks: View {
 struct DevelopmentCatalog: View {
     @EnvironmentObject private var game: GameStore
     let area: DevelopmentArea
+    var backTitle = "Develop"
     private var snapshot: DevelopmentSnapshot { .init(view: game.overview, body: game.selectedBody) }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        if area == .shipyard {
+            ShipyardScreen(backTitle: backTitle)
+        } else {
+            standardCatalog
+        }
+    }
+
+    private var standardCatalog: some View {
         DevelopPage(title: area.rawValue) {
             if game.selectedBody != .null {
                 DevelopmentQueue(scope: area)
