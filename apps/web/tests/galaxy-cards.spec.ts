@@ -1036,10 +1036,23 @@ test('the last occupied system opens a bookmarkable wormhole and returns through
     page.getByRole('region', { name: 'Galaxy positions' }),
   ).toHaveCount(0)
   const scene = page.getByRole('region', { name: 'System 101 wormhole' })
-  await expect(scene.getByText(/flash in sync/)).toBeVisible()
+  const caption = scene.getByText(
+    /opposite edges flash in sync. Twice, a pause, then once/,
+  )
+  await expect(caption).toBeVisible()
+  expect(
+    await caption.evaluate(
+      (node) =>
+        node.getBoundingClientRect().height >=
+        parseFloat(getComputedStyle(node).lineHeight),
+    ),
+  ).toBe(true)
   await expect(page.getByRole('button', { name: 'Next system' })).toBeDisabled()
   await read('status', () => page.reload())
   await scene.getByText('Orb transcript', { exact: true }).click()
+  await expect(
+    scene.getByText('“Galaxy one. System one hundred and—”'),
+  ).toBeVisible()
   await expect(scene.getByText(/signal cuts out/)).toBeVisible()
   await withGalaxyResponse(page, () =>
     page.getByRole('button', { name: 'Previous system' }).click(),
