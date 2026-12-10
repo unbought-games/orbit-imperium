@@ -371,6 +371,28 @@ test('data-only installed registry loads a second independently authored package
   }
 })
 
+test('the development Hangar offers each approved wreck under Recycler, with the open cradle first', async () => {
+  const catalog = JSON.parse(
+    await readFile(
+      new URL(
+        '../../crates/application/assets/ship-skins.json',
+        import.meta.url,
+      ),
+    ),
+  )
+  assert.deepEqual(
+    catalog
+      .filter((skin) => skin.target === 'Recycler')
+      .map((skin) => [skin.id, skin.name]),
+    [
+      ['orbit-base-recycler', 'Open cradle'],
+      ['orbit-base-recycler-small-cargo', 'Small Cargo wreck'],
+      ['orbit-base-recycler-light-fighter', 'Light Fighter wreck'],
+      ['orbit-base-recycler-heavy-fighter', 'Heavy Fighter wreck'],
+    ],
+  )
+})
+
 test('registry supports a full fourteen-hull collection and bounds the configured revision count', () => {
   const entries = Array.from({ length: 32 }, (_, i) => ({
     id: `fixture-ship-${i}`,
