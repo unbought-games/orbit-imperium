@@ -201,6 +201,11 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     c.store.advance_salvage(u, b.epoch).await.unwrap();
     c.drain().await;
     c.store.advance_salvage(u, b.epoch).await.unwrap();
+    // A neighbor already emptied the public starter. Relief refreshes that
+    // same marker once while preserving its seeded station and field identity.
+    sqlx::query("UPDATE debris_fields d SET data=d.data || jsonb_build_object('metal',0,'crystal',0,'deuterium',0)
+        FROM s001_salvage_fields f WHERE d.id=f.field AND f.tier='starter' AND f.sponsor=$1")
+        .bind(player).execute(&c.pool).await.unwrap();
     let log = c
         .store
         .opening_salvage(b, SalvageAction::ClaimRelief)

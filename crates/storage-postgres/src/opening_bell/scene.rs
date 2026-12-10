@@ -48,7 +48,7 @@ impl PgStore {
                     "Three tones. Vigil [{}]. The Bell, Sensor Phalanx level 10. We heard you from here.",
                     coordinate_label(installation.coordinates)
                 );
-                self.bell_radio(&mut tx, sons, signal).await?;
+                self.opening_radio(&mut tx, sons, signal).await?;
                 "launch"
             }
             "broadcast" => {
@@ -58,7 +58,7 @@ impl PgStore {
                     "silent"
                 } else {
                     let sent = self
-                        .bell_radio(
+                        .opening_radio(
                             &mut tx,
                             sons,
                             format!(
@@ -83,8 +83,12 @@ impl PgStore {
                     if Some(docked) != installation.arrival_at {
                         return Err("delivery disagrees with the paid observation".into());
                     }
-                    self.bell_radio(&mut tx, tern, "We never sent them our arrival time.".into())
-                        .await?;
+                    self.opening_radio(
+                        &mut tx,
+                        tern,
+                        "We never sent them our arrival time.".into(),
+                    )
+                    .await?;
                     sqlx::query(
                         "UPDATE s001_opening_bell SET docked_at=$3 WHERE (universe,epoch)=($1,$2)",
                     )
@@ -115,7 +119,12 @@ impl PgStore {
         tx.commit().await?;
         Ok(())
     }
-    async fn bell_radio(&self, tx: &mut Tx<'_>, b: Binding, text: String) -> Result<bool> {
+    pub(crate) async fn opening_radio(
+        &self,
+        tx: &mut Tx<'_>,
+        b: Binding,
+        text: String,
+    ) -> Result<bool> {
         let global: bool =
             sqlx::query_scalar("SELECT global_chat_enabled FROM universes WHERE id=$1 FOR SHARE")
                 .bind(b.universe.0)

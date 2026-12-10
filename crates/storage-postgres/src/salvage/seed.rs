@@ -92,6 +92,28 @@ async fn edit(
     crate::updates::append_updates(tx, &step, None, &changes.affected_viewers).await?;
     Ok(step.id)
 }
+async fn deposit(
+    tx: &mut Tx<'_>,
+    rules: &Ruleset,
+    i: &OrderedInput,
+    source: &str,
+    user: &str,
+    coord: Coordinates,
+    rich: bool,
+) -> Result<()> {
+    let scale = if rich { 5 } else { 1 };
+    edit(
+        tx,
+        rules,
+        i,
+        source,
+        json!({"op":"s001-debris","user":user,"planet":coordinate_label(coord),
+        "resources":{"metal":36000*scale,"crystal":18000*scale,"deuterium":6000*scale}}),
+    )
+    .await?;
+    Ok(())
+}
+
 impl PgStore {
     pub async fn salvage_install(&self, u: UniverseId, e: Epoch) -> Result<Value> {
         let mut tx = self.begin_tx(&self.pool).await?;
@@ -151,7 +173,12 @@ impl PgStore {
         }
         // Poll ordinary order admission on its own task, outside the world-edit stack.
         let controller = self.clone();
-        tokio::spawn(async move { controller.advance_tender(u, e).await }).await??;
+        tokio::spawn(async move {
+            let tender = controller.advance_tender(u, e).await;
+            controller.signal_observers(u, e).await?;
+            tender
+        })
+        .await??;
         self.salvage_status(u, e).await
     }
 
@@ -269,6 +296,22 @@ impl PgStore {
             if inserted.rows_affected() == 1 {
                 edit(tx,rules,i,"relief",json!({"op":"give","user":user,"planet":coordinate_label(home),
                     "ships":{"EspionageProbe":3,"Recycler":2,"SmallCargo":2},"resources":{"deuterium":5000}})).await?;
+                // A public starter can be cleared between assignment and the captain's first claim.
+                let cleared:Option<Value>=sqlx::query_scalar("SELECT f.coordinates FROM s001_salvage_assignments x JOIN s001_salvage_fields f USING(universe,epoch,field)
+                    JOIN debris_fields d ON d.id=x.field WHERE (x.universe,x.epoch,x.sponsor,x.wave,x.tier)=($1,$2,$3,$4,'starter') AND NOT s001_salvage_visible(d.data)")
+                    .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(selection.wave).fetch_optional(&mut **tx).await?;
+                if let Some(cleared) = cleared {
+                    deposit(
+                        tx,
+                        rules,
+                        i,
+                        "relief-debris",
+                        &user,
+                        serde_json::from_value(cleared)?,
+                        false,
+                    )
+                    .await?;
+                }
             }
         }
         let seeded:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM s001_salvage_assignments WHERE (universe,epoch,sponsor,wave)=($1,$2,$3,$4))")
@@ -301,8 +344,8 @@ impl PgStore {
             .ok_or("missing topology")?
             .systems_per_galaxy;
         let rows: Vec<Value> =
-            sqlx::query_scalar("SELECT data->'coordinates' FROM debris_fields WHERE universe=$1")
-                .bind(b.universe.0)
+            sqlx::query_scalar("SELECT data->'coordinates' FROM debris_fields WHERE universe=$1 AND (data->'coordinates'->>'galaxy')::int=$2 AND abs((data->'coordinates'->>'system')::int-$3)<=10")
+                .bind(b.universe.0).bind(home.galaxy as i32).bind(home.system as i32)
                 .fetch_all(&mut **tx)
                 .await?;
         let occupied = rows
@@ -315,12 +358,8 @@ impl PgStore {
         let (station, buoy) = self
             .salvage_station(tx, rules, i, starter, max, &sons)
             .await?;
-        for (tier, coord, resources) in [
-            ("starter", starter, [36000, 18000, 6000]),
-            ("rich", rich, [180000, 90000, 30000]),
-        ] {
-            edit(tx,rules,i,tier,json!({"op":"s001-debris","user":user,"planet":coordinate_label(coord),
-                "resources":{"metal":resources[0],"crystal":resources[1],"deuterium":resources[2]}})).await?;
+        for (tier, coord) in [("starter", starter), ("rich", rich)] {
+            deposit(tx, rules, i, tier, &user, coord, tier == "rich").await?;
             let field:Uuid=sqlx::query_scalar("SELECT id FROM debris_fields WHERE universe=$1 AND data->'coordinates'=$2 ORDER BY id LIMIT 1")
                 .bind(b.universe.0).bind(json!(coord)).fetch_one(&mut **tx).await?;
             sqlx::query("INSERT INTO s001_salvage_fields VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(universe,epoch,field) DO NOTHING")

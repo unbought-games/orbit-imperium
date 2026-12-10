@@ -1,7 +1,6 @@
 WITH assigned AS (
     SELECT DISTINCT ON (x.tier) x.tier,f.coordinates,
-      coalesce((d.data->>'marker_present')::boolean AND
-        (d.data->>'metal')::numeric+(d.data->>'crystal')::numeric+coalesce((d.data->>'deuterium')::numeric,0)>=300000000,false) AS visible
+      s001_salvage_visible(d.data) AS visible
     FROM s001_salvage_assignments x JOIN s001_salvage_fields f USING(universe,epoch,field)
     LEFT JOIN debris_fields d ON (d.universe,d.id)=(x.universe,x.field)
     WHERE (x.universe,x.epoch,x.sponsor)=($1,$2,$3) ORDER BY x.tier,x.wave DESC

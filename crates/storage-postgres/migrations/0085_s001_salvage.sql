@@ -10,6 +10,11 @@ CREATE TABLE s001_salvage_stations (
     PRIMARY KEY (universe,epoch,body),
     FOREIGN KEY (universe,epoch) REFERENCES s001_salvage ON DELETE CASCADE
 );
+CREATE FUNCTION s001_salvage_visible(f jsonb) RETURNS boolean LANGUAGE SQL IMMUTABLE AS $$
+    SELECT coalesce((f->>'marker_present')::boolean AND
+        (f->>'metal')::numeric+(f->>'crystal')::numeric+coalesce((f->>'deuterium')::numeric,0)>=300000000,false)
+$$;
+
 CREATE TABLE s001_salvage_fields (
     universe uuid NOT NULL, epoch uuid NOT NULL, field uuid NOT NULL,
     sponsor uuid NOT NULL, wave integer NOT NULL, tier text NOT NULL CHECK(tier IN ('starter','rich')),
@@ -80,6 +85,7 @@ CREATE TABLE s001_salvage_leads (
     PRIMARY KEY(universe,epoch,fleet)
 );
 CREATE TABLE s001_salvage_supply (
+    radio_checked_at bigint,
     universe uuid NOT NULL, epoch uuid NOT NULL, PRIMARY KEY(universe,epoch),
     FOREIGN KEY (universe,epoch) REFERENCES s001_salvage ON DELETE CASCADE
 );

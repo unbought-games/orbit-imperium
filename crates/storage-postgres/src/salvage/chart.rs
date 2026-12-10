@@ -68,3 +68,39 @@ pub(super) async fn settle(
     }
     Ok(())
 }
+
+impl crate::PgStore {
+    pub(super) async fn signal_observers(&self, u: UniverseId, e: Epoch) -> Result<(), StoreError> {
+        let mut tx = self.begin_tx(&self.pool).await?;
+        let pair:Option<(uuid::Uuid,uuid::Uuid,uuid::Uuid,uuid::Uuid)>=sqlx::query_as(
+            "SELECT tile.player,probe.player,a.player,m.account FROM s001_salvage_supply s
+             JOIN s001_opening_actors a USING(universe,epoch) JOIN universe_memberships m USING(universe,player)
+             CROSS JOIN LATERAL (SELECT player FROM s001_salvage_recoveries WHERE (universe,epoch)=(s.universe,s.epoch)
+                 AND artifact='tile' AND returned_at IS NOT NULL ORDER BY returned_at,harvest_report LIMIT 1) tile
+             CROSS JOIN LATERAL (SELECT player FROM s001_salvage_surveys WHERE (universe,epoch)=(s.universe,s.epoch)
+                 AND completed ORDER BY settled_at,fleet LIMIT 1) probe
+             WHERE (s.universe,s.epoch)=($1,$2) AND a.role='tern' AND s.radio_checked_at IS NULL AND s001_opening_beat($1,$2)='salvage'
+             FOR UPDATE OF s").bind(u.0).bind(e.0).fetch_optional(&mut *tx).await.map_err(db_error)?;
+        if let Some((finder, pilot, actor, account)) = pair {
+            if finder != pilot {
+                let tern = Binding {
+                    universe: u,
+                    epoch: e,
+                    player: PlayerId(actor),
+                    account: AccountId(account),
+                };
+                self.opening_radio(&mut tx,tern,"Our pilot logged those red flashes. Who found the tile with the two red marks?".into()).await.map_err(|_|StoreError::Unavailable)?;
+            }
+            sqlx::query(
+                "UPDATE s001_salvage_supply SET radio_checked_at=$3 WHERE (universe,epoch)=($1,$2)",
+            )
+            .bind(u.0)
+            .bind(e.0)
+            .bind(crate::ordering::now(&mut tx).await?)
+            .execute(&mut *tx)
+            .await
+            .map_err(db_error)?;
+        }
+        tx.commit().await.map_err(db_error)
+    }
+}
