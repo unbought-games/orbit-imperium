@@ -45,6 +45,7 @@ pub use native_auth::resolve_player_session_digest;
 mod chat;
 mod oidc;
 mod oidc_enrollment;
+mod opening;
 mod password_work;
 mod player_profiles;
 mod public_universe;
@@ -333,6 +334,14 @@ where
         .route("/v1/universes/{id}/presence", post(gameplay::presence::<S>))
         .route("/v1/universes/{id}/world", post(gameplay::query::<S>))
         .route("/v1/universes/{id}/rankings", post(gameplay::rankings::<S>))
+        .route(
+            "/v1/universes/{id}/opening/status",
+            post(opening::handle::<false, S>),
+        )
+        .route(
+            "/v1/universes/{id}/opening/discover",
+            post(opening::handle::<true, S>),
+        )
         .route("/v1/universes/{id}/chat/query", post(chat::query::<S>))
         .route(
             "/v1/universes/{id}/chat/commands",

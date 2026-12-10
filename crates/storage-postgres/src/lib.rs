@@ -188,6 +188,7 @@ pub use audit::AuditError;
 mod command_window;
 mod commit;
 mod facts;
+mod opening;
 mod ordering;
 mod paired_activity;
 

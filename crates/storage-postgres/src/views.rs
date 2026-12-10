@@ -180,6 +180,13 @@ impl GameStore for PgStore {
     async fn press_command(&self, q: PressCommandRequest) -> Result<PressReceipt, StoreError> {
         self.commit_press(q).await
     }
+    async fn opening_status(
+        &self,
+        binding: Binding,
+        discover: bool,
+    ) -> Result<OpeningStatus, StoreError> {
+        self.visit_opening(binding, discover).await
+    }
     async fn chat_query(&self, q: ChatQueryRequest) -> Result<ChatView, StoreError> {
         self.read_chat(q).await
     }
