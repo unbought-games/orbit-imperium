@@ -1,0 +1,1466 @@
+[
+  {
+    "id": "first-shift",
+    "name": "First Shift",
+    "rarity": "Common",
+    "condition": "Reach Metal Mine level 5 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "bedrock-contract",
+    "name": "Bedrock Contract",
+    "rarity": "Uncommon",
+    "condition": "Reach Metal Mine level 15 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "the-deep-end",
+    "name": "The Deep End",
+    "rarity": "Rare",
+    "condition": "Reach Metal Mine level 30 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "clear-cut",
+    "name": "Clear Cut",
+    "rarity": "Common",
+    "condition": "Reach Crystal Mine level 5 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "crystal-works",
+    "name": "Crystal Works",
+    "rarity": "Uncommon",
+    "condition": "Reach Crystal Mine level 15 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "glass-district",
+    "name": "Glass District",
+    "rarity": "Rare",
+    "condition": "Reach Crystal Mine level 30 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "running-on-fumes",
+    "name": "Running on Fumes",
+    "rarity": "Common",
+    "condition": "Reach Deuterium Synthesizer level 5 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "fill-her-up",
+    "name": "Fill Her Up",
+    "rarity": "Uncommon",
+    "condition": "Reach Deuterium Synthesizer level 15 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "fuel-country",
+    "name": "Fuel Country",
+    "rarity": "Rare",
+    "condition": "Reach Deuterium Synthesizer level 30 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "first-light",
+    "name": "First Light",
+    "rarity": "Common",
+    "condition": "Reach Solar Plant level 5 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "day-shift",
+    "name": "Day Shift",
+    "rarity": "Uncommon",
+    "condition": "Reach Solar Plant level 15 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "a-place-in-the-sun",
+    "name": "A Place in the Sun",
+    "rarity": "Rare",
+    "condition": "Reach Solar Plant level 30 on one planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "the-night-shift",
+    "name": "The Night Shift",
+    "rarity": "Uncommon",
+    "condition": "Reach Solar Plant level 1 and Fusion Reactor level 1 on the same planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "balanced-books",
+    "name": "Balanced Books",
+    "rarity": "Uncommon",
+    "condition": "Reach level 15 in all three resource producers on the same planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "company-towns",
+    "name": "Company Towns",
+    "rarity": "Rare",
+    "condition": "Reach Metal Mine level 30, Crystal Mine level 30 and Deuterium Synthesizer level 30 on three different planets, one specialty per planet.",
+    "traits": ["industry-and-power"]
+  },
+  {
+    "id": "room-to-grow",
+    "name": "Room to Grow",
+    "rarity": "Common",
+    "condition": "Reach level 5 in all three storage buildings on the same planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "dry-dock",
+    "name": "Dry Dock",
+    "rarity": "Common",
+    "condition": "Reach Shipyard level 5 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "what-are-you-going-to-build-with-that",
+    "name": "What are you Going to Build With That?",
+    "rarity": "Rare",
+    "condition": "Reach Shipyard level 12 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "overtime-approved",
+    "name": "Overtime Approved",
+    "rarity": "Uncommon",
+    "condition": "Reach Robotics Factory level 10 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "smaller-tools",
+    "name": "Smaller Tools",
+    "rarity": "Uncommon",
+    "condition": "Reach Nanite Factory level 1 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "look-mom-it-took-the-same-time",
+    "name": "Look Mom, it Took the Same Time",
+    "rarity": "Uncommon",
+    "condition": "Reach Nanite Factory level 2 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "halving-is-crazy",
+    "name": "Halving is crazy",
+    "rarity": "Rare",
+    "condition": "Reach Nanite Factory level 3 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "land-department",
+    "name": "Land Department",
+    "rarity": "Uncommon",
+    "condition": "Reach Terraformer level 1 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "more-planet-per-planet",
+    "name": "More Planet per Planet",
+    "rarity": "Rare",
+    "condition": "Reach Terraformer level 3 on one planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "two-shifts",
+    "name": "Two Shifts",
+    "rarity": "Uncommon",
+    "condition": "Reach Shipyard level 8 on each of 2 planets.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "distributed-manufacturing",
+    "name": "Distributed Manufacturing",
+    "rarity": "Rare",
+    "condition": "Reach Nanite Factory level 1 on each of 3 planets.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "everything-has-a-place",
+    "name": "Everything Has a Place",
+    "rarity": "Rare",
+    "condition": "Reach level 10 in all three storage buildings on the same planet.",
+    "traits": ["construction-and-storage"]
+  },
+  {
+    "id": "ignition",
+    "name": "Ignition",
+    "rarity": "Common",
+    "condition": "Reach Combustion Drive level 6.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "second-gear",
+    "name": "Second Gear",
+    "rarity": "Uncommon",
+    "condition": "Reach Impulse Drive level 5.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "a-shortcut-through-physics",
+    "name": "A Shortcut Through Physics",
+    "rarity": "Rare",
+    "condition": "Reach Hyperspace Drive level 6.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "desk-space",
+    "name": "Desk Space",
+    "rarity": "Uncommon",
+    "condition": "Reach Computer Technology level 8.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "the-whole-floor",
+    "name": "The Whole Floor",
+    "rarity": "Rare",
+    "condition": "Reach Computer Technology level 16.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "listening-carefully",
+    "name": "Listening Carefully",
+    "rarity": "Uncommon",
+    "condition": "Reach Espionage Technology level 8.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "through-the-walls",
+    "name": "Through the Walls",
+    "rarity": "Rare",
+    "condition": "Reach Espionage Technology level 16.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "peer-review",
+    "name": "Peer Review",
+    "rarity": "Rare",
+    "condition": "Reach Intergalactic Research Network level 1.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "applied-physics",
+    "name": "Applied Physics",
+    "rarity": "Uncommon",
+    "condition": "Reach level 5 in Laser Technology, Ion Technology and Plasma Technology.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "mutual-insurance",
+    "name": "Mutual Insurance",
+    "rarity": "Rare",
+    "condition": "Reach level 10 in Weapons Technology, Shielding Technology and Armour Technology.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "a-very-heavy-idea",
+    "name": "A Very Heavy Idea",
+    "rarity": "Legendary",
+    "condition": "Reach Graviton Technology level 1.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "tenure-track",
+    "name": "Tenure Track",
+    "rarity": "Legendary",
+    "condition": "Reach Research Lab level 10 on each of 3 planets and Intergalactic Research Network level 2.",
+    "traits": ["research-and-engineering"]
+  },
+  {
+    "id": "second-address",
+    "name": "Second Address",
+    "rarity": "Common",
+    "condition": "Own 2 planets.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "third-place",
+    "name": "Third Place",
+    "rarity": "Uncommon",
+    "condition": "Own 3 planets.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "five-addresses-one-inbox",
+    "name": "Five Addresses, One Inbox",
+    "rarity": "Rare",
+    "condition": "Own 5 planets.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "eight-forwarding-addresses",
+    "name": "Eight Forwarding Addresses",
+    "rarity": "Legendary",
+    "condition": "Own 8 planets.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "worlds-by-the-dozen",
+    "name": "Worlds by the Dozen",
+    "rarity": "Mythic",
+    "condition": "Own 12 planets.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "next-door",
+    "name": "Next Door",
+    "rarity": "Uncommon",
+    "condition": "Own 2 planets in the same solar system.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "out-of-town",
+    "name": "Out of Town",
+    "rarity": "Common",
+    "condition": "Own planets in 2 different solar systems.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "branch-offices",
+    "name": "Branch Offices",
+    "rarity": "Uncommon",
+    "condition": "Own planets in 3 different solar systems.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "your-own-constellation",
+    "name": "Your Own Constellation",
+    "rarity": "Rare",
+    "condition": "Own planets in 5 different solar systems.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "sunward",
+    "name": "Sunward",
+    "rarity": "Uncommon",
+    "condition": "Own a planet in orbital positions 1–3.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "far-from-the-lamp",
+    "name": "Far from the Lamp",
+    "rarity": "Uncommon",
+    "condition": "Own a planet in orbital positions 13–15.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "both-ends-of-the-thermometer",
+    "name": "Both Ends of the Thermometer",
+    "rarity": "Rare",
+    "condition": "Own a planet in orbital positions 1–3 and another in orbital positions 13–15.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "all-my-eggs-one-basket",
+    "name": "All My Eggs, One Basket",
+    "rarity": "Legendary",
+    "condition": "Own 5 planets in the same solar system.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "creature-of-habit",
+    "name": "Creature of Habit",
+    "rarity": "Rare",
+    "condition": "Own a planet at the same orbital position in each of 3 consecutively numbered solar systems in one galaxy.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "four-corners",
+    "name": "Four Corners",
+    "rarity": "Rare",
+    "condition": "Own planets at the same 2 orbital positions in each of 2 different solar systems.",
+    "traits": ["colonies-and-geography"]
+  },
+  {
+    "id": "first-fighter",
+    "name": "Some Assembly Required",
+    "rarity": "Common",
+    "condition": "Build your first Light Fighter.",
+    "traits": ["shipyards-and-fleets", "shipyard"],
+    "points": 5
+  },
+  {
+    "id": "convoy",
+    "name": "Convoy",
+    "rarity": "Common",
+    "condition": "Own 100 Small Cargo ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "freight-schedule",
+    "name": "Freight Schedule",
+    "rarity": "Uncommon",
+    "condition": "Own 1,000 Small Cargo ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "rush-hour",
+    "name": "Rush Hour",
+    "rarity": "Rare",
+    "condition": "Own 10,000 Small Cargo ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "heavy-lifting",
+    "name": "Heavy Lifting",
+    "rarity": "Common",
+    "condition": "Own 100 Large Cargo ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "container-port",
+    "name": "Container Port",
+    "rarity": "Uncommon",
+    "condition": "Own 1,000 Large Cargo ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "everything-must-go",
+    "name": "Everything Must Go",
+    "rarity": "Rare",
+    "condition": "Own 10,000 Large Cargo ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "flight-school",
+    "name": "Flight School",
+    "rarity": "Common",
+    "condition": "Own 10 Light Fighters.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "crowded-skies",
+    "name": "Crowded Skies",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Light Fighters.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "a-thousand-little-problems",
+    "name": "A Thousand Little Problems",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Light Fighters.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "heavy-squadron",
+    "name": "Heavy Squadron",
+    "rarity": "Common",
+    "condition": "Own 10 Heavy Fighters.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "punching-weight",
+    "name": "Punching Weight",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Heavy Fighters.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "heavy-traffic",
+    "name": "Heavy Traffic",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Heavy Fighters.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "cruising-speed",
+    "name": "Cruising Speed",
+    "rarity": "Common",
+    "condition": "Own 10 Cruisers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "cruiser-division",
+    "name": "Cruiser Division",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Cruisers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "the-long-patrol",
+    "name": "The Long Patrol",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Cruisers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "line-of-battle",
+    "name": "Line of Battle",
+    "rarity": "Common",
+    "condition": "Own 10 Battleships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "admiralty-review",
+    "name": "Admiralty Review",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Battleships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "the-grand-fleet",
+    "name": "The Grand Fleet",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Battleships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "fast-wing",
+    "name": "Fast Wing",
+    "rarity": "Common",
+    "condition": "Own 10 Battlecruisers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "flying-column",
+    "name": "Flying Column",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Battlecruisers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "rolling-thunder",
+    "name": "Rolling Thunder",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Battlecruisers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "bombing-run",
+    "name": "Bombing Run",
+    "rarity": "Common",
+    "condition": "Own 10 Bombers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "bomb-group",
+    "name": "Bomb Group",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Bombers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "forecast-calls-for-bombers",
+    "name": "Forecast Calls for Bombers",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Bombers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "wrecking-crew",
+    "name": "Wrecking Crew",
+    "rarity": "Common",
+    "condition": "Own 10 Destroyers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "demolition-contract",
+    "name": "Demolition Contract",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Destroyers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "scheduled-for-demolition",
+    "name": "Scheduled for Demolition",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Destroyers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "salvage-company",
+    "name": "Salvage Company",
+    "rarity": "Common",
+    "condition": "Own 10 Recyclers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "secondhand-market",
+    "name": "Secondhand Market",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Recyclers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "industrial-recovery",
+    "name": "Industrial Recovery",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Recyclers.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "listening-devices",
+    "name": "Listening Devices",
+    "rarity": "Common",
+    "condition": "Own 10 Espionage Probes.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "eyes-everywhere",
+    "name": "Eyes Everywhere",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Espionage Probes.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "did-the-other-999-blink",
+    "name": "Did the Other 999 Blink?",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Espionage Probes.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "moving-day",
+    "name": "Moving Day",
+    "rarity": "Common",
+    "condition": "Own a Colony Ship.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "keeping-my-options-open",
+    "name": "Keeping My Options Open",
+    "rarity": "Uncommon",
+    "condition": "Own 5 Colony Ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "i-said-find-me-a-place",
+    "name": "I Said Find Me a Place",
+    "rarity": "Rare",
+    "condition": "Own 50 Colony Ships.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "a-strongly-worded-letter",
+    "name": "A Strongly Worded Letter",
+    "rarity": "Legendary",
+    "condition": "Own a Dreadnought.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "reply-all",
+    "name": "Reply All",
+    "rarity": "Mythic",
+    "condition": "Own 100 Dreadnoughts.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "escorts-provided",
+    "name": "Escorts Provided",
+    "rarity": "Common",
+    "condition": "Move resources to another planet or moon you own with a Small Cargo, a Large Cargo, a Light Fighter and a Heavy Fighter in the same fleet.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "demolition-crew",
+    "name": "Demolition Crew",
+    "rarity": "Common",
+    "condition": "Fight as an attacker with a Bomber and a Destroyer in the same fleet.",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "fleet-museum",
+    "name": "Fleet Museum",
+    "rarity": "Legendary",
+    "condition": "Have at least one ship of every mobile class stationed on the same planet at the same time (13 classes, including the Dreadnought).",
+    "traits": ["shipyards-and-fleets"]
+  },
+  {
+    "id": "first-delivery",
+    "name": "Proof of Delivery",
+    "rarity": "Common",
+    "condition": "Deliver resources to another player for the first time.",
+    "traits": ["freight-and-neighbors", "transport"],
+    "points": 5
+  },
+  {
+    "id": "mixed-freight",
+    "name": "Mixed Freight",
+    "rarity": "Uncommon",
+    "condition": "Deliver all three resources to another player in one shipment.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "one-item-no-bag",
+    "name": "One Item, No Bag",
+    "rarity": "Uncommon",
+    "condition": "Deliver exactly 1 unit of resources to another player in one shipment.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "freight-elevator",
+    "name": "Freight Elevator",
+    "rarity": "Common",
+    "condition": "Deliver at least 100,000 units of resources to another player in one shipment.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "bulk-rate",
+    "name": "Bulk Rate",
+    "rarity": "Uncommon",
+    "condition": "Deliver at least 1,000,000 units of resources to another player in one shipment.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "revolving-door",
+    "name": "Revolving Door",
+    "rarity": "Uncommon",
+    "condition": "Deliver resources to a player who previously delivered resources to you.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "regular-route",
+    "name": "Regular Route",
+    "rarity": "Rare",
+    "condition": "Deliver resources to the same other player on 5 different UTC dates.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "address-book",
+    "name": "Address Book",
+    "rarity": "Rare",
+    "condition": "Deliver resources to 5 different players other than yourself.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "relocation-allowance",
+    "name": "Relocation Allowance",
+    "rarity": "Common",
+    "condition": "Deliver resources from one of your planets to another planet you own.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "opening-hours",
+    "name": "Opening Hours",
+    "rarity": "Common",
+    "condition": "Deliver resources to your own colony within 24 hours of founding it.",
+    "traits": ["freight-and-neighbors"]
+  },
+  {
+    "id": "hand-luggage",
+    "name": "Hand Luggage",
+    "rarity": "Common",
+    "condition": "Have at least 100,000 units of resources aboard your fleets in flight at once.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "checked-baggage",
+    "name": "Checked Baggage",
+    "rarity": "Uncommon",
+    "condition": "Have at least 1,000,000 units of resources aboard your fleets in flight at once.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "the-economy-is-in-transit",
+    "name": "The Economy Is in Transit",
+    "rarity": "Rare",
+    "condition": "Have at least 10,000,000 units of resources aboard your fleets in flight at once.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "upstairs-downstairs",
+    "name": "Upstairs, Downstairs",
+    "rarity": "Common",
+    "condition": "Move resources between one of your planets and its own moon in either direction.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "closing-time",
+    "name": "Closing Time",
+    "rarity": "Common",
+    "condition": "Move resources from 3 different planets you own to the same planet or moon you own within 12 hours.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "mine-starter-kit",
+    "name": "Mine Starter Kit",
+    "rarity": "Uncommon",
+    "condition": "Move resources to your own new colony, then complete a Metal Mine, Crystal Mine or Deuterium Synthesizer upgrade there, all within 24 hours of founding it.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "taking-the-furniture",
+    "name": "Taking the Furniture",
+    "rarity": "Common",
+    "condition": "Deploy every mobile ship stationed at one of your planets or moons to another you own, carrying all three resources.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "see-you-in-the-morning",
+    "name": "See You in the Morning",
+    "rarity": "Common",
+    "condition": "Complete a deployment to another planet or moon you own at 30% fleet speed or slower, carrying resources and at least one military ship.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "new-neighbors",
+    "name": "New Neighbors",
+    "rarity": "Uncommon",
+    "condition": "Deploy military ships to another planet you own, then launch attacks from there that reach players in 2 different solar systems within 24 hours of the deployment landing.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "we-have-no-gas",
+    "name": "We Have No Gas",
+    "rarity": "Common",
+    "condition": "Ship deuterium off one of your planets or moons and leave at least one mobile ship there without enough fuel to redeploy the remaining fleet.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "running-on-borrowed-time",
+    "name": "Running on Borrowed Time",
+    "rarity": "Rare",
+    "condition": "Escape with every fuel-stranded ship before an enemy attack capable of destroying them all hits that planet or moon.",
+    "traits": ["fleet-logistics-and-fleetsaves"]
+  },
+  {
+    "id": "through-the-keyhole",
+    "name": "Through the Keyhole",
+    "rarity": "Common",
+    "condition": "Obtain an espionage report on another player for the first time.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "local-knowledge",
+    "name": "Local Knowledge",
+    "rarity": "Common",
+    "condition": "Obtain espionage reports on 3 different planets in the same solar system.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "wide-angle",
+    "name": "Wide Angle",
+    "rarity": "Common",
+    "condition": "Obtain espionage reports on planets in 5 different solar systems.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "second-look",
+    "name": "Second Look",
+    "rarity": "Common",
+    "condition": "Obtain espionage reports on another player’s planet on 2 different UTC dates. Both reports must concern the same planet.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "field-survey",
+    "name": "Field Survey",
+    "rarity": "Uncommon",
+    "condition": "Obtain espionage reports on 10 different planets owned by other players.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "i-know-where-else-you-live",
+    "name": "I Know Where Else You Live",
+    "rarity": "Uncommon",
+    "condition": "In less than 1 hour, obtain espionage reports on every planet and moon owned by one other player who owns at least 6 such bodies in total.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "lunar-reconnaissance",
+    "name": "Lunar Reconnaissance",
+    "rarity": "Uncommon",
+    "condition": "Obtain an espionage report on another player's moon.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "listening-post",
+    "name": "Listening Post",
+    "rarity": "Uncommon",
+    "condition": "Reach Sensor Phalanx level 1 on one moon.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "is-this-thing-on",
+    "name": "Is This Thing On?",
+    "rarity": "Common",
+    "condition": "Complete your first Sensor Phalanx scan of another player’s planet.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "beat-the-unloading-crew",
+    "name": "Beat the Unloading Crew",
+    "rarity": "Uncommon",
+    "condition": "Spot an enemy fleet with your Sensor Phalanx, then launch an attack that fights its ships within 60 seconds after they land.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "right-on-the-tick",
+    "name": "Right on the Tick",
+    "rarity": "Rare",
+    "condition": "Spot an enemy fleet with your Sensor Phalanx, then launch an attack that hits within 1 second after it lands and destroys every ship in that fleet.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "glad-i-checked",
+    "name": "Glad I Checked",
+    "rarity": "Rare",
+    "condition": "Recall a deployment and bring it home safely after another player spots it with a Sensor Phalanx and launches an attack timed to hit its destination within 60 seconds after it would land.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "wish-i-hadnt-checked",
+    "name": "Wish I Hadn’t Checked",
+    "rarity": "Rare",
+    "condition": "Lose every ship in a returning Attack, Harvest or Transport fleet to a player who spotted it on phalanx during its return and attacked within 60 seconds of its landing.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "long-ears",
+    "name": "Long Ears",
+    "rarity": "Rare",
+    "condition": "Reach Sensor Phalanx level 5 on one moon.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "in-stereo",
+    "name": "In Stereo",
+    "rarity": "Rare",
+    "condition": "Reach Sensor Phalanx level 1 on each of 2 moons.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "look-before-you-leap",
+    "name": "Look Before You Leap",
+    "rarity": "Uncommon",
+    "condition": "Obtain an espionage report on a planet, then fight as an attacker there within 1 hour.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "one-last-look",
+    "name": "One Last Look",
+    "rarity": "Uncommon",
+    "condition": "Delay your ACS attack by joining it with another fleet. Send a separate espionage mission and obtain its report on the target after the original impact time and before the delayed impact time.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "table-for-one-fewer",
+    "name": "Table for One Fewer",
+    "rarity": "Rare",
+    "condition": "Pull off One Last Look, see a newly arrived defending fleet in the report, then recall your original attacking fleet before impact.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "i-read-the-report",
+    "name": "I Read the Report",
+    "rarity": "Rare",
+    "condition": "Pull off One Last Look, see a newly arrived defending fleet in the report, then stay for the battle and lose your original attacking fleet to that defense.",
+    "traits": ["intelligence-and-reconnaissance"]
+  },
+  {
+    "id": "fire-drill",
+    "name": "Fire Drill",
+    "rarity": "Common",
+    "condition": "Defend one of your planets or moons with at least 1 of your own ships or defenses present when the attack hits.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "clean-sweep",
+    "name": "Clean Sweep",
+    "rarity": "Uncommon",
+    "condition": "Win as an attacker without losing a ship against a defense that starts with at least 100 military ships or 100 gun emplacements.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "still-here",
+    "name": "Still Here",
+    "rarity": "Uncommon",
+    "condition": "Win as a defender against at least 100 attacking military ships after losing at least 1 of your own defending ships.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "beat-you-home",
+    "name": "Beat You Home",
+    "rarity": "Rare",
+    "condition": "Land your fleet on your own planet or moon in the final 60 seconds before an incoming attack of at least 100 military ships hits. Win the battle with ships from that fleet defending.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "sole-cargo",
+    "name": "Sole Proprietor",
+    "rarity": "Rare",
+    "condition": "Send at least 100 of your own military ships into battle with a Small Cargo. Have exactly 1 Small Cargo return as your fleet’s sole survivor.",
+    "traits": ["combat-and-defense", "combat", "hidden"],
+    "points": 15
+  },
+  {
+    "id": "under-the-dome",
+    "name": "Under the Dome",
+    "rarity": "Common",
+    "condition": "Own a Small Shield Dome and a Large Shield Dome on the same planet.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "neighborhood-watch",
+    "name": "Neighborhood Watch",
+    "rarity": "Common",
+    "condition": "Own 100 Rocket Launchers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "fireworks-permit",
+    "name": "Fireworks Permit",
+    "rarity": "Uncommon",
+    "condition": "Own 1,000 Rocket Launchers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "the-sky-is-spoken-for",
+    "name": "The Sky Is Spoken For",
+    "rarity": "Rare",
+    "condition": "Own 10,000 Rocket Launchers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "porch-lights",
+    "name": "Porch Lights",
+    "rarity": "Common",
+    "condition": "Own 100 Light Lasers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "light-pollution",
+    "name": "Light Pollution",
+    "rarity": "Uncommon",
+    "condition": "Own 1,000 Light Lasers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "visible-from-orbit",
+    "name": "Visible from Orbit",
+    "rarity": "Rare",
+    "condition": "Own 10,000 Light Lasers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "high-beams",
+    "name": "High Beams",
+    "rarity": "Common",
+    "condition": "Own 10 Heavy Lasers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "floodlights",
+    "name": "Floodlights",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Heavy Lasers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "artificial-daylight",
+    "name": "Artificial Daylight",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Heavy Lasers on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "rail-service",
+    "name": "Rail Service",
+    "rarity": "Common",
+    "condition": "Own 10 Gauss Cannons on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "express-line",
+    "name": "Express Line",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Gauss Cannons on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "end-of-the-line",
+    "name": "End of the Line",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Gauss Cannons on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "charged-reception",
+    "name": "Charged Reception",
+    "rarity": "Common",
+    "condition": "Own 10 Ion Cannons on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "static-on-the-line",
+    "name": "Static on the Line",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Ion Cannons on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "electrical-storm",
+    "name": "Electrical Storm",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Ion Cannons on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "warm-welcome",
+    "name": "Warm Welcome",
+    "rarity": "Common",
+    "condition": "Own 10 Plasma Turrets on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "hot-perimeter",
+    "name": "Hot Perimeter",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Plasma Turrets on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "bring-another-fleet",
+    "name": "Bring Another Fleet",
+    "rarity": "Rare",
+    "condition": "Own 1,000 Plasma Turrets on one planet or moon.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "layer-cake",
+    "name": "Layer Cake",
+    "rarity": "Rare",
+    "condition": "Own at least 10 of each on the same planet or moon: Rocket Launchers, Light Lasers, Heavy Lasers, Gauss Cannons, Ion Cannons and Plasma Turrets.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "return-fire",
+    "name": "Return Fire",
+    "rarity": "Rare",
+    "condition": "Defend against at least 100 of one player’s military ships, then attack that player in a later battle with at least 100 military ships of your own.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "twice-shy",
+    "name": "Twice Shy",
+    "rarity": "Rare",
+    "condition": "Lose at least 100 of your military ships attacking a target, then win a later attack there against at least 100 defending military ships or 100 gun emplacements.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "against-the-odds",
+    "name": "Against the Odds",
+    "rarity": "Rare",
+    "condition": "Win as the sole defender against at least 1,000 attacking military ships, starting with at least 1 military ship but fewer military ships than the attackers.",
+    "traits": ["combat-and-defense"]
+  },
+  {
+    "id": "scrap-metal",
+    "name": "Scrap Metal",
+    "rarity": "Common",
+    "condition": "Recover resources from a debris field for the first time.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "third-party",
+    "name": "Third Party",
+    "rarity": "Common",
+    "condition": "Recover resources from debris fields created by 3 different battles in which none of your ships fought.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "before-the-dust-settles",
+    "name": "Before the Dust Settles",
+    "rarity": "Uncommon",
+    "condition": "Recover resources from a new debris field created by a battle you sat out. The entire field must be gone within 2 hours of its creation.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "nothing-wasted",
+    "name": "Nothing Wasted",
+    "rarity": "Uncommon",
+    "condition": "Recover at least 1,000,000 units of resources from one debris field in a single harvest, leaving the field empty.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "mine-again",
+    "name": "Mine Again",
+    "rarity": "Rare",
+    "condition": "Lose ships in a battle, then recover resources from the debris field created by that battle.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "curbside",
+    "name": "Curbside Pickup",
+    "rarity": "Rare",
+    "condition": "Clear a new debris field with Recyclers within 1 minute of the battle that created it. None of your ships may have fought on either side.",
+    "traits": ["salvage-moons-and-gates", "salvage"],
+    "points": 20
+  },
+  {
+    "id": "some-assembly-included",
+    "name": "Some Assembly Included",
+    "rarity": "Uncommon",
+    "condition": "Attack another player’s moonless planet and produce enough debris for a near-20% moonshot, whether or not a moon forms.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "delivery-attempted",
+    "name": "Delivery Attempted",
+    "rarity": "Uncommon",
+    "condition": "Receive a near-20% moonshot at your moonless planet, whether or not a moon forms.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "satellite-office",
+    "name": "Satellite Office",
+    "rarity": "Uncommon",
+    "condition": "Own a moon.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "two-moons-rising",
+    "name": "Two Moons Rising",
+    "rarity": "Rare",
+    "condition": "Own 2 moons.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "a-base-of-ones-own",
+    "name": "A Base of One’s Own",
+    "rarity": "Rare",
+    "condition": "Reach Lunar Base level 5 on one moon.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "connecting-flights",
+    "name": "Connecting Flights",
+    "rarity": "Legendary",
+    "condition": "Reach Jump Gate level 1 on each of 2 moons.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "through-the-looking-glass",
+    "name": "Through the Looking Glass",
+    "rarity": "Rare",
+    "condition": "Complete a ship transfer through a Jump Gate.",
+    "traits": ["salvage-moons-and-gates"]
+  },
+  {
+    "id": "company",
+    "name": "Company",
+    "rarity": "Common",
+    "condition": "Belong to an alliance with at least one other current member.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "room-for-guests",
+    "name": "Room for Guests",
+    "rarity": "Uncommon",
+    "condition": "Reach Alliance Depot level 1 on one planet.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "at-your-service",
+    "name": "At Your Service",
+    "rarity": "Uncommon",
+    "condition": "Deliver resources to another player while you both belong to the same alliance.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "dinner-for-two",
+    "name": "Dinner for Two",
+    "rarity": "Rare",
+    "condition": "Deliver resources to and receive resources from the same other player. You must belong to the same alliance at both deliveries.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "plus-one",
+    "name": "Plus One",
+    "rarity": "Common",
+    "condition": "Fight in a group attack alongside another player.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "we-brought-friends",
+    "name": "We Brought Friends",
+    "rarity": "Rare",
+    "condition": "Win a group attack with at least 3 attacking players contributing at least 100 military ships each, against at least 100 defending military ships or 100 gun emplacements.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "standing-guard",
+    "name": "Standing Guard",
+    "rarity": "Uncommon",
+    "condition": "Defend another player’s planet or moon with at least 100 military ships of your own against at least 100 attacking military ships.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "cover-charge",
+    "name": "Cover Charge",
+    "rarity": "Rare",
+    "condition": "Win a defense at another player’s planet or moon against at least 100 attacking military ships and lose at least 100 military ships of your own.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "changing-shifts",
+    "name": "Changing Shifts",
+    "rarity": "Legendary",
+    "condition": "Help defend planets or moons belonging to 2 other players. In each battle, contribute at least 100 of your military ships against at least 1,000 attacking military ships.",
+    "traits": ["cooperation-and-alliances"]
+  },
+  {
+    "id": "most-unlikely-colleague",
+    "name": "Most Unlikely Colleague",
+    "rarity": "Legendary",
+    "condition": "Fight against another player with at least 100 military ships each, then attack alongside that player with at least 100 military ships each against at least 100 defending military ships or 100 gun emplacements.",
+    "traits": ["cooperation-and-alliances", "hidden"]
+  },
+  {
+    "id": "change-of-plans",
+    "name": "Change of Plans",
+    "rarity": "Common",
+    "condition": "Recall an outbound attack before contact.",
+    "traits": ["decisions-timing-and-callbacks"]
+  },
+  {
+    "id": "cooling-off",
+    "name": "Cooling-Off Period",
+    "rarity": "Uncommon",
+    "condition": "Recall an outbound attack before contact, then deliver resources to the targeted player within 24 hours.",
+    "traits": ["decisions-timing-and-callbacks", "transport", "diplomacy"],
+    "points": 10
+  },
+  {
+    "id": "customer-relations",
+    "name": "Customer Relations",
+    "rarity": "Uncommon",
+    "condition": "Deliver resources to a player who previously attacked one of your planets or moons.",
+    "traits": ["decisions-timing-and-callbacks"]
+  },
+  {
+    "id": "nobody-asked-who-won",
+    "name": "Nobody Asked Who Won",
+    "rarity": "Legendary",
+    "condition": "Deliver resources to both the primary attacker and the primary defender after the same battle. None of your ships may have fought on either side.",
+    "traits": ["decisions-timing-and-callbacks", "hidden"]
+  },
+  {
+    "id": "no-hard-feelings",
+    "name": "No Hard Feelings",
+    "rarity": "Rare",
+    "condition": "Lose ships in battle against a player, then deliver resources to them before your next battle against them.",
+    "traits": ["decisions-timing-and-callbacks", "hidden"]
+  },
+  {
+    "id": "round-trip",
+    "name": "Round Trip",
+    "rarity": "Rare",
+    "condition": "Deliver resources to another player, then receive resources from them before your original transport returns.",
+    "traits": ["decisions-timing-and-callbacks"]
+  },
+  {
+    "id": "by-appointment",
+    "name": "By Appointment",
+    "rarity": "Rare",
+    "condition": "Deliver resources to the same destination in 3 separate shipments within 60 seconds.",
+    "traits": ["decisions-timing-and-callbacks"]
+  },
+  {
+    "id": "parked-fleet",
+    "name": "You Left It Where?",
+    "rarity": "Uncommon",
+    "condition": "Return to an intact fleet after it spent 24 hours docked and untouched.",
+    "traits": ["decisions-timing-and-callbacks", "fleet"],
+    "points": 10
+  },
+  {
+    "id": "rerouted",
+    "name": "Return to Bedrock",
+    "rarity": "Legendary",
+    "condition": "Launch a transport to another player’s moon. If the moon is destroyed before arrival, deliver the resources to its parent planet.",
+    "traits": ["decisions-timing-and-callbacks", "transport", "moon"],
+    "points": 40
+  },
+  {
+    "id": "old-address",
+    "name": "Please Update Your Address Book",
+    "rarity": "Mythic",
+    "condition": "Make a Return to Bedrock delivery to each of 2 different players, launching both transports from the same homeworld.",
+    "traits": ["decisions-timing-and-callbacks", "transport", "moon", "hidden"],
+    "points": 80
+  },
+  {
+    "id": "mobile-attack-base",
+    "name": "Mobile Attack Base",
+    "rarity": "Legendary",
+    "condition": "Found a colony, launch an attack from it with at least 100 of your military ships, hit another player’s target in the same solar system, then abandon the colony within 72 hours of founding it.",
+    "traits": ["decisions-timing-and-callbacks"]
+  },
+  {
+    "id": "solar-array",
+    "name": "Solar Array",
+    "rarity": "Uncommon",
+    "condition": "Own 100 Solar Satellites on one planet.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "ship-of-the-line",
+    "name": "Ship of the Line",
+    "rarity": "Common",
+    "condition": "Own a Cruiser, a Battleship, a Battlecruiser and a Destroyer.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "all-stations",
+    "name": "All Stations",
+    "rarity": "Rare",
+    "condition": "Reach Shipyard level 12, Robotics Factory level 10 and Research Lab level 10 on the same planet.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "postal-district",
+    "name": "Postal District",
+    "rarity": "Legendary",
+    "condition": "Deliver resources to 10 different players other than yourself, with destinations in at least 3 solar systems.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "civic-infrastructure",
+    "name": "Civic Infrastructure",
+    "rarity": "Legendary",
+    "condition": "Reach level 15 in all three resource producers on each of 4 planets.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "independent-operator",
+    "name": "Independent Operator",
+    "rarity": "Legendary",
+    "condition": "Reach level 20 in all three resource producers, Shipyard level 10 and Research Lab level 10 on the same planet.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "no-layovers",
+    "name": "No Layovers",
+    "rarity": "Legendary",
+    "condition": "Reach Jump Gate level 1 on each of 3 moons.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "recovery-plan",
+    "name": "Recovery Plan",
+    "rarity": "Rare",
+    "condition": "Lose a Battleship in battle, then build a Battleship at one of your shipyards.",
+    "traits": ["long-careers"]
+  },
+  {
+    "id": "across-the-aisle",
+    "name": "Across the Aisle",
+    "rarity": "Legendary",
+    "condition": "Win a group attack alongside a player who previously defeated you in battle.",
+    "traits": ["long-careers", "hidden"]
+  },
+  {
+    "id": "all-the-way-home",
+    "name": "All the Way Home",
+    "rarity": "Mythic",
+    "condition": "Deliver resources to a moon’s parent planet after the original destination moon is destroyed in flight, then bring the same transport fleet home.",
+    "traits": ["long-careers", "hidden"]
+  }
+]

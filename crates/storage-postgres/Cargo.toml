@@ -223,3 +223,7 @@ required-features = ["test-support"]
 [[test]]
 name = "press_authors_upgrade"
 required-features = ["test-support"]
+
+[[test]]
+name = "achievement_foundation"
+required-features = ["test-support"]

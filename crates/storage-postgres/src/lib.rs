@@ -1,3 +1,4 @@
+mod achievements;
 mod api_keys;
 pub mod press_art;
 pub mod press_worker;
