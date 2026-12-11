@@ -34,6 +34,8 @@ pub struct PlanetSlot {
 /// Immutable creation facts; fields and Tmax remain authoritative on Body.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ColonyGenesis {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub s001_station: bool,
     pub body: BodyId,
     pub diameter_km: u32,
     pub created_at: Timestamp,
@@ -273,6 +275,7 @@ pub(crate) fn colony_arrival(
     w.colonies.insert(
         id,
         ColonyGenesis {
+            s001_station: false,
             body: id,
             diameter_km: generated.diameter_km,
             created_at: i.at,

@@ -403,6 +403,13 @@ pub trait GameStore: Send + Sync {
     ) -> impl Future<Output = Result<serde_json::Value, StoreError>> + Send {
         async { Err(StoreError::NotFound) }
     }
+    fn opening_salvage(
+        &self,
+        _binding: Binding,
+        _action: SalvageAction,
+    ) -> impl Future<Output = Result<serde_json::Value, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
     fn opening_status(
         &self,
         _binding: Binding,

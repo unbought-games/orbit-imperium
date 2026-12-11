@@ -83,6 +83,7 @@ routes! {
     "OPTIONS" "/v1/public/universes/{universe}/players" => Access::Public,
     "GET" "/v1/registration" => Access::FirstParty,
     "POST" "/v1/registration" => Access::FirstParty,
+    "POST" "/v1/universes/{universe}/opening/salvage" => Access::FirstParty,
     "GET" "/v1/rewards" => Access::Account,
     "POST" "/v1/rewards/actions" => Access::Account,
     "GET" "/v1/rewards/alliances/{alliance}/honors" => Access::Public,

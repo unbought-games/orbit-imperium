@@ -132,6 +132,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
         }
     }
     s.world = Some(WorldFacts {
+        salvage: None,
         covered_gate_bodies: Default::default(),
         machine_players: Default::default(),
         site_fleets_enabled: false,

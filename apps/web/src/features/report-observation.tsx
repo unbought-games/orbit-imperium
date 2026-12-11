@@ -1,3 +1,4 @@
+import { SalvageReport } from './salvage/report'
 import { MoonLossReport } from './moon-destruction'
 import { PhalanxReport } from './phalanx-report'
 import { debrisResourceKinds, resourceKinds } from './debris-resources'
@@ -659,6 +660,11 @@ function ReportObservationContent({
             reportKindLabel(text(kind))
           )}
         </Text>
+        {Boolean(payload.salvage || payload.route_observation) && (
+          <SalvageReport
+            payload={payload as components['schemas']['MissionOutcomePayload4']}
+          />
+        )}
         {kind === 'Harvested' && (
           <>
             <Heading level={3}>Harvested resources</Heading>

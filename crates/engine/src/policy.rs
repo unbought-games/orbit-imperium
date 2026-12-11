@@ -125,6 +125,16 @@ pub fn beginner_protected(
         && i128::from(high) > i128::from(multiplier) * i128::from(low)
         && !inactive)
 }
+/// The season recruiter is created only by the epoch-gated Vigil transaction.
+/// Public faction targets accept hostile visits from small empires. Outbound
+/// faction orders still respect the defender's ordinary beginner protection.
+pub fn vigil_recruiter(universe: UniverseId, epoch: Epoch) -> PlayerId {
+    PlayerId(derived_id(
+        InputId(epoch.0),
+        &format!("s001:vigil-recruiter:{universe}"),
+    ))
+}
+
 pub fn check_mission_eligibility(
     s: &GameState,
     actor: PlayerId,
@@ -173,6 +183,14 @@ pub fn check_site_attack_eligibility(
         return Err(GameError::UnavailableContent);
     }
     check_action_policy(s, actor, None, Some(Mission::Attack), at, r, true)
+}
+pub(crate) fn check_survey_eligibility(
+    s: &GameState,
+    actor: PlayerId,
+    at: Timestamp,
+    r: &Ruleset,
+) -> Result<(), GameError> {
+    check_action_policy(s, actor, None, Some(Mission::Espionage), at, r, true)
 }
 fn check_action_policy(
     s: &GameState,
@@ -239,8 +257,9 @@ fn check_action_policy(
                 .as_ref()
                 .ok_or(GameError::PolicyUnavailable)?
                 .beginner_protection_multiplier;
-            if beginner_protected(a, b, ai, bi, multiplier)
-                .map_err(|_| GameError::PolicyUnavailable)?
+            if target != vigil_recruiter(s.universe, s.epoch)
+                && beginner_protected(a, b, ai, bi, multiplier)
+                    .map_err(|_| GameError::PolicyUnavailable)?
             {
                 return Err(GameError::BeginnerProtected);
             }

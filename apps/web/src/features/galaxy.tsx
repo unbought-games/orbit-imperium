@@ -1,3 +1,4 @@
+import { SalvageBriefing } from './salvage/briefing'
 import { probePreferenceReason } from '../client-model/player-preferences'
 import { usePlayerPreferences } from '../shell/player-preferences-context'
 import { scanTargetBlocker } from './phalanx-model'
@@ -239,6 +240,7 @@ export function Galaxy({
           Loading system…
         </p>
       )}
+      {data?.salvage_open && <SalvageBriefing model={model} origin={origin} />}
       {valid && tutorial.error && (
         <div className={tutorial.data ? styles.loading : styles.error}>
           <p role={tutorial.data ? 'status' : 'alert'}>

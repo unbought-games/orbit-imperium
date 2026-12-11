@@ -31,6 +31,16 @@ pub fn debris_reference_count<'a>(
         .count()
 }
 
+pub fn combat_debris_id(universe: UniverseId, epoch: Epoch, c: Coordinates) -> OperationId {
+    OperationId(derived_id(
+        InputId(epoch.0),
+        &format!(
+            "debris:{}:{}:{}:{}",
+            universe, c.galaxy, c.system, c.position
+        ),
+    ))
+}
+
 fn deuterium_is_zero(value: &i64) -> bool {
     *value == 0
 }

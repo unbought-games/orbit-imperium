@@ -5087,6 +5087,50 @@ export interface paths {
         patch: operations["renamePlayerKey"];
         trace?: never;
     };
+    "/v1/universes/{universe}/opening/salvage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    universe: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": {
+                        context: components["schemas"]["QueryContext"];
+                        action: components["schemas"]["S001SalvageAction"];
+                    };
+                };
+            };
+            responses: {
+                /** @description The captain’s current salvage briefing. */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["S001SalvageBriefing"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6665,6 +6709,7 @@ export interface components {
             observed_at: number;
             player_names?: components["schemas"]["PublicPlayerNames4"];
             body_appearances?: components["schemas"]["BodyAppearances"];
+            salvage_open?: boolean;
         };
         WorldQueryKind4: {
             /** @constant */
@@ -6976,6 +7021,20 @@ export interface components {
             origin_kind?: "Planet" | "Moon" | null;
             /** @enum {unknown} */
             target_kind?: "Planet" | "Moon" | null;
+            salvage?: {
+                buoy: {
+                    name: string;
+                    coordinates: components["schemas"]["Coordinates"];
+                } | null;
+                artifact: ("bearing" | "tile" | "reel") | null;
+            };
+            route_observation?: {
+                angle: number;
+                observed_at: number;
+                fixes: number[];
+                tile: string | null;
+                completed: boolean;
+            };
         };
         BattleCounts4: {
             /** Format: uuid */
@@ -10546,6 +10605,57 @@ export interface components {
             key: components["schemas"]["PlayerApiKey"];
             /** @description Bearer secret shown only at issuance. */
             secret: string;
+        };
+        S001SalvageBriefing: {
+            relief_claimed: boolean;
+            field: components["schemas"]["Coordinates"] | null;
+            rich: components["schemas"]["Coordinates"] | null;
+            first_angle: number;
+            artifacts: {
+                /** Format: uuid */
+                id: string;
+                /** @enum {string} */
+                kind: "bearing" | "tile" | "reel";
+                used: boolean;
+                mounted: boolean;
+                flying: boolean;
+            }[];
+            fixes: {
+                angle: number;
+                player: string;
+                at: number;
+            }[];
+            leads: {
+                coordinates: components["schemas"]["Coordinates"];
+                arrival: number;
+                player: string;
+            }[];
+            relief_open: boolean;
+            window_remaining_ms: number;
+            field_available: boolean;
+            rich_available: boolean;
+        };
+        S001SalvageAction: {
+            /** @enum {string} */
+            type: "Briefing";
+        } | {
+            /** @enum {string} */
+            type: "ClaimRelief";
+        } | {
+            /** @enum {string} */
+            type: "Decode";
+            /** Format: uuid */
+            artifact: string;
+        } | {
+            /** @enum {string} */
+            type: "Mount";
+            /** Format: uuid */
+            artifact: string;
+        } | {
+            /** @enum {string} */
+            type: "Unmount";
+            /** Format: uuid */
+            artifact: string;
         };
     };
     responses: never;

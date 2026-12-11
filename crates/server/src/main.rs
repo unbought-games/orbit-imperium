@@ -12,6 +12,7 @@ mod metrics;
 mod newspaper_cli;
 mod newsroom;
 mod opening;
+mod opening_bell;
 mod press_art;
 mod public_universe;
 mod ranking_snapshots;
@@ -21,6 +22,7 @@ mod restart;
 mod rules_cli;
 mod runtime;
 mod runtime_cli;
+mod salvage;
 mod serving;
 mod setup_cli;
 mod ship_appearances;
@@ -76,6 +78,12 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 async fn run_main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
+    if args.get(1).is_some_and(|s| s == "opening-bell") {
+        return opening_bell::run(&args[2..]).await;
+    }
+    if args.get(1).is_some_and(|v| v == "opening-salvage") {
+        return salvage::command(&args[2..]).await;
+    }
     if args.len() == 3 && args[1] == "newspaper" && args[2] == "--help" {
         println!("{}", newspaper_cli::HELP);
         return Ok(());

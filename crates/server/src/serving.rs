@@ -257,6 +257,18 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
             drain_rx.clone(),
         )))
     });
+    let _bell = serve.role.runs_worker().then(|| {
+        BackgroundTask(tokio::spawn(crate::opening_bell::worker(
+            store.clone(),
+            drain_rx.clone(),
+        )))
+    });
+    let _salvage = serve.role.runs_worker().then(|| {
+        BackgroundTask(tokio::spawn(crate::salvage::run(
+            store.clone(),
+            drain_rx.clone(),
+        )))
+    });
     let _ranking_snapshots = serve.role.runs_worker().then(|| {
         BackgroundTask(tokio::spawn(crate::ranking_snapshots::run(
             store.clone(),

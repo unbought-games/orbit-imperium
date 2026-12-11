@@ -335,6 +335,10 @@ where
         .route("/v1/universes/{id}/world", post(gameplay::query::<S>))
         .route("/v1/universes/{id}/rankings", post(gameplay::rankings::<S>))
         .route(
+            "/v1/universes/{id}/opening/salvage",
+            post(opening::salvage::<S>),
+        )
+        .route(
             "/v1/universes/{id}/opening/status",
             post(opening::handle::<false, S>),
         )
