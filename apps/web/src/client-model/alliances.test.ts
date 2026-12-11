@@ -619,3 +619,67 @@ it('retains a retry and its clock guidance on the specific application when the 
     },
   })
 })
+
+it('keeps the last membership and a rejected war command visible until the player acts', async () => {
+  const current = memberView()
+  const read = vi.fn().mockResolvedValue(current)
+  const lost = vi.fn()
+  const c = new AlliancesController({
+    read,
+    newId: () => 'offer',
+    command: vi.fn().mockRejectedValue({ status: 409 }),
+    onAccessLost: lost,
+  })
+  await c.refresh()
+  await c.run({ type: 'OfferPeace', alliance: 'alliance', war: 'war' })
+  const { error, failure } = c.store.getState()
+  expect(failure?.operation).toBe('OfferPeace')
+  const next = deferred<typeof current>()
+  read.mockReturnValueOnce(next.promise)
+  const background = c.refreshMembership()
+  expect(c.store.getState()).toMatchObject({
+    error,
+    failure,
+    view: current,
+    loading: true,
+  })
+  next.resolve(current)
+  await background
+  expect(c.store.getState()).toMatchObject({ error, failure, loading: false })
+  read.mockRejectedValueOnce({ status: 503 })
+  await c.refreshMembership()
+  expect(c.store.getState()).toMatchObject({
+    error,
+    failure,
+    view: current,
+    refreshFailure: { operation: 'Mine', status: 503 },
+  })
+  await c.refreshMembership()
+  expect(c.store.getState()).toMatchObject({
+    error,
+    failure,
+    view: current,
+    refreshFailure: undefined,
+  })
+  read.mockRejectedValueOnce({ status: 403 })
+  await c.refreshMembership()
+  expect(c.store.getState()).toMatchObject({
+    view: null,
+    failure: { operation: 'Mine', status: 403 },
+  })
+  expect(lost).toHaveBeenCalledOnce()
+})
+
+it('preserves a cursor recovery notice over a background membership read', async () => {
+  const current = memberView()
+  const read = vi.fn().mockResolvedValue(current)
+  const c = new AlliancesController({
+    read,
+    newId: () => 'id',
+    command: vi.fn(),
+  })
+  read.mockRejectedValueOnce({ status: 409 })
+  await c.refresh({ type: 'Detail', alliance: 'alliance', post_before: 'old' })
+  await c.refreshMembership()
+  expect(c.store.getState().notice).toContain('newest notices')
+})

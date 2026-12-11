@@ -1,5 +1,5 @@
 import { Diplomacy } from './diplomacy'
-import { WarError } from './war-error'
+import { MembershipReadError, PublicAllianceError, WarError } from './war-error'
 import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import {
   gameplayBanMessage,
@@ -191,7 +191,18 @@ function AllianceWorkspace({
     model.store,
     (state) => activeGameplayBanUntil(state) !== null,
   )
-  const busy = banned || state.busy || state.loading || !!state.pending
+  const membershipReadFailure =
+    state.refreshFailure ??
+    (state.error && state.failure?.operation === 'Mine'
+      ? state.failure
+      : undefined)
+  const commandError = state.failure?.operation === 'Mine' ? '' : state.error
+  const busy =
+    banned ||
+    state.busy ||
+    state.loading ||
+    !!state.pending ||
+    !!state.refreshFailure
   const complete = (action: Parameters<Run>[0]) => {
     if (
       (action.type === 'Accept' || action.type === 'Reject') &&
@@ -381,6 +392,14 @@ function AllianceWorkspace({
             </ButtonLink>
           )}
         </TaskHeader>
+        {membershipReadFailure && (
+          <MembershipReadError
+            condition={membershipReadFailure.condition}
+            status={membershipReadFailure.status}
+            retained={!!state.refreshFailure}
+            retry={() => void controller.refreshMembership()}
+          />
+        )}
         {welcome && initialAlliance ? (
           <AllianceWelcome
             universe={universe}
@@ -389,7 +408,7 @@ function AllianceWorkspace({
             view={state.view}
             run={run}
             busy={busy}
-            error={state.error}
+            error={commandError}
             retry={() => void controller.refresh()}
             pending={!!state.pending && !state.busy}
             retryCommand={() => void retryCommand()}
@@ -400,7 +419,7 @@ function AllianceWorkspace({
             loading={state.loading && !state.view}
             label="Loading alliances…"
           >
-            {state.error &&
+            {commandError &&
             state.failure &&
             warCommands.has(state.failure.operation) ? (
               <WarError
@@ -415,7 +434,7 @@ function AllianceWorkspace({
                 }
               />
             ) : (
-              state.error && (
+              commandError && (
                 <div>
                   <p role="alert">
                     {state.error === 'ActorBanned'
@@ -472,14 +491,8 @@ function AllianceWorkspace({
                   loading={!publicAlliance.data && !publicAlliance.error}
                   label="Loading alliance…"
                 >
-                  {publicAlliance.error ? (
-                    <>
-                      <p role="alert">{publicAlliance.error}</p>
-                      <Button onClick={publicAlliance.retry}>
-                        Retry public profile
-                      </Button>
-                    </>
-                  ) : publicAlliance.data ? (
+                  <PublicAllianceError result={publicAlliance} />
+                  {publicAlliance.data ? (
                     <>
                       <Summary summary={publicAlliance.data.summary} />
                       <Markdown text={publicAlliance.data.public_text} />
@@ -487,14 +500,14 @@ function AllianceWorkspace({
                         subject={publicAlliance.data.summary}
                         wars={publicAlliance.data.wars ?? []}
                         own={detail}
-                        busy={busy}
+                        busy={busy || !!publicAlliance.error}
                         run={run}
                       />
                       <Recruit
                         summary={publicAlliance.data.summary}
                         view={state.view}
                         run={run}
-                        busy={busy}
+                        busy={busy || !!publicAlliance.error}
                       />
                     </>
                   ) : null}

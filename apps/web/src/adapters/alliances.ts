@@ -3,7 +3,7 @@ import { commandId } from './command-id'
 import type { components } from '../contracts'
 import type { Binding } from '../client-model/commands'
 import { decodeResponse } from '../client-model/schema'
-import { request } from './http'
+import { HttpError, request } from './http'
 type S = components['schemas']
 export async function allianceQuery(
   binding: Binding,
@@ -104,7 +104,8 @@ export async function readPublicAlliance(
     },
   )
   if (!response.ok)
-    throw new Error(
+    throw new HttpError(
+      response.status,
       response.status === 404
         ? 'This alliance is no longer available.'
         : 'Alliance unavailable. Please try again.',
@@ -173,7 +174,8 @@ async function readRecruitment<T>(
     referrerPolicy: 'no-referrer',
   })
   if (!response.ok)
-    throw new Error(
+    throw new HttpError(
+      response.status,
       response.status === 404
         ? 'This invitation or universe is no longer available. Ask for a new link or browse recruiting alliances.'
         : 'Unable to load recruitment. Please try again.',

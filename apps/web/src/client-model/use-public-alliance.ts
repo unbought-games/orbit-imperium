@@ -1,43 +1,27 @@
-import { useCallback, useEffect, useState } from 'react'
-import { createStore } from 'zustand/vanilla'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useStore } from 'zustand'
-import type { components } from '../contracts'
-import { readRecruitmentAlliance } from '../adapters/alliances'
+import { publicAllianceResource } from './public-alliance'
 import { usePublicWarRefresh } from './use-public-war-refresh'
 export function usePublicAlliance(
   universe: string,
   alliance?: string,
   invitation?: string,
 ) {
-  const [store] = useState(() =>
-    createStore<{
-      data: components['schemas']['PublicAlliance'] | null
-      error: string
-    }>(() => ({ data: null, error: '' })),
+  const resource = useMemo(
+    () => publicAllianceResource(universe, alliance, invitation),
+    [universe, alliance, invitation],
   )
   const [retry, setRetry] = useState(0)
   const refresh = useCallback(() => setRetry((n) => n + 1), [])
   usePublicWarRefresh(!!(alliance || invitation), refresh)
   useEffect(() => {
-    store.setState({ data: null, error: '' })
-  }, [store, universe, alliance, invitation])
-  useEffect(() => {
     const abort = new AbortController()
-    if (alliance || invitation)
-      void readRecruitmentAlliance(universe, alliance, invitation, abort.signal)
-        .then((data) => {
-          if (!abort.signal.aborted) store.setState({ data, error: '' })
-        })
-        .catch((error: unknown) => {
-          if (!abort.signal.aborted)
-            store.setState({
-              error:
-                error instanceof Error
-                  ? error.message
-                  : 'Alliance unavailable.',
-            })
-        })
+    void resource.load(abort.signal)
     return () => abort.abort()
-  }, [store, universe, alliance, invitation, retry])
-  return { ...useStore(store), retry: refresh }
+  }, [resource, retry])
+  return {
+    ...useStore(resource.store),
+    operation: invitation ? 'ReadAllianceInvitation' : 'ReadPublicAlliance',
+    retry: refresh,
+  }
 }

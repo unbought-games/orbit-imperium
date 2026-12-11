@@ -1,3 +1,4 @@
+import { PublicAllianceError } from './war-error'
 import { LoadingRegion } from '../../ui/loading-region'
 import type { components } from '../../contracts'
 import { useGameSession } from '../../shell/session-context'
@@ -40,17 +41,13 @@ export function AllianceWelcome({
         Your empire is ready. Joining an alliance is optional—you can start
         playing whenever you like.
       </p>
+      <PublicAllianceError result={publicAlliance} label="Retry invitation" />
       <LoadingRegion
         contentClassName={styles.stack}
         loading={!data && !publicAlliance.error}
         label="Loading alliance…"
       >
-        {publicAlliance.error ? (
-          <>
-            <p role="alert">{publicAlliance.error}</p>
-            <Button onClick={publicAlliance.retry}>Retry invitation</Button>
-          </>
-        ) : data ? (
+        {data ? (
           <>
             <Summary summary={data.summary} />
             {data.summary.id === alliance && (
@@ -58,7 +55,7 @@ export function AllianceWelcome({
                 summary={data.summary}
                 view={view}
                 run={run}
-                busy={busy}
+                busy={busy || !!publicAlliance.error}
                 messageRows={3}
                 initialMessage={`Hi! I’d like to join ${data.summary.name}.`}
               />

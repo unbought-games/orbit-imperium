@@ -1,3 +1,4 @@
+import { transientAllianceReadCondition } from '../../client-model/public-alliance'
 import { usePublicWarRefresh } from '../../client-model/use-public-war-refresh'
 import { useCallback, useEffect, useState } from 'react'
 import { useStore } from 'zustand'
@@ -43,8 +44,13 @@ function WarDirectory({ model, ownAlliance }: Props) {
         if (current) setWars(view.wars ?? [])
       })
       .catch((error: unknown) => {
-        if (current)
-          setFailure(error instanceof Error ? error.message : 'Request failed')
+        if (!current) return
+        const temporary = transientAllianceReadCondition(error)
+        if (!temporary) setWars(null)
+        setFailure(
+          temporary ??
+            (error instanceof Error ? error.message : 'Request failed'),
+        )
       })
     return () => {
       current = false
@@ -56,27 +62,30 @@ function WarDirectory({ model, ownAlliance }: Props) {
       loading={!wars && !failure}
       label="Loading alliance wars…"
     >
-      {failure ? (
+      {failure && (
         <WarError
           operation="Wars"
           condition={failure}
-          message="The war list couldn’t be loaded. Try again."
+          message={
+            wars
+              ? 'The war list couldn’t be refreshed. You’re seeing the last loaded list.'
+              : 'The war list couldn’t be loaded. Try again.'
+          }
         >
           <Button variant="secondary" size="small" onClick={refresh}>
             Try again
           </Button>
         </WarError>
-      ) : (
-        wars && (
-          <WarList
-            wars={wars}
-            now={now}
-            partyLink={(party) => (
-              <WarPartyLink party={party} ownAlliance={ownAlliance} />
-            )}
-            empty="No wars are active or under notice."
-          />
-        )
+      )}
+      {wars && (
+        <WarList
+          wars={wars}
+          now={now}
+          partyLink={(party) => (
+            <WarPartyLink party={party} ownAlliance={ownAlliance} />
+          )}
+          empty="No wars are active or under notice."
+        />
       )}
     </LoadingRegion>
   )
