@@ -1,3 +1,4 @@
+mod achievements_cli;
 mod analytics;
 mod announcements_cli;
 mod audit_cli;
@@ -137,6 +138,10 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
         println!("{}", rankings_cli::HELP);
         return Ok(());
     }
+    if args.len() == 3 && args[1] == "achievements" && args[2] == "--help" {
+        println!("{}", achievements_cli::HELP);
+        return Ok(());
+    }
     let selected = command(&args)?;
     let setup = (selected == "setup")
         .then(|| setup_cli::parse(&args, |key| env::var(key).ok()))
@@ -181,6 +186,9 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     );
     match selected {
         "newspaper" => newspaper_cli::run(store, &args[2..]).await?,
+        "achievements" => {
+            achievements_cli::run(&store, achievements_cli::parse(&args[2..])?).await?
+        }
         "rankings" => rankings_cli::run(&store, rankings_cli::parse(&args[2..])?).await?,
         "bots" => bots_cli::run(&store, bots_cli::parse(&args)?).await?,
         "setup" => setup_cli::run(&store, setup.ok_or("missing setup options")?).await?,
@@ -272,6 +280,7 @@ fn command(args: &[String]) -> Result<&str, Box<dyn Error>> {
         "bots" => { bots_cli::parse(args)?; Ok(name) },
         "universe" | "setup" => Ok(name),
         "runtime" => { runtime_cli::parse(args)?; Ok(name) },
+        "achievements" => { achievements_cli::parse(&args[2..])?; Ok(name) },
         "rankings" => { rankings_cli::parse(&args[2..])?; Ok(name) },
         "rules" => { rules_cli::parse_rules_cli(args)?; Ok(name) },
         "audit" => { audit_cli::parse(args)?; Ok(name) },

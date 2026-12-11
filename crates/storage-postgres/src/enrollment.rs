@@ -358,6 +358,8 @@ impl PgStore {
                 machine_sleep.is_none(),
             )
             .await?;
+            crate::achievements::earning::on_enrollment(&mut tx, u, enrollment_epoch, player, at)
+                .await?;
             if machine_sleep.is_none() {
                 crate::community_rewards::capture_first_join(&mut tx, account, false).await?;
                 crate::arrival::enroll(&mut tx, u, player).await?;

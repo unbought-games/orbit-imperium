@@ -1,3 +1,9 @@
+mod battles;
+mod docks;
+pub(crate) mod earning;
+pub(crate) mod intelligence;
+mod logistics;
+mod shortage;
 use crate::*;
 
 const DEFINITIONS: &str = include_str!("../../../rules/content/achievements.json");
@@ -29,4 +35,19 @@ impl PgStore {
         ).bind(DEFINITIONS).execute(&self.pool).await.map_err(db_error)?;
         Ok(())
     }
+}
+
+pub(super) fn is_military(ship: orbit_engine::ShipType) -> bool {
+    use orbit_engine::ShipType::*;
+    matches!(
+        ship,
+        LightFighter
+            | HeavyFighter
+            | Cruiser
+            | Battleship
+            | Battlecruiser
+            | Bomber
+            | Destroyer
+            | Dreadnought
+    )
 }
