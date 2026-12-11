@@ -2,6 +2,12 @@
 
 Run `orbit` from the deployed season image in the operator environment with its existing `DATABASE_URL`. Use the configured Andromeda universe UUID. The inspected epoch identifies this campaign run. Migration 0083 starts empty. A server restart or a new epoch starts no beat by itself.
 
+## Command orb clues
+
+During the signal beat the command orb can pick up ten rotating transmissions about the edge of Galaxy 1. Each player has a 15-second listening window every six minutes, aligned to the server clock across devices. Busy or hidden screens can miss a transmission. The client reads opening status before displaying a clue. Reading the clue preserves first discovery. With reduced motion, the same text appears without the distortion.
+
+Keep the opening-weekend rollouts quiet on Discord and the public website. Set `publish_news` to `"false"` on the controlled infra dispatch and verify the skipped news job. Skip command-orb release highlights. The clues and character transmissions are part of gameplay.
+
 ## Release a beat
 
 Set `OPEN_AT` and `DAWN_AT` to the owner's approved RFC3339 instants, including the UTC offset. Keep those exact values with the release receipt for retry. Run these commands in the operator shell.

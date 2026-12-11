@@ -669,3 +669,39 @@ test('shared inbox removes reports deleted elsewhere from the Reports route, bad
     path: `${output}/reconciled-new-report-${width}x${height}.png`,
   })
 })
+
+test('an ordinary overview receives the outer survey through the orb without recording a visit', async ({ page }) => {
+  const edge = 1_800_000_000_002 // Fixture player 2's six-minute boundary.
+  const start = new Date(edge - 20_000)
+  await page.clock.install({ time: new Date(start.getTime() - 1000) })
+  await page.clock.pauseAt(start)
+  await installGameFixture(page, {
+    protocol: 4, sampledAt: edge - 20_000, missions: emptyMissions(),
+    dimensions: { galaxies: 1, systems_per_galaxy: 100 },
+  })
+  const prefix = '/v1/universes/' + binding.universe + '/opening/'
+  const operations: string[] = []
+  await page.route(url => url.pathname.startsWith(prefix), async route => {
+    const request = route.request()
+    const operation = new URL(request.url()).pathname.slice(prefix.length)
+    operations.push(operation)
+    expect(request.method()).toBe('POST')
+    expect(request.postDataJSON().binding).toEqual(binding)
+    expect(operation).toBe('status')
+    await route.fulfill({ json: { beat: 'signal', discovery: null } })
+  })
+  await withBootstrapResponse(page, () => page.goto(`/u/andromeda/b/${body.id}/overview`))
+  const orb = page.getByTestId('command-orb')
+  await expect(orb).toBeVisible()
+  const clue = page.locator('[data-orb-hint]')
+  await withFixtureResponse(page, r => new URL(r.url()).pathname === prefix + 'status', async () => {
+    await page.clock.fastForward(21_000)
+    await expect(clue).toBeVisible()
+  })
+  await expect(orb.locator('[data-glitch="tear"]')).toBeVisible()
+  await expect(page.getByRole('status').filter({hasText:await clue.innerText()})).toHaveCount(1)
+  await diagnosticScreenshot(page, {path: 'test-results/outer-survey-' + page.viewportSize()?.width + '.png'})
+  await page.clock.fastForward(16_000)
+  await expect(clue).toHaveCount(0)
+  expect(operations).toEqual(['status'])
+})

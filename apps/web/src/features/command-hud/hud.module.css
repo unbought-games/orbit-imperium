@@ -151,6 +151,13 @@
   background: #081a25f5;
   text-shadow: 0 0 12px rgba(var(--hud-rgb), 0.8);
 }
+.orbCaption.signalHint {
+  width: max-content;
+  max-width: min(34ch, calc(100vw - 40px));
+  white-space: normal;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
 .typedCaption {
   letter-spacing: 0;
   animation: captionFade var(--caption-life) linear both !important;
