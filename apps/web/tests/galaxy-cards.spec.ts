@@ -17,7 +17,12 @@ import {
   id,
 } from './fixtures/game'
 import type { components } from '../src/contracts'
-import { trackFixtureResponses, withFixtureResponse, withBootstrapResponse } from './fixtures/responses'
+import {
+  trackFixtureResponses,
+  withFixtureResponse,
+  withFixtureResponseStatus,
+  withBootstrapResponse,
+} from './fixtures/responses'
 
 async function setup(
   page: Page,
@@ -978,6 +983,8 @@ test('the last occupied system opens a bookmarkable wormhole and returns through
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const opening = '/v1/universes/' + binding.universe + '/opening/'
+  await page.clock.install()
+  let signalUnavailable = true
   let visits = 0
   await page.route(
     (url) => url.pathname.startsWith(opening),
@@ -988,6 +995,10 @@ test('the last occupied system opens a bookmarkable wormhole and returns through
       expect(matchesFixtureContext(request.postDataJSON())).toBe(true)
       const operation = new URL(request.url()).pathname.slice(opening.length)
       expect(['status', 'discover']).toContain(operation)
+      if (operation === 'status' && signalUnavailable) {
+        await route.fulfill({ status: 503, json: { code: 'Unavailable' } })
+        return
+      }
       if (operation === 'discover') visits++
       await route.fulfill({
         json: {
@@ -1011,7 +1022,16 @@ test('the last occupied system opens a bookmarkable wormhole and returns through
         new URL(r.url()).pathname === opening + operation,
       action,
     )
-  await read('status', () =>
+  const unavailable = (action: () => Promise<unknown>) =>
+    withFixtureResponseStatus(
+      page,
+      (response) =>
+        response.request().method() === 'POST' &&
+        new URL(response.url()).pathname === opening + 'status',
+      action,
+      503,
+    )
+  await unavailable(() =>
     setup(page, null, {
       bodies: [
         { ...body, coordinates: { galaxy: 1, system: 100, position: 1 } },
@@ -1028,6 +1048,18 @@ test('the last occupied system opens a bookmarkable wormhole and returns through
   const occupied = rows(page).first()
   await expect(occupied).toContainText('Your planet')
   expect(visits).toBe(0)
+  const failedSignal = page
+    .getByRole('alert')
+    .filter({ hasText: 'The outer system signal could not be checked.' })
+  await expect(failedSignal).toBeVisible()
+  const next = page.getByRole('button', { name: 'Next system' })
+  await expect(next).toBeDisabled()
+  signalUnavailable = false
+  await read('status', async () => {
+    await page.clock.fastForward(30_000)
+    await expect(next).toBeEnabled()
+  })
+  await expect(failedSignal).toHaveCount(0)
   await read('discover', () =>
     page.getByRole('button', { name: 'Next system' }).click(),
   )
@@ -1054,10 +1086,18 @@ test('the last occupied system opens a bookmarkable wormhole and returns through
     scene.getByText('“Galaxy one. System one hundred and—”'),
   ).toBeVisible()
   await expect(scene.getByText(/signal cuts out/)).toBeVisible()
-  await withGalaxyResponse(page, () =>
-    page.getByRole('button', { name: 'Previous system' }).click(),
-  )
-  await expect(page).toHaveURL(/\/galaxy\?galaxy=1&system=100$/)
-  await expect(occupied).toContainText('Your planet')
+  const bookmark = page.url()
+  const previous = page.getByRole('button', { name: 'Previous system' })
+  const returnToMap = async () => {
+    await expect(previous).toBeEnabled()
+    await withGalaxyResponse(page, () => previous.click())
+    await expect(page).toHaveURL(/\/galaxy\?galaxy=1&system=100$/)
+    await expect(occupied).toContainText('Your planet')
+  }
+  await returnToMap()
+  signalUnavailable = true
+  await unavailable(() => page.goto(bookmark))
+  await expect(failedSignal).toBeVisible()
+  await returnToMap()
   expect(visits).toBe(1)
 })

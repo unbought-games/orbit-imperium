@@ -5,6 +5,8 @@ import { HttpError } from '../../adapters/http'
 import { openingRequest, type OpeningOperation } from './opening-api'
 import { ContractDataError } from '../../client-model/contract-error'
 
+const pollInterval = 30_000
+
 type Reading = { scope: string; open: boolean; observed: boolean }
 type Failure = { scope: string; operation: OpeningOperation; report: string }
 
@@ -40,7 +42,7 @@ export function useOpening(
         if (!live) return
         setReading({ scope, ...value })
         setFailure(null)
-        if (!value.open) timer = setTimeout(read, 30_000)
+        if (!value.open) timer = setTimeout(read, pollInterval)
       } catch (error) {
         if (!live) return
         const condition =
@@ -49,6 +51,19 @@ export function useOpening(
             : error instanceof ContractDataError
               ? 'Invalid opening status'
               : 'Network request did not complete'
+        if (operation === 'status' && !(error instanceof ContractDataError)) {
+          const http = error instanceof HttpError ? error : null
+          if (
+            !http ||
+            http.status >= 500 ||
+            http.status === 429 ||
+            http.status === 408
+          )
+            timer = setTimeout(
+              read,
+              Math.max(pollInterval, http?.retryAfterMs ?? 0),
+            )
+        }
         setFailure({
           scope,
           operation,

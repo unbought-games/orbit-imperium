@@ -23,6 +23,7 @@ export function GalaxyNavigation({
   galaxies,
   systems,
   wormholeOpen = false,
+  atObservation = false,
   browse,
   fleetSlots,
 }: {
@@ -31,6 +32,7 @@ export function GalaxyNavigation({
   galaxies: number
   systems: number
   wormholeOpen?: boolean
+  atObservation?: boolean
   browse: (galaxy: number, system: number) => void
   fleetSlots?: ReactNode
 }) {
@@ -60,7 +62,7 @@ export function GalaxyNavigation({
     galaxy >= 1 &&
     galaxy <= galaxies &&
     system > 1 &&
-    system <= systemLimit(galaxy)
+    (system <= systemLimit(galaxy) || atObservation)
   const canNext =
     galaxy >= 1 &&
     galaxy <= galaxies &&

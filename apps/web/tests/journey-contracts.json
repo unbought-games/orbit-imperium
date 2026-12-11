@@ -454,7 +454,7 @@
     "titlePath": [
       "the last occupied system opens a bookmarkable wormhole and returns through the same controls"
     ],
-    "risk": "The season's next arrow must enter a real, reloadable observation with its own visit request and return to the occupied map."
+    "risk": "The edge must recover from a temporary signal outage, enter a reloadable observation with its own visit request, and allow a return from the bookmark even if status is unavailable."
   },
   {
     "file": "galaxy-cards.spec.ts",

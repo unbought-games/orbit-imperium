@@ -228,6 +228,7 @@ export function Galaxy({
         galaxies={model.settings?.galaxies ?? 1}
         systems={model.settings?.systems_per_galaxy ?? 5}
         wormholeOpen={opening.open}
+        atObservation={address101}
         browse={browse}
         fleetSlots={
           espionage.state.view?.protocol === 4 && (
