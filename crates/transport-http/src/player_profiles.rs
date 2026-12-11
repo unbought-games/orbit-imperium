@@ -10,6 +10,8 @@ use unbought_auth::{ProfileError, ProfileSnapshot, PublicProfile, PublicProfileC
 #[derive(Clone, Serialize)]
 pub struct PlayerDisplay {
     #[serde(skip_serializing_if = "Option::is_none")]
+    war_with_viewer: Option<WarWindow>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     marks: Option<Vec<CosmeticMark>>,
     #[serde(skip)]
     pub(super) account_cosmetics: Option<AccountCosmeticObservation>,
@@ -262,6 +264,7 @@ impl AccountProfiles {
                     .as_ref()
                     .map_or(expires_at, |o| o.expires_at.min(expires_at));
                 PlayerDisplay {
+                    war_with_viewer: None,
                     marks: None,
                     account_cosmetics,
                     identity: None,
@@ -328,6 +331,7 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
         identities
             .into_iter()
             .map(|i| PlayerDisplay {
+                war_with_viewer: None,
                 marks: None,
                 account_cosmetics: None,
                 identity: None,
@@ -422,6 +426,7 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
             });
         }
         player.alliance = alliances.remove(&player.player);
+        player.war_with_viewer = player.alliance.as_ref().and_then(|a| a.war_with_viewer);
         if let Some(a) = &mut player.alliance
             && let Some(identity) = &mut a.visual_identity
         {
@@ -451,6 +456,7 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
 pub(super) async fn archive_display<S: GameStore + IdentityStore>(
     s: &HttpState<S>,
     p: &EmpireProfile,
+    viewer: Option<Principal>,
 ) -> Result<Option<serde_json::Value>, Problem> {
     if p.removed {
         return Ok(None);
@@ -468,6 +474,7 @@ pub(super) async fn archive_display<S: GameStore + IdentityStore>(
         identities
             .into_iter()
             .map(|i| PlayerDisplay {
+                war_with_viewer: None,
                 marks: None,
                 account_cosmetics: None,
                 identity: None,
@@ -487,6 +494,27 @@ pub(super) async fn archive_display<S: GameStore + IdentityStore>(
     let Some(display) = displays.first_mut() else {
         return Ok(None);
     };
+    if let Some(viewer) = viewer.filter(|v| !p.closed && v.player != PlayerId(p.player)) {
+        let binding = Binding {
+            account: viewer.account,
+            player: viewer.player,
+            universe,
+            epoch: Epoch(p.epoch),
+        };
+        match s
+            .game
+            .player_alliances(viewer, binding, vec![PlayerId(p.player)])
+            .await
+        {
+            Ok(identities) => {
+                display.war_with_viewer = identities
+                    .get(&PlayerId(p.player))
+                    .and_then(|a| a.war_with_viewer)
+            }
+            Err(ServiceError::NotFound | ServiceError::EpochChanged) => {}
+            Err(err) => return Err(err.into()),
+        }
+    }
     if let Some(c) = &s.customization {
         let equipped = s
             .updates

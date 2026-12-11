@@ -520,7 +520,8 @@ async fn alliance_scores_capture_membership_and_value_together_and_keep_closing_
                 "presentation",
                 "public_text",
                 "summary",
-                "universe_name"
+                "universe_name",
+                "wars"
             ]
         );
         assert!(public_json["presentation"].get("hall").is_none());

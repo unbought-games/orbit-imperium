@@ -796,16 +796,25 @@ fn combat_encounters(
                 .ok_or_else(|| invariant("missing target presence"))?;
             let presence = inactivity(policy.last_presence_at, i.at)?;
             if qualifying_attack_contact(f.intent.mission, presence, &result.battle.outcome) {
-                counted_attackers
-                    .entry(f.owner)
-                    .and_modify(|t| *t = (*t).max(f.launched_at))
-                    .or_insert(f.launched_at);
+                let exempt_war = w.war_relations.exempt_fleet(
+                    f.owner,
+                    expected_owner,
+                    f.war_launch.as_ref(),
+                    i.at,
+                );
+                if exempt_war.is_none() {
+                    counted_attackers
+                        .entry(f.owner)
+                        .and_modify(|t| *t = (*t).max(f.launched_at))
+                        .or_insert(f.launched_at);
+                }
                 let report = ReportId(derived_id(
                     i.id,
                     &format!("report:Combat:{}", attackers[0].id),
                 ));
                 audits.push(
                     serde_json::to_value(AttackEvidence {
+                        exempt_war,
                         kind: "AttackEvidence".into(),
                         schema: 1,
                         universe: s.universe,

@@ -1,10 +1,10 @@
 import Foundation
 
 extension GameStore {
-    static let allianceHeaders = ["X-Orbit-Alliance-Presentation": "1", "X-Orbit-Insignia": "5"]
+    static let allianceHeaders = ["X-Orbit-Alliance-Wars": "1", "X-Orbit-Alliance-Presentation": "1", "X-Orbit-Insignia": "5"]
 
     func socialQuery(_ query: JSONValue) async throws -> JSONValue {
-        try await read("social/query", fields: ["query": query])
+        try await read("social/query", fields: ["query": query], headers: ["X-Orbit-Alliance-Wars": "1"])
     }
 
     func allianceQuery(_ query: JSONValue) async throws -> JSONValue {

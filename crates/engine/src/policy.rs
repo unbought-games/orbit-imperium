@@ -265,6 +265,8 @@ fn check_action_policy(
 /// Counts are deduplicated by battle and attacker.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AttackEvidence {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exempt_war: Option<uuid::Uuid>,
     pub kind: String,
     pub schema: u32,
     pub universe: UniverseId,

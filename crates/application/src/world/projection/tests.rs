@@ -27,6 +27,7 @@ fn fleet(n: u128, owner: PlayerId, target: PlayerId, leg: MissionLeg) -> Mission
         speed_percent: 100,
     };
     MissionFleet {
+        war_launch: None,
         raid: None,
         return_reason: None,
         id: FleetId(Uuid::from_u128(n)),

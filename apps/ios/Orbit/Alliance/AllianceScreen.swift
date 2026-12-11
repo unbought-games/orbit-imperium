@@ -32,7 +32,7 @@ struct AllianceScreen: View {
             }
         }
         .background(OrbitPalette.background)
-        .task(id: game.player?.epoch) { await model.refresh(game: game) }
+        .task(id: "\(game.player?.epoch ?? "")-\(game.revision)") { await model.refresh(game: game) }
         .onChange(of: game.communityRevision) { _, _ in
             model.confirmed(game.lastCommunityAction)
             Task { if !model.sending { await model.refresh(game: game) } }

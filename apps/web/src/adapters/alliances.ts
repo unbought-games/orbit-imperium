@@ -19,7 +19,11 @@ export async function allianceQuery(
       { context: { binding, request_id }, query },
       csrf,
       10000,
-      { 'X-Orbit-Alliance-Presentation': '1', 'X-Orbit-Insignia': '5' },
+      {
+        'X-Orbit-Alliance-Presentation': '1',
+        'X-Orbit-Insignia': '5',
+        'X-Orbit-Alliance-Wars': '1',
+      },
     ),
   )
   if (
@@ -70,7 +74,11 @@ export async function allianceCommand(
       { context: { binding, request_id }, ...authored },
       csrf,
       10000,
-      { 'X-Orbit-Alliance-Presentation': '1', 'X-Orbit-Insignia': '5' },
+      {
+        'X-Orbit-Alliance-Presentation': '1',
+        'X-Orbit-Insignia': '5',
+        'X-Orbit-Alliance-Wars': '1',
+      },
     ),
   )
   if (result.command_id !== command.command_id)

@@ -4,7 +4,9 @@ use orbit_application::*;
 use orbit_engine::*;
 use sqlx::Row;
 mod bashing;
+mod war_relations;
 use std::collections::{BTreeMap, BTreeSet};
+pub(crate) use war_relations::{war_departure_count, war_relations};
 async fn records<T: serde::de::DeserializeOwned>(
     tx: &mut Tx<'_>,
     u: UniverseId,
@@ -701,8 +703,11 @@ pub(crate) async fn load_selected(
     .fetch_all(&mut **tx)
     .await
     .map_err(db_error)?;
-    let (attack_contacts, bashing_bans) =
+    let (attack_contacts, bashing_bans, mut war_relations) =
         bashing::for_event(tx, u, epoch, input, &fleets, &attack_groups).await?;
+    if let Some(context) = war_relations::for_launch(tx, u, epoch, input, input_id).await? {
+        war_relations = context;
+    }
     s.world = Some(WorldFacts {
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
@@ -731,6 +736,7 @@ pub(crate) async fn load_selected(
         homeworlds,
         planet_slots,
         records: WorldRecords {
+            war_relations,
             attack_contacts,
             bashing_bans,
             destroyed_moons,
@@ -1453,13 +1459,8 @@ impl PgStore {
             selected,
         )
         .await?;
-        if let Some(WorldQueryKind::FleetQuote { intent }) = query
-            && matches!(intent.mission, Mission::Attack | Mission::DestroyMoon)
-            && let MissionDestination::Body { id, .. } = intent.destination
-        {
-            let world = state.world.as_mut().ok_or(StoreError::CorruptData)?;
-            world.records.attack_contacts =
-                bashing::contacts(tx, b.universe, b.epoch, id, &[b.player], at).await?;
+        if let Some(query) = query {
+            war_relations::hydrate_view(tx, b, &mut state, query, at).await?;
         }
         let rev =
             sqlx::query_scalar("SELECT revision FROM viewer_heads WHERE universe=$1 AND player=$2")

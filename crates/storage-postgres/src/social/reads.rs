@@ -288,13 +288,19 @@ async fn circulars(
     }
     for r in rows {
         let sender = PlayerId(r.try_get("sender").map_err(db_error)?);
+        let automated: bool = r.try_get("automated").map_err(db_error)?;
         v.circulars.push(SocialCircular {
+            automated,
             id: r.try_get("id").map_err(db_error)?,
             alliance: r.try_get("alliance").map_err(db_error)?,
             alliance_name: r.try_get("alliance_name").map_err(db_error)?,
             alliance_tag: r.try_get("alliance_tag").map_err(db_error)?,
-            sender,
-            sender_name: known_player(tx, b, sender).await?,
+            sender: (!automated).then_some(sender),
+            sender_name: if automated {
+                "Alliance war office".into()
+            } else {
+                known_player(tx, b, sender).await?
+            },
             body: r.try_get("body").map_err(db_error)?,
             sent_at: r.try_get("sent_at").map_err(db_error)?,
             read: r

@@ -3221,6 +3221,9 @@
               ]
             },
             "description": "Opt in to the alliance presentation/recruitment extension. Omission retains the legacy projection."
+          },
+          {
+            "$ref": "#/components/parameters/AllianceWarsCapability"
           }
         ],
         "responses": {
@@ -3384,6 +3387,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AllianceWarsCapability"
           }
         ],
         "responses": {
@@ -4178,6 +4184,9 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "$ref": "#/components/parameters/AllianceWarsCapability"
           }
         ],
         "responses": {
@@ -13442,9 +13451,14 @@
             "type": "object",
             "description": "Present when the sender's own fleets could exceed the rolling attack limit.",
             "properties": {
-              "rule": { "type": "string", "description": "Official bashing rule, with paragraphs separated by blank lines." }
+              "rule": {
+                "type": "string",
+                "description": "Official bashing rule, with paragraphs separated by blank lines."
+              }
             },
-            "required": ["rule"],
+            "required": [
+              "rule"
+            ],
             "additionalProperties": false
           },
           "moon_destruction": {
@@ -15210,6 +15224,9 @@
             "minLength": 1,
             "maxLength": 40,
             "description": "Public planet name; omitted until named. Display the body kind as the fallback."
+          },
+          "war_with_viewer": {
+            "$ref": "#/components/schemas/WarWindow"
           }
         },
         "required": [
@@ -18121,6 +18138,9 @@
             "items": {
               "$ref": "#/components/schemas/CosmeticMark"
             }
+          },
+          "war_with_viewer": {
+            "$ref": "#/components/schemas/WarWindow"
           }
         },
         "required": [
@@ -19737,7 +19757,8 @@
           "AssignRoles",
           "KickMembers",
           "ViewAudit",
-          "SendCircular"
+          "SendCircular",
+          "ManageWars"
         ]
       },
       "AllianceRecruitment": {
@@ -20163,6 +20184,16 @@
           },
           "presentation": {
             "$ref": "#/components/schemas/MemberAlliancePresentation"
+          },
+          "wars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllianceWar"
+            }
+          },
+          "war_departure_count": {
+            "type": "integer",
+            "minimum": 0
           }
         },
         "required": [
@@ -20192,6 +20223,12 @@
           },
           "presentation": {
             "$ref": "#/components/schemas/PublicAlliancePresentation"
+          },
+          "wars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllianceWar"
+            }
           }
         },
         "required": [
@@ -20295,6 +20332,19 @@
               "alliance",
               "post_before"
             ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "Wars"
+              }
+            },
+            "required": [
+              "type"
+            ]
           }
         ]
       },
@@ -20355,6 +20405,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AllianceApplication"
+            }
+          },
+          "wars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AllianceWar"
             }
           }
         },
@@ -20886,6 +20942,121 @@
               "type",
               "alliance",
               "edits"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "DeclareWar"
+              },
+              "alliance": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "opponent": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "alliance",
+              "opponent"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "OfferPeace"
+              },
+              "alliance": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "war": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "alliance",
+              "war"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "DeclinePeace"
+              },
+              "alliance": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "war": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "alliance",
+              "war"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "AcceptPeace"
+              },
+              "alliance": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "war": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "alliance",
+              "war"
+            ]
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "SurrenderWar"
+              },
+              "alliance": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "war": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "alliance",
+              "war"
             ]
           }
         ]
@@ -22080,7 +22251,6 @@
           "alliance",
           "alliance_name",
           "alliance_tag",
-          "sender",
           "sender_name",
           "body",
           "sent_at",
@@ -22117,8 +22287,37 @@
           },
           "read": {
             "type": "boolean"
+          },
+          "automated": {
+            "type": "boolean"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "required": [
+                "automated"
+              ],
+              "properties": {
+                "automated": {
+                  "const": true
+                }
+              }
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "sender"
+                ]
+              }
+            },
+            "else": {
+              "required": [
+                "sender"
+              ]
+            }
+          }
+        ]
       },
       "SocialView": {
         "type": "object",
@@ -32780,6 +32979,117 @@
           "building_energy"
         ],
         "additionalProperties": false
+      },
+      "WarWindow": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "starts_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "ends_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "starts_at",
+          "ends_at"
+        ]
+      },
+      "WarAlliance": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "tag"
+        ]
+      },
+      "AllianceWar": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "declarer": {
+            "$ref": "#/components/schemas/WarAlliance"
+          },
+          "opponent": {
+            "$ref": "#/components/schemas/WarAlliance"
+          },
+          "declared_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "starts_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "ends_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "truce_until": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "peace_offered_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "end_reason": {
+            "enum": [
+              "peace",
+              "surrender",
+              "disbanded",
+              null
+            ]
+          },
+          "ended_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "id",
+          "declarer",
+          "opponent",
+          "declared_at",
+          "starts_at",
+          "ends_at",
+          "truce_until",
+          "peace_offered_by",
+          "end_reason",
+          "ended_by"
+        ]
       }
     },
     "securitySchemes": {
@@ -32827,6 +33137,18 @@
           ]
         },
         "description": "Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream."
+      },
+      "AllianceWarsCapability": {
+        "name": "X-Orbit-Alliance-Wars",
+        "in": "header",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "1"
+          ]
+        },
+        "description": "Expose ManageWars and automated circulars to interactive clients. Programmatic credentials receive the current representation by default."
       }
     }
   },
@@ -32846,6 +33168,7 @@
       "alliance.join": "write",
       "alliance.kick": "write",
       "alliance.leave": "write",
+      "alliance.manage_wars": "write",
       "alliance.mine": "read",
       "alliance.pin_post": "write",
       "alliance.reject": "write",
@@ -32855,6 +33178,7 @@
       "alliance.set_recruitment": "write",
       "alliance.transfer": "write",
       "alliance.update": "write",
+      "alliance.wars": "read",
       "alliance.withdraw": "write",
       "alliance_media.catalog": "read",
       "alliance_media.delete": "write",
@@ -33010,6 +33334,11 @@
             "alliance.accept"
           ]
         },
+        "AcceptPeace": {
+          "requires": [
+            "alliance.manage_wars"
+          ]
+        },
         "Apply": {
           "requires": [
             "alliance.apply"
@@ -33028,6 +33357,16 @@
         "CreatePost": {
           "requires": [
             "alliance.create_post"
+          ]
+        },
+        "DeclareWar": {
+          "requires": [
+            "alliance.manage_wars"
+          ]
+        },
+        "DeclinePeace": {
+          "requires": [
+            "alliance.manage_wars"
           ]
         },
         "DeletePost": {
@@ -33065,6 +33404,11 @@
             "alliance.leave"
           ]
         },
+        "OfferPeace": {
+          "requires": [
+            "alliance.manage_wars"
+          ]
+        },
         "PinPost": {
           "requires": [
             "alliance.pin_post"
@@ -33093,6 +33437,11 @@
         "SetRecruitmentProfile": {
           "requires": [
             "alliance.set_recruitment"
+          ]
+        },
+        "SurrenderWar": {
+          "requires": [
+            "alliance.manage_wars"
           ]
         },
         "Transfer": {
@@ -33142,6 +33491,11 @@
         "Mine": {
           "requires": [
             "alliance.mine"
+          ]
+        },
+        "Wars": {
+          "requires": [
+            "alliance.wars"
           ]
         }
       },

@@ -14,6 +14,19 @@ struct AlliancePublicPage: View {
             if let data {
                 AlliancePublicPresentation(data: data) {
                     AllianceRecruitment(model: model, summary: data["summary"])
+                    if !data["wars"].arrayValue.isEmpty {
+                        Text("Alliance wars").font(.headline).accessibilityAddTraits(.isHeader)
+                        AllianceWarRows(model: model, wars: data["wars"].arrayValue, alliance: data["summary"]["id"], manage: true)
+                    }
+                    if model.can("ManageWars"), data["summary"]["id"] != model.detail["summary"]["id"],
+                       !model.detail["wars"].arrayValue.contains(where: {
+                           ($0["declarer"]["id"] == data["summary"]["id"] || $0["opponent"]["id"] == data["summary"]["id"]) &&
+                           Double($0["truce_until"].intValue ?? 0) > game.serverNow.timeIntervalSince1970 * 1000
+                       }) {
+                        AdminConfirm(title: "Declare war", message: "Members of both alliances will receive a circular. After 24 hours of public notice, attacks between your alliance and \(data["summary"].allianceText("name")) are exempt from bashing for up to 14 days.") {
+                            Task { _ = await model.adminCommand("DeclareWar", ["opponent":data["summary"]["id"]], game: game) }
+                        }.buttonStyle(.bordered).controlSize(.large).disabled(model.busy)
+                    }
                 }
                 .toolbar {
                     if let url = AlliancePublicPresentation.publicURL(data["summary"]) {
@@ -30,16 +43,22 @@ struct AlliancePublicPage: View {
         .background(OrbitPalette.background)
         .allianceKeyboard()
         .navigationTitle("Public page").navigationBarTitleDisplayMode(.inline)
-        .task(id: "\(allianceID ?? "")-\(invitation ?? "")-\(attempt)-\(model.detail["revision"].intValue ?? 0)") {
-            do {
-                let next = try await AllianceAPI.publicPage(id: allianceID, invitation: invitation, game: game)
-                if !Task.isCancelled { data = next; failed = false }
-            } catch {
-                guard !Task.isCancelled else { return }
-                failed = true
-                data = nil
-                game.report(error, operation: "Load public alliance page")
-            }
+        .task(id: "\(allianceID ?? "")-\(invitation ?? "")-\(attempt)-\(game.revision)-\(model.detail["revision"].intValue ?? 0)") {
+            repeat {
+                do {
+                    let next = try await AllianceAPI.publicPage(id: allianceID, invitation: invitation, game: game)
+                    try Task.checkCancellation()
+                    data = next
+                    failed = false
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    failed = true
+                    data = nil
+                    game.report(error, operation: "Load public alliance page")
+                    return
+                }
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            } while !Task.isCancelled
         }
     }
 }

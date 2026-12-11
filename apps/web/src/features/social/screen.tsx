@@ -208,7 +208,9 @@ function SocialWorkspace({
   useProfilePlayers([
     ...(state.list?.conversations.map((c) => c.contact.player) ?? []),
     ...(state.list?.contacts.map((c) => c.player) ?? []),
-    ...(state.list?.circulars.map((c) => c.sender) ?? []),
+    ...(state.list?.circulars.flatMap((c) =>
+      !c.automated && c.sender ? [c.sender] : [],
+    ) ?? []),
     ...(state.history?.contact ? [state.history.contact.player] : []),
   ])
   useReadPosition(

@@ -251,6 +251,7 @@ mod tests {
                         id,
                         AllianceRankingObservation {
                             alliance: AllianceIdentity {
+                                war_with_viewer: None,
                                 id,
                                 universe: UniverseId(Uuid::from_u128(100)),
                                 name: format!("Alliance {n}"),

@@ -145,11 +145,14 @@ pub struct SocialConversation {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SocialCircular {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub automated: bool,
     pub id: Uuid,
     pub alliance: Uuid,
     pub alliance_name: String,
     pub alliance_tag: String,
-    pub sender: PlayerId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sender: Option<PlayerId>,
     pub sender_name: String,
     pub body: String,
     pub sent_at: i64,

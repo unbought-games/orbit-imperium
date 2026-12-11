@@ -176,6 +176,12 @@ pub(super) fn mission(
     w.fleets.insert(
         id,
         MissionFleet {
+            war_launch: matches!(intent.mission, Mission::Attack | Mission::DestroyMoon)
+                .then(|| {
+                    w.war_relations
+                        .launch_protection(origin.owner, target.owner, i.at)
+                })
+                .flatten(),
             raid: None,
             return_reason: e.returning.then(|| {
                 e.return_reason

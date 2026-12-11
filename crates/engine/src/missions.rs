@@ -1111,6 +1111,9 @@ pub(crate) fn resolve(
                 w.lots.extend(lots);
             }
             let f = MissionFleet {
+                war_launch: target_owner
+                    .filter(|_| matches!(intent.mission, Mission::Attack | Mission::DestroyMoon))
+                    .and_then(|target| w.war_relations.launch_protection(owner, target, i.at)),
                 raid: None,
                 return_reason: None,
                 id,

@@ -1,3 +1,4 @@
+import { WarMark } from '../war-mark'
 import { IdentityEditor } from './identity-editor'
 import { useIdentityTitle } from '../../client-model/use-identity-title'
 import { ShareLink } from './share-link'
@@ -116,6 +117,12 @@ export function EmpireProfilePage({ player }: { player: string }) {
                 >
                   [{profile.alliance.tag}] {profile.alliance.name}
                 </a>
+                {display?.war_with_viewer && (
+                  <>
+                    {' '}
+                    <WarMark war={display.war_with_viewer} />
+                  </>
+                )}
               </p>
             )}
             <p className={styles.lede}>

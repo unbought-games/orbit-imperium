@@ -2,6 +2,10 @@ You may make up to six qualifying attacks on the same active planet or moon in a
 
 Attack wins and draws count, including attacks made only with probes. Each player in a group battle counts once, however many fleets they send. Every moon-destruction attempt that reaches combat counts once. Espionage, missiles, ordinary attack defeats, recalls, and missing targets are excluded.
 
+During an active alliance war, hits between members of the opposing alliances are exempt. Each attacker’s membership is checked at impact. The 24-hour declaration notice and seven-day truce follow ordinary bashing rules.
+
+When war ends, attacks launched against that opponent during the active war keep their exemption for up to 24 hours. The same grace applies if you are removed from your alliance or the target leaves theirs. The 24 hours start when protection is first lost. New launches follow the normal rule. If you leave your own alliance voluntarily, your outstanding attacks lose that protection immediately. Exempt hits never enter your rolling count.
+
 A seventh qualifying hit resolves and automatically bans your empire in this universe. The first three bashing bans last 1, 3, and 7 days and start vacation immediately. Orders already in flight still resolve. You can leave vacation when the ban ends. Fleets you sent before that ban began cannot trigger another ban for the same wave.
 
 From the fourth bashing ban onward, each ban lasts 7 days and leaves your empire open to attack.

@@ -6,6 +6,14 @@ export type AllianceDetail = S['AllianceDetail']
 export type AllianceAction = S['AllianceAction']
 export type AlliancePermission = S['AlliancePermission']
 export type AllianceRequest = Omit<S['AllianceCommandRequest'], 'context'>
+export const warCommands = new Set([
+  'DeclareWar',
+  'OfferPeace',
+  'AcceptPeace',
+  'DeclinePeace',
+  'SurrenderWar',
+])
+
 export const permissionLabels: Record<AlliancePermission, string> = {
   ViewMembers: 'View roster',
   ViewActivity: 'View coarse activity',
@@ -15,6 +23,7 @@ export const permissionLabels: Record<AlliancePermission, string> = {
   ManageRecruitment: 'Manage recruitment',
   PublishPosts: 'Publish notices',
   SendCircular: 'Send alliance circulars',
+  ManageWars: 'Declare war, negotiate peace and surrender',
   ManagePosts: 'Edit and delete others’ notices',
   PinPosts: 'Pin notices',
   ManageRoles: 'Create and edit roles',
@@ -144,6 +153,14 @@ export class AlliancesController {
     }
     void this.refresh({ type: 'Mine' })
   }
+  refreshMembership() {
+    if (this.settling || this.store.getState().pending) {
+      this.workspaceRefreshQueued = true
+      return
+    }
+    const current = this.store.getState().view?.alliance
+    void this.load({ type: 'Mine' }, current, false, true)
+  }
   refresh(query?: S['AllianceQuery']) {
     return this.load(
       query ?? newestPage(this.query),
@@ -232,6 +249,22 @@ export class AlliancesController {
                 (post) => !ids.has(post.id),
               ),
             ],
+          },
+        }
+      }
+      if (
+        preserveBoard &&
+        previous &&
+        view.alliance?.summary.id === previous.summary.id &&
+        view.alliance.revision === previous.revision &&
+        (previous.posts?.length ?? 0) > (view.alliance.posts?.length ?? 0)
+      ) {
+        view = {
+          ...view,
+          alliance: {
+            ...view.alliance,
+            posts: previous.posts,
+            next_post_before: previous.next_post_before,
           },
         }
       }
@@ -421,7 +454,9 @@ export class AlliancesController {
         this.store.setState({ lastReviewFailure: failure })
       const staleReview =
         status === 409 &&
-        (pending.action.type === 'Accept' || pending.action.type === 'Reject')
+        (pending.action.type === 'Accept' ||
+          pending.action.type === 'Reject' ||
+          warCommands.has(pending.action.type))
       if (newerRead || readGeneration !== this.readGeneration) {
         this.store.setState({
           busy: false,

@@ -122,6 +122,8 @@ pub fn alliance_detail(
         })
         .collect();
     Ok(Some(AllianceDetail {
+        wars: vec![],
+        war_departure_count: 0,
         presentation: Some(MemberAlliancePresentation {
             public: (&state.presentation).into(),
             hall: state.presentation.hall.clone(),
@@ -285,6 +287,7 @@ mod tests {
             );
         }
         let public = serde_json::to_value(PublicAlliance {
+            wars: vec![],
             presentation: None,
             summary: alliance_summary(UniverseId(Uuid::nil()), &s),
             public_text: s.public_text.clone(),

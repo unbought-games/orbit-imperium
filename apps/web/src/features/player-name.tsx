@@ -1,3 +1,4 @@
+import { WarMark } from './war-mark'
 import { EmpireInsignia } from './empire-insignia'
 import { PlayerProfile } from './player-profile'
 import { createContext, useContext, type Ref } from 'react'
@@ -21,6 +22,7 @@ export function PlayerName({
   names,
   alliance,
   linkAlliance = true,
+  showWar = true,
   showInsignia = true,
   showBotLabel,
   interactive = true,
@@ -34,6 +36,7 @@ export function PlayerName({
   names?: PlayerNames
   alliance?: AllianceIdentity | null
   linkAlliance?: boolean
+  showWar?: boolean
   showInsignia?: boolean
   showBotLabel?: boolean
   triggerRef?: Ref<HTMLElement>
@@ -86,21 +89,31 @@ export function PlayerName({
       )}
     </span>
   )
-  return interactive ? (
-    <PlayerProfile
-      openDossier={openDossier}
-      triggerRef={triggerRef}
-      truncate={truncate}
-      player={player}
-      name={name}
-      profile={profile}
-      alliance={affiliation}
-      bot={bot}
-      historical={historical !== undefined}
-    >
-      {identity}
-    </PlayerProfile>
-  ) : (
-    identity
+  return (
+    <>
+      {interactive ? (
+        <PlayerProfile
+          openDossier={openDossier}
+          triggerRef={triggerRef}
+          truncate={truncate}
+          player={player}
+          name={name}
+          profile={profile}
+          alliance={affiliation}
+          bot={bot}
+          historical={historical !== undefined}
+        >
+          {identity}
+        </PlayerProfile>
+      ) : (
+        identity
+      )}
+      {showWar && historical === undefined && profile?.war_with_viewer && (
+        <>
+          {' '}
+          <WarMark war={profile.war_with_viewer} />
+        </>
+      )}
+    </>
   )
 }

@@ -17,7 +17,8 @@ enum AllianceAuthority {
         ("PublishPosts", "Publish notices"), ("SendCircular", "Send alliance circulars"),
         ("ManagePosts", "Manage other players’ notices"), ("PinPosts", "Pin notices"),
         ("ManageRoles", "Manage roles"), ("AssignRoles", "Assign roles"),
-        ("KickMembers", "Remove members"), ("ViewAudit", "View audit history")
+        ("KickMembers", "Remove members"), ("ViewAudit", "View audit history"),
+        ("ManageWars", "Manage wars and peace")
     ]
 
     static func dependencies(_ permissions: Set<String>) -> Bool {

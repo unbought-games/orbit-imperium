@@ -67,7 +67,10 @@ pub(crate) fn bashing_risk(
 ) -> Result<bool, crate::GameError> {
     use crate::*;
     use std::collections::BTreeSet;
-    let MissionDestination::Body { id, .. } = intent.destination else {
+    let MissionDestination::Body {
+        id, expected_owner, ..
+    } = intent.destination
+    else {
         return Ok(false);
     };
     if !matches!(intent.mission, Mission::Attack | Mission::DestroyMoon) {
@@ -90,7 +93,16 @@ pub(crate) fn bashing_risk(
         .cloned()
         .unwrap_or_default();
     let mut groups = BTreeSet::new();
-    groups.extend(intent.attack_group);
+    let exempt = |launch, impact| {
+        records
+            .war_relations
+            .exempt_fleet(owner, expected_owner, launch, impact)
+            .is_some()
+    };
+    let stamp = records
+        .war_relations
+        .launch_protection(owner, expected_owner, at);
+    let mut count_proposal = !exempt(stamp.as_ref(), arrival);
     for fleet in records.fleets.values().filter(|f| {
         f.owner == owner
             && f.leg == MissionLeg::Outbound
@@ -98,14 +110,19 @@ pub(crate) fn bashing_risk(
             && matches!(f.intent.mission, Mission::Attack | Mission::DestroyMoon)
     }) {
         if let Some(group) = fleet_attack_group(records, fleet.id) {
-            if groups.insert(group.id) {
+            if Some(group.id) == intent.attack_group {
+                // Joining can delay this player's existing fleets in the same group.
+                count_proposal |= !exempt(fleet.war_launch.as_ref(), arrival);
+            } else if !exempt(fleet.war_launch.as_ref(), group.arrival_at)
+                && groups.insert(group.id)
+            {
                 times.push(group.arrival_at);
             }
-        } else {
+        } else if !exempt(fleet.war_launch.as_ref(), fleet.due_at) {
             times.push(fleet.due_at);
         }
     }
-    Ok(would_exceed_limit(times, arrival))
+    Ok(count_proposal && would_exceed_limit(times, arrival))
 }
 
 fn would_exceed_limit(mut times: Vec<Timestamp>, arrival: Timestamp) -> bool {

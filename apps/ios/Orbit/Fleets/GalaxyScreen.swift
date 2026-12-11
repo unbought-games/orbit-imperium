@@ -110,7 +110,7 @@ struct GalaxyScreen: View {
         .fleetList()
         .navigationTitle("Galaxy").navigationBarTitleDisplayMode(.inline)
         .refreshable { await loadSystem(current); await loadSites() }
-        .task(id: current) { await loadSystem(current) }
+        .task(id: "\(current.galaxy)-\(current.system)-\(game.revision)-\(game.communityRevision)") { await loadSystem(current) }
         .task(id: game.revision) { await loadSites() }
         .onChange(of: game.selectedBodyID) { _, _ in
             if focusAddress == nil { selection = nil }
@@ -141,6 +141,7 @@ struct GalaxyScreen: View {
                            appearance: observation["body_appearances"][target.identity.stringValue ?? ""].intValue)
             VStack(alignment: .leading, spacing: 4) {
                 Text(target.title).foregroundStyle(target.kind == .empty ? OrbitPalette.muted : .primary)
+                WarPlayerMark(window: target.warWindow)
                 Text([target.subtitle, target.address.display].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary)
             }

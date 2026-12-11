@@ -1,3 +1,5 @@
+import { WarList } from './war-list'
+import { useTimestampClock } from '../../ui/use-timestamp-clock'
 import { recruitmentEntryPath } from '../../client-model/recruitment'
 import type { ReactNode, CSSProperties } from 'react'
 import { ButtonLinkAnchor } from '../../ui/button'
@@ -55,6 +57,7 @@ export function PublicAllianceTemplate({
   signinHref?: string
   honors?: ReactNode
 }) {
+  const now = useTimestampClock()
   const p = data.presentation,
     identity = p?.identity ?? data.summary.visual_identity ?? defaultIdentity
   const template = p?.template_id ?? 'flagship',
@@ -285,6 +288,21 @@ export function PublicAllianceTemplate({
               </div>
             )}
           </>
+        )}
+        {!preview && data.wars?.some((war) => now < war.truce_until) && (
+          <section className={styles.publicWars}>
+            <h2>Alliance wars</h2>
+            <WarList
+              wars={data.wars}
+              now={now}
+              alliance={summary.id}
+              partyLink={(party) => (
+                <a href={`/alliances/${summary.universe}/${party.id}`}>
+                  {party.name} [{party.tag}]
+                </a>
+              )}
+            />
+          </section>
         )}
         {data.enrollment_open === false && (
           <p className={styles.enrollmentNotice}>

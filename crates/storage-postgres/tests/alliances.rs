@@ -620,7 +620,8 @@ async fn atomic_retries_races_privacy_history_and_revocation() {
             "presentation",
             "public_text",
             "summary",
-            "universe_name"
+            "universe_name",
+            "wars"
         ]
     );
     assert!(public["presentation"].get("hall").is_none());
@@ -1337,7 +1338,13 @@ async fn http_authentication_csrf_origin_scope_and_anonymous_privacy() {
             .keys()
             .cloned()
             .collect::<Vec<_>>(),
-        vec!["enrollment_open", "public_text", "summary", "universe_name"]
+        vec![
+            "enrollment_open",
+            "public_text",
+            "summary",
+            "universe_name",
+            "wars"
+        ]
     );
     let binding = f.bindings[0];
     let ranks = GameService::new(f.store.clone())
@@ -2296,4 +2303,433 @@ async fn alliance_directory_combines_language_and_recruitment_without_hiding_clo
         0
     );
     f.pool.close().await;
+}
+
+#[tokio::test]
+async fn declared_wars_deliver_to_both_rosters_print_once_and_enforce_pairwise_truces() {
+    use orbit_application::newspaper::{ArticleDraft, EditionDraft};
+    use orbit_engine::DAY_MS;
+    let mut f = Fixture::new().await;
+    f.store = f.store.with_newspaper_enabled(true);
+    let a = f.create(0, "First Alliance", "ONE").await;
+    let b = f.create(1, "Second Alliance", "TWO").await;
+    let c = f.create(3, "Third Alliance", "THR").await;
+    f.update(0, a, AllianceRecruitment::Open).await;
+    f.command(2, AllianceAction::Join { alliance: a }, None)
+        .await;
+    let declare = AllianceAction::DeclareWar {
+        alliance: a,
+        opponent: b,
+    };
+    let detail = f.detail(0, a).await;
+    assert!(
+        f.store
+            .alliance_command(f.request(2, declare.clone(), Some(detail.revision)))
+            .await
+            .is_err()
+    );
+    f.command(
+        0,
+        AllianceAction::SaveRole {
+            alliance: a,
+            role: None,
+            name: "Diplomat".into(),
+            permissions: vec![AlliancePermission::ManageWars],
+            grantable_permissions: vec![],
+        },
+        Some(detail.revision),
+    )
+    .await;
+    let detail = f.detail(0, a).await;
+    let role = detail
+        .roles
+        .unwrap()
+        .into_iter()
+        .find(|r| r.name == "Diplomat")
+        .unwrap()
+        .id;
+    f.command(
+        0,
+        AllianceAction::AssignRoles {
+            alliance: a,
+            player: f.bindings[2].player,
+            roles: vec![role],
+        },
+        Some(detail.revision),
+    )
+    .await;
+
+    let req = f.request(2, declare, Some(f.detail(2, a).await.revision));
+    let (first, retry) = tokio::join!(
+        f.store.alliance_command(req.clone()),
+        f.store.alliance_command(req)
+    );
+    assert_eq!(first.unwrap().revision, retry.unwrap().revision);
+    let viewer = f.bindings[0];
+    let target = f.bindings[1].player;
+    let gs = GameService::new(f.store.clone());
+    let marker = || async {
+        gs.player_alliances(
+            Principal {
+                account: viewer.account,
+                universe: viewer.universe,
+                player: viewer.player,
+            },
+            viewer,
+            vec![target],
+        )
+        .await
+        .unwrap()[&target]
+            .war_with_viewer
+    };
+    let public = f.store.public_alliance(viewer.universe, b).await.unwrap();
+    let [w] = public.wars.as_slice() else {
+        panic!("one declaration")
+    };
+    assert_eq!(
+        (w.declarer.id, w.opponent.id, w.starts_at, w.ends_at),
+        (a, b, 1000 + DAY_MS, 1000 + 15 * DAY_MS)
+    );
+    let window = marker().await.unwrap();
+    assert_eq!((window.starts_at, window.ends_at), (w.starts_at, w.ends_at));
+    for (i, expected) in [1, 1, 1, 0].iter().enumerate() {
+        let view = f
+            .store
+            .social_query(SocialQueryRequest {
+                context: QueryContext {
+                    binding: f.bindings[i],
+                    request_id: Uuid::new_v4(),
+                },
+                query: SocialQuery::Circulars {
+                    cursor: None,
+                    limit: 50,
+                    include_application_notices: false,
+                },
+            })
+            .await
+            .unwrap();
+        assert_eq!(view.circulars.len(), *expected);
+        for msg in view.circulars {
+            assert!(msg.automated && !msg.read);
+            assert!(
+                msg.sender.is_none(),
+                "A war circular never identifies the officer to the opposing roster"
+            );
+            assert!(msg.body.contains("[ONE] declared war on [TWO]"));
+        }
+    }
+    let draft = EditionDraft {
+        masthead: "Universe Record".into(),
+        figures: vec![],
+        articles: vec![ArticleDraft {
+            byline: "Office of the Editor".into(),
+            headline: "From the desk".into(),
+            section: "News".into(),
+            body: "Today's edition.".into(),
+            dek: String::new(),
+            sources: vec![],
+            quotes: vec![],
+            image: None,
+            corrects: None,
+            author_id: None,
+        }],
+    };
+    let edition = f
+        .store
+        .publish_press_edition(viewer.universe, viewer.epoch, DAY_MS / 2, draft.clone())
+        .await
+        .unwrap();
+    assert_eq!(edition.articles.len(), 2);
+    assert!(
+        edition.articles[1]
+            .body
+            .contains("[ONE] declared war on [TWO]")
+    );
+    assert_eq!(
+        f.store
+            .publish_press_edition(viewer.universe, viewer.epoch, DAY_MS + DAY_MS / 2, draft)
+            .await
+            .unwrap()
+            .articles
+            .len(),
+        1
+    );
+
+    f.store.set_test_time(w.starts_at).await.unwrap();
+    let opponent_revision = || async {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT revision FROM viewer_heads WHERE universe=$1 AND player=$2",
+        )
+        .bind(viewer.universe.0)
+        .bind(target.0)
+        .fetch_one(&f.pool)
+        .await
+        .unwrap()
+    };
+    let before_join = opponent_revision().await;
+    f.command(4, AllianceAction::Join { alliance: a }, None)
+        .await;
+    assert!(
+        opponent_revision().await > before_join,
+        "opposing galaxy readers must refresh after a join"
+    );
+    let before_kick = opponent_revision().await;
+    f.command(
+        0,
+        AllianceAction::Kick {
+            alliance: a,
+            player: f.bindings[4].player,
+        },
+        Some(f.detail(0, a).await.revision),
+    )
+    .await;
+    assert!(
+        opponent_revision().await > before_kick,
+        "opposing galaxy readers must refresh after a kick"
+    );
+    f.command(
+        2,
+        AllianceAction::OfferPeace {
+            alliance: a,
+            war: w.id,
+        },
+        Some(f.detail(2, a).await.revision),
+    )
+    .await;
+    assert!(
+        f.store
+            .alliance_command(f.request(
+                2,
+                AllianceAction::AcceptPeace {
+                    alliance: a,
+                    war: w.id
+                },
+                Some(f.detail(2, a).await.revision)
+            ))
+            .await
+            .is_err()
+    );
+    f.command(
+        1,
+        AllianceAction::DeclinePeace {
+            alliance: b,
+            war: w.id,
+        },
+        Some(f.detail(1, b).await.revision),
+    )
+    .await;
+    f.command(
+        1,
+        AllianceAction::OfferPeace {
+            alliance: b,
+            war: w.id,
+        },
+        Some(f.detail(1, b).await.revision),
+    )
+    .await;
+    f.command(
+        2,
+        AllianceAction::AcceptPeace {
+            alliance: a,
+            war: w.id,
+        },
+        Some(f.detail(2, a).await.revision),
+    )
+    .await;
+    let ended = &f.detail(0, a).await.wars[0];
+    assert_eq!(ended.ends_at, w.starts_at);
+    assert_eq!(ended.end_reason.as_deref(), Some("peace"));
+    assert!(marker().await.is_none());
+    let rev = f.detail(1, b).await.revision;
+    assert!(
+        f.store
+            .alliance_command(f.request(
+                1,
+                AllianceAction::DeclareWar {
+                    alliance: b,
+                    opponent: a
+                },
+                Some(rev)
+            ))
+            .await
+            .is_err()
+    );
+    f.command(
+        1,
+        AllianceAction::DeclareWar {
+            alliance: b,
+            opponent: c,
+        },
+        Some(rev),
+    )
+    .await;
+    f.command(
+        3,
+        AllianceAction::Disband { alliance: c },
+        Some(f.detail(3, c).await.revision),
+    )
+    .await;
+    assert!(
+        f.detail(1, b)
+            .await
+            .wars
+            .iter()
+            .any(|w| w.ended_by == Some(c) && w.end_reason.as_deref() == Some("disbanded"))
+    );
+    f.store.set_test_time(ended.truce_until).await.unwrap();
+    f.command(
+        1,
+        AllianceAction::DeclareWar {
+            alliance: b,
+            opponent: a,
+        },
+        Some(f.detail(1, b).await.revision),
+    )
+    .await;
+    let next = &f.detail(1, b).await.wars[0];
+    f.store.set_test_time(next.ends_at).await.unwrap();
+    assert!(marker().await.is_none());
+    assert!(
+        f.store
+            .alliance_command(f.request(
+                1,
+                AllianceAction::SurrenderWar {
+                    alliance: b,
+                    war: next.id
+                },
+                Some(f.detail(1, b).await.revision)
+            ))
+            .await
+            .is_err()
+    );
+}
+
+#[tokio::test]
+async fn older_clients_read_circulars_and_cannot_replace_hidden_war_permissions() {
+    let f = Fixture::new().await;
+    let a = f.create(0, "Legacy alliance", "LEG").await;
+    let b = f.create(1, "Rival alliance", "TWO").await;
+    let save = |role, perms| AllianceAction::SaveRole {
+        alliance: a,
+        role,
+        name: "Diplomat".into(),
+        permissions: perms,
+        grantable_permissions: vec![AlliancePermission::ManageWars],
+    };
+    f.command(
+        0,
+        save(None, vec![AlliancePermission::ManageWars]),
+        Some(f.detail(0, a).await.revision),
+    )
+    .await;
+    f.command(
+        0,
+        AllianceAction::DeclareWar {
+            alliance: a,
+            opponent: b,
+        },
+        Some(f.detail(0, a).await.revision),
+    )
+    .await;
+    let own = f.detail(0, a).await;
+    let role = own
+        .roles
+        .unwrap()
+        .into_iter()
+        .find(|r| r.name == "Diplomat")
+        .unwrap()
+        .id;
+    let (tx, rx) = tokio::sync::watch::channel(false);
+    let app = orbit_transport_http::router_with_profiles(
+        f.store.clone(),
+        orbit_transport_http::HttpConfig {
+            account_url: None,
+            origin: "https://game.test".into(),
+            assets: "missing".into(),
+            login_per_minute: 30,
+            signup: None,
+            signup_per_minute: 5,
+            legacy_signup_enabled: true,
+            wake: None,
+            observer: None,
+        },
+        rx,
+        None,
+        None,
+    );
+    let binding = f.bindings[0];
+    let context = json!({"binding":binding,"request_id":Uuid::new_v4()});
+    let post = |path: &'static str, body: Value, modern: bool| {
+        let app = app.clone();
+        let mut req = Request::post(format!("/v1/universes/{}/{path}", binding.universe))
+            .header("content-type", "application/json")
+            .header("origin", "https://game.test")
+            .header("cookie", format!("orbit_session={}", f.sessions[0].token))
+            .header("x-csrf-token", &f.sessions[0].csrf);
+        if modern {
+            req = req.header("x-orbit-alliance-wars", "1");
+        }
+        async move {
+            let response = app
+                .oneshot(req.body(Body::from(body.to_string())).unwrap())
+                .await
+                .unwrap();
+            let status = response.status();
+            (
+                status,
+                serde_json::from_slice::<Value>(
+                    &response.into_body().collect().await.unwrap().to_bytes(),
+                )
+                .unwrap(),
+            )
+        }
+    };
+    for modern in [false, true] {
+        let (status, detail) = post(
+            "alliances/query",
+            json!({"context":context,"query":{"type":"Mine"}}),
+            modern,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            detail["alliance"].to_string().contains("ManageWars"),
+            modern
+        );
+        let (status, mail) = post(
+            "social/query",
+            json!({"context":context,"query":{"type":"Circulars","limit":10,"cursor":null}}),
+            modern,
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        let circular = &mail["circulars"][0];
+        assert_eq!(circular["sender_name"], "Alliance war office");
+        if modern {
+            assert!(circular.get("sender").is_none());
+        } else {
+            assert_eq!(circular["sender"], json!(Uuid::nil()));
+        }
+    }
+    let edit = f.request(
+        0,
+        AllianceAction::SaveRole {
+            alliance: a,
+            role: Some(role),
+            name: "Diplomat".into(),
+            permissions: vec![],
+            grantable_permissions: vec![],
+        },
+        Some(own.revision),
+    );
+    let (status, _) = post("alliances/commands", json!(edit), false).await;
+    assert_eq!(status, StatusCode::UPGRADE_REQUIRED);
+    let (status, _) = post("alliances/commands", json!(edit), true).await;
+    assert_eq!(status, StatusCode::OK);
+    // Replay through the old client still acknowledges the immutable receipt.
+    assert_eq!(
+        post("alliances/commands", json!(edit), false).await.0,
+        StatusCode::OK
+    );
+    drop(tx);
 }

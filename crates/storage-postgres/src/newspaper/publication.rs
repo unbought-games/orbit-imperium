@@ -63,6 +63,9 @@ pub(crate) async fn print_edition(
         let clip = print_article(tx, u, e, id, closes_at, a).await?;
         articles.push(clip);
     }
+    if let Some(notice) = print_war_declarations(tx, u, e, id, closes_at).await? {
+        articles.push(notice);
+    }
     let ad_values:Vec<Value>=sqlx::query_scalar("SELECT r.data FROM press_placements p JOIN press_records r ON r.id=p.source WHERE p.universe=$1 AND p.epoch=$2 AND p.closes_at=$3 ORDER BY r.at_ms,r.id")
             .bind(u.0).bind(e.0).bind(closes_at).fetch_all(&mut **tx).await.map_err(db_error)?;
     let mut ads = Vec::with_capacity(ad_values.len());
@@ -122,6 +125,53 @@ pub(crate) async fn print_edition(
     }
     Ok((edition, true))
 }
+/// Append the official public notices after the editor's lineup. Selection and
+/// illustration positions keep their original meaning. A missed edition leaves
+/// the declarations pending until an edition actually commits.
+async fn print_war_declarations(
+    tx: &mut Tx<'_>,
+    u: UniverseId,
+    e: Epoch,
+    edition: Uuid,
+    at: i64,
+) -> Result<Option<Clipping>, StoreError> {
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT w.id,d.body FROM alliance_wars w JOIN press_war_declarations d ON d.war=w.id
+         WHERE w.universe=$1 AND w.epoch=$2 AND w.declared_at<=$3 AND d.clipping IS NULL
+         ORDER BY w.declared_at,w.id",
+    )
+    .bind(u.0)
+    .bind(e.0)
+    .bind(at)
+    .fetch_all(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    if rows.is_empty() {
+        return Ok(None);
+    }
+    let (ids, lines): (Vec<_>, Vec<_>) = rows.into_iter().unzip();
+    let article = ArticleDraft {
+        author_id: None,
+        byline: "Office of the Editor".into(),
+        section: "Public notices".into(),
+        headline: "Alliance war declarations".into(),
+        dek: String::new(),
+        body: lines.join("\n\n"),
+        image: None,
+        corrects: None,
+        sources: vec![],
+        quotes: vec![],
+    };
+    let clipping = print_article(tx, u, e, edition, at, article).await?;
+    sqlx::query("UPDATE press_war_declarations SET clipping=$2 WHERE war=ANY($1)")
+        .bind(&ids)
+        .bind(clipping.id)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
+    Ok(Some(clipping))
+}
+
 async fn print_article(
     tx: &mut Tx<'_>,
     u: UniverseId,

@@ -46,6 +46,8 @@ struct AllianceDirectory: View {
 
     var body: some View {
         List {
+            NavigationLink { UniverseWars(model: model) } label: { Label("Universe wars", systemImage: "flag") }
+                .listRowBackground(OrbitPalette.panel)
             Section {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(OrbitPalette.muted)

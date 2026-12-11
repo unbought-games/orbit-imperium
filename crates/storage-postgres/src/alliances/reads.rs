@@ -58,6 +58,8 @@ impl PgStore {
         result.summary.visual_identity = Some(presentation.identity.clone());
         result.presentation = Some(presentation);
         result.summary.ranking = scores.get(&result.summary.id).cloned();
+        let at = now(&mut tx).await?;
+        result.wars = wars::list(&mut tx, universe, epoch, Some(&[result.summary.id]), at).await?;
         tx.commit().await.map_err(db_error)?;
         Ok(result)
     }
@@ -141,7 +143,20 @@ impl PgStore {
             .collect::<Result<_, _>>()?;
         let mut summaries: Vec<_> = alliances.iter().map(|a| a.summary.clone()).collect();
         crate::alliance_presentation::identities(&mut tx, &mut summaries).await?;
+        let ids: Vec<_> = summaries.iter().map(|s| s.id).collect();
+        let page_wars = if let Some(row) = rows.first() {
+            let epoch = Epoch(row.try_get("epoch").map_err(db_error)?);
+            let at = now(&mut tx).await?;
+            wars::list(&mut tx, universe, epoch, Some(&ids), at).await?
+        } else {
+            vec![]
+        };
         for (alliance, summary) in alliances.iter_mut().zip(summaries) {
+            alliance.wars = page_wars
+                .iter()
+                .filter(|w| w.declarer.id == summary.id || w.opponent.id == summary.id)
+                .cloned()
+                .collect();
             alliance.summary = summary;
         }
         tx.commit().await.map_err(db_error)?;
@@ -160,6 +175,7 @@ impl PgStore {
         crate::bots::observe(&mut tx, b).await?;
         let at = now(&mut tx).await?;
         let mut view = AllianceView {
+            wars: vec![],
             binding: b,
             request_id: q.context.request_id,
             sampled_at: at,
@@ -169,6 +185,11 @@ impl PgStore {
             applications: vec![],
         };
         let (target, before) = match q.query {
+            AllianceQuery::Wars => {
+                view.wars = wars::list(&mut tx, b.universe, b.epoch, None, at).await?;
+                tx.commit().await.map_err(db_error)?;
+                return Ok(view);
+            }
             AllianceQuery::Mine => (membership(&mut tx, b, b.player).await?, None),
             AllianceQuery::Detail {
                 alliance,
@@ -282,6 +303,14 @@ impl PgStore {
         }
         if let Some(detail) = &mut view.alliance {
             detail.summary.ranking = scores.get(&detail.summary.id).cloned();
+            detail.wars =
+                wars::list(&mut tx, b.universe, b.epoch, Some(&[detail.summary.id]), at).await?;
+            // A voluntary departure can also cancel protection on an order
+            // already flying during the notice period or post-war grace.
+            if !detail.wars.is_empty() {
+                detail.war_departure_count =
+                    crate::world::war_departure_count(&mut tx, b, at).await?;
+            }
         }
         crate::alliance_presentation::identities(&mut tx, &mut view.directory).await?;
         tx.commit().await.map_err(db_error)?;
@@ -296,6 +325,7 @@ fn public_projection(
     enrollment_open: bool,
 ) -> Result<PublicAlliance, StoreError> {
     Ok(PublicAlliance {
+        wars: vec![],
         presentation: None,
         summary: summary(row, universe)?,
         public_text: row.try_get("public_text").map_err(db_error)?,

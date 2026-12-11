@@ -756,3 +756,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.publicWars {
+  padding: 24px clamp(24px, 5vw, 64px);
+}
+.hallLayout section[aria-label='Alliance wars'] {
+  padding-bottom: var(--space-6);
+}

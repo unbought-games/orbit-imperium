@@ -182,7 +182,7 @@ pub use progression::*;
 mod world;
 pub use world::*;
 
-pub use orbit_engine::ReportId;
+pub use orbit_engine::{ReportId, WarWindow};
 
 mod bootstrap;
 pub use bootstrap::*;

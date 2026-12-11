@@ -69,6 +69,7 @@ fn fleet(mission: Mission) -> MissionFleet {
     }
     .seal();
     MissionFleet {
+        war_launch: None,
         raid: None,
         return_reason: None,
         id: FleetId(Uuid::from_u128(100)),

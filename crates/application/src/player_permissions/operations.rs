@@ -132,6 +132,7 @@ cases! { report_share(ReportShareAction) {
 } }
 
 cases! { alliance_query(AllianceQuery) {
+    "Wars": AllianceQuery::Wars => Access::Requires(&[read("alliance.wars")]),
     "Directory": AllianceQuery::Directory { .. } => Access::Requires(&[read("alliance.directory")]),
     "Mine": AllianceQuery::Mine => Access::Requires(&[read("alliance.mine")]),
     "Detail": AllianceQuery::Detail { .. } => Access::Requires(&[read("alliance.detail")]),
@@ -154,6 +155,11 @@ cases! { alliance_action(AllianceAction) {
     "DeleteRole": AllianceAction::DeleteRole { .. } => Access::Requires(&[write("alliance.delete_role")]),
     "AssignRoles": AllianceAction::AssignRoles { .. } => Access::Requires(&[write("alliance.assign_roles")]),
     "Transfer": AllianceAction::Transfer { .. } => Access::Requires(&[write("alliance.transfer")]),
+    "DeclareWar": AllianceAction::DeclareWar { .. } => Access::Requires(&[write("alliance.manage_wars")]),
+    "OfferPeace": AllianceAction::OfferPeace { .. } => Access::Requires(&[write("alliance.manage_wars")]),
+    "AcceptPeace": AllianceAction::AcceptPeace { .. } => Access::Requires(&[write("alliance.manage_wars")]),
+    "DeclinePeace": AllianceAction::DeclinePeace { .. } => Access::Requires(&[write("alliance.manage_wars")]),
+    "SurrenderWar": AllianceAction::SurrenderWar { .. } => Access::Requires(&[write("alliance.manage_wars")]),
     "Disband": AllianceAction::Disband { .. } => Access::Requires(&[write("alliance.disband")]),
     "CreatePost": AllianceAction::CreatePost { .. } => Access::Requires(&[write("alliance.create_post")]),
     "EditPost": AllianceAction::EditPost { .. } => Access::Requires(&[write("alliance.edit_post")]),

@@ -351,3 +351,227 @@ async fn settle_due_battles(game: &GameService<PgStore>, u: UniverseId) {
         }
     }
 }
+
+#[tokio::test]
+async fn wartime_hits_survive_peace_and_stay_out_of_the_next_peacetime_ban() {
+    let (store, pool) = fresh().await;
+    let u = UniverseId(Uuid::new_v4());
+    let start = 1_790_000_000_000i64 + DAY_MS;
+    let doc = document(json!([
+        {"op":"add-player","user":"alice","password":"password","planet":"1:1:8"},
+        {"op":"add-player","user":"bob","password":"password","planet":"1:2:8"},
+        {"op":"set","user":"alice","planet":"1:1:8","ships":{"lightfighter":10},"resources":{"deuterium":100000},"research":{"computertechnology":8}},
+        {"op":"set","user":"bob","research":{"computertechnology":8}}
+    ]));
+    store
+        .apply_world_scenario(u, &doc, ScenarioMode::Create, Uuid::new_v4())
+        .await
+        .unwrap();
+    let game = GameService::new(store.clone());
+    let account = account_id(&pool, "alice").await;
+    let binding = game
+        .current_binding(account, u, Uuid::new_v4())
+        .await
+        .unwrap()
+        .binding;
+    let principal = Principal {
+        account,
+        player: binding.player,
+        universe: u,
+    };
+    let bob = game
+        .current_binding(account_id(&pool, "bob").await, u, Uuid::new_v4())
+        .await
+        .unwrap()
+        .binding;
+    let command = |binding, action, expected_revision| AllianceCommandRequest {
+        context: QueryContext {
+            binding,
+            request_id: Uuid::new_v4(),
+        },
+        command_id: Uuid::new_v4(),
+        action,
+        expected_revision,
+    };
+    let red = store
+        .alliance_command(command(
+            binding,
+            AllianceAction::Create {
+                name: "Red Alliance".into(),
+                tag: "RED".into(),
+            },
+            None,
+        ))
+        .await
+        .unwrap();
+    let blue = store
+        .alliance_command(command(
+            bob,
+            AllianceAction::Create {
+                name: "Blue Alliance".into(),
+                tag: "BLUE".into(),
+            },
+            None,
+        ))
+        .await
+        .unwrap();
+    let sides = (red.alliance.unwrap(), blue.alliance.unwrap());
+    let declared = store
+        .alliance_command(command(
+            binding,
+            AllianceAction::DeclareWar {
+                alliance: sides.0,
+                opponent: sides.1,
+            },
+            red.revision,
+        ))
+        .await
+        .unwrap();
+    store.set_test_time(start).await.unwrap();
+    store
+        .apply_world_scenario(
+            u,
+            &document(json!([
+                {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"10s"}
+            ])),
+            ScenarioMode::Patch,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    let own = store
+        .alliance_query(AllianceQueryRequest {
+            context: QueryContext {
+                binding,
+                request_id: Uuid::new_v4(),
+            },
+            query: AllianceQuery::Mine,
+        })
+        .await
+        .unwrap()
+        .alliance
+        .unwrap();
+    assert_eq!(own.war_departure_count, 1);
+    let war = own.wars[0].id;
+    let intent: sqlx::types::Json<FleetIntent> =
+        sqlx::query_scalar("SELECT data->'intent' FROM mission_fleets WHERE universe=$1 LIMIT 1")
+            .bind(u.0)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    let MissionDestination::Body { id: target, .. } = intent.destination else {
+        panic!("body target")
+    };
+    for n in 0..5 {
+        let event = Uuid::new_v4();
+        let audit = json!({"kind":"AttackEvidence","attacker":binding.player,"target_body":target,"epoch":binding.epoch,"at_ms":start-100+n});
+        sqlx::query(
+            "INSERT INTO world_evidence(universe,input,deltas,audits) VALUES($1,$2,'[]',$3)",
+        )
+        .bind(u.0)
+        .bind(event)
+        .bind(json!([audit]))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+    let query = || WorldQuery {
+        context: QueryContext {
+            binding,
+            request_id: Uuid::new_v4(),
+        },
+        query: WorldQueryKind::FleetQuote {
+            intent: intent.0.clone(),
+        },
+    };
+    let quote = game.world_query(principal, query()).await.unwrap();
+    let quote = &quote.data;
+    assert!(quote.get("bashing_warning").is_none());
+    let gameplay = CommandEnvelopeV4 {
+        protocol: 4,
+        binding,
+        command_id: CommandId(Uuid::new_v4()),
+        command: CommandDto3::Progression(Command::World {
+            action: WorldAction::LaunchFleet {
+                intent: intent.0.clone(),
+                expected_terms_hash: serde_json::from_value(quote["terms_hash"].clone()).unwrap(),
+            },
+        }),
+    };
+    let presence = CommandEnvelopeV4 {
+        protocol: 4,
+        binding,
+        command_id: CommandId(Uuid::new_v4()),
+        command: CommandDto3::Progression(Command::World {
+            action: WorldAction::RecordForegroundPresence {
+                body: Some(intent.origin),
+                cause: PresenceCause::GameplayGesture,
+                paired_command_id: Some(gameplay.command_id),
+            },
+        }),
+    };
+    game.world_submit(principal, ForegroundAction { presence, gameplay })
+        .await
+        .unwrap();
+    settle_due_battles(&game, u).await;
+    let (protected, last_due): (i64,i64) = sqlx::query_as("SELECT count(*), max((data->>'due_at')::bigint) FROM mission_fleets WHERE universe=$1 AND data->'war_launch'->>'war'=$2")
+        .bind(u.0).bind(war.to_string()).fetch_one(&pool).await.unwrap();
+    assert_eq!(
+        protected, 2,
+        "both normal dispatch and scripted flight recorded their wartime launch"
+    );
+    // Surrender is committed in the very same clock millisecond as the launches.
+    // Both fleets were already in flight, even though their timestamp equals ends_at.
+    store
+        .alliance_command(command(
+            binding,
+            AllianceAction::SurrenderWar {
+                alliance: sides.0,
+                war,
+            },
+            declared.revision,
+        ))
+        .await
+        .unwrap();
+    store.set_test_time(last_due + 1000).await.unwrap();
+    settle_due_battles(&game, u).await;
+    assert_eq!(
+        store.ban_offense_counts(u, binding.player).await.unwrap()[&BanCategory::Bashing],
+        0
+    );
+    let exempt: i64 = sqlx::query_scalar("SELECT count(*) FROM world_evidence e CROSS JOIN LATERAL jsonb_array_elements(e.audits) item WHERE e.universe=$1 AND item->>'exempt_war'=$2")
+        .bind(u.0).bind(war.to_string()).fetch_one(&pool).await.unwrap();
+    assert_eq!(exempt, 2);
+    assert!(
+        game.world_query(principal, query())
+            .await
+            .unwrap()
+            .data
+            .get("bashing_warning")
+            .is_none()
+    );
+    store
+        .apply_world_scenario(
+            u,
+            &document(json!([
+                {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"5s"},
+                {"op":"attack","user":"alice","from":"1:1:8","planet":"1:2:8","arrives_in":"10s"}
+            ])),
+            ScenarioMode::Patch,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    store.set_test_time(last_due + 6000).await.unwrap();
+    settle_due_battles(&game, u).await;
+    assert_eq!(
+        store.ban_offense_counts(u, binding.player).await.unwrap()[&BanCategory::Bashing],
+        0
+    );
+    store.set_test_time(last_due + 11000).await.unwrap();
+    settle_due_battles(&game, u).await;
+    assert_eq!(
+        store.ban_offense_counts(u, binding.player).await.unwrap()[&BanCategory::Bashing],
+        1
+    );
+}

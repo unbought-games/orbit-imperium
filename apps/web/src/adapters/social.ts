@@ -18,6 +18,8 @@ export async function socialQuery(
       'POST',
       { context: { binding, request_id }, query },
       csrf,
+      10000,
+      { 'X-Orbit-Alliance-Wars': '1' },
     ),
   )
   if (

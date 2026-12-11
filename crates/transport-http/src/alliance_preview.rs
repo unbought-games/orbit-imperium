@@ -235,6 +235,7 @@ mod tests {
     use super::*;
     fn alliance() -> PublicAlliance {
         PublicAlliance {
+            wars: vec![],
             presentation: None,
             summary: AllianceSummary {
                 visual_identity: None,

@@ -286,6 +286,7 @@ pub(crate) async fn remove(
         )
         .await?;
         if disbanded {
+            changed_viewers.extend(crate::alliances::wars::disband(tx, binding, id, i.at).await?);
             sqlx::query("DELETE FROM alliances WHERE id=$1")
                 .bind(id)
                 .execute(&mut **tx)
@@ -293,6 +294,9 @@ pub(crate) async fn remove(
                 .map_err(db_error)?;
         } else {
             changed_viewers.extend(crate::alliances::persistence::save(tx, binding, &after).await?);
+            changed_viewers.extend(
+                crate::alliances::wars::membership_viewers(tx, binding, id, player, i.at).await?,
+            );
             let members = after.members.iter().map(|m| m.player).collect();
             refresh_checks(tx, i.universe, &members, i.id).await?;
             successor = (before.leader != after.leader).then_some(after.leader);
