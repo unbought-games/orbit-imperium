@@ -132,7 +132,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
             });
         }
     }
-    s.world = Some(WorldFacts {
+    s.world = Some(Box::new(WorldFacts {
         covered_gate_bodies: Default::default(),
         machine_players: Default::default(),
         site_fleets_enabled: false,
@@ -154,7 +154,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
         covered_reports: BTreeSet::new(),
         requested_pair: None,
         revision: 0,
-    });
+    }));
     validate_completed_assets(&s).unwrap();
     (s, r, p, b, target)
 }

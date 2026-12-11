@@ -310,7 +310,7 @@ fn snapshot() -> ViewerSnapshot {
     coverage.owned_body_players.insert(research.owner);
     coverage.research_slot_players.insert(research.owner);
     let state = GameState {
-        world: Some(WorldFacts {
+        world: Some(Box::new(WorldFacts {
             covered_gate_bodies: Default::default(),
             machine_players: Default::default(),
             site_fleets_enabled: false,
@@ -348,7 +348,7 @@ fn snapshot() -> ViewerSnapshot {
             covered_reports: Default::default(),
             requested_pair: None,
             revision: 0,
-        }),
+        })),
         production_settings: Default::default(),
         research_operations: Default::default(),
         manufacturing_batches: Default::default(),

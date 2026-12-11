@@ -708,7 +708,7 @@ pub(crate) async fn load_selected(
     if let Some(context) = war_relations::for_launch(tx, u, epoch, input, input_id).await? {
         war_relations = context;
     }
-    s.world = Some(WorldFacts {
+    s.world = Some(Box::new(WorldFacts {
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
         } else {
@@ -765,7 +765,7 @@ pub(crate) async fn load_selected(
         covered_reports,
         requested_pair,
         revision,
-    });
+    }));
     let quantities = catalog_holdings(&s, rules).map_err(|_| StoreError::CorruptData)?;
     s.world
         .as_mut()

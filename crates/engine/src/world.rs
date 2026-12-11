@@ -558,7 +558,7 @@ pub mod resource_strings {
 }
 pub fn world_facts(s: &GameState) -> Result<&WorldFacts, InvariantError> {
     s.world
-        .as_ref()
+        .as_deref()
         .ok_or_else(|| InvariantError("missing mandatory R3 facts".into()))
 }
 

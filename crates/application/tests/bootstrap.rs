@@ -146,7 +146,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
         ..Default::default()
     };
     let world = GameState {
-        world: Some(WorldFacts {
+        world: Some(Box::new(WorldFacts {
             covered_gate_bodies: Default::default(),
             machine_players: Default::default(),
             site_fleets_enabled: false,
@@ -184,7 +184,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
             covered_reports: Default::default(),
             requested_pair: None,
             revision: 0,
-        }),
+        })),
         production_settings: Default::default(),
         research_operations: Default::default(),
         manufacturing_batches: Default::default(),
