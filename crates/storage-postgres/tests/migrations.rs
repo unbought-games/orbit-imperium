@@ -1,5 +1,8 @@
 //! These tests catch schema preparation that skips the ledger, changes retained data,
 //! accepts incompatible history, or leaks the migration lock. Run serially on a disposable DB.
+#[path = "migrations/bashing_index.rs"]
+mod bashing_index;
+
 use orbit_storage_postgres::PgStore;
 use sqlx::{PgPool, Row};
 

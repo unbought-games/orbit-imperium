@@ -5,7 +5,4 @@ LANGUAGE sql IMMUTABLE STRICT PARALLEL SAFE AS $$
     SELECT jsonb_path_query_first(audits, '$[*] ? (@.kind == "AttackEvidence")')
 $$;
 
-CREATE INDEX world_evidence_bashing_window ON world_evidence
-    (universe, ((first_qualifying_attack(audits)->>'target_body')::uuid),
-               ((first_qualifying_attack(audits)->>'at_ms')::bigint))
-    WHERE first_qualifying_attack(audits) IS NOT NULL;
+-- Startup builds the partial index concurrently after the bounded ledger transaction.
