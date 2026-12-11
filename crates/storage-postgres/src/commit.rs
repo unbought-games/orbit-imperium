@@ -275,6 +275,14 @@ impl PgStore {
             viewers.insert(player);
         }
         crate::updates::append_updates(&mut tx, i, receipt.as_ref(), &viewers).await?;
+        // Evaluate against the persisted result before taking the final scoped
+        // ordering fence. A stale commit rolls its grants and evidence back too.
+        if let TransitionResult::Applied(change) = &outcome {
+            Box::pin(crate::achievements::earning::capture(
+                &mut tx, i, &facts, change, &rules,
+            ))
+            .await?;
+        }
         let cursor = match claim {
             CommitClaim::Serial(c) => c
                 .prior_cursor

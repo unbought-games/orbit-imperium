@@ -198,6 +198,11 @@ impl PgStore {
                 .extend(wars::membership_viewers(&mut tx, b, state.id, player, at).await?);
         }
         if let Some(player) = joined {
+            let members: Vec<_> = state.members.iter().map(|m| m.player).collect();
+            crate::achievements::earning::alliance_join(
+                &mut tx, b.universe, b.epoch, at, &members, state.id,
+            )
+            .await?;
             // Withdrawal affects other alliances' revisions, so an administrator
             // cannot later accept an application from a stale private view.
             changed_viewers

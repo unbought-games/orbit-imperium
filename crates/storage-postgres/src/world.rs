@@ -1487,7 +1487,18 @@ impl PgStore {
         crate::binding::check_read(&mut tx, b).await?;
         crate::bots::observe(&mut tx, b).await?;
         let at = crate::snapshots::safe_time(&mut tx, b.universe, b.player).await?;
-        let row=sqlx::query("SELECT r.id,r.kind,r.at_ms,p.read,p.hidden,p.starred,EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=r.id AND s.recipient=p.recipient) AS shared,COALESCE(ai.identities,'{}'::jsonb) AS alliance_identities,r.data,r.data->'payloads'->(p.recipient::text) AS preview_payload FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id LEFT JOIN mission_report_alliances ai ON ai.report=r.id WHERE r.universe=$1 AND r.id=$2 AND p.recipient=$3").bind(b.universe.0).bind(id.0).bind(b.player.0).fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
+        let row=sqlx::query(
+            "SELECT r.id,r.kind,r.at_ms,p.read,p.hidden,p.starred,
+                EXISTS(SELECT FROM mission_report_shares s WHERE s.report=r.id AND s.recipient=p.recipient) AS shared,
+                COALESCE(ai.identities,'{}'::jsonb) AS alliance_identities,r.data,
+                r.data->'payloads'->(p.recipient::text) AS preview_payload,
+                r.kind='Espionage' AND EXISTS(SELECT FROM achievement_observations n
+                    WHERE n.universe=r.universe AND n.epoch=$4 AND n.player=p.recipient AND n.object=r.id AND n.kind='intel-ninja') AS records_view
+            FROM mission_reports r JOIN mission_report_recipients p ON p.report=r.id
+            LEFT JOIN mission_report_alliances ai ON ai.report=r.id
+            WHERE r.universe=$1 AND r.id=$2 AND p.recipient=$3")
+            .bind(b.universe.0).bind(id.0).bind(b.player.0).bind(b.epoch.0)
+            .fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
         let r: MissionReport = decode(row.try_get("data").map_err(db_error)?)?;
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
         let identities: PublicPlayerAlliances =
@@ -1516,7 +1527,20 @@ impl PgStore {
                 .map_err(db_error)?;
         let snapshot =
             crate::snapshots::wrap(&mut tx, b.universe, b.player, (detail, at, rev)).await?;
+        let records_view: bool = row.try_get("records_view").map_err(db_error)?;
         tx.commit().await.map_err(db_error)?;
+        if records_view
+            && crate::achievements::intelligence::report_viewed(self, b, id)
+                .await
+                .is_err()
+        {
+            orbit_application::orbit_log!(
+                WARN,
+                event = "achievement_report_view_failed",
+                stage = "report_detail",
+                error_code = "ObservationUnavailable"
+            );
+        }
         Ok(snapshot)
     }
 }
