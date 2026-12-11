@@ -5,41 +5,107 @@ struct AlliancePublicPage: View {
     let allianceID: String?
     var invitation: String? = nil
     @EnvironmentObject private var game: GameStore
-    @State private var data: JSONValue?
-    @State private var failed = false
+
+    var body: some View {
+        PublicAllianceContent(model: model, allianceID: allianceID, invitation: invitation)
+            .id(Target(binding: game.player, alliance: allianceID, invitation: invitation))
+    }
+
+    private struct Target: Hashable {
+        let binding: PlayerBinding?
+        let alliance: String?
+        let invitation: String?
+    }
+}
+
+struct PublicAllianceLoad {
+    private(set) var data: JSONValue?
+    private(set) var failure: OrbitFailure?
+
+    mutating func received(_ page: JSONValue) {
+        data = page
+        failure = nil
+    }
+
+    mutating func failed(_ error: Error) {
+        let issue = OrbitFailure.describe(error, operation: "Load public alliance page")
+        let status = issue.status ?? 0
+        let canRetry = issue.site == "ios.http.connection" || status == 408 || status == 429 || (500..<600).contains(status)
+        if canRetry, data != nil {
+            failure = OrbitFailure(site: issue.site,
+                                   message: "This alliance page couldn’t refresh. Refresh it to use alliance actions.",
+                                   detail: issue.detail, status: issue.status, serverCode: issue.serverCode)
+        } else {
+            data = nil
+            failure = issue
+        }
+    }
+}
+
+private struct PublicAllianceContent: View {
+    @ObservedObject var model: AllianceWorkspaceModel
+    let allianceID: String?
+    let invitation: String?
+    @EnvironmentObject private var game: GameStore
+    @State private var page = PublicAllianceLoad()
     @State private var attempt = 0
 
     var body: some View {
         Group {
-            if let data {
+            if let data = page.data {
                 AlliancePublicPresentation(data: data) {
-                    AllianceRecruitment(model: model, summary: data["summary"])
+                    if let failure = page.failure {
+                        InboxProblem(failure: failure, retryTitle: "Refresh alliance") { attempt += 1 }
+                    }
+                    pageActions(data).disabled(page.failure != nil)
                 }
                 .toolbar {
                     if let url = AlliancePublicPresentation.publicURL(data["summary"]) {
                         ShareLink(item: url) { Label("Share public page", systemImage: "square.and.arrow.up") }
                     }
                 }
-            } else if failed {
+            } else if let failure = page.failure {
                 ContentUnavailableView {
                     Label("Alliance unavailable", systemImage: "person.3")
-                } actions: { Button("Try again") { attempt += 1 } }
+                } actions: {
+                    InboxProblem(failure: failure, retryTitle: "Try again") { attempt += 1 }
+                }
             } else { ProgressView("Loading public page") }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(OrbitPalette.background)
         .allianceKeyboard()
         .navigationTitle("Public page").navigationBarTitleDisplayMode(.inline)
-        .task(id: "\(allianceID ?? "")-\(invitation ?? "")-\(attempt)-\(model.detail["revision"].intValue ?? 0)") {
-            do {
-                let next = try await AllianceAPI.publicPage(id: allianceID, invitation: invitation, game: game)
-                if !Task.isCancelled { data = next; failed = false }
-            } catch {
-                guard !Task.isCancelled else { return }
-                failed = true
-                data = nil
-                game.report(error, operation: "Load public alliance page")
-            }
+        .task(id: "\(attempt)-\(game.revision)-\(model.detail["revision"].intValue ?? 0)") {
+            repeat {
+                do {
+                    let next = try await AllianceAPI.publicPage(id: allianceID, invitation: invitation, game: game)
+                    try Task.checkCancellation()
+                    page.received(next)
+                } catch {
+                    guard !Task.isCancelled else { return }
+                    page.failed(error)
+                    if page.data == nil { return }
+                }
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
+            } while !Task.isCancelled
+        }
+    }
+
+    @ViewBuilder private func pageActions(_ data: JSONValue) -> some View {
+        AllianceRecruitment(model: model, summary: data["summary"])
+        if !data["wars"].arrayValue.isEmpty {
+            Text("Alliance wars").font(.headline).accessibilityAddTraits(.isHeader)
+            AllianceWarRows(model: model, wars: data["wars"].arrayValue, alliance: data["summary"]["id"], manage: true)
+        }
+        if model.can("ManageWars"), data["summary"]["id"] != model.detail["summary"]["id"],
+           !model.detail["wars"].arrayValue.contains(where: {
+               ($0["declarer"]["id"] == data["summary"]["id"] || $0["opponent"]["id"] == data["summary"]["id"]) &&
+               Double($0["truce_until"].intValue ?? 0) > game.serverNow.timeIntervalSince1970 * 1000
+           }) {
+            AdminConfirm(title: "Declare war", message: "Members of both alliances will receive a circular. After 24 hours of public notice, attacks between your alliance and \(data["summary"].allianceText("name")) are exempt from bashing for up to 14 days.") {
+                Task { _ = await model.adminCommand("DeclareWar", ["opponent":data["summary"]["id"]], game: game) }
+            }.buttonStyle(.bordered).controlSize(.large).disabled(model.busy)
         }
     }
 }

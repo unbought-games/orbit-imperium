@@ -1,3 +1,4 @@
+import bashingRule from '../../../../rules/reference/bashing.txt?raw'
 import { PlayerApiKeys } from './player-api-keys'
 import { SettingsBackLink } from '../shell/settings-back-link'
 import { SharedReportSettings } from './shared-report-settings'
@@ -107,21 +108,14 @@ function UniverseSettings() {
       {view.capabilities.some(
         (c) => c.capability === 'Attack' && c.enabled,
       ) && (
-        <Section aria-label="Player attack rules">
-          <Heading level={2}>Attack conduct rule</Heading>
-          <Text>
-            At most six qualifying attack contacts per attacker and stable
-            target body in a rolling 24 hours against active targets. Wins and
-            draws count, including probe-only attacks. Total defeat, espionage,
-            recalled fleets and missing-target failures do not. A target is
-            active when their last foreground presence was less than seven days
-            before contact.
-          </Text>
-          <Text>
-            The window excludes a contact exactly 24 hours old. The seventh
-            contact still resolves normally and retains private evidence. There
-            is no automatic sanction or alliance-war exception.
-          </Text>
+        <Section aria-label="Player attack rules" id="bashing">
+          <Heading level={2}>Bashing rule</Heading>
+          {bashingRule
+            .trim()
+            .split('\n\n')
+            .map((paragraph) => (
+              <Text key={paragraph}>{paragraph}</Text>
+            ))}
         </Section>
       )}
     </>

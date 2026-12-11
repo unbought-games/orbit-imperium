@@ -1,8 +1,8 @@
 use crate::*;
 pub use orbit_engine::alliances::presentation::*;
 pub use orbit_engine::alliances::{
-    AllianceAction, AlliancePermission, AllianceRecruitment, RecruitmentActivity,
-    RecruitmentExperience, RecruitmentProfile,
+    AllianceAction, AlliancePermission, AllianceRecruitment, AllianceWar, RecruitmentActivity,
+    RecruitmentExperience, RecruitmentProfile, WarAlliance,
 };
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -48,6 +48,10 @@ pub struct MemberAlliancePresentation {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AllianceIdentity {
+    // Only a current display observation carries the viewer's relationship.
+    // Never persist it as part of a historical or shared alliance identity.
+    #[serde(skip)]
+    pub war_with_viewer: Option<orbit_engine::WarWindow>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visual_identity: Option<AllianceVisualIdentity>,
     pub id: Uuid,
@@ -154,6 +158,10 @@ pub struct AllianceAudit {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AllianceDetail {
+    #[serde(default)]
+    pub wars: Vec<AllianceWar>,
+    #[serde(default)]
+    pub war_departure_count: u64,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<MemberAlliancePresentation>,
     pub summary: AllianceSummary,
@@ -181,6 +189,8 @@ pub struct AllianceDetail {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PublicAlliance {
+    #[serde(default)]
+    pub wars: Vec<AllianceWar>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub presentation: Option<PublicAlliancePresentation>,
     pub summary: AllianceSummary,
@@ -219,6 +229,7 @@ pub struct RecruitmentDirectory {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum AllianceQuery {
+    Wars,
     Directory {
         search: String,
         offset: u64,
@@ -245,6 +256,8 @@ pub struct AllianceQueryRequest {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AllianceView {
+    #[serde(default)]
+    pub wars: Vec<AllianceWar>,
     pub binding: Binding,
     pub request_id: Uuid,
     pub sampled_at: i64,

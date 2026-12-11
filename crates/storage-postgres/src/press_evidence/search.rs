@@ -13,6 +13,7 @@ fn related_kinds(term: &str) -> Vec<String> {
         "ship" | "shipbuilding" | "shipyard" => &["first_ship"],
         "building" | "construction" => &["first_building"],
         "moon" | "moons" => &["moon_formed", "moon_disappeared"],
+        "war" | "wars" | "alliance_war" | "war_declaration" => &["war_declared"],
         "standings" | "scores" => &["player_standing", "alliance_standing"],
         _ => return vec![normalized],
     };

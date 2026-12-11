@@ -1,3 +1,4 @@
+import { UniverseWars } from './universe-wars'
 import { useState } from 'react'
 import { useAllianceDirectory } from '../../client-model/use-alliance-directory'
 import {
@@ -13,10 +14,12 @@ import allianceStyles from './alliances.module.css'
 export function RecruitmentDirectory({
   universe,
   model,
+  ownAlliance,
   onSelect,
 }: {
   universe: string
   model?: Coordinator
+  ownAlliance?: string
   onSelect?: (id: string) => void
 }) {
   const [query, setQuery] = useState<AllianceSearch>(() => ({
@@ -25,14 +28,17 @@ export function RecruitmentDirectory({
   }))
   const directory = useAllianceDirectory(universe, query, model)
   return (
-    <RecruitmentDirectoryView
-      universe={universe}
-      authenticated={!!model}
-      onSelect={onSelect}
-      query={query}
-      setQuery={setQuery}
-      {...directory}
-    />
+    <>
+      {model && <UniverseWars model={model} ownAlliance={ownAlliance} />}
+      <RecruitmentDirectoryView
+        universe={universe}
+        authenticated={!!model}
+        onSelect={onSelect}
+        query={query}
+        setQuery={setQuery}
+        {...directory}
+      />
+    </>
   )
 }
 

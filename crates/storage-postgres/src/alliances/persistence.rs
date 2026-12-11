@@ -239,7 +239,13 @@ pub(crate) async fn history(
                 )
                 .await?;
             }
-            sqlx::query("UPDATE alliance_affiliation_history SET valid_until=$4 WHERE universe=$1 AND epoch=$2 AND player=$3 AND valid_until IS NULL").bind(b.universe.0).bind(b.epoch.0).bind(m.player.0).bind(at).execute(&mut **tx).await.map_err(db_error)?;
+            let departure = match after {
+                None => "disbanded",
+                Some(state) if state.is_member(m.player) => "renamed",
+                Some(_) if kicked == Some(m.player) => "kicked",
+                Some(_) => "left",
+            };
+            sqlx::query("UPDATE alliance_affiliation_history SET valid_until=$4,departure_reason=$5 WHERE universe=$1 AND epoch=$2 AND player=$3 AND valid_until IS NULL").bind(b.universe.0).bind(b.epoch.0).bind(m.player.0).bind(at).bind(departure).execute(&mut **tx).await.map_err(db_error)?;
         }
     }
     if let Some(new) = after {

@@ -146,7 +146,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
         ..Default::default()
     };
     let world = GameState {
-        world: Some(WorldFacts {
+        world: Some(Box::new(WorldFacts {
             covered_gate_bodies: Default::default(),
             machine_players: Default::default(),
             site_fleets_enabled: false,
@@ -165,6 +165,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
                     PlayerPolicy {
                         gameplay_ban_until: None,
                         gameplay_ban_reason: None,
+                        gameplay_ban_category: None,
                         player,
                         last_presence_at: 0,
                         vacation: VacationState::default(),
@@ -183,7 +184,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
             covered_reports: Default::default(),
             requested_pair: None,
             revision: 0,
-        }),
+        })),
         production_settings: Default::default(),
         research_operations: Default::default(),
         manufacturing_batches: Default::default(),
@@ -204,8 +205,8 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
     let facts = ViewerSnapshot {
         homeworld: None,
         unread_report: None,
-        world: Some(world.clone()),
-        progression: Some(world),
+        world: Some(Box::new(world.clone())),
+        progression: Some(Box::new(world)),
         coverage,
         fleets: vec![],
         reports: vec![],

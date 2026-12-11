@@ -6,3 +6,9 @@
   font-size: var(--font-size-xs);
   font-weight: 400;
 }
+.atWar {
+  color: var(--danger);
+  white-space: nowrap;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}

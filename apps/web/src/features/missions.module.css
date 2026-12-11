@@ -813,3 +813,9 @@
 .reviewRisk .reviewFacts > div {
   grid-template-columns: minmax(0, 13rem) max-content;
 }
+
+.bashingLabel {
+  display: block;
+  margin-bottom: var(--space-1);
+  color: var(--warning);
+}

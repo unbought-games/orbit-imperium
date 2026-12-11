@@ -226,7 +226,9 @@ private struct AdminMembership: View {
                     AdminConfirm(title: "Disband alliance", message: "Permanently disband \(name), remove all members, and delete its private board and applications? This cannot be undone.") { submit("Disband") }
                 }
             } else {
-                AdminConfirm(title: "Leave alliance", message: "Leave \(name) and give up access to its private board and roster?") { submit("Leave") }
+                let count = model.detail["war_departure_count"].intValue ?? 0
+                let consequence = count == 0 ? "" : " You have \(count) outbound \(count == 1 ? "attack" : "attacks") that will lose war protection and can count toward a bashing ban."
+                AdminConfirm(title: "Leave alliance", message: "Leave \(name) and give up access to its private board and roster?" + consequence) { submit("Leave") }
             }
         }.disabled(model.busy).allianceList(model.detail.allianceText("leader") == game.player?.player ? "Leadership" : "Membership")
     }

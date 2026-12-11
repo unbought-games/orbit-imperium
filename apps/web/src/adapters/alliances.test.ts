@@ -98,6 +98,7 @@ it('binds queries and CSRF and rejects mismatched responses', async () => {
     allianceQuery(binding, 'csrf', { type: 'Mine' }),
   ).resolves.toMatchObject({ binding })
   expect(fetch.mock.calls[0][1].headers['X-CSRF-Token']).toBe('csrf')
+  expect(fetch.mock.calls[0][1].headers['X-Orbit-Alliance-Wars']).toBe('1')
   for (const wrong of [
     { request_id: id(99) },
     { binding: { ...binding, epoch: id(99) } },
@@ -132,6 +133,7 @@ it('validates command identity and never rewrites a supplied id', async () => {
     )
   vi.stubGlobal('fetch', fetch)
   await allianceCommand(binding, 'csrf', command)
+  expect(fetch.mock.calls[0][1].headers['X-Orbit-Alliance-Wars']).toBe('1')
   expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject(command)
   fetch.mockResolvedValue(
     Response.json({ command_id: id(7), alliance: id(5), revision: 1 }),

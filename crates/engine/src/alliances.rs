@@ -10,6 +10,8 @@ mod audit;
 pub use audit::AuditSubject;
 mod deletion;
 mod policy;
+mod war;
+pub use war::{AllianceWar, WarAlliance};
 #[cfg(test)]
 mod tests;
 pub const MAX_POSTS: usize = 100;
@@ -33,9 +35,10 @@ pub enum AlliancePermission {
     AssignRoles,
     KickMembers,
     ViewAudit,
+    ManageWars,
 }
 impl AlliancePermission {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::ViewMembers,
         Self::ViewActivity,
         Self::ViewApplications,
@@ -50,6 +53,7 @@ impl AlliancePermission {
         Self::AssignRoles,
         Self::KickMembers,
         Self::ViewAudit,
+        Self::ManageWars,
     ];
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -129,6 +133,26 @@ pub enum AllianceAction {
         alliance: Uuid,
         player: PlayerId,
     },
+    DeclareWar {
+        alliance: Uuid,
+        opponent: Uuid,
+    },
+    OfferPeace {
+        alliance: Uuid,
+        war: Uuid,
+    },
+    AcceptPeace {
+        alliance: Uuid,
+        war: Uuid,
+    },
+    DeclinePeace {
+        alliance: Uuid,
+        war: Uuid,
+    },
+    SurrenderWar {
+        alliance: Uuid,
+        war: Uuid,
+    },
     Disband {
         alliance: Uuid,
     },
@@ -175,6 +199,11 @@ impl AllianceAction {
             | Self::DeleteRole { alliance, .. }
             | Self::AssignRoles { alliance, .. }
             | Self::Transfer { alliance, .. }
+            | Self::DeclareWar { alliance, .. }
+            | Self::OfferPeace { alliance, .. }
+            | Self::AcceptPeace { alliance, .. }
+            | Self::DeclinePeace { alliance, .. }
+            | Self::SurrenderWar { alliance, .. }
             | Self::Disband { alliance }
             | Self::CreatePost { alliance, .. }
             | Self::EditPost { alliance, .. }
@@ -200,6 +229,11 @@ impl AllianceAction {
             Self::DeleteRole { .. } => "DeleteRole",
             Self::AssignRoles { .. } => "AssignRoles",
             Self::Transfer { .. } => "Transfer",
+            Self::DeclareWar { .. } => "DeclareWar",
+            Self::OfferPeace { .. } => "OfferPeace",
+            Self::AcceptPeace { .. } => "AcceptPeace",
+            Self::DeclinePeace { .. } => "DeclinePeace",
+            Self::SurrenderWar { .. } => "SurrenderWar",
             Self::Disband { .. } => "Disband",
             Self::CreatePost { .. } => "CreatePost",
             Self::EditPost { .. } => "EditPost",
@@ -734,6 +768,11 @@ impl AllianceState {
                 }
                 self.leader = *player;
             }
+            DeclareWar { .. }
+            | OfferPeace { .. }
+            | AcceptPeace { .. }
+            | DeclinePeace { .. }
+            | SurrenderWar { .. } => self.require(actor, P::ManageWars)?,
             Disband { .. } => {
                 if actor != self.leader {
                     return Err(AllianceError::Forbidden);

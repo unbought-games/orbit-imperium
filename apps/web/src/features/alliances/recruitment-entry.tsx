@@ -1,3 +1,4 @@
+import { PublicAllianceError } from './war-error'
 import type { RecruitmentEntry } from '../../client-model/recruitment'
 import { useRecruitmentEntry } from '../../client-model/use-recruitment-entry'
 import { usePublicAlliance } from '../../client-model/use-public-alliance'
@@ -11,26 +12,23 @@ export function RecruitmentEntryPage({
   entry: RecruitmentEntry
   memberships: { universe: string; universe_name: string }[]
 }) {
-  const { data, error, retry } = usePublicAlliance(
+  const publicAlliance = usePublicAlliance(
     entry.universe,
     entry.alliance,
     entry.invitation,
   )
+  const { data, error } = publicAlliance
   const membership = memberships.find((m) => m.universe === entry.universe)
   const valid = !!data && data.summary.id === entry.alliance
-  const enrollment = useRecruitmentEntry(entry, membership, valid)
+  const enrollment = useRecruitmentEntry(entry, membership, valid && !error)
   return (
     <main id="main-content" className={styles.publicPage}>
       <a className={styles.brand} href="/">
         Orbit Imperium
       </a>
       <h1>Your world awaits.</h1>
-      {error ? (
-        <>
-          <p role="alert">{error}</p>
-          <Button onClick={retry}>Retry invitation</Button>
-        </>
-      ) : data ? (
+      <PublicAllianceError result={publicAlliance} label="Retry invitation" />
+      {data ? (
         <>
           <Summary summary={data.summary} />
           {!valid ? (
@@ -52,7 +50,7 @@ export function RecruitmentEntryPage({
               </p>
               {data.enrollment_open ? (
                 <Button
-                  disabled={enrollment.busy}
+                  disabled={enrollment.busy || !!error}
                   onClick={() => void enrollment.enroll()}
                 >
                   {enrollment.busy
@@ -70,7 +68,7 @@ export function RecruitmentEntryPage({
           )}
         </>
       ) : (
-        <p role="status">Loading your destination…</p>
+        !error && <p role="status">Loading your destination…</p>
       )}
       <ButtonLinkAnchor variant="secondary" href="/alliances">
         Browse other alliances

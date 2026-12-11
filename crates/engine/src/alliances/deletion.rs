@@ -108,6 +108,7 @@ mod tests {
                     PlayerPolicy {
                         gameplay_ban_until: None,
                         gameplay_ban_reason: None,
+                        gameplay_ban_category: None,
                         player: m.player,
                         last_presence_at: 20 * DAY_MS,
                         vacation: VacationState::default(),

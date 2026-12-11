@@ -84,7 +84,7 @@ const TOPICS: &[Topic] = &[
             "diplomacy",
             "recruitment",
         ],
-        mechanic: "Alliance members share a name, rankings and communication. Where attack groups are enabled, invited fleets can coordinate a common arrival; an alliance tag alone is not proof its whole roster fought.",
+        mechanic: "A formal war starts 24 hours after its public declaration and lasts up to 14 days. Search public war declarations for the opposing alliances and the announced dates. A single group attack can include neutral pilots.",
         stakes: "Identify who committed ships, who backed a threat and who merely signed a message. One skirmish can sour relations without either side having declared war.",
         source: "docs/operations/alliance-attacks.md",
     },

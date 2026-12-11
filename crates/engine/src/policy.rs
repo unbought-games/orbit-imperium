@@ -21,6 +21,14 @@ pub enum PlayerLifecycle {
     DeletionDraining,
     Removed,
 }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BanCategory {
+    Bashing,
+    Harassment,
+    InappropriateContent,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PlayerPolicy {
     /// Exclusive deadline in Unix milliseconds. Only restricts this actor.
@@ -28,6 +36,8 @@ pub struct PlayerPolicy {
     pub gameplay_ban_until: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gameplay_ban_reason: Option<Box<str>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gameplay_ban_category: Option<BanCategory>,
     /// Explicit player intent. Automatic pending deletion is derived from presence.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub deletion_requested_at: Option<Timestamp>,
@@ -252,9 +262,11 @@ fn check_action_policy(
 }
 
 /// Private qualifying-contact snapshot. The existing world evidence journal owns retention.
-/// No runtime counter, warning or sanction consumes this record.
+/// Counts are deduplicated by battle and attacker.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AttackEvidence {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exempt_war: Option<uuid::Uuid>,
     pub kind: String,
     pub schema: u32,
     pub universe: UniverseId,

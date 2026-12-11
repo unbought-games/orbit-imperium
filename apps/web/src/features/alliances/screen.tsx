@@ -1,3 +1,5 @@
+import { Diplomacy } from './diplomacy'
+import { MembershipReadError, PublicAllianceError, WarError } from './war-error'
 import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import {
   gameplayBanMessage,
@@ -41,7 +43,7 @@ import {
   useBlocker,
 } from '@tanstack/react-router'
 import { bindingKey } from '../../client-model/commands'
-import { AlliancesController } from '../../client-model/alliances'
+import { AlliancesController, warCommands } from '../../client-model/alliances'
 import { watchRecoveredMutations } from '../../client-model/bound-command-recovery'
 import type { Coordinator } from '../../client-model/coordinator'
 import { useGameSession } from '../../shell/session-context'
@@ -171,11 +173,36 @@ function AllianceWorkspace({
       ? selected
       : undefined,
   )
+  const refreshPublic = publicAlliance.retry
+  useEffect(
+    () =>
+      model.store.subscribe((next, previous) => {
+        if (
+          next.view?.viewer_revision !== previous.view?.viewer_revision &&
+          next.view
+        ) {
+          controller.refreshMembership()
+          if (selected) refreshPublic()
+        }
+      }),
+    [model, controller, selected, refreshPublic],
+  )
   const banned = useStore(
     model.store,
     (state) => activeGameplayBanUntil(state) !== null,
   )
-  const busy = banned || state.busy || state.loading || !!state.pending
+  const membershipReadFailure =
+    state.refreshFailure ??
+    (state.error && state.failure?.operation === 'Mine'
+      ? state.failure
+      : undefined)
+  const commandError = state.failure?.operation === 'Mine' ? '' : state.error
+  const busy =
+    banned ||
+    state.busy ||
+    state.loading ||
+    !!state.pending ||
+    !!state.refreshFailure
   const complete = (action: Parameters<Run>[0]) => {
     if (
       (action.type === 'Accept' || action.type === 'Reject') &&
@@ -190,17 +217,30 @@ function AllianceWorkspace({
       })
     if (action.type === 'Join') trackRecruitment('joined')
     if (action.type === 'Apply') trackRecruitment('applied')
-    if (identityActions.has(action.type)) refreshProfiles()
+    if (identityActions.has(action.type) || warCommands.has(action.type))
+      refreshProfiles()
+    if (warCommands.has(action.type)) {
+      if (selected) publicAlliance.retry()
+      return
+    }
     if (creating || discovering || selected) void navigate(allianceTarget)
   }
   const run: Run = async (action, expectedRevision) => {
     const ok = await controller.run(action, expectedRevision)
     if (ok) complete(action)
+    else if (
+      selected &&
+      warCommands.has(action.type) &&
+      !controller.store.getState().pending
+    )
+      publicAlliance.retry()
     return ok
   }
   const retryCommand = async () => {
     const pending = controller.store.getState().pending
     if (pending && (await controller.retry())) complete(pending.action)
+    else if (selected && pending && warCommands.has(pending.action.type))
+      publicAlliance.retry()
   }
   const tabs = allianceSections(detail ?? null)
   const { active, settingsSection } = allianceDestination(
@@ -352,6 +392,14 @@ function AllianceWorkspace({
             </ButtonLink>
           )}
         </TaskHeader>
+        {membershipReadFailure && (
+          <MembershipReadError
+            condition={membershipReadFailure.condition}
+            status={membershipReadFailure.status}
+            retained={!!state.refreshFailure}
+            retry={() => void controller.refreshMembership()}
+          />
+        )}
         {welcome && initialAlliance ? (
           <AllianceWelcome
             universe={universe}
@@ -360,7 +408,7 @@ function AllianceWorkspace({
             view={state.view}
             run={run}
             busy={busy}
-            error={state.error}
+            error={commandError}
             retry={() => void controller.refresh()}
             pending={!!state.pending && !state.busy}
             retryCommand={() => void retryCommand()}
@@ -371,29 +419,45 @@ function AllianceWorkspace({
             loading={state.loading && !state.view}
             label="Loading alliances…"
           >
-            {state.error && (
-              <div>
-                <p role="alert">
-                  {state.error === 'ActorBanned'
-                    ? gameplayBanMessage
-                    : state.error}
-                </p>
-                {state.error === 'ActorBanned' && (
-                  <ErrorDetails
-                    report={gameplayBanReport(
-                      state.failure?.operation ?? 'Alliance action',
-                    )}
-                  />
-                )}
-                {!state.view && !state.pending && (
-                  <Button
-                    variant="secondary"
-                    onClick={() => void controller.refresh()}
-                  >
-                    Try again
-                  </Button>
-                )}
-              </div>
+            {commandError &&
+            state.failure &&
+            warCommands.has(state.failure.operation) ? (
+              <WarError
+                operation={state.failure.operation}
+                condition={state.failure.condition}
+                message={
+                  state.pending
+                    ? 'The war action could not be confirmed. Retry to check its result.'
+                    : state.failure.status === 403
+                      ? 'You need permission to manage wars. Check your alliance role.'
+                      : 'The war or your alliance has changed. Review its current status and try again.'
+                }
+              />
+            ) : (
+              commandError && (
+                <div>
+                  <p role="alert">
+                    {state.error === 'ActorBanned'
+                      ? gameplayBanMessage
+                      : state.error}
+                  </p>
+                  {state.error === 'ActorBanned' && (
+                    <ErrorDetails
+                      report={gameplayBanReport(
+                        state.failure?.operation ?? 'Alliance action',
+                      )}
+                    />
+                  )}
+                  {!state.view && !state.pending && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => void controller.refresh()}
+                    >
+                      Try again
+                    </Button>
+                  )}
+                </div>
+              )
             )}
             {state.pending && !state.busy && (
               <div className={styles.review}>
@@ -427,22 +491,23 @@ function AllianceWorkspace({
                   loading={!publicAlliance.data && !publicAlliance.error}
                   label="Loading alliance…"
                 >
-                  {publicAlliance.error ? (
-                    <>
-                      <p role="alert">{publicAlliance.error}</p>
-                      <Button onClick={publicAlliance.retry}>
-                        Retry public profile
-                      </Button>
-                    </>
-                  ) : publicAlliance.data ? (
+                  <PublicAllianceError result={publicAlliance} />
+                  {publicAlliance.data ? (
                     <>
                       <Summary summary={publicAlliance.data.summary} />
                       <Markdown text={publicAlliance.data.public_text} />
+                      <Diplomacy
+                        subject={publicAlliance.data.summary}
+                        wars={publicAlliance.data.wars ?? []}
+                        own={detail}
+                        busy={busy || !!publicAlliance.error}
+                        run={run}
+                      />
                       <Recruit
                         summary={publicAlliance.data.summary}
                         view={state.view}
                         run={run}
-                        busy={busy}
+                        busy={busy || !!publicAlliance.error}
                       />
                     </>
                   ) : null}
@@ -551,6 +616,7 @@ function AllianceWorkspace({
                         <RecruitmentDirectory
                           universe={universe}
                           model={model}
+                          ownAlliance={detail?.summary.id}
                           onSelect={(id) => {
                             if (id === detail?.summary.id)
                               void navigate(allianceTarget)

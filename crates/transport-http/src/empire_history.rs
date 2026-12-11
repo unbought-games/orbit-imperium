@@ -7,7 +7,7 @@ use player_access::VerifiedSession;
 // an account identity so a delegated credential cannot expose another empire.
 async fn archive_account<S: IdentityStore>(
     s: &HttpState<S>,
-    viewer: Option<VerifiedSession>,
+    viewer: Option<&VerifiedSession>,
     resource: ArchiveResource,
     access: Access,
 ) -> Result<Option<AccountId>, Problem> {
@@ -80,9 +80,10 @@ pub(super) async fn profile<S: GameStore + IdentityStore>(
     if let Some(r) = budget(&s, &h, peer).await? {
         return Ok(r);
     }
+    let session = viewer(&s, &h).await?;
     let account = archive_account(
         &s,
-        viewer(&s, &h).await?,
+        session.as_ref(),
         ArchiveResource::Profile(player),
         operation::PROFILE_VIEW,
     )
@@ -92,7 +93,11 @@ pub(super) async fn profile<S: GameStore + IdentityStore>(
         .empire_profile(account, player, q)
         .await
         .map_err(ServiceError::from)?;
-    p.display = super::player_profiles::archive_display(&s, &p).await?;
+    let principal = session
+        .as_ref()
+        .filter(|v| Some(v.session.account) == account && matches!(v.kind, CredentialKind::Player))
+        .and_then(|v| bound_api::principal(&v.session, UniverseId(p.universe)).ok());
+    p.display = super::player_profiles::archive_display(&s, &p, principal).await?;
     super::empire_identity::decorate(&s, &mut p).await?;
     super::empire_identity::response(&h, p)
 }
@@ -147,7 +152,7 @@ pub(super) async fn detail<S: GameStore + IdentityStore>(
     }
     let account = archive_account(
         &s,
-        viewer(&s, &h).await?,
+        viewer(&s, &h).await?.as_ref(),
         ArchiveResource::History(id),
         operation::PROFILE_HISTORY,
     )
@@ -184,7 +189,7 @@ pub(super) async fn edit<S: GameStore + IdentityStore>(
     let verified = authenticate_gameplay(&s, &h, true).await?;
     let account = archive_account(
         &s,
-        Some(verified),
+        Some(&verified),
         ArchiveResource::Profile(player),
         permissions::profile_action::classify(&q.action),
     )

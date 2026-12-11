@@ -112,7 +112,9 @@ pub struct FactCoverage {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct GameState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub world: Option<WorldFacts>,
+    // World observations contain protocol-specific collections and are carried
+    // through nested reads, transitions and scheduler futures.
+    pub world: Option<Box<WorldFacts>>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub production_settings: BTreeMap<BodyId, ProductionSettingsRecord>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

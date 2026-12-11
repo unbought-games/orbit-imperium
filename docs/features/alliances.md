@@ -6,7 +6,7 @@ The galaxy marks other players in your current alliance with a blue row accent a
 
 Alliance membership currently does not prevent attacks or espionage. Mission eligibility checks ownership, vacation, player lifecycle and beginner protection; it does not check alliance membership. The galaxy alliance marker identifies a relationship, not combat immunity.
 
-The HTTP surface is `POST /v1/universes/{id}/alliances/query`, `POST /v1/universes/{id}/alliances/commands` and unauthenticated `GET /v1/universes/{id}/alliances/{alliance}`. Private POSTs use the existing session, Origin, CSRF, current-player/epoch and protocol checks. The public endpoint is independently rate limited, returns only public summary fields and derived scores, and never records presence. All responses disable caching.
+The HTTP surface is `POST /v1/universes/{id}/alliances/query`, `POST /v1/universes/{id}/alliances/commands` and unauthenticated `GET /v1/universes/{id}/alliances/{alliance}`. Private POSTs use the existing session, Origin, CSRF, current-player/epoch and protocol checks. The public endpoint is independently rate limited and returns the public profile, standings, wars and current truces without recording presence. All responses disable caching.
 
 The pure `orbit_engine::alliances` domain owns recruitment, membership, combined role permissions, delegation and noticeboard policy. The application layer owns DTOs and private projections. The PostgreSQL adapter revalidates binding in the transaction, takes a social-subsystem advisory lock per universe/epoch, and commits source facts, bounded audit and immutable retry receipt together. This serializes competing accepts, joins, founder creation, role changes and pin limits without inserting gameplay commands. Database uniqueness additionally protects case-insensitive names/tags and current membership.
 
@@ -36,6 +36,16 @@ criteria. Members pending deletion cannot acquire leadership. Voluntary empire
 deletion requires transferring leadership or disbanding first. See
 [Empire deletion and inactivity cleanup](empire-deletion.md) for exact selection,
 fleet handling, and retention rules. Successor nominations remain deferred.
+
+## Alliance wars
+
+A role with `ManageWars` can declare war against another alliance in the same universe. Both rosters immediately receive an automated circular with the start and scheduled end times. When the newspaper is enabled, the next printed edition carries the declaration. The Wars query lists every declared or active war. Each alliance profile also shows its current truces.
+
+A declaration gives 24 hours of public notice followed by 14 days of active war. Officers with the same permission can offer peace, accept or decline the other side’s offer, or surrender. Acceptance, surrender or disbandment ends the war immediately, including during the notice period. A seven-day truce begins at the actual end and applies to that pair of alliances.
+
+Galaxy marks current opposing players during active war. Each attacker’s eligibility for the bashing exemption is evaluated at impact. Fleets sent between opposing members during active war have up to 24 hours of protection after the war ends, the attacker is kicked or the target leaves its alliance. An attacker who leaves voluntarily loses that protection. See the [bashing rule](../../rules/reference/bashing.txt).
+
+Web and native player sessions send `X-Orbit-Alliance-Wars: 1` on alliance queries and commands and on social queries. Older interactive clients receive their supported permission list and a reserved nil UUID for the war office on automated circulars. Editing an existing war-enabled role from an older client returns HTTP 426 to protect the grants its editor cannot display. Programmatic credentials use the current API representation by default.
 
 ## Recruitment and invitations
 

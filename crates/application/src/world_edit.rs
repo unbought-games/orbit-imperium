@@ -21,4 +21,23 @@ pub enum ScenarioMode {
     Patch,
     Replace,
 }
+impl WorldScenario {
+    /// Old receipts may predate both required fields. Check new decisions only after replay.
+    pub fn validate_ban_decisions(&self, mode: ScenarioMode) -> Result<(), String> {
+        for (index, edit) in self
+            .edits
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.op.eq_ignore_ascii_case("ban"))
+        {
+            edit.ban_reason()
+                .map_err(|e| format!("edits[{index}]: {e}"))?;
+            // World creation/replacement can restore an active ban of unknown category.
+            if mode == ScenarioMode::Patch && edit.category.is_none() {
+                return Err(format!("edits[{index}]: ban requires a category"));
+            }
+        }
+        Ok(())
+    }
+}
 pub type WorldEditError = Box<dyn std::error::Error + Send + Sync>;

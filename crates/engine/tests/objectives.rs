@@ -20,7 +20,7 @@ fn fixture() -> (GameState, Ruleset, PlayerId, BodyId) {
     );
     s.coverage.production_bodies.insert(b);
     s.collection_revisions.insert(format!("production:{b}"), 0);
-    s.world = Some(WorldFacts {
+    s.world = Some(Box::new(WorldFacts {
         covered_gate_bodies: Default::default(),
         machine_players: Default::default(),
         site_fleets_enabled: false,
@@ -39,6 +39,7 @@ fn fixture() -> (GameState, Ruleset, PlayerId, BodyId) {
                 PlayerPolicy {
                     gameplay_ban_until: None,
                     gameplay_ban_reason: None,
+                    gameplay_ban_category: None,
                     player: p,
                     last_presence_at: 0,
                     vacation: VacationState::default(),
@@ -56,7 +57,7 @@ fn fixture() -> (GameState, Ruleset, PlayerId, BodyId) {
         covered_reports: BTreeSet::new(),
         requested_pair: None,
         revision: 0,
-    });
+    }));
     (s, r, p, b)
 }
 fn input(s: &GameState, r: &Ruleset, n: u128) -> OrderedInput {

@@ -1,3 +1,4 @@
+import { WarMark } from './war-mark'
 import { ErrorBannerMessage } from '../ui/error-banner'
 import { coordinates } from '../ui/format'
 import { CoordinateLink } from './coordinate-link'
@@ -190,6 +191,9 @@ export function GalaxyPosition({
                     {playerIdentity ??
                       (owned ? 'You' : playerLabel(body.owner, playerNames))}
                   </span>
+                  {body.war_with_viewer && (
+                    <WarMark war={body.war_with_viewer} />
+                  )}
                   <GalaxyPlayerStatuses
                     body={body}
                     protectedTarget={protectedTarget}

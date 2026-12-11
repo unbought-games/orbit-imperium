@@ -4,6 +4,7 @@ import { useIdentityTitle } from '../../client-model/use-identity-title'
 import { AllianceHonors } from '../rewards/recognition'
 import type { ComponentProps } from 'react'
 import { ButtonLinkAnchor } from '../../ui/button'
+import { Diplomacy } from './diplomacy'
 import { Board } from './board'
 import { Markdown } from './shared'
 import styles from './presentation.module.css'
@@ -29,6 +30,15 @@ export function AllianceHall(props: ComponentProps<typeof Board>) {
           )}
         </section>
         {rewardsVisible && <AllianceHonors alliance={summary.id} />}
+        {!!detail.wars?.length && (
+          <Diplomacy
+            subject={summary}
+            wars={detail.wars}
+            own={detail}
+            busy={props.busy}
+            run={props.run}
+          />
+        )}
         <Board {...props} />
       </div>
       <aside className={styles.hallAside}>

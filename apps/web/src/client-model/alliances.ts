@@ -1,3 +1,4 @@
+import { confirmedAllianceView, MissingAllianceResponse } from './alliance-read'
 import { identityProblem, futureCommand } from './command-window'
 import { createStore } from 'zustand/vanilla'
 import type { components } from '../contracts'
@@ -6,6 +7,14 @@ export type AllianceDetail = S['AllianceDetail']
 export type AllianceAction = S['AllianceAction']
 export type AlliancePermission = S['AlliancePermission']
 export type AllianceRequest = Omit<S['AllianceCommandRequest'], 'context'>
+export const warCommands = new Set([
+  'DeclareWar',
+  'OfferPeace',
+  'AcceptPeace',
+  'DeclinePeace',
+  'SurrenderWar',
+])
+
 export const permissionLabels: Record<AlliancePermission, string> = {
   ViewMembers: 'View roster',
   ViewActivity: 'View coarse activity',
@@ -15,6 +24,7 @@ export const permissionLabels: Record<AlliancePermission, string> = {
   ManageRecruitment: 'Manage recruitment',
   PublishPosts: 'Publish notices',
   SendCircular: 'Send alliance circulars',
+  ManageWars: 'Declare war, negotiate peace and surrender',
   ManagePosts: 'Edit and delete others’ notices',
   PinPosts: 'Pin notices',
   ManageRoles: 'Create and edit roles',
@@ -75,9 +85,11 @@ function allianceFailure(operation: string, error: unknown): AllianceFailure {
   const status = statusCode(error)
   const condition = status
     ? `HTTP ${status}`
-    : error instanceof Error
-      ? error.name
-      : 'Missing response'
+    : error instanceof MissingAllianceResponse
+      ? error.condition
+      : error instanceof Error
+        ? error.name
+        : 'Missing response'
   return { operation, status, condition }
 }
 export class AlliancesController {
@@ -88,6 +100,7 @@ export class AlliancesController {
     busy: boolean
     error: string
     failure?: AllianceFailure
+    refreshFailure?: AllianceFailure
     lastReviewFailure?: AllianceFailure
     notice: string
     pending: AllianceRequest | null
@@ -123,6 +136,7 @@ export class AlliancesController {
     this.workspaceRefreshQueued = false
     this.store.setState({
       failure: undefined,
+      refreshFailure: undefined,
       lastReviewFailure: undefined,
       view: null,
       directory: null,
@@ -144,6 +158,14 @@ export class AlliancesController {
     }
     void this.refresh({ type: 'Mine' })
   }
+  refreshMembership() {
+    if (this.settling || this.store.getState().pending) {
+      this.workspaceRefreshQueued = true
+      return
+    }
+    const current = this.store.getState().view?.alliance
+    return this.load({ type: 'Mine' }, current, 'background')
+  }
   refresh(query?: S['AllianceQuery']) {
     return this.load(
       query ?? newestPage(this.query),
@@ -164,25 +186,33 @@ export class AlliancesController {
     return this.load(
       { type: 'Detail', alliance: previous.summary.id, post_before: cursor },
       previous,
-      true,
+      'older',
     )
   }
   private async load(
     query: S['AllianceQuery'],
     previous?: AllianceDetail | null,
-    append = false,
-    preserveBoard = false,
+    mode: 'refresh' | 'older' | 'preserve-board' | 'background' = 'refresh',
   ): Promise<boolean> {
     this.query = query
     const generation = ++this.readGeneration
-    const previousView = this.store.getState().view
+    const previousState = this.store.getState()
+    const previousView = previousState.view
+    const append = mode === 'older'
+    const background = mode === 'background'
+    const preserveBoard = mode === 'preserve-board' || background
     const retain = append || preserveBoard
     this.store.setState({
       loading: true,
       view: retain ? previousView : null,
       directory: null,
-      error: '',
-      notice: '',
+      ...(!background &&
+        !previousState.pending && {
+          error: '',
+          failure: undefined,
+          notice: '',
+          refreshFailure: undefined,
+        }),
     })
     try {
       let response: S['AllianceView'] | null
@@ -205,15 +235,13 @@ export class AlliancesController {
         recoveredCursor = true
       }
       if (generation !== this.readGeneration) return false
-      if (!response)
-        throw new Error('Alliance access unavailable. Refresh your session.')
+      response = confirmedAllianceView(response, query.type)
       let view =
         query.type === 'Directory'
           ? await this.ports.read({ type: 'Mine' })
           : response
       if (generation !== this.readGeneration) return false
-      if (!view)
-        throw new Error('Alliance access unavailable. Refresh your session.')
+      view = confirmedAllianceView(view, 'Mine')
       if (
         append &&
         !recoveredCursor &&
@@ -232,6 +260,22 @@ export class AlliancesController {
                 (post) => !ids.has(post.id),
               ),
             ],
+          },
+        }
+      }
+      if (
+        preserveBoard &&
+        previous &&
+        view.alliance?.summary.id === previous.summary.id &&
+        view.alliance.revision === previous.revision &&
+        (previous.posts?.length ?? 0) > (view.alliance.posts?.length ?? 0)
+      ) {
+        view = {
+          ...view,
+          alliance: {
+            ...view.alliance,
+            posts: previous.posts,
+            next_post_before: previous.next_post_before,
           },
         }
       }
@@ -260,24 +304,47 @@ export class AlliancesController {
         view,
         directory,
         loading: false,
-        notice: recoveredCursor
-          ? 'The noticeboard changed. Showing the newest notices.'
-          : '',
+        refreshFailure: undefined,
+        ...(background &&
+          previousState.failure?.operation === query.type && {
+            error: '',
+            failure: undefined,
+          }),
+        ...(!background && {
+          notice: recoveredCursor
+            ? 'The noticeboard changed. Showing the newest notices.'
+            : '',
+        }),
       })
       return true
     } catch (error) {
       if (generation !== this.readGeneration) return false
-      if (accessLost(error)) {
+      const lost = accessLost(error)
+      if (
+        previousView &&
+        !lost &&
+        (background || error instanceof MissingAllianceResponse)
+      ) {
+        this.store.setState({
+          view: previousView,
+          directory: previousState.directory,
+          loading: false,
+          refreshFailure: allianceFailure(query.type, error),
+        })
+        return false
+      }
+      if (lost) {
         this.commandGeneration++
         this.ports.onAccessLost?.()
       }
       this.store.setState({
-        view: append && !accessLost(error) ? previousView : null,
+        view: append && !lost ? previousView : null,
         directory: null,
         loading: false,
         error: errorMessage(error),
         failure: allianceFailure(query.type, error),
-        ...(accessLost(error) ? { busy: false, pending: null } : {}),
+        refreshFailure: undefined,
+        ...(lost ? { busy: false, pending: null, notice: '' } : {}),
       })
       return false
     }
@@ -382,8 +449,7 @@ export class AlliancesController {
       await this.load(
         { type: 'Mine' },
         previousView?.alliance,
-        false,
-        preserveBoard,
+        preserveBoard ? 'preserve-board' : 'refresh',
       )
       return true
     } catch (error) {
@@ -421,7 +487,9 @@ export class AlliancesController {
         this.store.setState({ lastReviewFailure: failure })
       const staleReview =
         status === 409 &&
-        (pending.action.type === 'Accept' || pending.action.type === 'Reject')
+        (pending.action.type === 'Accept' ||
+          pending.action.type === 'Reject' ||
+          warCommands.has(pending.action.type))
       if (newerRead || readGeneration !== this.readGeneration) {
         this.store.setState({
           busy: false,
@@ -451,7 +519,11 @@ export class AlliancesController {
       }
       if (status === 409 && pending.action.type === 'SavePresentation') {
         this.store.setState({ busy: false, pending: null })
-        await this.load({ type: 'Mine' }, previousView?.alliance, false, true)
+        await this.load(
+          { type: 'Mine' },
+          previousView?.alliance,
+          'preserve-board',
+        )
         this.store.setState({ error: message, failure })
         return false
       }

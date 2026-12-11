@@ -55,6 +55,7 @@ struct ReportPlayerProfile: View {
                     Text(identity.primary)
                         .font(.system(.title2, design: .serif, weight: .semibold))
                 }
+                WarPlayerMark(window: display?["war_with_viewer"] ?? .null)
                 if let username = identity.username {
                     Text(username).foregroundStyle(.secondary)
                 }
@@ -90,7 +91,7 @@ struct ReportPlayerProfile: View {
             }.listRowBackground(OrbitPalette.panel)
         }
         .fleetList().navigationTitle("Empire dossier").navigationBarTitleDisplayMode(.inline)
-        .task(id: attempt) {
+        .task(id: "\(attempt)-\(game.revision)-\(game.communityRevision)") {
             failed = false
             do {
                 let data = try await game.read("player-profiles", fields: ["source":source],

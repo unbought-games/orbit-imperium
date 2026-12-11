@@ -59,6 +59,7 @@ struct FleetTarget: Identifiable {
     let identity: JSONValue
     let owner: JSONValue
     let missions: [FleetMission]
+    var warWindow: JSONValue = .null
     var recommendation: [String] = []
     var briefing: String? = nil
     var stock: JSONValue = .null
@@ -124,7 +125,7 @@ enum FleetOrders {
             let detail = id == origin ? "Departure \(kind.rawValue.lowercased())" : mine ? "Your \(kind.rawValue.lowercased())" : label
             let status = vacation ? " · Vacation" : protected ? " · Protected" : ""
             targets.append(.init(kind: kind, address: at, title: object["name"].stringValue ?? kind.rawValue,
-                                 subtitle: detail + status, identity: .string(id), owner: owner, missions: available(choices)))
+                                 subtitle: detail + status, identity: .string(id), owner: owner, missions: available(choices), warWindow: body["war_with_viewer"]))
         }
         if body == .null {
             let abandoned = position["abandoned_until"] != .null

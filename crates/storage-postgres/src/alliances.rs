@@ -12,6 +12,7 @@ use uuid::Uuid;
 pub(crate) mod invalidation;
 pub(crate) mod persistence;
 mod reads;
+pub(crate) mod wars;
 use persistence::*;
 
 fn domain_error(error: AllianceError) -> StoreError {
@@ -167,6 +168,11 @@ impl PgStore {
             },
         )
         .await?;
+        let war_viewers = if disbanded {
+            wars::disband(&mut tx, b, state.id, at).await?
+        } else {
+            wars::command(&mut tx, b, &state, &q.action, at, self.newspaper_enabled).await?
+        };
         let mut changed_viewers;
         if disbanded {
             let recipients: Vec<Uuid> = sqlx::query_scalar(
@@ -186,6 +192,11 @@ impl PgStore {
                 crate::alliance_presentation::save(&mut tx, state.id, &state.presentation).await?;
             }
         }
+        changed_viewers.extend(war_viewers);
+        if let Some(player) = effect.as_ref().and_then(|e| e.joined.or(e.left)) {
+            changed_viewers
+                .extend(wars::membership_viewers(&mut tx, b, state.id, player, at).await?);
+        }
         if let Some(player) = joined {
             let members: Vec<_> = state.members.iter().map(|m| m.player).collect();
             crate::achievements::earning::alliance_join(
@@ -204,19 +215,29 @@ impl PgStore {
         };
         sqlx::query("INSERT INTO alliance_command_receipts(universe,epoch,account,player,command_id,intent_hash,result) VALUES($1,$2,$3,$4,$5,$6,$7)")
             .bind(b.universe.0).bind(b.epoch.0).bind(b.account.0).bind(b.player.0).bind(q.command_id).bind(intent).bind(sqlx::types::Json(&result)).execute(&mut *tx).await.map_err(db_error)?;
-        let mut affected: std::collections::BTreeSet<_> =
-            state.members.iter().map(|m| m.player).collect();
-        affected.insert(b.player);
-        if let Some(old) = &previous {
-            affected.extend(old.members.iter().map(|m| m.player));
+        // Only roster or leadership changes can alter the dependencies of an
+        // admitted empire-deletion check.
+        if joined.is_some()
+            || disbanded
+            || effect.as_ref().is_some_and(|e| e.left.is_some())
+            || previous
+                .as_ref()
+                .is_some_and(|old| old.leader != state.leader)
+        {
+            let mut affected: std::collections::BTreeSet<_> =
+                state.members.iter().map(|m| m.player).collect();
+            affected.insert(b.player);
+            if let Some(old) = &previous {
+                affected.extend(old.members.iter().map(|m| m.player));
+            }
+            crate::empire_deletion::refresh_checks(
+                &mut tx,
+                b.universe,
+                &affected,
+                orbit_engine::InputId::default(),
+            )
+            .await?;
         }
-        crate::empire_deletion::refresh_checks(
-            &mut tx,
-            b.universe,
-            &affected,
-            orbit_engine::InputId::default(),
-        )
-        .await?;
         invalidation::viewers(
             &mut tx,
             b.universe,

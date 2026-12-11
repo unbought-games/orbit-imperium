@@ -24,6 +24,7 @@ export function CircularReader({
   self: string
   reply: (player: string) => void
 }) {
+  const sender = item.automated ? undefined : item.sender
   const attempted = useRef(false)
   const [error, setError] = useState('')
   const acknowledge = useCallback(async () => {
@@ -60,14 +61,16 @@ export function CircularReader({
         />
       )}
       <MailLetter
-        own={item.sender === self}
-        sender={item.sender === self ? 'You' : item.sender_name}
+        own={sender === self}
+        sender={sender === self ? 'You' : item.sender_name}
         author={
-          item.sender === self ? (
+          !sender ? (
+            item.sender_name
+          ) : sender === self ? (
             'You'
           ) : (
             <PlayerName
-              player={item.sender}
+              player={sender}
               fallback={item.sender_name}
               showBotLabel={false}
             />
@@ -78,12 +81,12 @@ export function CircularReader({
         body={item.body}
         label={`Circular from ${item.sender_name}`}
       />
-      {!banned && item.sender !== self && (
+      {!banned && sender && sender !== self && (
         <Button
           variant="secondary"
           size="small"
           className={styles.reply}
-          onClick={() => reply(item.sender)}
+          onClick={() => reply(sender)}
         >
           <Reply size={16} />
           Reply privately

@@ -3,7 +3,10 @@ use crate::{ordering::*, *};
 use orbit_application::*;
 use orbit_engine::*;
 use sqlx::Row;
+mod bashing;
+mod war_relations;
 use std::collections::{BTreeMap, BTreeSet};
+pub(crate) use war_relations::{war_departure_count, war_relations};
 async fn records<T: serde::de::DeserializeOwned>(
     tx: &mut Tx<'_>,
     u: UniverseId,
@@ -700,7 +703,12 @@ pub(crate) async fn load_selected(
     .fetch_all(&mut **tx)
     .await
     .map_err(db_error)?;
-    s.world = Some(WorldFacts {
+    let (attack_contacts, bashing_bans, mut war_relations) =
+        bashing::for_event(tx, u, epoch, input, &fleets, &attack_groups).await?;
+    if let Some(context) = war_relations::for_launch(tx, u, epoch, input, input_id).await? {
+        war_relations = context;
+    }
+    s.world = Some(Box::new(WorldFacts {
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
         } else {
@@ -728,6 +736,9 @@ pub(crate) async fn load_selected(
         homeworlds,
         planet_slots,
         records: WorldRecords {
+            war_relations,
+            attack_contacts,
+            bashing_bans,
             destroyed_moons,
             gate_uses: gate_uses.into_iter().map(|g| (g.body, g)).collect(),
             mission_sites,
@@ -754,7 +765,7 @@ pub(crate) async fn load_selected(
         covered_reports,
         requested_pair,
         revision,
-    });
+    }));
     let quantities = catalog_holdings(&s, rules).map_err(|_| StoreError::CorruptData)?;
     s.world
         .as_mut()
@@ -827,7 +838,7 @@ pub(crate) async fn viewer_snapshot(
         fleets: Vec::new(),
         reports: Vec::new(),
         progression: None,
-        world: Some(state),
+        world: Some(Box::new(state)),
         universe,
         epoch,
         player,
@@ -846,6 +857,7 @@ pub(crate) async fn save(
     let world = s.world.as_ref().ok_or(StoreError::CorruptData)?;
     let old = &world.records;
     let u = i.universe;
+    bashing::save_decisions(tx, i, &c.audits).await?;
     crate::objectives::save(tx, i, old, &c.records).await?;
     crate::tutorial::save(tx, i, old, &c.records).await?;
     crate::moon_removal::save(tx, i, old, &c.records).await?;
@@ -1435,7 +1447,7 @@ impl PgStore {
                 ..Default::default()
             }
         };
-        let state = load_selected(
+        let mut state = load_selected(
             tx,
             b.universe,
             b.epoch,
@@ -1447,6 +1459,9 @@ impl PgStore {
             selected,
         )
         .await?;
+        if let Some(query) = query {
+            war_relations::hydrate_view(tx, b, &mut state, query, at).await?;
+        }
         let rev =
             sqlx::query_scalar("SELECT revision FROM viewer_heads WHERE universe=$1 AND player=$2")
                 .bind(b.universe.0)

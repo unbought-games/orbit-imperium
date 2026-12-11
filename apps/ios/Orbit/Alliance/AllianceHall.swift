@@ -63,6 +63,11 @@ struct AllianceHallScreen: View {
                 }
                 row("Alliance office", icon: "slider.horizontal.3", to: .office)
             }.listRowBackground(OrbitPalette.panel)
+            if !model.detail["wars"].arrayValue.isEmpty {
+                Section("Alliance wars") {
+                    AllianceWarRows(model: model, wars: model.detail["wars"].arrayValue, alliance: summary["id"], manage: true)
+                }.listRowBackground(OrbitPalette.panel)
+            }
             Section {
                 if !model.notice.isEmpty { Text(model.notice).font(.subheadline).foregroundStyle(OrbitPalette.muted) }
                 if model.can("PublishPosts") {

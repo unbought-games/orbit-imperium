@@ -12,6 +12,7 @@ struct FleetDispatchScreen: View {
     @State private var reviewOnOpen: Bool
     @State private var mission: FleetMission
     @State private var manifest: FleetManifest
+    @State private var warWindow: JSONValue
     @State private var terms: JSONValue?
     @State private var reviewedBinding: JSONValue = .null
     @State private var working = false
@@ -21,6 +22,7 @@ struct FleetDispatchScreen: View {
     init(target: FleetTarget, origin: String, mission: FleetMission? = nil, ships: [String: String] = [:], speed: Int = 100,
          reviewOnOpen: Bool = false, didSend: @escaping (FleetSubmissionResult) -> Void) {
         self.target = target
+        _warWindow = State(initialValue: target.warWindow)
         self.origin = origin
         self.didSend = didSend
         _mission = State(initialValue: mission ?? target.missions.first ?? .transport)
@@ -47,11 +49,26 @@ struct FleetDispatchScreen: View {
             Section {
                 routeRow("From", game.selectedBody["name"].stringValue ?? game.selectedBody["kind"].stringValue ?? "Departure body",
                          FleetAddress(game.selectedBody["coordinates"])?.display)
-                routeRow("To", target.title, destinationDetail)
+                routeRow("To", target.title, destinationDetail, war: warWindow)
                 if let briefing = target.briefing { Text(briefing).font(.subheadline).foregroundStyle(.secondary) }
             }.listRowBackground(OrbitPalette.panel)
             if let terms {
                 FleetReview(terms: terms, mission: mission, now: game.serverNow)
+                if let rule = terms["bashing_warning"]["rule"].stringValue {
+                    Section {
+                        Label("Bashing risk", systemImage: "exclamationmark.triangle")
+                            .font(.headline).foregroundStyle(OrbitPalette.gold)
+                        Text("Your fleets could exceed six qualifying attacks on this \(target.kind == .moon ? "moon" : "planet") in 24 hours. A seventh qualifying hit triggers a ban.")
+                        NavigationLink("Read the bashing rule") {
+                            ScrollView {
+                                Text(rule.trimmingCharacters(in: .whitespacesAndNewlines))
+                                    .frame(maxWidth: 600, alignment: .leading).padding()
+                            }
+                            .navigationTitle("Bashing rule")
+                            .navigationBarTitleDisplayMode(.inline)
+                        }
+                    }.listRowBackground(OrbitPalette.panel)
+                }
                 Section {
                     OrbitPrimaryButton(title: working ? "Sending…" : launchTitle, busy: working) {
                         Task { await launch(terms) }
@@ -79,6 +96,14 @@ struct FleetDispatchScreen: View {
         .fleetList()
         .navigationTitle(terms == nil ? "Prepare fleet" : "Review flight")
         .navigationBarTitleDisplayMode(.inline)
+        .task(id: "\(game.revision)-\(game.communityRevision)-\(target.id)") {
+            guard let owner = target.owner.stringValue, owner != game.player?.player else { return }
+            let source: JSONValue = ["type":"Rankings", "players":[.string(owner)]]
+            if let response = try? await game.read("player-profiles", fields: ["source":source]),
+               !Task.isCancelled {
+                warWindow = response["players"].arrayValue.first { $0["player"] == target.owner }?["war_with_viewer"] ?? .null
+            }
+        }
         .onAppear { active = true }
         .task {
             if reviewOnOpen {
@@ -193,10 +218,11 @@ struct FleetDispatchScreen: View {
         }
     }
 
-    private func routeRow(_ label: String, _ name: String, _ coordinates: String?) -> some View {
+    private func routeRow(_ label: String, _ name: String, _ coordinates: String?, war: JSONValue = .null) -> some View {
         LabeledContent {
             VStack(alignment: .trailing) {
                 Text(name).foregroundStyle(.primary)
+                WarPlayerMark(window: war)
                 if let coordinates { Text(coordinates).font(.caption.monospacedDigit()).foregroundStyle(.secondary) }
             }
         } label: { Text(label) }

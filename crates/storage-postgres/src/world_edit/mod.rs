@@ -88,6 +88,7 @@ impl PgStore {
             let mut tx = self.begin_unlocked(&self.pool).await?;
             crate::pools::world_edit_gate(&mut tx, true).await?;
             if let Some((saved,result))=sqlx::query_as::<_,(String,Value)>("SELECT request_hash,result FROM world_edit_receipts WHERE universe=$1 AND operation_id=$2").bind(u.0).bind(operation).fetch_optional(&mut *tx).await?{if saved!=request_hash{return Err("operation ID already used for a different request".into())}return Ok(result)}
+            document.validate_ban_decisions(mode)?;
             let exists: bool =
                 sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM universes WHERE id=$1)")
                     .bind(u.0)
@@ -291,9 +292,31 @@ impl PgStore {
             )
             .await;
         }
-        let facts =
+        let mut facts =
             crate::world::load(tx, input.universe, input.epoch, rules, &input.payload, None)
                 .await?;
+        if op == "attack"
+            && let (Some(from), Some(to)) = (&e.from, &e.planet)
+        {
+            let players = [from, to].map(|label| {
+                orbit_engine::world_edit::planet_id(&facts, label).map(|id| facts.bodies[&id].owner)
+            });
+            let [origin, target] = players;
+            facts
+                .world
+                .as_mut()
+                .ok_or("missing world")?
+                .records
+                .war_relations = crate::world::war_relations(
+                tx,
+                input.universe,
+                input.epoch,
+                &[origin?, target?],
+                input.at,
+                input.at,
+            )
+            .await?;
+        }
         let mut edit = e.clone();
         if let Some(payload) = &edit.payload {
             edit.payload = Some(export::import_payload(tx, input, payload).await?);
@@ -324,6 +347,7 @@ impl PgStore {
                 "sequence": input.sequence,
                 "until": policy.gameplay_ban_until,
                 "reason": policy.gameplay_ban_reason,
+                "category": policy.gameplay_ban_category,
                 "operator_notes": e.operator_notes,
                 "force_vacation": e.force_vacation,
             });

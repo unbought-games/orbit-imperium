@@ -176,6 +176,10 @@ pub enum MissionReturnReason {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MissionFleet {
+    /// Private evidence of wartime launch, including the affiliations in effect before
+    /// any same-millisecond peace, kick, or departure committed after this fleet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub war_launch: Option<WarLaunch>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub raid: Option<RaidProvenance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -337,6 +341,13 @@ pub struct RecipientReportState {
 }
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorldRecords {
+    #[serde(default, skip_serializing_if = "WarRelations::is_empty")]
+    pub war_relations: WarRelations,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub attack_contacts: BTreeMap<PlayerId, RecentAttackContacts>,
+    /// Bashing decisions derived from moderation receipts for the loaded attackers.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub bashing_bans: BTreeMap<PlayerId, BashingBanHistory>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub destroyed_moons: BTreeMap<BodyId, DestroyedMoon>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -547,7 +558,7 @@ pub mod resource_strings {
 }
 pub fn world_facts(s: &GameState) -> Result<&WorldFacts, InvariantError> {
     s.world
-        .as_ref()
+        .as_deref()
         .ok_or_else(|| InvariantError("missing mandatory R3 facts".into()))
 }
 

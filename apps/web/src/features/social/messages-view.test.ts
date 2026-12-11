@@ -87,3 +87,25 @@ it('opening the second circular by ID shows only that dispatch', () => {
   expect(html).not.toContain('Meet the freighter.')
   expect(html).toContain('Back to inbox')
 })
+
+it('a war circular identifies the office without exposing an officer profile or a private reply', () => {
+  const item = {
+    id: 'war',
+    alliance: 'a',
+    alliance_name: 'Meridian',
+    alliance_tag: 'MP',
+    sender_name: 'Alliance war office',
+    sent_at: 123,
+    read: true,
+    body: 'War begins tomorrow.',
+  }
+  const read = (circular: SocialView['circulars'][number]) =>
+    render({ list: { ...history, circulars: [circular] } }, item.id)
+  const automated = read({ ...item, automated: true })
+  expect(automated).toContain('Alliance war office')
+  expect(automated).not.toContain('Reply privately')
+  expect(automated).not.toContain('profile details')
+  expect(read({ ...item, sender: 'peer', sender_name: 'Nova' })).toContain(
+    'Reply privately',
+  )
+})

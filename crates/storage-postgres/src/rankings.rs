@@ -189,6 +189,7 @@ pub(crate) async fn score_roster(
                 id,
                 AllianceRankingObservation {
                     alliance: AllianceIdentity {
+                        war_with_viewer: None,
                         id,
                         universe,
                         name,

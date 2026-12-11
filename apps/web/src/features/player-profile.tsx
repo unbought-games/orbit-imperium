@@ -1,3 +1,4 @@
+import { WarMark } from './war-mark'
 import { RecognitionMark } from './rewards/recognition'
 import { usePlayerIdentity } from '../shell/player-profiles-context'
 import { useIdentityTitle } from '../client-model/use-identity-title'
@@ -92,6 +93,12 @@ export function PlayerProfile({
           </span>
           <div>
             <AllianceTag alliance={alliance} /> <span>{alliance.name}</span>
+            {!historical && profile?.war_with_viewer && (
+              <>
+                {' '}
+                <WarMark war={profile.war_with_viewer} />
+              </>
+            )}
           </div>
         </div>
       ) : historical || profile || !openDossier ? (

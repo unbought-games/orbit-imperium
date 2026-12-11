@@ -85,6 +85,14 @@ Configure the host's stop allowance to exceed application drain grace plus relea
 
 A larger player population also needs an appropriately created universe. Process configuration does not change a retained world's rules. A retained 45-slot development universe stays 45 slots. Do not change its topology or reset it to simulate scaling.
 
+### Bashing contact index
+
+When upgrading to automatic bashing enforcement, `db-init` and server startup build
+`world_evidence_bashing_window` concurrently after applying the schema ledger.
+Existing servers can continue recording battles. PostgreSQL exposes the build in
+`pg_stat_progress_create_index`. Startup waits for a valid index before serving.
+If interrupted, restart normally to resume preparation. A valid index is reused.
+
 ## Durability at the database boundary
 
 Worker recovery tests prove application-process durability. They do not prove database failover durability. Production acceptance requires durable WAL on the primary **and on storage eligible for promotion**, with a failover controller that fences the old primary and never promotes a replica missing acknowledged transactions.

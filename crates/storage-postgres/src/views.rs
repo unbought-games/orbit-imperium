@@ -719,7 +719,7 @@ impl PgStore {
             ..Default::default()
         };
         let progression = if rules.progression() {
-            Some(
+            Some(Box::new(
                 crate::progression_state::load(
                     &mut tx,
                     universe,
@@ -732,7 +732,7 @@ impl PgStore {
                     None,
                 )
                 .await?,
-            )
+            ))
         } else {
             None
         };

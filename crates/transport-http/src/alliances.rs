@@ -8,7 +8,9 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<AllianceQueryRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+    let verified = authenticate_gameplay(&s, &h, true).await?;
+    let legacy = legacy_war_client(&verified.kind, &h);
+    let session = verified.authorize(
         UniverseId(id),
         permissions::alliance_query::classify(&q.query),
     )?;
@@ -16,6 +18,9 @@ pub(super) async fn query<S: GameStore + IdentityStore>(
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
     let mut view = s.game.alliance_query(principal(&session, u)?, q).await?;
+    if legacy && let Some(detail) = &mut view.alliance {
+        hide_war_permissions(detail);
+    }
     for summary in &mut view.directory {
         if let Some(identity) = &mut summary.visual_identity {
             super::alliance_media::effective_identity(&s, summary.id, identity).await;
@@ -51,17 +56,21 @@ pub(super) async fn command<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<AllianceCommandRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
+    let verified = authenticate_gameplay(&s, &h, true).await?;
+    let legacy = legacy_war_client(&verified.kind, &h);
+    let session = verified.authorize(
         UniverseId(id),
         permissions::alliance_action::classify(&q.action),
     )?;
     let u = UniverseId(id);
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
+    let actor = principal(&session, u)?;
+    if legacy {
+        protect_legacy_role_edit(&s.game, actor, &q).await?;
+    }
     super::alliance_media::validate_crest(&s, &q).await?;
-    Ok(no_store_json(
-        s.game.alliance_command(principal(&session, u)?, q).await?,
-    ))
+    Ok(no_store_json(s.game.alliance_command(actor, q).await?))
 }
 pub(super) async fn public<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -155,6 +164,66 @@ pub(super) async fn invitation<S: GameStore + IdentityStore>(
     }
     legacy_public(&h, &mut data);
     super::alliance_media::response(&s, &h, data)
+}
+
+/// Interactive releases prior to Alliance Wars use a closed permission enum
+/// and require a player sender for every circular. Programmatic integrations
+/// use the published API shape unless authenticating as an interactive player.
+pub(super) fn legacy_war_client(kind: &permissions::CredentialKind, h: &HeaderMap) -> bool {
+    matches!(kind, permissions::CredentialKind::Player)
+        && h.get("x-orbit-alliance-wars").and_then(|v| v.to_str().ok()) != Some("1")
+}
+
+fn hide_war_permissions(detail: &mut AllianceDetail) {
+    let hide =
+        |list: &mut Vec<AlliancePermission>| list.retain(|p| *p != AlliancePermission::ManageWars);
+    hide(&mut detail.permissions);
+    hide(&mut detail.grantable_permissions);
+    for role in detail.roles.iter_mut().flatten() {
+        hide(&mut role.permissions);
+        hide(&mut role.grantable_permissions);
+    }
+}
+
+async fn protect_legacy_role_edit<S: GameStore>(
+    game: &GameService<S>,
+    actor: Principal,
+    q: &AllianceCommandRequest,
+) -> Result<(), Problem> {
+    let AllianceAction::SaveRole {
+        alliance,
+        role: Some(role),
+        ..
+    } = &q.action
+    else {
+        return Ok(());
+    };
+    // A SaveRole replaces two complete permission lists. The old editor could
+    // never display the war bit. Its revision precondition prevents a racing
+    // grant between this read and the write. Let stale requests reach normal
+    // receipt replay (or the store's revision conflict).
+    let view = game
+        .alliance_query(
+            actor,
+            AllianceQueryRequest {
+                context: q.context.clone(),
+                query: AllianceQuery::Mine,
+            },
+        )
+        .await?;
+    if let Some(detail) = view.alliance
+        && detail.summary.id == *alliance
+        && Some(detail.revision) == q.expected_revision
+        && detail.roles.iter().flatten().any(|r| {
+            r.id == *role
+                && (r.permissions.contains(&AlliancePermission::ManageWars)
+                    || r.grantable_permissions
+                        .contains(&AlliancePermission::ManageWars))
+        })
+    {
+        return Err(ServiceError::UnsupportedProtocol.into());
+    }
+    Ok(())
 }
 
 fn presentation_enabled(h: &HeaderMap) -> bool {

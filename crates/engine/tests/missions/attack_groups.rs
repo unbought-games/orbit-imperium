@@ -158,6 +158,8 @@ fn joined_fleets(lunar: bool) {
     let w = &s.world.as_ref().unwrap().records;
     let reports: Vec<_> = w.reports.values().filter(|r| r.kind == "Combat").collect();
     assert_eq!(reports.len(), 1);
+    // The two fleets belong to the same sender and share one battle.
+    assert_eq!(w.attack_contacts[&p].count(t, due), 1);
     assert_eq!(
         reports[0].payloads[&p]["participants"]
             .as_array()
@@ -593,4 +595,81 @@ fn empire_removal_cancels_a_group_with_no_remaining_attackers() {
     );
     let stale = apply(&mut s, result);
     assert!(stale.events.is_empty());
+}
+
+#[test]
+fn peacetime_reinforcement_cannot_share_the_initiating_fleets_grace() {
+    let (mut s, r, p, b, target) = ready();
+    let attacker_side = Uuid::from_u128(5005);
+    let target_side = Uuid::from_u128(5006);
+    let war = Uuid::from_u128(5007);
+    let defender = s.bodies[&target].owner;
+    let records = &mut s.world.as_mut().unwrap().records;
+    records.war_relations = WarRelations {
+        memberships: [(p, attacker_side), (defender, target_side)]
+            .map(|(player, alliance)| WarMembership {
+                first_record: alliance.as_u128() as i64,
+                last_record: alliance.as_u128() as i64,
+                player,
+                alliance,
+                from: 0,
+                until: None,
+                left_voluntarily: false,
+            })
+            .into(),
+        wars: vec![CombatWar {
+            id: war,
+            declarer: attacker_side,
+            opponent: target_side,
+            starts_at: 900,
+            ends_at: 1001,
+        }],
+    };
+    let first = launch(&mut s, &r, p, b, target, (1000, 5000), None);
+    command(
+        &mut s,
+        &r,
+        p,
+        b,
+        1001,
+        5001,
+        WorldAction::CreateAttackGroup { fleet: first },
+    );
+    let group = *s
+        .world
+        .as_ref()
+        .unwrap()
+        .records
+        .attack_groups
+        .keys()
+        .next()
+        .unwrap();
+    let second = launch(&mut s, &r, p, b, target, (1002, 5002), Some(group));
+    let records = &s.world.as_ref().unwrap().records;
+    let g = &records.attack_groups[&group];
+    let impact = g.arrival_at;
+    let generation = g.generation;
+    let result = run(
+        &mut s,
+        &r,
+        p,
+        b,
+        impact,
+        5003,
+        Input::Event(ScheduledEvent::AttackGroupDue { group, generation }),
+    );
+    let c = apply(&mut s, result);
+    let audits = c.world.unwrap().audits;
+    let evidence = |fleet| {
+        audits
+            .iter()
+            .find(|v| v["fleet"] == serde_json::json!(fleet) && v["kind"] == "AttackEvidence")
+            .unwrap()
+    };
+    assert_eq!(evidence(first)["exempt_war"], serde_json::json!(war));
+    assert!(evidence(second).get("exempt_war").is_none());
+    assert_eq!(
+        s.world.as_ref().unwrap().records.attack_contacts[&p].count(target, impact),
+        1
+    );
 }

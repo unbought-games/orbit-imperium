@@ -119,3 +119,24 @@ impl Record {
         Ok(())
     }
 }
+
+pub(crate) async fn record_war(
+    tx: &mut Tx<'_>,
+    u: UniverseId,
+    e: Epoch,
+    war: &orbit_application::AllianceWar,
+    at: i64,
+) -> Result<(), StoreError> {
+    Record {
+        key: format!("alliance-war:{}", war.id),
+        kind: "war_declared",
+        source: "Public declaration of war",
+        at,
+        facts: serde_json::json!({
+            "war": war.id, "declarer": war.declarer, "opponent": war.opponent,
+            "starts_at": war.starts_at, "scheduled_end": war.ends_at,
+        }),
+    }
+    .save(tx, u, e, at)
+    .await
+}

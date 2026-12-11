@@ -1,3 +1,4 @@
+import { HttpError } from './http-error'
 import { universeApi } from './api-path'
 import { dispatchObservationPort } from './dispatch-observations'
 import { bootstrapTarget } from '../client-model/bootstrap-target'
@@ -19,15 +20,7 @@ import type {
 import type { components } from '../contracts'
 export type Session = components['schemas']['Session']
 export type View = components['schemas']['GameView']
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    public code: string,
-    public retryAfterMs = 0,
-  ) {
-    super(code)
-  }
-}
+export { HttpError } from './http-error'
 /** Retry-After permits delay-seconds or an HTTP date. Invalid values must not poison deadlines. */
 export function retryDelay(value: string | null) {
   if (!value) return 0

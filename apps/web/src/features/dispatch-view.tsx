@@ -495,6 +495,7 @@ export function DispatchView({
       </div>
       {quote && (
         <DispatchReview
+          universe={universeName}
           site={site}
           quote={quote}
           body={body}

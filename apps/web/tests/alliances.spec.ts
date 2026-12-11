@@ -118,7 +118,10 @@ test('lost membership clears private board, roster and administration after an a
     () => page.reload(),
     403,
   )
-  await expect(page.getByRole('alert')).toContainText('Forbidden')
+  await expect(page.getByRole('alert')).toContainText(/alliance access/i)
+  await expect(
+    page.getByRole('button', { name: 'Retry membership' }),
+  ).toBeVisible()
   await expect(
     page.getByRole('region', { name: 'Alliance roster' }),
   ).toHaveCount(0)

@@ -1,4 +1,6 @@
 //! Schema preparation is separate from world creation and never uses the operator lock.
+mod bashing_index;
+
 use crate::{PgStore, StoreError};
 use sqlx::{
     PgConnection, Row,
@@ -93,6 +95,12 @@ fn migration_error(source: MigrateError) -> MigrationError {
 impl PgStore {
     pub async fn migrate(&self) -> Result<(), MigrationError> {
         self.run_migrations(active_migrations()).await?;
+        bashing_index::prepare(&self.pool).await.map_err(|source| {
+            error(format!(
+                "bashing contact index preparation failed: {}",
+                database_error(source)
+            ))
+        })?;
         self.prepare_achievements().await.map_err(|_| {
             error(
                 "achievement catalog installation failed; check the bundled definitions and schema",
@@ -194,6 +202,13 @@ impl PgStore {
         check_history(&mut tx, active_migrations(), true)
             .await
             .map_err(|_| StoreError::IncompatibleSchema)?;
+        if bashing_index::validity(&mut tx)
+            .await
+            .map_err(crate::db_error)?
+            != Some(true)
+        {
+            return Err(StoreError::IncompatibleSchema);
+        }
         tx.commit().await.map_err(crate::db_error)
     }
 }

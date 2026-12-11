@@ -27,6 +27,7 @@ fn fleet(n: u128, owner: PlayerId, target: PlayerId, leg: MissionLeg) -> Mission
         speed_percent: 100,
     };
     MissionFleet {
+        war_launch: None,
         raid: None,
         return_reason: None,
         id: FleetId(Uuid::from_u128(n)),
@@ -309,7 +310,7 @@ fn snapshot() -> ViewerSnapshot {
     coverage.owned_body_players.insert(research.owner);
     coverage.research_slot_players.insert(research.owner);
     let state = GameState {
-        world: Some(WorldFacts {
+        world: Some(Box::new(WorldFacts {
             covered_gate_bodies: Default::default(),
             machine_players: Default::default(),
             site_fleets_enabled: false,
@@ -328,6 +329,7 @@ fn snapshot() -> ViewerSnapshot {
                     PlayerPolicy {
                         gameplay_ban_until: None,
                         gameplay_ban_reason: None,
+                        gameplay_ban_category: None,
                         player: research.owner,
                         last_presence_at: 0,
                         vacation: VacationState::default(),
@@ -346,7 +348,7 @@ fn snapshot() -> ViewerSnapshot {
             covered_reports: Default::default(),
             requested_pair: None,
             revision: 0,
-        }),
+        })),
         production_settings: Default::default(),
         research_operations: Default::default(),
         manufacturing_batches: Default::default(),
@@ -367,8 +369,8 @@ fn snapshot() -> ViewerSnapshot {
     ViewerSnapshot {
         homeworld: None,
         unread_report: None,
-        world: Some(state.clone()),
-        progression: Some(state),
+        world: Some(Box::new(state.clone())),
+        progression: Some(Box::new(state)),
         coverage,
         fleets: vec![],
         reports: vec![],

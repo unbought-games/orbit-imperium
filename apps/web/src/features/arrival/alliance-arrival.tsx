@@ -1,3 +1,4 @@
+import { PublicAllianceError } from '../alliances/war-error'
 import { useEffect, useState } from 'react'
 import { useStore } from 'zustand'
 import { AlliancesController } from '../../client-model/alliances'
@@ -54,7 +55,8 @@ export function AllianceArrival({
   const data = publicAlliance.data,
     membership = state.view?.alliance,
     pending = state.view?.applications.some((a) => a.alliance === alliance)
-  const busy = state.busy || state.loading || !!state.pending
+  const busy =
+    state.busy || state.loading || !!state.pending || !!publicAlliance.error
   async function submit() {
     if (!data || !state.view || busy) return
     const action =
@@ -73,6 +75,7 @@ export function AllianceArrival({
   return (
     <div className={styles.allianceArrival}>
       <p>One more thing, Commander.</p>
+      <PublicAllianceError result={publicAlliance} label="Retry invitation" />
       <LoadingRegion
         loading={
           (!data && !publicAlliance.error) || (!state.view && state.loading)
@@ -165,14 +168,6 @@ export function AllianceArrival({
                 </>
               )
             )}
-          </>
-        )}
-        {publicAlliance.error && (
-          <>
-            <p role="alert">{publicAlliance.error}</p>
-            <Button variant="secondary" onClick={publicAlliance.retry}>
-              Retry invitation
-            </Button>
           </>
         )}
         {state.error && <p role="alert">{state.error}</p>}

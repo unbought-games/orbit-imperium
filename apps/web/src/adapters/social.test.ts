@@ -25,6 +25,7 @@ it('drops unsolicited fields and rejects a foreign binding or request ID', async
     `/v1/universes/${binding.universe}/social/query`,
   )
   expect(fetch.mock.calls[0][1].headers['X-CSRF-Token']).toBe('csrf')
+  expect(fetch.mock.calls[0][1].headers['X-Orbit-Alliance-Wars']).toBe('1')
   for (const wrong of [
     { binding: { ...binding, player: id(9) } },
     { request_id: id(9) },

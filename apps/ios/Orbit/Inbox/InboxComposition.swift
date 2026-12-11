@@ -153,13 +153,13 @@ struct InboxCircularReader: View {
             if let issue { InboxProblem(failure: issue) { Task { await read() } } }
             VStack(alignment: .leading, spacing: 8) {
                 Text(item.title).font(.system(.title2, design: .serif, weight: .semibold))
-                Text(item.source["sender"] == game.binding["player"] ? "You" : item.source.mailText("sender_name")).font(.headline)
+                Text(item.source["automated"] != true && item.source["sender"] == game.binding["player"] ? "You" : item.source.mailText("sender_name")).font(.headline)
                 Text("To all members of [\(item.source.mailText("alliance_tag"))]").foregroundStyle(OrbitPalette.muted)
                 InboxMailDate(item.source["sent_at"])
                 Divider().padding(.vertical, 4)
                 AllianceMarkdown(source: item.source.mailText("body"))
             }.padding(.vertical, 6).listRowBackground(OrbitPalette.background)
-            if item.source["sender"] != game.binding["player"] {
+            if item.source["automated"] != true && item.source["sender"] != game.binding["player"] {
                 NavigationLink {
                     InboxConversationScreen(playerID: item.source.mailText("sender"), drafts: drafts, compose: true)
                 } label: { Label("Reply privately", systemImage: "arrowshape.turn.up.left") }.listRowBackground(OrbitPalette.background)

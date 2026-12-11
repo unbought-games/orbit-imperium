@@ -22,6 +22,7 @@ export function MembershipSettings({
     .filter((member) => member.player !== player)
     .sort((a, b) => a.username.localeCompare(b.username))
   const successor = members.find((member) => member.player === selected)
+  const outbound = detail.war_departure_count ?? 0
   const leader = detail.leader === player
   return (
     <>
@@ -126,10 +127,23 @@ export function MembershipSettings({
               cancelLabel="Stay in alliance"
               confirmLabel="Leave alliance"
               review={
-                <p>
-                  Leave {detail.summary.name}? You immediately lose access to
-                  the private board and roster.
-                </p>
+                <>
+                  <p>
+                    Leave {detail.summary.name}? You immediately lose access to
+                    the private board and roster.
+                  </p>
+                  {outbound > 0 && (
+                    <p>
+                      You have {outbound} outgoing{' '}
+                      {outbound === 1
+                        ? 'attack that will lose its'
+                        : 'attacks that will lose their'}{' '}
+                      war exemption if you leave. Qualifying hits count toward
+                      the six-hit bashing limit. You can stay and review your
+                      fleets first.
+                    </p>
+                  )}
+                </>
               }
               onConfirm={() =>
                 void run({ type: 'Leave', alliance: detail.summary.id })

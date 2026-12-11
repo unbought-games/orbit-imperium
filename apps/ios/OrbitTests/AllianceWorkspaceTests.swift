@@ -2,6 +2,29 @@ import XCTest
 @testable import Orbit
 
 final class AllianceWorkspaceTests: XCTestCase {
+    func testPublicPageRefreshRetainsTheLastResponseUntilRecoveryOrDefinitiveLoss() {
+        var state = PublicAllianceLoad()
+        let page: JSONValue = ["summary": ["id": "first"]]
+        let recoverable = OrbitFailure(site: "ios.http.status", message: "Refresh failed.", detail: "HTTP 503", status: 503)
+        state.received(page)
+        state.failed(recoverable)
+        XCTAssertEqual(state.data, page)
+        XCTAssertEqual(state.failure?.status, 503)
+
+        let updated: JSONValue = ["summary": ["id": "first", "name": "New name"]]
+        state.received(updated)
+        XCTAssertEqual(state.data, updated)
+        XCTAssertNil(state.failure)
+
+        for error in [OrbitFailure(site: "ios.http.status", message: "Unavailable.", detail: "HTTP 404", status: 404),
+                      OrbitFailure.invalid("ios.alliance.public.identity", "Identity mismatch")] {
+            state.received(page)
+            state.failed(error)
+            XCTAssertNil(state.data)
+            XCTAssertEqual(state.failure?.site, error.site)
+        }
+    }
+
     func testMembershipAndExistingApplicationTakePriorityOverOpenRecruitment() {
         let open: JSONValue = ["id": "target", "recruitment": "Open"]
         let pending: [JSONValue] = [["alliance": "target"]]

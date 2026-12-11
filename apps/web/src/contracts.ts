@@ -2388,6 +2388,8 @@ export interface paths {
                 header?: {
                     /** @description Opt in to the alliance presentation/recruitment extension. Omission retains the legacy projection. */
                     "X-Orbit-Alliance-Presentation"?: "1";
+                    /** @description Expose ManageWars and automated circulars to interactive clients. Programmatic credentials receive the current representation by default. */
+                    "X-Orbit-Alliance-Wars"?: components["parameters"]["AllianceWarsCapability"];
                 };
                 path: {
                     universe: string;
@@ -2520,7 +2522,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Expose ManageWars and automated circulars to interactive clients. Programmatic credentials receive the current representation by default. */
+                    "X-Orbit-Alliance-Wars"?: components["parameters"]["AllianceWarsCapability"];
+                };
                 path: {
                     universe: string;
                 };
@@ -2864,7 +2869,10 @@ export interface paths {
         post: {
             parameters: {
                 query?: never;
-                header?: never;
+                header?: {
+                    /** @description Expose ManageWars and automated circulars to interactive clients. Programmatic credentials receive the current representation by default. */
+                    "X-Orbit-Alliance-Wars"?: components["parameters"]["AllianceWarsCapability"];
+                };
                 path: {
                     universe: string;
                 };
@@ -6257,6 +6265,11 @@ export interface components {
             terms_hash: string;
             holding?: components["schemas"]["HoldingTerms4"];
             group_revision?: number;
+            /** @description Present when the sender's own fleets could exceed the rolling attack limit. */
+            bashing_warning?: {
+                /** @description Official bashing rule, with paragraphs separated by blank lines. */
+                rule: string;
+            };
             moon_destruction?: components["schemas"]["MoonDestructionOdds4"];
             cargo_profile?: {
                 per_ship: {
@@ -6685,6 +6698,7 @@ export interface components {
             espionage_eligible: boolean;
             /** @description Public planet name; omitted until named. Display the body kind as the fallback. */
             name?: string;
+            war_with_viewer?: components["schemas"]["WarWindow"];
         };
         PublicDebris4: {
             /** Format: uuid */
@@ -7360,6 +7374,7 @@ export interface components {
             identity?: components["schemas"]["EmpireIdentity"];
             title?: components["schemas"]["TitleDisplay"];
             marks?: components["schemas"]["CosmeticMark"][];
+            war_with_viewer?: components["schemas"]["WarWindow"];
         };
         PlayerProfiles: {
             binding: components["schemas"]["Binding"];
@@ -7745,7 +7760,7 @@ export interface components {
             };
         };
         /** @enum {string} */
-        AlliancePermission: "ViewMembers" | "ViewActivity" | "ViewApplications" | "ProcessApplications" | "EditProfile" | "ManageRecruitment" | "PublishPosts" | "ManagePosts" | "PinPosts" | "ManageRoles" | "AssignRoles" | "KickMembers" | "ViewAudit" | "SendCircular";
+        AlliancePermission: "ViewMembers" | "ViewActivity" | "ViewApplications" | "ProcessApplications" | "EditProfile" | "ManageRecruitment" | "PublishPosts" | "ManagePosts" | "PinPosts" | "ManageRoles" | "AssignRoles" | "KickMembers" | "ViewAudit" | "SendCircular" | "ManageWars";
         /** @enum {string} */
         AllianceRecruitment: "Open" | "Application" | "Closed";
         AllianceIdentity: {
@@ -7845,6 +7860,8 @@ export interface components {
             audit?: components["schemas"]["AllianceAudit"][];
             invitation?: string | null;
             presentation?: components["schemas"]["MemberAlliancePresentation"];
+            wars?: components["schemas"]["AllianceWar"][];
+            war_departure_count?: number;
         };
         PublicAlliance: {
             summary: components["schemas"]["AllianceSummary"];
@@ -7852,6 +7869,7 @@ export interface components {
             universe_name?: string;
             enrollment_open?: boolean;
             presentation?: components["schemas"]["PublicAlliancePresentation"];
+            wars?: components["schemas"]["AllianceWar"][];
         };
         AllianceQuery: {
             /** @constant */
@@ -7871,6 +7889,9 @@ export interface components {
             /** Format: uuid */
             alliance: string;
             post_before: string | null;
+        } | {
+            /** @constant */
+            type: "Wars";
         };
         AllianceQueryRequest: {
             context: components["schemas"]["QueryContext"];
@@ -7885,6 +7906,7 @@ export interface components {
             directory_count: number;
             alliance: components["schemas"]["AllianceDetail"] | null;
             applications: components["schemas"]["AllianceApplication"][];
+            wars?: components["schemas"]["AllianceWar"][];
         };
         AllianceAction: {
             /** @constant */
@@ -8031,6 +8053,41 @@ export interface components {
             /** Format: uuid */
             alliance: string;
             edits: components["schemas"]["PresentationEdit"][];
+        } | {
+            /** @constant */
+            type: "DeclareWar";
+            /** Format: uuid */
+            alliance: string;
+            /** Format: uuid */
+            opponent: string;
+        } | {
+            /** @constant */
+            type: "OfferPeace";
+            /** Format: uuid */
+            alliance: string;
+            /** Format: uuid */
+            war: string;
+        } | {
+            /** @constant */
+            type: "DeclinePeace";
+            /** Format: uuid */
+            alliance: string;
+            /** Format: uuid */
+            war: string;
+        } | {
+            /** @constant */
+            type: "AcceptPeace";
+            /** Format: uuid */
+            alliance: string;
+            /** Format: uuid */
+            war: string;
+        } | {
+            /** @constant */
+            type: "SurrenderWar";
+            /** Format: uuid */
+            alliance: string;
+            /** Format: uuid */
+            war: string;
         };
         AllianceCommandRequest: {
             context: components["schemas"]["QueryContext"];
@@ -8316,13 +8373,14 @@ export interface components {
             alliance_name: string;
             alliance_tag: string;
             /** Format: uuid */
-            sender: string;
+            sender?: string;
             sender_name: string;
             body: string;
             /** Format: int64 */
             sent_at: number;
             read: boolean;
-        };
+            automated?: boolean;
+        } & unknown;
         SocialView: {
             binding: components["schemas"]["Binding"];
             /** Format: uuid */
@@ -10684,6 +10742,32 @@ export interface components {
             building_energy: components["schemas"]["BuildingEnergy"];
             building_production?: components["schemas"]["BuildingProduction"];
         };
+        WarWindow: {
+            starts_at: number;
+            ends_at: number;
+        };
+        WarAlliance: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            tag: string;
+        };
+        AllianceWar: {
+            /** Format: uuid */
+            id: string;
+            declarer: components["schemas"]["WarAlliance"];
+            opponent: components["schemas"]["WarAlliance"];
+            declared_at: number;
+            starts_at: number;
+            ends_at: number;
+            truce_until: number;
+            /** Format: uuid */
+            peace_offered_by: string | null;
+            /** @enum {unknown} */
+            end_reason: "peace" | "surrender" | "disbanded" | null;
+            /** Format: uuid */
+            ended_by: string | null;
+        };
     };
     responses: never;
     parameters: {
@@ -10691,6 +10775,8 @@ export interface components {
         DebrisSettings: "1";
         /** @description Accept the LiveChat capability in protocol-4 overviews and the ChatChanged event on the update stream. */
         LiveChat: "1";
+        /** @description Expose ManageWars and automated circulars to interactive clients. Programmatic credentials receive the current representation by default. */
+        AllianceWarsCapability: "1";
     };
     requestBodies: never;
     headers: never;

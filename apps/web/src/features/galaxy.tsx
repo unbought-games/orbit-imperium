@@ -343,6 +343,7 @@ export function Galaxy({
                             position.body ? (
                               <PlayerName
                                 truncate
+                                showWar={false}
                                 showInsignia
                                 player={position.body.owner}
                                 names={data.player_names}
