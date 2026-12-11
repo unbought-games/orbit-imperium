@@ -11,6 +11,7 @@ mod logging;
 mod metrics;
 mod newspaper_cli;
 mod newsroom;
+mod opening;
 mod press_art;
 mod public_universe;
 mod ranking_snapshots;
@@ -136,6 +137,9 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     if args.len() == 3 && args[1] == "rankings" && args[2] == "--help" {
         println!("{}", rankings_cli::HELP);
         return Ok(());
+    }
+    if args.get(1).is_some_and(|s| s == "opening") {
+        return opening::run(&args[2..]).await;
     }
     let selected = command(&args)?;
     let setup = (selected == "setup")

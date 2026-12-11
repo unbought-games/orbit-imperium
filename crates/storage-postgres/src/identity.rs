@@ -530,7 +530,7 @@ impl PgStore {
                 previous: None,
             },
             Some(account),
-            None,
+            crate::enrollment::EnrollmentKind::Player,
             epoch,
             attribution,
         )

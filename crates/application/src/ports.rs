@@ -395,6 +395,21 @@ pub trait IdentityStore: Send + Sync {
     ) -> impl std::future::Future<Output = Result<(), StoreError>> + Send;
 }
 pub trait GameStore: Send + Sync {
+    fn opening_mail(
+        &self,
+        _u: UniverseId,
+        _digest: &str,
+        _op: OpeningMail,
+    ) -> impl Future<Output = Result<serde_json::Value, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
+    fn opening_status(
+        &self,
+        _binding: Binding,
+        _discover: bool,
+    ) -> impl Future<Output = Result<OpeningStatus, StoreError>> + Send {
+        async { Err(StoreError::NotFound) }
+    }
     fn bootstrap_player_policy(
         &self,
         _p: Principal,
