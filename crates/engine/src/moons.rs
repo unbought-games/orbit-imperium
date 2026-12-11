@@ -129,38 +129,7 @@ pub(crate) fn create_moon(
             ));
         }
         let diameter_km = moon_diameter(chance, size_draw)?;
-        let genesis = MoonGenesis {
-            body: id,
-            parent: parent.id,
-            diameter_km,
-            created_at: i.at,
-            input: i.id,
-            profile: MOON_PROFILE.into(),
-        };
-        c.bodies.push(Body {
-            name: None,
-            id,
-            universe: s.universe,
-            owner: parent.owner,
-            kind: BodyKind::Moon,
-            coordinates: at,
-            fields: 1,
-            max_temperature: 0,
-            retained_capacity: None,
-            checkpoint: ResourceCheckpoint {
-                amounts: Resources::default(),
-                carry: Resources::default(),
-                at: i.at,
-            },
-            levels: r.building_keys().into_iter().map(|k| (k, 0)).collect(),
-            revision: 0,
-        });
-        c.production_settings.push(ProductionSettingsRecord {
-            body: id,
-            settings: ProductionSettings::default(),
-            revision: 0,
-        });
-        w.moons.insert(id, genesis);
+        initialize_moon(i, parent, diameter_km, r, c, w);
         outcome.moon = Some(id);
         outcome.diameter_km = Some(diameter_km);
         let report = ReportId(derived_id(i.id, "moon-created-report"));
@@ -183,4 +152,49 @@ pub fn require_operational_body(body: &Body) -> Result<(), GameError> {
     } else {
         Ok(())
     }
+}
+
+/// Initialize the same body and genesis for a battle moon or a season installation.
+/// The caller enforces occupancy under the location lock.
+pub(crate) fn initialize_moon(
+    i: &OrderedInput,
+    parent: &Body,
+    diameter_km: u32,
+    r: &Ruleset,
+    c: &mut ChangeSet,
+    w: &mut WorldRecords,
+) {
+    let id = BodyId(derived_id(i.id, "moon:0"));
+    let genesis = MoonGenesis {
+        body: id,
+        parent: parent.id,
+        diameter_km,
+        created_at: i.at,
+        input: i.id,
+        profile: MOON_PROFILE.into(),
+    };
+    c.bodies.push(Body {
+        name: None,
+        id,
+        universe: i.universe,
+        owner: parent.owner,
+        kind: BodyKind::Moon,
+        coordinates: parent.coordinates,
+        fields: 1,
+        max_temperature: 0,
+        retained_capacity: None,
+        checkpoint: ResourceCheckpoint {
+            amounts: Resources::default(),
+            carry: Resources::default(),
+            at: i.at,
+        },
+        levels: r.building_keys().into_iter().map(|k| (k, 0)).collect(),
+        revision: 0,
+    });
+    c.production_settings.push(ProductionSettingsRecord {
+        body: id,
+        settings: ProductionSettings::default(),
+        revision: 0,
+    });
+    w.moons.insert(id, genesis);
 }

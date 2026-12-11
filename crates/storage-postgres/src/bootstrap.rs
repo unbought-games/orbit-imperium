@@ -345,12 +345,18 @@ pub(crate) async fn validate_manifest(
         .iter()
         .filter(|member| !removed.contains(&member.player))
         .count() as i64;
-    let colonies: i64 = sqlx::query_scalar("SELECT count(*) FROM colony_genesis WHERE universe=$1")
+    let satellites_and_colonies: i64 = sqlx::query_scalar("SELECT (SELECT count(*) FROM colony_genesis WHERE universe=$1) + (SELECT count(*) FROM moon_genesis WHERE universe=$1)")
         .bind(u.0)
         .fetch_one(&mut **tx)
         .await
         .map_err(db_error)?;
-    if counts != (count, count + removed.len() as i64, count + colonies) {
+    if counts
+        != (
+            count,
+            count + removed.len() as i64,
+            count + satellites_and_colonies,
+        )
+    {
         return Err(StoreError::CorruptData);
     }
     let mut seen = std::collections::BTreeSet::new();

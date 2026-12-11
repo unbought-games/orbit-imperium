@@ -200,6 +200,34 @@ pub fn edit_world(
     edit: &WorldEdit,
     owner: Option<PlayerId>,
 ) -> EditResult<ChangeSet> {
+    edit_world_target(state, rules, input, edit, owner, None)
+}
+
+/// Address a specific owned body, including a moon sharing a planet's coordinates.
+pub fn edit_owned_body(
+    state: &GameState,
+    rules: &Ruleset,
+    input: &OrderedInput,
+    edit: &WorldEdit,
+    owner: PlayerId,
+    body: BodyId,
+) -> EditResult<ChangeSet> {
+    if !matches!(edit.op.as_str(), "set" | "give")
+        || state.bodies.get(&body).is_none_or(|b| b.owner != owner)
+    {
+        return Err("invalid owned body edit".into());
+    }
+    edit_world_target(state, rules, input, edit, Some(owner), Some(body))
+}
+
+fn edit_world_target(
+    state: &GameState,
+    rules: &Ruleset,
+    input: &OrderedInput,
+    edit: &WorldEdit,
+    owner: Option<PlayerId>,
+    target: Option<BodyId>,
+) -> EditResult<ChangeSet> {
     let op = edit.op.to_ascii_lowercase();
     if matches!(op.as_str(), "attack" | "spy" | "transport") {
         let source = edit
@@ -216,7 +244,9 @@ pub fn edit_world(
     }
     let mut next = state.clone();
     let mut change = ChangeSet::new(state, input, rules);
-    let ids = if matches!(op.as_str(), "add-planet" | "debris") {
+    let ids = if let Some(target) = target {
+        vec![target]
+    } else if matches!(op.as_str(), "add-planet" | "debris") {
         vec![]
     } else if let Some(label) = &edit.planet {
         let id = planet_id(state, label)?;
@@ -528,5 +558,36 @@ pub fn edit_world(
         audits: vec![serde_json::json!({"kind":"WorldEdit","operation":op})],
     });
     change.affected_viewers = state.players.keys().copied().collect::<BTreeSet<_>>();
+    Ok(change)
+}
+
+/// Produce the normal body, genesis and owner updates for a seeded moon.
+pub fn install_moon(
+    s: &GameState,
+    i: &OrderedInput,
+    r: &Ruleset,
+    parent: BodyId,
+    diameter: u32,
+) -> EditResult<ChangeSet> {
+    let parent = s.bodies.get(&parent).ok_or("missing moon parent")?;
+    if parent.kind != BodyKind::Planet
+        || !s.coverage.owned_body_players.contains(&parent.owner)
+        || !r.artifact.world.as_ref().is_some_and(|w| w.moons)
+        || !(3605..=8944).contains(&diameter)
+        || s.bodies
+            .values()
+            .any(|b| b.kind == BodyKind::Moon && b.coordinates == parent.coordinates)
+    {
+        return Err("invalid moon installation".into());
+    }
+    let mut records = s.world.as_ref().ok_or("missing world")?.records.clone();
+    let mut change = ChangeSet::new(s, i, r);
+    crate::moons::initialize_moon(i, parent, diameter, r, &mut change, &mut records);
+    change.world = Some(WorldChanges {
+        records,
+        score_deltas: vec![],
+        audits: vec![],
+    });
+    change.affected_viewers.insert(parent.owner);
     Ok(change)
 }
