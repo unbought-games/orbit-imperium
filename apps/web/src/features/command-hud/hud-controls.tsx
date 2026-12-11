@@ -1,3 +1,5 @@
+import { useAtomValue } from 'jotai'
+import { signalPhase, orbTranscript } from '../opening/signal'
 import { addressCaption } from '../../client-model/empire-identity'
 import {
   useState,
@@ -5,7 +7,7 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react'
-import { Check, Orbit, Rocket } from 'lucide-react'
+import { Check, Orbit, Rocket, PanelsTopLeft } from 'lucide-react'
 import { HudIconMark } from './hud-icon'
 export { HudIconMark } from './hud-icon'
 import { AnimatePresence, motion } from 'motion/react'
@@ -75,7 +77,16 @@ function OrbFace({ symbol }: { symbol: ReactNode }) {
 }
 
 function CommandOrbFace({ kind }: { kind: HudIcon | null }) {
-  const effect = useOrbGlitch()
+  const ambient = useOrbGlitch()
+  const phase = useAtomValue(signalPhase)
+  const effect =
+    phase === 'breaking'
+      ? 'tear'
+      : phase === 'collapse'
+        ? 'collapse'
+        : phase
+          ? null
+          : ambient
   const echo = (
     <OrbFace
       symbol={
@@ -90,6 +101,7 @@ function CommandOrbFace({ kind }: { kind: HudIcon | null }) {
       aria-hidden="true"
       className={glitch.signal}
       data-glitch={effect ?? undefined}
+      data-signal={phase ?? undefined}
       style={{ '--glitch-duration': `${glitchDurationMs}ms` } as CSSProperties}
     >
       <span className={glitch.face} data-orb-face="">
@@ -137,6 +149,7 @@ export function CommandOrb({
 }) {
   const [pressed, setPressed] = useState(false)
   const appearance = orbAppearance(hud.state, hud.recent)
+  const phase = useAtomValue(signalPhase)
   const caption = hud.caption
   const captionText = caption ? addressCaption(caption.text, address) : ''
   const unread = hasUnreadIntelligence(hud.state)
@@ -158,7 +171,12 @@ export function CommandOrb({
       >
         {caption?.category === 'updated' ? captionText : ''}
       </span>
-      {caption && showCaption && (
+      {phase && phase !== 'quiet' && showCaption && (
+        <span className={styles.orbCaption} aria-hidden="true">
+          {phase === 'reading' ? 'Galaxy one.' : orbTranscript}
+        </span>
+      )}
+      {caption && showCaption && !phase && (
         <span
           key={caption.id}
           className={`${styles.orbCaption} ${styles.typedCaption}`}
@@ -210,6 +228,11 @@ export function CommandOrb({
           </span>
         )}
         <CommandOrbFace kind={appearance.icon} />
+        {phase === 'quiet' && (
+          <span className={styles.silentCommand} aria-hidden="true">
+            <PanelsTopLeft size={20} />
+          </span>
+        )}
         <span className={styles.orbHitArea} aria-hidden="true" />
         <span
           className={styles.orbCharge}

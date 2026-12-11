@@ -7,6 +7,10 @@ import { useProfileSource } from '../shell/player-profiles-context'
 import { PlayerName } from './player-name'
 import { playerLabel } from './player-label'
 import { Button } from '../ui/button'
+import { useOpening } from './opening/use-opening'
+import { Wormhole } from './opening/wormhole'
+import { ErrorDetails } from '../ui/error-details'
+import { ErrorBannerMessage } from '../ui/error-banner'
 import { GalaxyNavigation } from './galaxy-navigation'
 import styles from './galaxy.module.css'
 import { useEffect, useRef, useState } from 'react'
@@ -81,6 +85,17 @@ export function Galaxy({
   const galaxy = search.galaxy ?? home?.galaxy ?? 1
   const system = search.system ?? home?.system ?? 1
   const position = search.position
+  const seasonalMap =
+    model.view?.protocol === 4 && model.settings?.systems_per_galaxy === 100
+  const address101 =
+    seasonalMap &&
+    galaxy === 1 &&
+    system === 101 &&
+    position === undefined &&
+    !search.site &&
+    !search.target
+  const opening = useOpening(model.binding, seasonalMap, address101)
+  const wormhole = address101 && opening.open
   const valid =
     galaxy <= (model.settings?.galaxies ?? 1) &&
     system <= (model.settings?.systems_per_galaxy ?? 5) &&
@@ -212,6 +227,8 @@ export function Galaxy({
         system={system}
         galaxies={model.settings?.galaxies ?? 1}
         systems={model.settings?.systems_per_galaxy ?? 5}
+        wormholeOpen={opening.open}
+        atObservation={address101}
         browse={browse}
         fleetSlots={
           espionage.state.view?.protocol === 4 && (
@@ -223,9 +240,27 @@ export function Galaxy({
           )
         }
       />
-      {!valid && (
-        <p role="alert">These coordinates are outside this universe.</p>
+      {wormhole && <Wormhole />}
+      {opening.failure && (address101 || (galaxy === 1 && system === 100)) && (
+        <ErrorBannerMessage>
+          <p role="alert">
+            {opening.failure.operation === 'discover'
+              ? 'Your visit could not be confirmed. Try sending the observation again.'
+              : 'The outer system signal could not be checked. Try reconnecting.'}
+          </p>
+          <ErrorDetails report={opening.failure.report} />
+          <Button variant="secondary" onClick={opening.retry}>
+            Retry signal
+          </Button>
+        </ErrorBannerMessage>
       )}
+      {address101 && opening.loading && (
+        <p role="status">Checking the signal…</p>
+      )}
+      {!valid &&
+        !(address101 && (wormhole || opening.loading || opening.failure)) && (
+          <p role="alert">These coordinates are outside this universe.</p>
+        )}
       {valid && failed && (
         <div className={styles.error}>
           <p role="alert">Galaxy unavailable. Try again after reconnecting.</p>

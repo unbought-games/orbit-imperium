@@ -5,12 +5,27 @@ import { sheetDepth, sheetPercent } from './action-sheet-physics'
 export function lockSheetDocument() {
   const x = window.scrollX,
     y = window.scrollY
+  const root = document.documentElement
+  const overflow = root.style.overflow
+  // Fixing the body after rotation shrinks WebKit's Home Screen viewport.
+  // Lock the root alone there so fixed controls keep their viewport anchors.
+  const releaseBody = root.hasAttribute('data-ios-standalone')
+    ? undefined
+    : fixSheetBody(x, y)
+  root.style.overflow = 'hidden'
+  return () => {
+    releaseBody?.()
+    root.style.overflow = overflow
+    if (window.scrollX !== x || window.scrollY !== y) window.scrollTo(x, y)
+  }
+}
+
+function fixSheetBody(x: number, y: number) {
   const body = document.body
   const properties = ['position', 'top', 'left', 'width', 'overflow'] as const
   const previous = properties.map(
     (property) => [property, body.style[property]] as const,
   )
-  const overflow = document.documentElement.style.overflow
   Object.assign(body.style, {
     position: 'fixed',
     top: `${-y}px`,
@@ -18,11 +33,8 @@ export function lockSheetDocument() {
     width: '100%',
     overflow: 'hidden',
   })
-  document.documentElement.style.overflow = 'hidden'
   return () => {
     for (const [property, value] of previous) body.style[property] = value
-    document.documentElement.style.overflow = overflow
-    window.scrollTo(x, y)
   }
 }
 

@@ -452,6 +452,14 @@
     "file": "galaxy-cards.spec.ts",
     "project": "",
     "titlePath": [
+      "the last occupied system opens a bookmarkable wormhole and returns through the same controls"
+    ],
+    "risk": "The edge must recover from a temporary signal outage, enter a reloadable observation with its own visit request, and allow a return from the bookmark even if status is unavailable."
+  },
+  {
+    "file": "galaxy-cards.spec.ts",
+    "project": "",
+    "titlePath": [
       "shared columns align all debris and controls; mobile rows reach both edges without horizontal overflow"
     ],
     "risk": "Galaxy controls must stick below the active shell navigation, align the debris/action columns and leave the phone rows within the actual document edges."
@@ -981,7 +989,7 @@
     "titlePath": [
       "iOS installed app keeps scrolling, fixed navigation and menu taps after resizing"
     ],
-    "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations."
+    "risk": "Installed mobile navigation must retain its document, origin, tab count and funded paths as resizing changes scroll and dock placement and the player taps between game destinations. Opening and dismissing Command uplink must preserve the page position and keep the orb and dock anchored."
   },
   {
     "file": "live-chat.spec.ts",
