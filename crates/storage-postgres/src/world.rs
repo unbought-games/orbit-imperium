@@ -838,7 +838,7 @@ pub(crate) async fn viewer_snapshot(
         fleets: Vec::new(),
         reports: Vec::new(),
         progression: None,
-        world: Some(state),
+        world: Some(Box::new(state)),
         universe,
         epoch,
         player,

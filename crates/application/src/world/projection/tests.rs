@@ -369,8 +369,8 @@ fn snapshot() -> ViewerSnapshot {
     ViewerSnapshot {
         homeworld: None,
         unread_report: None,
-        world: Some(state.clone()),
-        progression: Some(state),
+        world: Some(Box::new(state.clone())),
+        progression: Some(Box::new(state)),
         coverage,
         fleets: vec![],
         reports: vec![],

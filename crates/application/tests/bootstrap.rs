@@ -205,8 +205,8 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
     let facts = ViewerSnapshot {
         homeworld: None,
         unread_report: None,
-        world: Some(world.clone()),
-        progression: Some(world),
+        world: Some(Box::new(world.clone())),
+        progression: Some(Box::new(world)),
         coverage,
         fleets: vec![],
         reports: vec![],

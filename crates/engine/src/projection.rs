@@ -5,8 +5,10 @@ pub struct ViewerSnapshot {
     pub homeworld: Option<(BodyId, Homeworld)>,
     /// A visible unread report, selected from the full recipient archive.
     pub unread_report: Option<ReportId>,
-    pub world: Option<GameState>,
-    pub progression: Option<GameState>,
+    // Keep protocol-specific facts out of the shared read future's inline payload.
+    // Earlier protocols do not need to reserve space for a complete combat world.
+    pub world: Option<Box<GameState>>,
+    pub progression: Option<Box<GameState>>,
     pub coverage: FactCoverage,
     pub fleets: Vec<Fleet>,
     pub reports: Vec<Report>,
