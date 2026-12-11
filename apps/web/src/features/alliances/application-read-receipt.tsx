@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { sameBinding } from '../../client-model/commands'
 import { useStore } from 'zustand'
 import { useGameScreen } from '../../shell/screen-context'
 import { MailProblem, mailCondition } from '../social/mail-problem'
-import { applyInboxWork } from '../social/inbox-management'
 
 export function ApplicationReadReceipt({
   application,
@@ -22,11 +22,15 @@ export function ApplicationReadReceipt({
     attempted.current = true
     setError('')
     try {
-      await applyInboxWork(model, {
-        action: 'read',
-        reports: [],
-        messages: [{ type: 'ReadApplication', application }],
+      const binding = model.binding
+      const command_id = await model.newCommandId()
+      if (!binding || !model.binding || !sameBinding(binding, model.binding))
+        throw Error('Inbox membership changed')
+      const result = await model.socialCommand({
+        command_id,
+        action: { type: 'ReadApplication', application },
       })
+      if (!result) throw Error('ReadApplication was not confirmed')
     } catch (cause) {
       setError(mailCondition(cause))
     }

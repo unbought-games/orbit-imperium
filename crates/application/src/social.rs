@@ -5,6 +5,8 @@ use uuid::Uuid;
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SocialAction {
+    ArchiveInbox { targets: Vec<InboxMoveTarget> },
+    RestoreInbox { targets: Vec<InboxMoveTarget> },
     Send { player: PlayerId, body: String },
     Read { player: PlayerId, message: Uuid },
     Hide { player: PlayerId, message: Uuid },
@@ -23,6 +25,25 @@ pub enum SocialAction {
     Block { player: PlayerId },
     Unblock { player: PlayerId },
 }
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(tag = "type", deny_unknown_fields)]
+pub enum InboxMoveTarget {
+    Report { report: orbit_engine::ReportId },
+    Conversation { player: PlayerId, message: Uuid },
+    Circular { circular: Uuid },
+    PressNotice { notice: Uuid },
+}
+
+impl SocialAction {
+    pub fn inbox_move(&self) -> Option<(&[InboxMoveTarget], bool)> {
+        match self {
+            Self::ArchiveInbox { targets } => Some((targets, true)),
+            Self::RestoreInbox { targets } => Some((targets, false)),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SocialQuery {
@@ -90,6 +111,8 @@ pub struct SocialCommandRequest {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SocialCommandResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub viewer_revision: Option<String>,
     pub command_id: Uuid,
     pub message: Option<Uuid>,
 }
@@ -198,6 +221,11 @@ impl<S: GameStore> GameService<S> {
         q: SocialCommandRequest,
     ) -> Result<SocialCommandResult, ServiceError> {
         Self::principal(p, q.context.binding)?;
+        if let Some((targets, _)) = q.action.inbox_move()
+            && !(1..=500).contains(&targets.len())
+        {
+            return Err(ServiceError::Malformed);
+        }
         self.store.social_command(q).await.map_err(Into::into)
     }
 }
