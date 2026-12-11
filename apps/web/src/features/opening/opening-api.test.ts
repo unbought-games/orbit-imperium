@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { openingRequest } from './opening-api'
+import { openingRequest, readSignalBeat } from './opening-api'
 
 const id = '00000000-0000-4000-8000-000000000001'
 const binding = { account: id, player: id, universe: id, epoch: id }
@@ -15,6 +15,7 @@ it.each([
   async (beat, discovery, open, observed) => {
     vi.stubGlobal('fetch', async () => Response.json({ beat, discovery }))
     await expect(openingRequest(binding, 'csrf', 'status')).resolves.toEqual({
+      beat,
       open,
       observed,
     })
@@ -31,3 +32,18 @@ it.each([
     'Invalid contract data',
   )
 })
+
+it.each([null, 'signal', 'vigil', 'salvage'])(
+  'only transmits hints during the signal beat (%s)',
+  async (beat) => {
+    const fetch = vi.fn(async () => Response.json({ beat, discovery: null }))
+    vi.stubGlobal('fetch', fetch)
+    await expect(readSignalBeat(binding, 'csrf')).resolves.toBe(
+      beat === 'signal',
+    )
+    expect(fetch).toHaveBeenCalledWith(
+      `/v1/universes/${id}/opening/status`,
+      expect.objectContaining({ method: 'POST' }),
+    )
+  },
+)

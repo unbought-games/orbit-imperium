@@ -32,5 +32,13 @@ export async function openingRequest(
         typeof response.discovery.source_id !== 'string'))
   )
     throw new ContractDataError('S001OpeningStatus')
-  return { open: response.beat !== null, observed: response.discovery !== null }
+  return {
+    beat: response.beat,
+    open: response.beat !== null,
+    observed: response.discovery !== null,
+  }
+}
+
+export async function readSignalBeat(binding: Binding, csrf: string) {
+  return (await openingRequest(binding, csrf, 'status')).beat === 'signal'
 }
