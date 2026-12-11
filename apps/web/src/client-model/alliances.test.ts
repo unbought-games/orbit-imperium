@@ -683,3 +683,64 @@ it('preserves a cursor recovery notice over a background membership read', async
   await c.refreshMembership()
   expect(c.store.getState().notice).toContain('newest notices')
 })
+
+it.each(['Mine', 'Directory', 'Directory companion'] as const)(
+  'an unbound %s read retains the previous view, private drafts and an uncertain order',
+  async (missing) => {
+    const current = memberView()
+    const originalDirectory = {
+      ...current,
+      directory: [current.alliance!.summary],
+      directory_count: 1,
+    }
+    const read = vi.fn().mockResolvedValue(current)
+    const command = vi.fn().mockResolvedValueOnce(null).mockResolvedValue({
+      command_id: 'same-id',
+      revision: 2,
+      alliance: 'alliance',
+    })
+    const lost = vi.fn()
+    const c = new AlliancesController({
+      read,
+      command,
+      newId: () => 'same-id',
+      onAccessLost: lost,
+    })
+    const directory = {
+      type: 'Directory',
+      search: 'previous',
+      offset: 0,
+    } as const
+    read.mockResolvedValueOnce(originalDirectory)
+    await c.refresh(directory)
+    const action = {
+      type: 'OfferPeace',
+      alliance: 'alliance',
+      war: 'war',
+    } as const
+    expect(await c.run(action)).toBe(false)
+    const order = c.store.getState().pending
+    if (missing === 'Directory companion')
+      read.mockResolvedValueOnce({
+        ...originalDirectory,
+        directory: [],
+        directory_count: 0,
+      })
+    read.mockResolvedValueOnce(null)
+    await c.refresh(
+      missing === 'Mine' ? { type: 'Mine' } : { ...directory, search: 'new' },
+    )
+    expect(c.store.getState()).toMatchObject({
+      view: current,
+      directory: { directory: originalDirectory.directory },
+      pending: order,
+      refreshFailure: {
+        status: 0,
+        condition: `No ${missing === 'Directory' ? 'Directory' : 'Mine'} response matched the current game session.`,
+      },
+    })
+    expect(lost).not.toHaveBeenCalled()
+    expect(await c.retry()).toBe(true)
+    expect(command.mock.calls[1][0]).toEqual(command.mock.calls[0][0])
+  },
+)

@@ -1,3 +1,4 @@
+import { confirmedAllianceView, MissingAllianceResponse } from './alliance-read'
 import { identityProblem, futureCommand } from './command-window'
 import { createStore } from 'zustand/vanilla'
 import type { components } from '../contracts'
@@ -84,9 +85,11 @@ function allianceFailure(operation: string, error: unknown): AllianceFailure {
   const status = statusCode(error)
   const condition = status
     ? `HTTP ${status}`
-    : error instanceof Error
-      ? error.name
-      : 'Missing response'
+    : error instanceof MissingAllianceResponse
+      ? error.condition
+      : error instanceof Error
+        ? error.name
+        : 'Missing response'
   return { operation, status, condition }
 }
 export class AlliancesController {
@@ -199,17 +202,17 @@ export class AlliancesController {
     const background = mode === 'background'
     const preserveBoard = mode === 'preserve-board' || background
     const retain = append || preserveBoard
-    let unavailable = false
     this.store.setState({
       loading: true,
       view: retain ? previousView : null,
       directory: null,
-      ...(!background && {
-        error: '',
-        failure: undefined,
-        notice: '',
-        refreshFailure: undefined,
-      }),
+      ...(!background &&
+        !previousState.pending && {
+          error: '',
+          failure: undefined,
+          notice: '',
+          refreshFailure: undefined,
+        }),
     })
     try {
       let response: S['AllianceView'] | null
@@ -232,17 +235,13 @@ export class AlliancesController {
         recoveredCursor = true
       }
       if (generation !== this.readGeneration) return false
-      if (!response) {
-        unavailable = true
-        throw new Error('Alliance access unavailable. Refresh your session.')
-      }
+      response = confirmedAllianceView(response, query.type)
       let view =
         query.type === 'Directory'
           ? await this.ports.read({ type: 'Mine' })
           : response
       if (generation !== this.readGeneration) return false
-      if (!view)
-        throw new Error('Alliance access unavailable. Refresh your session.')
+      view = confirmedAllianceView(view, 'Mine')
       if (
         append &&
         !recoveredCursor &&
@@ -320,9 +319,15 @@ export class AlliancesController {
       return true
     } catch (error) {
       if (generation !== this.readGeneration) return false
-      const lost = unavailable || accessLost(error)
-      if (background && previousView && !lost) {
+      const lost = accessLost(error)
+      if (
+        previousView &&
+        !lost &&
+        (background || error instanceof MissingAllianceResponse)
+      ) {
         this.store.setState({
+          view: previousView,
+          directory: previousState.directory,
           loading: false,
           refreshFailure: allianceFailure(query.type, error),
         })

@@ -1,3 +1,4 @@
+import { transientAllianceReadCondition } from './alliance-read'
 import { createStore } from 'zustand/vanilla'
 import type { components } from '../contracts'
 import { readRecruitmentAlliance } from '../adapters/alliances'
@@ -10,20 +11,6 @@ type State = {
   condition?: string
 }
 
-/** A transport or service outage does not invalidate a confirmed public record. */
-export function transientAllianceReadCondition(
-  error: unknown,
-): string | undefined {
-  if (error instanceof HttpError) {
-    if (error.status === 408 || error.status === 429 || error.status >= 500)
-      return `HTTP ${error.status}`
-  } else if (
-    error instanceof TypeError ||
-    (error instanceof DOMException && error.name === 'TimeoutError')
-  ) {
-    return error.name
-  }
-}
 /** Each route owns its last confirmed response and cancels superseded reads. */
 export function publicAllianceResource(
   universe: string,

@@ -1,4 +1,7 @@
-import { transientAllianceReadCondition } from '../../client-model/public-alliance'
+import {
+  confirmedAllianceView,
+  transientAllianceReadCondition,
+} from '../../client-model/alliance-read'
 import { usePublicWarRefresh } from '../../client-model/use-public-war-refresh'
 import { useCallback, useEffect, useState } from 'react'
 import { useStore } from 'zustand'
@@ -40,8 +43,7 @@ function WarDirectory({ model, ownAlliance }: Props) {
     void model
       .allianceQuery({ type: 'Wars' })
       .then((view) => {
-        if (!view) throw new Error('Missing bound alliance response')
-        if (current) setWars(view.wars ?? [])
+        if (current) setWars(confirmedAllianceView(view, 'Wars').wars ?? [])
       })
       .catch((error: unknown) => {
         if (!current) return
