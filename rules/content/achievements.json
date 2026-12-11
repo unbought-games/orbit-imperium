@@ -1366,8 +1366,9 @@
     "id": "parked-fleet",
     "name": "You Left It Where?",
     "rarity": "Uncommon",
-    "condition": "Return to an intact fleet after it spent 24 hours docked and untouched.",
+    "condition": "Return to a planet or moon where your fleet of at least 1,000 military ships has spent 24 hours docked and untouched.",
     "traits": ["decisions-timing-and-callbacks", "fleet"],
+    "revision": 2,
     "points": 10
   },
   {
