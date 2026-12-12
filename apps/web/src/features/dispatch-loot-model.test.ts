@@ -147,3 +147,20 @@ it.each([
     ).toMatchObject({ total: 178_464n, required: 227_988n, carried, shortfall })
   },
 )
+
+it.each([
+  [500_000n, 500_000n, null],
+  [499_999n, 499_999n, 1n],
+  [515_000n, 500_000n, null],
+] as const)(
+  'fills %s free space with eligible metal until the plunder cap',
+  (capacity, carried, shortfall) => {
+    expect(
+      observedLootPlan(
+        { metal: '1000000000000', crystal: '0', deuterium: '0' },
+        capacity,
+        true,
+      ),
+    ).toMatchObject({ total: 500_000n, required: 500_000n, carried, shortfall })
+  },
+)

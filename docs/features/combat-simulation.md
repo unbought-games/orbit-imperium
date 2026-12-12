@@ -39,7 +39,9 @@ Only report-observed resource amounts are submitted; missing observations remain
 unknown and yield no loot estimate. The report time/age remains visible and no
 resource production or spending is forecast. Raiding-disabled universes return no
 loot estimate. The estimate assumes empty arrival cargo and uses whole-unit,
-five-pass loot allocation capped at half the observed stock of each resource.
+loot allocation capped at half the observed stock of each resource. Universes
+with the six-pass raid rule fill remaining space with eligible metal after the
+classic five passes.
 Launch fuel is paid up front; surviving arrival capacity has no fuel deduction.
 Fuel cost and launch feasibility are not computed, so the estimate is gross loot,
 not profit or a guarantee. Resource values retain exact micro-unit arithmetic and

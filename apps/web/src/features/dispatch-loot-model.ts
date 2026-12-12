@@ -9,12 +9,13 @@ type S = components['schemas']
 export function observedLootPlan(
   resources: S['Resources'],
   freeCapacity?: bigint | null,
+  fillMetal = false,
 ) {
   const caps = resourceNames.map((r) => BigInt(resources[r]) / 2000000n)
   const total = caps.reduce((sum, n) => sum + n, 0n)
   const capacity =
     freeCapacity == null ? null : freeCapacity < 0n ? 0n : freeCapacity
-  const required = requiredRaidCapacity(caps)
+  const required = requiredRaidCapacity(caps, fillMetal)
   return {
     loot: Object.fromEntries(
       resourceNames.map((r, i) => [r, String(caps[i] * 1000000n)]),
@@ -27,7 +28,10 @@ export function observedLootPlan(
     carried:
       capacity === null
         ? null
-        : allocateRaidLoot(caps, capacity).reduce((sum, n) => sum + n, 0n),
+        : allocateRaidLoot(caps, capacity, fillMetal).reduce(
+            (sum, n) => sum + n,
+            0n,
+          ),
   }
 }
 

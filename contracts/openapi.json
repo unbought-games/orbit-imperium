@@ -15067,6 +15067,7 @@
                   "ScanPlanet",
                   "JumpShips",
                   "DestroyMoon",
+                  "RaidMetalTopOff",
                   "LiveChat"
                 ]
               },
@@ -15109,6 +15110,7 @@
                   "ScanPlanet",
                   "JumpShips",
                   "DestroyMoon",
+                  "RaidMetalTopOff",
                   "LiveChat"
                 ]
               },
@@ -19535,6 +19537,10 @@
           },
           "loot_rules_enabled": {
             "type": "boolean"
+          },
+          "raid_metal_top_off": {
+            "type": "boolean",
+            "description": "Whether the active raid rule fills remaining cargo space with eligible metal after the classic passes. Absent on older servers."
           },
           "moons_enabled": {
             "type": "boolean",

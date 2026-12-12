@@ -1,5 +1,9 @@
-/** Whole-unit five-pass allocation. Keep the order in sync with the engine. */
-export function allocateRaidLoot(caps: readonly bigint[], capacity: bigint) {
+/** Whole-unit raid allocation. Keep the order in sync with the engine. */
+export function allocateRaidLoot(
+  caps: readonly bigint[],
+  capacity: bigint,
+  fillMetal = false,
+) {
   const remaining = [...caps]
   let free = capacity
   for (const [i, divisor] of [
@@ -13,12 +17,19 @@ export function allocateRaidLoot(caps: readonly bigint[], capacity: bigint) {
     remaining[i] -= amount
     free -= amount
   }
+  if (fillMetal) {
+    remaining[0] -= remaining[0] < free ? remaining[0] : free
+  }
   return caps.map((cap, i) => cap - remaining[i])
 }
 
 /** The target caps are already plunderable loot, in whole units. */
-export function requiredRaidCapacity(caps: readonly bigint[]) {
+export function requiredRaidCapacity(
+  caps: readonly bigint[],
+  fillMetal = false,
+) {
   const total = caps.reduce((sum, n) => sum + n, 0n)
+  if (fillMetal) return total
   let low = total
   let high = total * 3n
   while (low < high) {
