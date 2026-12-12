@@ -1071,19 +1071,20 @@ impl PgStore {
         &self,
         pair: ForegroundAction,
     ) -> Result<BoundReceipt, StoreError> {
-        self.admit_pair_inner(pair, false).await
+        self.admit_pair_inner(pair, false, None).await
     }
     pub(crate) async fn admit_machine(
         &self,
         e: CommandEnvelopeV4,
     ) -> Result<BoundReceipt, StoreError> {
         let pair = machine_action(e).map_err(|_| StoreError::Conflict)?;
-        self.admit_pair_inner(pair, true).await
+        self.admit_pair_inner(pair, true, None).await
     }
-    async fn admit_pair_inner(
+    pub(crate) async fn admit_pair_inner(
         &self,
         pair: ForegroundAction,
         machine: bool,
+        opening_role: Option<(&str, uuid::Uuid)>,
     ) -> Result<BoundReceipt, StoreError> {
         let mut timing = AdmissionTimer::new(
             self.observer.clone(),
@@ -1092,7 +1093,8 @@ impl PgStore {
         );
         // Keep the SQL state machine off callers' stacks. Embedding it in this
         // telemetry wrapper amplifies async poll frames in nested game flows.
-        let result = Box::pin(self.admit_pair_observed(pair, machine, &mut timing)).await;
+        let result =
+            Box::pin(self.admit_pair_observed(pair, machine, opening_role, &mut timing)).await;
         if let Err(error) = &result {
             timing.error(error);
         }
@@ -1102,12 +1104,17 @@ impl PgStore {
         &self,
         pair: ForegroundAction,
         machine: bool,
+        opening_role: Option<(&str, uuid::Uuid)>,
         timing: &mut AdmissionTimer,
     ) -> Result<BoundReceipt, StoreError> {
         let (mut p, mut g) = pair.validate().map_err(|_| StoreError::Conflict)?;
         let b = pair.gameplay.binding;
         let (mut tx, scoped) = self.begin_admission(b.universe).await?;
         crate::binding::check_read(&mut tx, b).await?;
+        if let Some((role, source)) = opening_role {
+            crate::opening_bell::authorize_order(&mut tx, b, role).await?;
+            crate::opening_bell::check_intercept(&mut tx, b, source).await?;
+        }
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
         if !rules.world() {
             return Err(StoreError::UnsupportedProtocol);

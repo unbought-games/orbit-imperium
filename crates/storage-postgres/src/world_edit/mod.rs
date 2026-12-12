@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use uuid::Uuid;
 mod export;
 mod inspect;
-mod players;
+pub(crate) mod players;
 mod scenario;
 type Result<T> = std::result::Result<T, WorldEditError>;
 
@@ -166,9 +166,7 @@ impl PgStore {
                     .fetch_one(&mut *tx)
                     .await?,
             );
-            // In-flight computations were based on old facts. Fence them; their inputs remain pending.
-            sqlx::query("UPDATE universe_runtime SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL,frontier=greatest(frontier,$2),ordering_floor=greatest(ordering_floor,$2) WHERE universe=$1").bind(u.0).bind(at).execute(&mut *tx).await?;
-            sqlx::query("UPDATE execution_scopes SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL WHERE universe=$1").bind(u.0).execute(&mut *tx).await?;
+            fence_world_edits(&mut tx, u, at).await?;
             let press_debris = if self.newspaper_enabled {
                 crate::press_evidence::ScenarioDebris::before(&mut tx, u, document).await?
             } else {
@@ -330,4 +328,11 @@ impl PgStore {
         }
         Ok(result)
     }
+}
+
+pub(crate) async fn fence_world_edits(tx: &mut Tx<'_>, u: UniverseId, at: i64) -> Result<()> {
+    // In-flight computations were based on old facts. Fence them; their inputs remain pending.
+    sqlx::query("UPDATE universe_runtime SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL,frontier=greatest(frontier,$2),ordering_floor=greatest(ordering_floor,$2) WHERE universe=$1").bind(u.0).bind(at).execute(&mut **tx).await?;
+    sqlx::query("UPDATE execution_scopes SET fence=fence+1,claim_input=NULL,claim_owner=NULL,claim_token=NULL,lease_until=NULL WHERE universe=$1").bind(u.0).execute(&mut **tx).await?;
+    Ok(())
 }

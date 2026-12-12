@@ -1304,3 +1304,6 @@ async fn enabled_scenario_fresh_create_export_and_replace_preserve_rules_and_ass
         serde_json::to_value(restored.edits).unwrap()
     );
 }
+
+#[path = "phalanx/opening_bell.rs"]
+mod opening_bell;
