@@ -17,6 +17,7 @@ import { ErrorBannerProvider, ErrorBannerSlot } from '../ui/error-banner'
 import { useStore } from 'zustand'
 import { hasUnreadMail } from '../client-model/inbox-unread'
 import { ContentColumn } from '../ui/content-column'
+import { missionHash } from '../features/salvage/log-link'
 import { CommandHud } from '../features/command-hud/command-hud'
 import { dispatchSearch } from './dispatch-location'
 import {
@@ -344,6 +345,9 @@ function GameShellContent() {
             body={body?.id}
             onDraft={prepareDispatch}
             quietReading={readingNewspaper}
+            readingLog={
+              available && page === 'galaxy' && location.hash === missionHash
+            }
           />
         }
       >

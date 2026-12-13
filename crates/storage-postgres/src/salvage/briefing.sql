@@ -7,6 +7,11 @@ WITH assigned AS (
 )
 SELECT jsonb_build_object(
     'relief_claimed',EXISTS(SELECT FROM s001_salvage_relief WHERE (universe,epoch,player)=($1,$2,$3)),
+    'buoy',(SELECT f.buoy FROM s001_salvage_buoys b
+        JOIN s001_salvage_recoveries r ON (r.universe,r.epoch,r.player,r.harvest_report)=(b.universe,b.epoch,b.player,b.report)
+        JOIN s001_salvage_fields f ON (f.universe,f.epoch,f.field)=(r.universe,r.epoch,r.field)
+        WHERE (b.universe,b.epoch,b.player)=($1,$2,$3)),
+    'hunt_complete',EXISTS(SELECT FROM s001_salvage_hunts WHERE (universe,epoch,player)=($1,$2,$3)),
     'field',(SELECT coordinates FROM assigned WHERE tier='starter'),
     'rich',(SELECT coordinates FROM assigned WHERE tier='rich'),
     'field_available',EXISTS(SELECT FROM assigned WHERE tier='starter' AND visible),
@@ -18,7 +23,7 @@ SELECT jsonb_build_object(
         'mounted',coalesce(m.first_angle=$4,false),'flying',EXISTS(SELECT FROM s001_salvage_surveys WHERE tile=r.harvest_report AND settled_at IS NULL)) ORDER BY r.discovered_at,r.harvest_report)
         FROM s001_salvage_recoveries r LEFT JOIN s001_salvage_mounts m ON m.artifact=r.harvest_report
         WHERE (r.universe,r.epoch,r.player)=($1,$2,$3) AND r.artifact IS NOT NULL AND r.return_report IS NOT NULL),'[]'),
-    'fixes',coalesce((SELECT jsonb_agg(jsonb_build_object('angle',f.angle,'player',a.name,'at',s.observation_at) ORDER BY f.angle)
+    'fixes',coalesce((SELECT jsonb_agg(jsonb_build_object('angle',f.angle,'player',a.name,'yours',s.player=$3,'at',s.observation_at) ORDER BY f.angle)
         FROM s001_salvage_fixes f JOIN s001_salvage_surveys s ON s.fleet=f.fleet JOIN universe_memberships m ON (m.universe,m.player)=(s.universe,s.player)
         JOIN accounts a ON a.id=m.account WHERE (f.universe,f.epoch)=($1,$2)),'[]'),
     'leads',coalesce((SELECT jsonb_agg(jsonb_build_object('coordinates',l.destination,'arrival',l.arrival,'player',a.name) ORDER BY l.decoded_at DESC)

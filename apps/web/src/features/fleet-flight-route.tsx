@@ -64,7 +64,9 @@ export function FleetFlightRoute({
   row,
   now,
   origin,
+  survey = false,
 }: {
+  survey?: boolean
   row: FleetSummaryRow
   now: number
   origin?: string
@@ -97,11 +99,18 @@ export function FleetFlightRoute({
           )}
           <strong>{flight.time}</strong>
         </p>
-        <FleetRouteEndpoint
-          endpoint={row.target}
-          label={row.leg === 'Incoming' ? 'origin' : 'destination'}
-          origin={origin}
-        />
+        {survey ? (
+          <span className={styles.endpoint}>
+            <strong>System 101</strong>
+            <span>Angle {row.target.coordinates?.position}</span>
+          </span>
+        ) : (
+          <FleetRouteEndpoint
+            endpoint={row.target}
+            label={row.leg === 'Incoming' ? 'origin' : 'destination'}
+            origin={origin}
+          />
+        )}
       </div>
     </>
   )

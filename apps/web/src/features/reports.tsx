@@ -120,7 +120,12 @@ export function Reports({
       {detail ? (
         <>
           <ReaderHeading
-            title={orbReportGlance(detail.header, model.binding?.player).title}
+            title={
+              'route_observation' in detail.payload &&
+              detail.payload.route_observation
+                ? 'Wormhole survey'
+                : orbReportGlance(detail.header, model.binding?.player).title
+            }
             back={backLink}
             metadata={
               <Popover

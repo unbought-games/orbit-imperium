@@ -1,3 +1,4 @@
+import { MissionLink } from './salvage/log-link'
 import { label } from '../ui/format'
 import { AttackGroupAction } from './attack-groups'
 import { useId, useState, type ReactNode } from 'react'
@@ -145,14 +146,24 @@ export function MissionFleetCard({
   const state = useStore(model.store)
   const now = currentServerTime(state)
   const { fleet, view } = props
+  const survey =
+    model.settings?.systems_per_galaxy === 100 &&
+    fleet.intent.mission === 'Espionage' &&
+    fleet.intent.destination.type === 'EmptyPosition' &&
+    fleet.destination.galaxy === 1 &&
+    fleet.destination.system === 101
   return (
     <MissionFleetCardPresentation
       {...props}
       universeName={universeName}
+      survey={survey}
       now={now}
       tutorial={state.tutorial.data}
       actions={
         <>
+          {survey && (
+            <MissionLink universe={universeName} origin={props.origin} />
+          )}
           {fleet.intent.mission === 'Attack' &&
             fleet.leg === 'Outbound' &&
             fleet.can_recall &&
@@ -193,42 +204,45 @@ export function MissionFleetCardPresentation({
   universeName,
   now,
   tutorial,
+  survey = false,
   actions,
 }: MissionFleetCardProps & {
   universeName: string
   now: number
   tutorial: Parameters<typeof ownFleetSummary>[2]
+  survey?: boolean
   actions?: ReactNode
 }) {
   const [showShips, setShowShips] = useState(detail)
   const shipsId = useId()
   const { linkRef, rowProps } = useRowLink(!detail && linkEnabled)
   const row = ownFleetSummary(view, fleet, tutorial)
+  const mission = survey ? 'Wormhole survey' : label(fleet.intent.mission)
   const count = fleetShipCount(fleet.ships)
   return (
     <Container
       {...rowProps}
       className={`${fleetStyles.card} ${rowLinkStyles.row}`}
       data-flight-tone={ownFleetTone(fleet.intent.mission)}
-      aria-label={`${label(fleet.intent.mission)} fleet`}
+      aria-label={`${mission} fleet`}
     >
       <header className={fleetStyles.heading}>
         <Heading
           level={3}
           className={fleetStyles.title}
-          aria-label={`${label(fleet.intent.mission)} ${fleet.leg}`}
+          aria-label={`${mission} ${fleet.leg}`}
         >
           {!detail && linkEnabled ? (
             <Link
               ref={linkRef}
               className={rowLinkStyles.link}
               {...routeTarget(universeName, 'fleets', origin, fleet.id)}
-              aria-label={`View ${label(fleet.intent.mission)} ${fleet.leg.toLowerCase()} fleet`}
+              aria-label={`View ${mission} ${fleet.leg.toLowerCase()} fleet`}
             >
-              {label(fleet.intent.mission)}
+              {mission}
             </Link>
           ) : (
-            label(fleet.intent.mission)
+            mission
           )}{' '}
           <span>{fleet.leg}</span>
         </Heading>
@@ -238,7 +252,7 @@ export function MissionFleetCardPresentation({
           className={fleetStyles.manifestToggle}
           aria-expanded={showShips}
           aria-controls={shipsId}
-          aria-label={`${label(fleet.intent.mission)} ship composition: ${formatWholeNumber(count)} ${count === 1n ? 'ship' : 'ships'}`}
+          aria-label={`${mission} ship composition: ${formatWholeNumber(count)} ${count === 1n ? 'ship' : 'ships'}`}
           onClick={() => setShowShips(!showShips)}
         >
           <NumberValue value={count} /> {count === 1n ? 'ship' : 'ships'}
@@ -246,7 +260,7 @@ export function MissionFleetCardPresentation({
         </Button>
       </header>
       <div className={fleetStyles.flight}>
-        <FleetFlightRoute row={row} now={now} origin={origin} />
+        <FleetFlightRoute row={row} now={now} origin={origin} survey={survey} />
       </div>
       <FleetCargo cargo={fleet.cargo} />
       <div id={shipsId} hidden={!showShips} className={fleetStyles.manifest}>

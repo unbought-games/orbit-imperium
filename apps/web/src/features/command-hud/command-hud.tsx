@@ -23,21 +23,28 @@ import { incomingThreats } from './model'
 import styles from './hud.module.css'
 type HudProps = {
   quietReading?: boolean
+  readingLog?: boolean
   body?: string
   onDraft: (draft: DispatchDraft) => void
 }
-export function CommandHud({ body, onDraft, quietReading }: HudProps) {
+export function CommandHud({
+  body,
+  onDraft,
+  quietReading,
+  readingLog,
+}: HudProps) {
   const { view } = useGameSession()
   return view.protocol === 4 ? (
     <LiveCommandHud
       key={bindingKey(view.binding)}
       body={body}
-      quietReading={quietReading}
+      quietReading={quietReading || readingLog}
+      readingLog={readingLog}
       onDraft={onDraft}
     />
   ) : null
 }
-function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
+function LiveCommandHud({ body, onDraft, quietReading, readingLog }: HudProps) {
   const { model, universeName, view } = useGameSession()
   const identity = usePlayerIdentity(view.binding.player)
   const title = useIdentityTitle(identity?.title)
@@ -56,6 +63,7 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
   return createPortal(
     <div
       className={styles.surface}
+      data-mission-log={readingLog || undefined}
       data-command-hud
       data-reading={quietReading || undefined}
     >

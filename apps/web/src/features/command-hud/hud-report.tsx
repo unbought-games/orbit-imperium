@@ -45,6 +45,7 @@ export function HudReport({
             />
           ) : (
             <ReportObservation
+              missionOrigin={body}
               siteName={
                 'destination' in detail.payload &&
                 detail.payload.destination.type === 'Site'

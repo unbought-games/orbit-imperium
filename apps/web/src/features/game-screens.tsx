@@ -1,3 +1,6 @@
+import { useLocation } from '@tanstack/react-router'
+import { SalvageBriefing } from './salvage/briefing'
+import { missionHash } from './salvage/log-link'
 import { NewspaperLead } from './newspaper/entry'
 import { BriefingWelcome } from './tutorial/briefing-summary'
 import { RoutedDispatch } from './routed-dispatch'
@@ -71,9 +74,14 @@ export function OperationsScreen({
 }: { selection?: CatalogSelection } = {}) {
   const { view, body, route, commands, model, prepareDispatch, universeName } =
     useGameScreen()
+  const showingLog = useLocation({
+    select: (location) => location.hash === missionHash,
+  })
   const settings = model.settings
   if (!body) return null
   if (view.protocol === 4) {
+    if (route.page === 'galaxy' && showingLog)
+      return <SalvageBriefing origin={body.id} />
     if (route.page === 'galaxy')
       return (
         <Galaxy
