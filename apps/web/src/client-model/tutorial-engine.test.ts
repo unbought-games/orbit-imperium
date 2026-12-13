@@ -76,3 +76,19 @@ it('reuses unchanged snapshots, permits explicit retries, and retains data when 
   expect(h.store.getState().tutorial.data?.enrolled).toBe(true)
   expect(h.store.getState().tutorial.error).toContain('catching up')
 })
+
+it('does not reopen a retired site when a retry trails the last tutorial read but leads the overview', async () => {
+  const h = fixture()
+  const completed = tutorialFixture(true)
+  const first = h.engine.ensure()
+  h.reads[0]({ ...h.response('3'), data: completed })
+  await first
+
+  const older = structuredClone(completed)
+  older.sites[0].site.retired = false
+  const retry = h.engine.ensure(true)
+  h.reads[1]({ ...h.response('2'), data: older })
+  await retry
+  expect(h.store.getState().tutorial.data?.sites[0].site.retired).toBe(true)
+  expect(h.store.getState().tutorial.revision).toBe('3')
+})
