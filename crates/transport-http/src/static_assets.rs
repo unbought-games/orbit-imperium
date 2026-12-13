@@ -18,6 +18,7 @@ type Prepare = Arc<
 struct StaticAssets {
     files: ServeDir,
     docs_not_found: ServeFile,
+    wiki_not_found: ServeFile,
     index: PathBuf,
     homepage: PathBuf,
     homepage_closed: PathBuf,
@@ -42,6 +43,7 @@ pub(super) fn router<S: GameStore + IdentityStore + Send + Sync + 'static>(
 fn router_with(assets: String, origin: String, prepare: Prepare) -> Router {
     Router::new().fallback(serve).with_state(StaticAssets {
         files: ServeDir::new(&assets).append_index_html_on_directories(false),
+        wiki_not_found: ServeFile::new(PathBuf::from(&assets).join("wiki/404.html")),
         docs_not_found: ServeFile::new(PathBuf::from(&assets).join("docs/404.html")),
         index: PathBuf::from(&assets).join("index.html"),
         homepage: PathBuf::from(&assets).join("homepage.html"),
@@ -89,7 +91,7 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
             .into_response();
     }
     let entry = path == "/" || path == "/index.html";
-    let docs = namespace == "docs";
+    let docs = matches!(namespace, "docs" | "wiki");
     let extensionless = !path.split('/').any(|p| p.contains('.'));
     let ui = !docs && namespace != "assets" && extensionless;
     // A real extensionless public asset keeps its file semantics. Only missing
@@ -186,17 +188,21 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
         }
         return response;
     }
-    // Fumapress pages are directory indexes. Missing docs paths must stay 404s.
+    // Both static sites own their directory indexes and 404 pages.
     let doc_page = docs
         && extensionless
         && !matches!(
             path.split('/').nth(2),
-            Some("api" | "_astro" | "_fumapress")
+            Some("api" | "_astro" | "_fumapress" | "pagefind")
         );
     let mut files = assets.files.append_index_html_on_directories(docs);
     let result = if doc_page {
         files
-            .not_found_service(assets.docs_not_found)
+            .not_found_service(if namespace == "wiki" {
+                assets.wiki_not_found
+            } else {
+                assets.docs_not_found
+            })
             .try_call(request)
             .await
     } else {
@@ -224,7 +230,7 @@ mod tests {
     const INDEX: &str = "<!doctype html><html><body>Orbit UI<script id=\"orbit-bootstrap\" type=\"application/json\"></script></body></html>";
 
     #[tokio::test]
-    async fn discovery_files_never_authenticate_and_only_list_the_public_homepage() {
+    async fn discovery_files_never_authenticate_and_only_list_public_entry_points() {
         let assets = Assets::new();
         let app = router_with(
             assets.0.to_string_lossy().into_owned(),
@@ -273,7 +279,8 @@ mod tests {
                 } else if path == "/llms.txt" {
                     assert!(body.contains("(https://community.example/docs/llms.txt)"));
                 } else {
-                    assert_eq!(body.matches("<loc>").count(), 1);
+                    assert_eq!(body.matches("<loc>").count(), 2);
+                    assert!(body.contains("<loc>https://community.example/wiki/</loc>"));
                 }
             }
         }
@@ -677,6 +684,39 @@ mod tests {
                     Some("text/html")
                 );
             }
+        }
+    }
+
+    #[tokio::test]
+    async fn wiki_articles_and_search_never_fall_back_to_game_or_api_docs() {
+        let assets = Assets::new();
+        let wiki = assets.0.join("wiki");
+        std::fs::create_dir_all(wiki.join("ships/recycler")).unwrap();
+        std::fs::create_dir(wiki.join("pagefind")).unwrap();
+        std::fs::write(wiki.join("ships/recycler/index.html"), "Recycler").unwrap();
+        std::fs::write(wiki.join("pagefind/pagefind.js"), "search").unwrap();
+        std::fs::write(wiki.join("404.html"), "Browse wiki").unwrap();
+        let app = router_with(
+            assets.0.to_string_lossy().into_owned(),
+            "https://example.org".into(),
+            Arc::new(|_, _| panic!("wiki must not bootstrap")),
+        );
+        for (path, status, expected) in [
+            ("/wiki/ships/recycler/", StatusCode::OK, "Recycler"),
+            ("/wiki/pagefind/pagefind.js", StatusCode::OK, "search"),
+            ("/wiki/unknown/", StatusCode::NOT_FOUND, "Browse wiki"),
+            ("/wiki/pagefind/missing.js", StatusCode::NOT_FOUND, ""),
+        ] {
+            let response = app
+                .clone()
+                .oneshot(Request::get(path).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(response.status(), status);
+            assert_eq!(
+                to_bytes(response.into_body(), 8192).await.unwrap(),
+                expected
+            );
         }
     }
 

@@ -1,0 +1,122 @@
+---
+import { render } from 'astro:content'
+import { library, categories, path, item } from '../library'
+import Shell from '../Shell.astro'
+import Hero from '../Hero.astro'
+import Facts from '../Facts.astro'
+import Technical from '../Technical.astro'
+import { ArrowUpRight } from 'lucide-react'
+export async function getStaticPaths() {
+  const pages = await library()
+  return pages.map((page) => ({
+    params: { slug: page.url.slice(6, -1) },
+    props: { page },
+  }))
+}
+const { page } = Astro.props
+const { doc, url, section, art, title } = page
+const summary = doc?.data.summary ?? page.summary
+const catalog = 'entry' in page
+const { Content, headings } = doc
+  ? await render(doc)
+  : { Content: null, headings: [] }
+const toc = headings.filter((h) => h.depth === 2)
+if (catalog) toc.push({ text: 'Technical data', slug: 'details', depth: 2 })
+const all = await library()
+const related = (doc?.data.related ?? []).map((slug) => {
+  const dest = all.find((p) => p.url === path(slug))
+  if (!dest) throw Error('Missing related page ' + slug + ' on ' + url)
+  return dest
+})
+const compare = doc.data.compare ? [item(doc.data.compare), page] : []
+---
+
+<Shell title={title} summary={summary}>
+  <Hero
+    title={title}
+    summary={summary}
+    section={{ name: categories[section], url: path(section) }}
+    group={catalog && page.group}
+    art={art}
+  />
+  <div class="wrap">
+    {catalog && <Facts page={page} />}
+    <div class="reading">
+      <article>
+        {doc?.data.author && <p class="author">By {doc.data.author}</p>}
+        {Content && <Content />}
+        {compare.length > 0 && (
+          <figure>
+            <figcaption>Base cargo capacity per ship</figcaption>
+            {compare.map((p) => (
+              <div class="row">
+                <img src={p.art.thumbnail} alt="" />
+                <a href={p.url}>{p.title}</a>
+                <div class="bar">
+                  <div
+                    style={{
+                      width:
+                        (100 *
+                          Number(
+                            p.entry.ship_statistics?.propulsion?.cargo_capacity,
+                          )) /
+                          Number(
+                            compare[1].entry.ship_statistics?.propulsion
+                              ?.cargo_capacity,
+                          ) +
+                        '%',
+                    }}
+                  ></div>
+                </div>
+                <b>
+                  {Number(
+                    p.entry.ship_statistics?.propulsion?.cargo_capacity,
+                  ).toLocaleString('en-US')}
+                </b>
+              </div>
+            ))}
+          </figure>
+        )}
+        {catalog && <Technical page={page} />}
+        {related.length > 0 && (
+          <section data-pagefind-ignore>
+            <h2>Read next</h2>
+            <ul>
+              {related.map((p) => (
+                <li>
+                  <a href={p.url}>{p.title}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </article>
+      <div class="rail" data-pagefind-ignore>
+        {toc.length > 1 && (
+          <nav aria-label="On this page">
+            <h3>On this page</h3>
+            {toc.map((h) => (
+              <a href={'#' + h.slug}>{h.text}</a>
+            ))}
+          </nav>
+        )}
+        <aside>
+          <h3>Have a tip or correction?</h3>
+          <p>
+            Share it in the Orbit channel on Discord. Include the page title so
+            we know where to look.
+          </p>
+          <a href="https://discord.gg/AVMHp7jUcw">
+            <img
+              width="21"
+              height="16"
+              alt=""
+              src="/brand/discord-symbol-white.svg"
+            />{' '}
+            Join Discord <ArrowUpRight size={16} />
+          </a>
+        </aside>
+      </div>
+    </div>
+  </div>
+</Shell>

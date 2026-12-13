@@ -1,0 +1,71 @@
+---
+import { ChevronRight } from 'lucide-react'
+const { section, title, summary, art, group } = Astro.props
+let seed = 710
+function rnd() {
+  seed = (seed * 16807) % 2147483647
+  return seed / 2147483647
+}
+---
+
+<div class="sky">
+  <div class="wrap hero">
+    <div class="intro">
+      <div class="eyebrow">
+        <a href="/wiki/">Wiki</a>
+        <ChevronRight size={14} />
+        <a href={section.url}>{section.name}</a>
+        {group && (
+          <>
+            <ChevronRight size={14} />
+            {group}
+          </>
+        )}
+      </div>
+      <h1
+        class:list={{ long: title.length >= 16, compact: title.length > 31 }}
+        data-pagefind-meta="title"
+      >
+        {title}
+      </h1>
+      <p>{summary}</p>
+    </div>
+    <div class="art" aria-hidden="true">
+      <svg class="stars" viewBox="0 0 950 440">
+        {Array.from({ length: 200 }, () => (
+          <circle
+            cx={Math.floor(rnd() * 950)}
+            cy={Math.floor(rnd() * 440)}
+            r={0.3 + rnd() ** 4}
+            fill="#d5f3ff"
+            opacity={0.2 + rnd() * 0.6}
+          />
+        ))}
+        <g
+          transform="translate(487,218) rotate(-19)"
+          stroke="#99d6ef"
+          stroke-width=".9"
+          fill="none"
+        >
+          <ellipse rx="301" ry="126" opacity=".28" />
+          <ellipse rx="375" ry="165" opacity=".22" stroke-dasharray="3 6" />
+          <ellipse rx="465" ry="200" opacity=".15" />
+          <g fill="#c1e1ec" stroke="none">
+            <circle cx="301" r="3" />
+            <circle cx="-301" r="3" />
+            <circle cy="165" r="2.5" />
+          </g>
+        </g>
+      </svg>
+      {art && (
+        <img
+          class:list={['ship', { hull: section.url === '/wiki/ships/' }]}
+          src={art.src}
+          srcset={art.srcSet}
+          sizes="(max-width:680px) 233px, 420px"
+          alt=""
+        />
+      )}
+    </div>
+  </div>
+</div>

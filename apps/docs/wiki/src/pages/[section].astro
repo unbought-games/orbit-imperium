@@ -1,0 +1,37 @@
+---
+import Shell from '../Shell.astro'
+import { library, categories } from '../library'
+export async function getStaticPaths() {
+  return Object.entries(categories).map(([section, title]) => ({
+    params: { section },
+    props: { title },
+  }))
+}
+const { title } = Astro.props
+const pages = (await library()).filter(
+  (p) => p.section === Astro.params.section,
+)
+---
+
+<Shell
+  title={title}
+  summary={'Explore ' + title.toLowerCase() + ' in Orbit Imperium.'}
+>
+  <div class="wrap directory">
+    <div class="eyebrow">
+      <a href="/wiki/">Wiki</a>
+    </div>
+    <h1 data-pagefind-meta="title">{title}</h1>
+    <div class="shelf">
+      {pages.map((p) => (
+        <a href={p.url}>
+          {p.art && <img src={p.art.thumbnail} alt="" />}
+          <div>
+            <h2>{p.title}</h2>
+            <p>{p.doc?.data.summary ?? p.summary}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </div>
+</Shell>

@@ -1,7 +1,7 @@
 # Homepage discovery and search metadata
 
 The HTTP server publishes `/robots.txt` and `/sitemap.xml` from `ORBIT_ORIGIN`.
-The sitemap lists only `/`: authentication, universe routes and shared player
+The sitemap lists `/` and `/wiki/`: authentication, universe routes and shared player
 content are not discovery destinations. Keep the configured origin equal to the
 public browser origin (including an explicit port when needed). Self-hosted
 instances use their own URLs; request Host and Forwarded headers are not trusted
