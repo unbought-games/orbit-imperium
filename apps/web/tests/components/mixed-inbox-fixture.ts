@@ -64,7 +64,54 @@ export async function installMixedInbox(page: Page) {
           next_cursor: null,
         })
       }
+      port.markInboxRead = async (context, targets) => {
+        const reports: string[] = []
+        for (const target of targets) {
+          if (target.type === 'ReadReport') reports.push(target.report)
+          else if (
+            target.type === 'Read' &&
+            target.player === peer &&
+            target.message === message
+          )
+            conversation.unread = false
+          else if (
+            target.type === 'ReadCircular' &&
+            target.circular === circular
+          )
+            notice.read = true
+          else throw Error('Unexpected inbox read target ' + target.type)
+        }
+        return port.markReportsRead!(context, reports)
+      }
       port.socialCommand = async (_context, { command_id, action }) => {
+        if (action.type === 'ArchiveInbox' || action.type === 'RestoreInbox') {
+          window.reportTriage.inboxMoveAttempts++
+          const hidden = action.type === 'ArchiveInbox'
+          for (const target of action.targets) {
+            if (
+              target.type === 'Conversation' &&
+              target.player === peer &&
+              target.message === message
+            )
+              hiddenThread = hidden
+            else if (target.type === 'Circular' && target.circular === circular)
+              hiddenCircular = hidden
+            else if (target.type === 'Report') {
+              const row = window.reportTriage.headers.find(
+                (row) => row.id === target.report,
+              )
+              if (!row || (hidden && row.starred))
+                throw Error('Unexpected report move')
+              row.hidden = hidden
+            } else throw Error('Unexpected inbox move target')
+          }
+          view.viewer_revision = String(Number(view.viewer_revision) + 1)
+          return {
+            command_id,
+            message: null,
+            viewer_revision: view.viewer_revision,
+          }
+        }
         if (
           (action.type === 'Hide' ||
             action.type === 'Restore' ||

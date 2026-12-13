@@ -1,3 +1,6 @@
+import { useAtomValue } from 'jotai'
+import { useOrbHint } from '../opening/use-orb-hint'
+import { signalPhase, orbTranscript } from '../opening/signal'
 import { addressCaption } from '../../client-model/empire-identity'
 import {
   useState,
@@ -5,13 +8,14 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react'
-import { Check, Orbit, Rocket } from 'lucide-react'
+import { Check, Orbit, Rocket, PanelsTopLeft } from 'lucide-react'
 import { HudIconMark } from './hud-icon'
 export { HudIconMark } from './hud-icon'
 import { AnimatePresence, motion } from 'motion/react'
 import { useReducedMotion } from '../../ui/use-reduced-motion'
 import { occupiedFleetSlots } from '../../client-model/game-projection'
 import {
+  incomingThreats,
   hasUnreadIntelligence,
   unreadBadgeCount,
   orbAppearance,
@@ -74,8 +78,23 @@ function OrbFace({ symbol }: { symbol: ReactNode }) {
   )
 }
 
-function CommandOrbFace({ kind }: { kind: HudIcon | null }) {
-  const effect = useOrbGlitch()
+function CommandOrbFace({
+  kind,
+  hint,
+}: {
+  kind: HudIcon | null
+  hint: boolean
+}) {
+  const ambient = useOrbGlitch()
+  const phase = useAtomValue(signalPhase)
+  const effect =
+    phase === 'breaking' || hint
+      ? 'tear'
+      : phase === 'collapse'
+        ? 'collapse'
+        : phase
+          ? null
+          : ambient
   const echo = (
     <OrbFace
       symbol={
@@ -90,6 +109,7 @@ function CommandOrbFace({ kind }: { kind: HudIcon | null }) {
       aria-hidden="true"
       className={glitch.signal}
       data-glitch={effect ?? undefined}
+      data-signal={phase ?? undefined}
       style={{ '--glitch-duration': `${glitchDurationMs}ms` } as CSSProperties}
     >
       <span className={glitch.face} data-orb-face="">
@@ -137,7 +157,16 @@ export function CommandOrb({
 }) {
   const [pressed, setPressed] = useState(false)
   const appearance = orbAppearance(hud.state, hud.recent)
+  const phase = useAtomValue(signalPhase)
   const caption = hud.caption
+  const hint = useOrbHint(
+    hud.state,
+    showCaption &&
+      !phase &&
+      !caption &&
+      !hud.selection &&
+      incomingThreats(hud.state).length === 0,
+  )
   const captionText = caption ? addressCaption(caption.text, address) : ''
   const unread = hasUnreadIntelligence(hud.state)
   const unreadCount = unreadBadgeCount(hud.state)
@@ -156,9 +185,23 @@ export function CommandOrb({
         role="status"
         aria-atomic="true"
       >
-        {caption?.category === 'updated' ? captionText : ''}
+        {hint ?? (caption?.category === 'updated' ? captionText : '')}
       </span>
-      {caption && showCaption && (
+      {hint && (
+        <span
+          data-orb-hint=""
+          className={`${styles.orbCaption} ${styles.signalHint}`}
+          aria-hidden="true"
+        >
+          {hint}
+        </span>
+      )}
+      {phase && phase !== 'quiet' && showCaption && (
+        <span className={styles.orbCaption} aria-hidden="true">
+          {phase === 'reading' ? 'Galaxy one.' : orbTranscript}
+        </span>
+      )}
+      {caption && showCaption && !phase && (
         <span
           key={caption.id}
           className={`${styles.orbCaption} ${styles.typedCaption}`}
@@ -209,7 +252,12 @@ export function CommandOrb({
             <span />
           </span>
         )}
-        <CommandOrbFace kind={appearance.icon} />
+        <CommandOrbFace kind={appearance.icon} hint={!!hint} />
+        {phase === 'quiet' && (
+          <span className={styles.silentCommand} aria-hidden="true">
+            <PanelsTopLeft size={20} />
+          </span>
+        )}
         <span className={styles.orbHitArea} aria-hidden="true" />
         <span
           className={styles.orbCharge}

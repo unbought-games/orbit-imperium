@@ -80,13 +80,16 @@ impl PgStore {
                 fleet: FleetId::default(),
             }),
         };
+        let actor_name:String=sqlx::query_scalar("SELECT label FROM generate_series(0,(SELECT count(*)::int FROM accounts WHERE name LIKE 'Sons Recruiter%')) n
+            CROSS JOIN LATERAL (SELECT CASE WHEN n=0 THEN 'Sons Recruiter' ELSE 'Sons Recruiter '||n END AS label) names
+            WHERE NOT EXISTS(SELECT FROM accounts WHERE name=label) ORDER BY n LIMIT 1").fetch_one(&mut *tx).await?;
         let member = crate::world_edit::players::add_member(
             &mut tx,
             &i,
             &rules,
             &WorldEdit {
                 op: "add-player".into(),
-                user: Some("Sons Recruiter".into()),
+                user: Some(actor_name),
                 planet: Some(coordinate_label(coordinates)),
                 ..Default::default()
             },
@@ -99,11 +102,20 @@ impl PgStore {
             .bind(u.0).bind(epoch.0).bind(recruiter.0).execute(&mut *tx).await?;
         let sons = actor(&mut tx, u, epoch, "recruiter").await?;
         let alliance = Uuid::new_v4();
+        // The display name and tag are independent unique keys. Keep each
+        // preferred value when available and never adopt an existing alliance.
+        let (name,tag):(String,String)=sqlx::query_as("WITH candidates AS (
+                SELECT n,CASE WHEN n=0 THEN 'Sons of the Last Sun' ELSE 'Sons of the Last Sun (Vigil '||n||')' END AS name,
+                       CASE WHEN n=0 THEN 'SONS' ELSE 'SUN'||upper(to_hex(n)) END AS tag
+                FROM generate_series(0,(SELECT count(*)::int FROM alliances WHERE (universe,epoch)=($1,$2))) n)
+            SELECT (SELECT c.name FROM candidates c WHERE NOT EXISTS(SELECT FROM alliances a WHERE (a.universe,a.epoch)=($1,$2) AND lower(a.name)=lower(c.name)) ORDER BY n LIMIT 1),
+                   (SELECT c.tag FROM candidates c WHERE NOT EXISTS(SELECT FROM alliances a WHERE (a.universe,a.epoch)=($1,$2) AND lower(a.tag)=lower(c.tag)) ORDER BY n LIMIT 1)")
+            .bind(u.0).bind(epoch.0).fetch_one(&mut *tx).await?;
         let mut faction = orbit_engine::alliances::AllianceState::create(
             alliance,
             recruiter,
-            "Sons of the Last Sun".into(),
-            "SONS".into(),
+            name,
+            tag,
             at,
             [Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4()],
         )

@@ -1,3 +1,5 @@
+import { useAtomValue } from 'jotai'
+import { signalPhase } from '../opening/signal'
 import { useGameSession } from '../../shell/session-context'
 import { MessageCircle } from 'lucide-react'
 import { chatSnippet } from './chat-text'
@@ -15,6 +17,7 @@ export function ChatPreview({
   hideSnippet: boolean
 }) {
   const { view } = useGameSession()
+  const observing = useAtomValue(signalPhase) !== null
   const { chat, unread } = panel
   const preview = hideSnippet ? null : chat.preview
   if (!unread && !preview) return null
@@ -31,6 +34,9 @@ export function ChatPreview({
     <button
       type="button"
       className={styles.preview}
+      data-observing={
+        (observing && preview?.room.type === 'Global') || undefined
+      }
       aria-haspopup="dialog"
       aria-label={
         preview

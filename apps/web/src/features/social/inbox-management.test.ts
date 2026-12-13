@@ -66,7 +66,7 @@ function setup() {
     binding: snapshot.candidate.binding,
     send: vi.fn(async () => 'accepted'),
     newCommandId: () => String(++next),
-    markReportsRead: vi.fn(async () => {}),
+    markInboxRead: vi.fn<InboxPort['markInboxRead']>(async () => {}),
     socialCommand: vi.fn<InboxPort['socialCommand']>(async (_) => ({
       command_id: 'ok',
       message: null,
@@ -86,27 +86,71 @@ it('selecting an older conversation does not implicitly select a newly received 
   )
   expect(mailKey(items[0])).not.toBe(mailKey(latest))
 })
-it('resumes a partially acknowledged mixed archive at the original command without resubmitting completed work', async () => {
-  const model = setup(),
-    work = inboxWork(items, 'archive')
+it.each(['archive', 'restore'] as const)(
+  'retries the entire mixed %s with one command ID after a lost reply',
+  async (action) => {
+    const model = setup()
+    const work = inboxWork(
+      items.filter((item) => item.id !== 'star'),
+      action,
+    )
+    model.socialCommand.mockRejectedValueOnce(Error('Lost reply'))
+    await expect(applyInboxWork(model, work)).rejects.toThrow('Lost reply')
+    await applyInboxWork(model, work)
+    const request = {
+      command_id: '1',
+      action: {
+        type: action === 'archive' ? 'ArchiveInbox' : 'RestoreInbox',
+        targets: [
+          { type: 'Conversation', player: 'peer', message: 'first' },
+          { type: 'Circular', circular: 'notice' },
+          { type: 'Report', report: 'r' },
+        ],
+      },
+    }
+    expect(model.socialCommand.mock.calls).toEqual([[request], [request]])
+    expect(model.send).not.toHaveBeenCalled()
+  },
+)
+
+it('resumes a large mixed archive at its first unconfirmed batch', async () => {
+  const model = setup()
+  const reports = Array.from({ length: 700 }, (_, i) => 'report-' + i)
+  const target = {
+    type: 'Conversation' as const,
+    player: 'peer',
+    message: 'shown',
+  }
+  const work = {
+    action: 'archive' as const,
+    reports: [...reports],
+    messages: [target],
+  }
   model.socialCommand
     .mockResolvedValueOnce({ command_id: '1', message: null })
     .mockRejectedValueOnce(Error('Offline'))
   await expect(applyInboxWork(model, work)).rejects.toThrow('Offline')
   await applyInboxWork(model, work)
-  expect(model.send).toHaveBeenCalledExactlyOnceWith({
-    type: 'World',
-    action: { type: 'SetReportsHidden', reports: ['r'], hidden: true },
-  })
-  expect(model.socialCommand.mock.calls.map(([request]) => request)).toEqual([
-    {
-      command_id: '1',
-      action: { type: 'Hide', player: 'peer', message: 'first' },
+  const reportTargets = reports.map((report) => ({ type: 'Report', report }))
+  const first = {
+    command_id: '1',
+    action: { type: 'ArchiveInbox', targets: reportTargets.slice(0, 500) },
+  }
+  const remaining = {
+    command_id: '2',
+    action: {
+      type: 'ArchiveInbox',
+      targets: [target, ...reportTargets.slice(500)],
     },
-    { command_id: '2', action: { type: 'HideCircular', circular: 'notice' } },
-    { command_id: '2', action: { type: 'HideCircular', circular: 'notice' } },
+  }
+  expect(model.socialCommand.mock.calls).toEqual([
+    [first],
+    [remaining],
+    [remaining],
   ])
+  expect(model.send).not.toHaveBeenCalled()
 })
+
 it('marks selected unread reports including protected and archived reports without rewriting read items', async () => {
   const model = setup()
   const rows = mailItems(
@@ -120,7 +164,29 @@ it('marks selected unread reports including protected and archived reports witho
     true,
   )
   await applyInboxWork(model, inboxWork(rows, 'read'))
-  expect(model.markReportsRead).toHaveBeenCalledExactlyOnceWith(['r'])
+  expect(model.markInboxRead).toHaveBeenCalledExactlyOnceWith(['r'], [])
+})
+
+it('fills the 10,000-target limit across mail types and retries only the unfinished batch', async () => {
+  const model = setup()
+  const reports = Array.from({ length: 9_999 }, (_, i) => 'report-' + i)
+  const first = { type: 'ReadCircular' as const, circular: 'first' }
+  const last = { type: 'ReadCircular' as const, circular: 'last' }
+  const work = {
+    action: 'read' as const,
+    reports: [...reports],
+    messages: [first, last],
+  }
+  model.markInboxRead
+    .mockResolvedValueOnce()
+    .mockRejectedValueOnce(Error('Offline'))
+  await expect(applyInboxWork(model, work)).rejects.toThrow('Offline')
+  await applyInboxWork(model, work)
+  expect(model.markInboxRead.mock.calls).toEqual([
+    [reports, [first]],
+    [[], [last]],
+    [[], [last]],
+  ])
 })
 
 it.each(['archive', 'restore'] as const)(
@@ -200,7 +266,7 @@ it('allows a pending application to be marked read while archiving only eligible
     'viewer',
   )
   expect(inboxWork(rows, 'archive').messages).toEqual([
-    { type: 'HideCircular', circular: 'notice' },
+    { type: 'Circular', circular: 'notice' },
   ])
   expect(inboxWork(rows, 'read').messages).toEqual([
     { type: 'ReadApplication', application: 'application' },

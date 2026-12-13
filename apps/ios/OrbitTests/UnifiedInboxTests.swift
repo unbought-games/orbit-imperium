@@ -11,15 +11,42 @@ final class UnifiedInboxTests: XCTestCase {
         }
         let selected = try row("first"), newer = try row("second")
         XCTAssertNotEqual(selected.id, newer.id)
-        XCTAssertEqual(selected.socialAction(.archive), ["type": "Hide", "player": "peer", "message": "first"])
-        XCTAssertEqual(selected.socialAction(.read), ["type": "Read", "player": "peer", "message": "first"])
+        XCTAssertEqual(selected.moveTarget, ["type": "Conversation", "player": "peer", "message": "first"])
+        XCTAssertEqual(selected.readTarget, ["type": "Read", "player": "peer", "message": "first"])
+    }
+
+    func testMixedUnreadSelectionProducesOneWriteBatchPinnedToDisplayedMessages() throws {
+        let conversation = try XCTUnwrap(InboxItem(.conversation, ["contact": ["player": "peer"], "latest": ["id": "shown"], "unread": true], viewer: "me"))
+        let circular = try XCTUnwrap(InboxItem(.circular, ["id": "notice", "read": false], viewer: "me"))
+        let report = try XCTUnwrap(InboxItem(.report, ["id": "report", "read": false], viewer: "me"))
+        let read = try XCTUnwrap(InboxItem(.application, ["id": "old", "read": true], viewer: "me"))
+        let batches = InboxItem.batches(for: .read, items: [conversation, circular, read, report])
+        XCTAssertEqual(batches.map { $0.map(\.readTarget) }, [[
+            ["type": "Read", "player": "peer", "message": "shown"],
+            ["type": "ReadCircular", "circular": "notice"],
+            ["type": "ReadReport", "report": "report"]
+        ]])
+    }
+
+    func testArchiveAndRestoreGroupMixedTargetsAndExcludeApplicationsAndStarredReports() throws {
+        let conversation = try XCTUnwrap(InboxItem(.conversation, ["contact":["player":"peer"], "latest":["id":"shown"]], viewer:"me"))
+        let circular = try XCTUnwrap(InboxItem(.circular, ["id":"mail"], viewer:"me"))
+        let report = try XCTUnwrap(InboxItem(.report, ["id":"report"], viewer:"me"))
+        let star = try XCTUnwrap(InboxItem(.report, ["id":"star","starred":true], viewer:"me"))
+        let application = try XCTUnwrap(InboxItem(.application, ["id":"notice"], viewer:"me"))
+        for op in [InboxOperation.archive,.restore] {
+            let batches = InboxItem.batches(for:op, items:[conversation,circular,report,star,application])
+            XCTAssertEqual(batches.map { $0.compactMap(\.moveTarget) }, [[
+                ["type":"Conversation","player":"peer","message":"shown"],["type":"Circular","circular":"mail"],["type":"Report","report":"report"]
+            ]])
+        }
     }
 
     func testApplicationsAndStarredReportsAreProtectedWhileArchivedStarsCanBeRestored() throws {
         let notice = try XCTUnwrap(InboxItem(.application, ["id": "application", "read": false], viewer: "me"))
         XCTAssertFalse(notice.archivable)
-        XCTAssertNil(notice.socialAction(.archive))
-        XCTAssertEqual(notice.socialAction(.read), ["type": "ReadApplication", "application": "application"])
+        XCTAssertNil(notice.moveTarget)
+        XCTAssertEqual(notice.readTarget, ["type": "ReadApplication", "application": "application"])
         let live = try XCTUnwrap(InboxItem(.report, ["id": "r", "starred": true, "hidden": false], viewer: "me"))
         let archived = try XCTUnwrap(InboxItem(.report, ["id": "old", "starred": true, "hidden": true], viewer: "me"))
         XCTAssertFalse(live.archivable)

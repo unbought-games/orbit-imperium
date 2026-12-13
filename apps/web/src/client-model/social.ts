@@ -4,6 +4,10 @@ import type { components } from '../contracts'
 type S = components['schemas']
 export type SocialRequest = Omit<S['SocialCommandRequest'], 'context'>
 export type SocialAction = S['SocialAction']
+export type InboxSocialRead = Exclude<
+  S['InboxReadTarget'],
+  { type: 'ReadReport' }
+>
 export type SocialView = S['SocialView']
 export type SocialContact = S['SocialContact']
 export type SocialQuery = S['SocialQuery']

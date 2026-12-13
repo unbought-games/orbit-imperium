@@ -436,6 +436,29 @@ pub(super) async fn report_share<S: GameStore + IdentityStore>(
             .await?,
     ))
 }
+pub(super) async fn mark_inbox_read<S: GameStore + IdentityStore>(
+    State(s): State<Arc<HttpState<S>>>,
+    h: HeaderMap,
+    Path(id): Path<uuid::Uuid>,
+    ApiJson(q): ApiJson<InboxReadRequest>,
+) -> Result<Response, Problem> {
+    let u = UniverseId(id);
+    let session = authenticate_gameplay(&s, &h, true).await?;
+    for target in &q.targets {
+        session.require(u, permissions::inbox_read::classify(target))?;
+    }
+    s.game
+        .require_protocol(session.session.account, u, 4)
+        .await?;
+    path_binding(u, q.context.binding)?;
+    let mut result = s
+        .game
+        .mark_inbox_read(principal(&session.session, u)?, q)
+        .await?;
+    present_report_headers(&h, &mut result.items, None);
+    Ok(no_store_json(result))
+}
+
 pub(super) async fn mark_reports_read<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     h: HeaderMap,

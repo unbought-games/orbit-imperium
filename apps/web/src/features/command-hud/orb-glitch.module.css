@@ -176,3 +176,8 @@
     transform: translateY(calc(var(--field) - 98%));
   }
 }
+
+/* The transmission dies. The surrounding command button and its hit area stay. */
+.signal[data-signal='quiet'] .face {
+  opacity: 0;
+}

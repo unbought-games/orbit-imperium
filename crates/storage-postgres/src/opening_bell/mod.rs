@@ -96,8 +96,10 @@ impl PgStore {
                 AND s001_opening_beat(universe,epoch) IN ('vigil','salvage')
             )
             SELECT a.universe,a.epoch,NULL::uuid AS source,NULL::uuid AS planet
-            FROM active a LEFT JOIN s001_opening_bell b USING(universe,epoch)
+            FROM active a JOIN universes u ON u.id=a.universe
+            LEFT JOIN s001_opening_bell b ON (a.universe,a.epoch)=(b.universe,b.epoch)
             WHERE coalesce(b.stage,'new') NOT IN ('complete','silent')
+               OR (u.global_chat_enabled AND (NOT b.signal_sent OR (b.stage='complete' AND b.taunt_sent AND NOT b.docking_sent)))
             UNION ALL SELECT a.universe,a.epoch,w.source,w.planet FROM active a
                 JOIN s001_bell_watches w USING(universe,epoch) WHERE NOT w.done
             UNION ALL SELECT a.universe,a.epoch,r.launch_source,NULL FROM active a

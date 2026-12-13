@@ -69,7 +69,7 @@ function preparedCleanup() {
     send,
     binding:snapshot.candidate.binding,
     newCommandId:async()=>{throw Error('Unexpected social command')},
-    markReportsRead:async()=>{throw Error('Unexpected read')},
+    markInboxRead:async()=>{throw Error('Unexpected read')},
     socialCommand:async()=>{throw Error('Unexpected social command')},
     refreshMailbox:async()=>{throw Error('Unexpected mailbox refresh')},
     finish: (status: 'rejected' | 'uncertain') => complete?.(status),

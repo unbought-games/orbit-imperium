@@ -248,7 +248,7 @@ test('archive review retains the custom age across a breakpoint and archives uns
   await expect(dialog).toBeHidden()
   await expect(archiveAll(page)).toBeFocused()
   expect(
-    await page.evaluate(() => window.reportTriage.submissions.length),
+    await page.evaluate(() => window.reportTriage.submissions.length + window.reportTriage.inboxMoveAttempts),
   ).toBe(0)
   await openCleanup(page)
   await dialog

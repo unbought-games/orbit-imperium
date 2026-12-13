@@ -336,12 +336,12 @@ it('interleaves interviews and printed copy with ordinary mail and addresses eac
     { type: 'ReadPressNotice', notice: 'request' },
     { type: 'ReadPressNotice', notice: 'story' },
   ])
-  for (const [operation, type] of [
-    ['archive', 'HidePressNotice'],
-    ['restore', 'RestorePressNotice'],
-  ] as const) {
+  for (const operation of ['archive', 'restore'] as const) {
     expect(inboxWork(rows, operation).messages).toEqual(
-      ['request', 'story', 'edition'].map((notice) => ({ type, notice })),
+      ['request', 'story', 'edition'].map((notice) => ({
+        type: 'PressNotice',
+        notice,
+      })),
     )
   }
   const id = '00000000-0000-4000-8000-000000000012'

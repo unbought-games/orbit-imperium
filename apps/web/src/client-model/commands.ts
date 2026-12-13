@@ -55,6 +55,10 @@ export interface GamePort {
     query?: import('./report-query').ReportQuery,
   ): Promise<BoundReports>
   report?(context: QueryContext, id: string): Promise<BoundReport>
+  markInboxRead?(
+    context: QueryContext,
+    targets: Schemas['InboxReadTarget'][],
+  ): Promise<Schemas['ReportsReadResult']>
   markReportsRead?(
     context: QueryContext,
     reports: string[],

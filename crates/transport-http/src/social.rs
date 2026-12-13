@@ -24,11 +24,21 @@ pub(super) async fn command<S: GameStore + IdentityStore>(
     Path(id): Path<uuid::Uuid>,
     ApiJson(q): ApiJson<SocialCommandRequest>,
 ) -> Result<Response, Problem> {
-    let session = authenticate_gameplay(&s, &h, true).await?.authorize(
-        UniverseId(id),
-        permissions::social_action::classify(&q.action),
-    )?;
     let u = UniverseId(id);
+    let verified = authenticate_gameplay(&s, &h, true).await?;
+    if let Some((targets, archive)) = q.action.inbox_move() {
+        for target in targets {
+            let access = if archive {
+                permissions::archive_inbox::classify(target)
+            } else {
+                permissions::restore_inbox::classify(target)
+            };
+            verified.require(u, access)?;
+        }
+    } else {
+        verified.require(u, permissions::social_action::classify(&q.action))?;
+    }
+    let session = verified.session;
     path_binding(u, q.context.binding)?;
     s.game.require_protocol(session.account, u, 4).await?;
     Ok(no_store_json(

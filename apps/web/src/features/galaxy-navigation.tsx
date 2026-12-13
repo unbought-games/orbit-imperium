@@ -22,6 +22,8 @@ export function GalaxyNavigation({
   system,
   galaxies,
   systems,
+  wormholeOpen = false,
+  atObservation = false,
   browse,
   fleetSlots,
 }: {
@@ -29,6 +31,8 @@ export function GalaxyNavigation({
   system: number
   galaxies: number
   systems: number
+  wormholeOpen?: boolean
+  atObservation?: boolean
   browse: (galaxy: number, system: number) => void
   fleetSlots?: ReactNode
 }) {
@@ -44,7 +48,10 @@ export function GalaxyNavigation({
   const galaxyText = edits.galaxy ?? String(galaxy)
   const systemText = edits.system ?? String(system)
   const nextGalaxy = parseGalaxyCoordinate(galaxyText, galaxies)
-  const nextSystem = parseGalaxyCoordinate(systemText, systems)
+  const systemLimit = (selectedGalaxy: number | null) =>
+    wormholeOpen && selectedGalaxy === 1 ? 101 : systems
+  const inputLimit = systemLimit(nextGalaxy)
+  const nextSystem = parseGalaxyCoordinate(systemText, inputLimit)
   const invalidGalaxy = submitted && nextGalaxy === null
   const invalidSystem = submitted && nextSystem === null
   const reset = () => {
@@ -52,9 +59,15 @@ export function GalaxyNavigation({
     setSubmitted(false)
   }
   const canPrevious =
-    galaxy >= 1 && galaxy <= galaxies && system > 1 && system <= systems
+    galaxy >= 1 &&
+    galaxy <= galaxies &&
+    system > 1 &&
+    (system <= systemLimit(galaxy) || atObservation)
   const canNext =
-    galaxy >= 1 && galaxy <= galaxies && system >= 1 && system < systems
+    galaxy >= 1 &&
+    galaxy <= galaxies &&
+    system >= 1 &&
+    system < systemLimit(galaxy)
   const previous = () => {
     reset()
     browse(galaxy, system - 1)
@@ -126,7 +139,7 @@ export function GalaxyNavigation({
           value={systemText}
           aria-invalid={invalidSystem}
           aria-describedby={invalidSystem ? errorId : undefined}
-          title={`System (1–${systems})`}
+          title={`System (1–${inputLimit})`}
           autoComplete="off"
           enterKeyHint="go"
           onChange={(event) =>
@@ -157,7 +170,8 @@ export function GalaxyNavigation({
         <p id={errorId} role="alert" className={styles.coordinateError}>
           {invalidGalaxy &&
             `Enter a whole galaxy number from 1 to ${galaxies}. `}
-          {invalidSystem && `Enter a whole system number from 1 to ${systems}.`}
+          {invalidSystem &&
+            `Enter a whole system number from 1 to ${inputLimit}.`}
         </p>
       )}
     </form>

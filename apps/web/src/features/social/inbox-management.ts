@@ -1,6 +1,8 @@
+import type { components } from '../../contracts'
+import type { Binding } from '../../client-model/commands'
 import type { Coordinator } from '../../client-model/coordinator'
 import { sameBinding } from '../../client-model/commands'
-import type { SocialAction } from '../../client-model/social'
+import type { InboxSocialRead } from '../../client-model/social'
 import { changeReportSelection } from '../report-cleanup'
 import type { MailItem } from './mail-items'
 
@@ -9,7 +11,7 @@ export type InboxPort = Pick<
   | 'binding'
   | 'send'
   | 'store'
-  | 'markReportsRead'
+  | 'markInboxRead'
   | 'newCommandId'
   | 'socialCommand'
 >
@@ -25,10 +27,7 @@ export const canArchive = (row: MailItem) =>
 /** A retry must never consume a newer message or newly arrived report. */
 export function inboxReadTargets(rows: MailItem[]) {
   const reports: string[] = []
-  const messages: Extract<
-    SocialAction,
-    { type: 'Read' | 'ReadCircular' | 'ReadApplication' | 'ReadPressNotice' }
-  >[] = []
+  const messages: InboxSocialRead[] = []
   for (const item of rows) {
     if (!item.unread) continue
     if (item.kind === 'report') reports.push(item.id)
@@ -42,71 +41,97 @@ export function inboxReadTargets(rows: MailItem[]) {
   }
   return { reports, messages }
 }
-function archiveTargets(rows: MailItem[], restore: boolean) {
+type MoveTarget = components['schemas']['InboxMoveTarget']
+function archiveTargets(rows: MailItem[]) {
   const reports: string[] = []
-  const messages: SocialAction[] = []
+  const messages: MoveTarget[] = []
   for (const row of rows.filter(canArchive)) {
     if (row.kind === 'report') reports.push(row.id)
     else if (row.kind === 'conversation')
       messages.push({
-        type: restore ? 'Restore' : 'Hide',
+        type: 'Conversation',
         player: row.id,
         message: row.message,
       })
     else if (row.kind === 'notice')
       messages.push({
-        type: restore ? 'RestorePressNotice' : 'HidePressNotice',
+        type: 'PressNotice',
         notice: row.id,
       })
     else if (row.kind === 'circular')
       messages.push({
-        type: restore ? 'RestoreCircular' : 'HideCircular',
+        type: 'Circular',
         circular: row.id,
       })
   }
   return { reports, messages }
 }
 
-export type InboxWork = {
-  action: 'read' | 'archive' | 'restore'
-  reports: string[]
-  messages: SocialAction[]
-  commandId?: string
-}
+export type InboxWork = { binding?: Binding } & (
+  | { action: 'read'; reports: string[]; messages: InboxSocialRead[] }
+  | {
+      action: 'archive' | 'restore'
+      reports: string[]
+      messages: MoveTarget[]
+      commandId?: string
+    }
+)
 export function inboxWork(
   rows: MailItem[],
   action: InboxWork['action'],
 ): InboxWork {
-  return {
-    action,
-    ...(action === 'read'
-      ? inboxReadTargets(rows)
-      : archiveTargets(rows, action === 'restore')),
-  }
+  if (action === 'read') return { action, ...inboxReadTargets(rows) }
+  return { action, ...archiveTargets(rows) }
 }
 
 /** Consume only acknowledged steps. Retry resumes at the original recipient and message. */
 export async function applyInboxWork(model: InboxPort, work: InboxWork) {
-  const binding = model.binding
-  if (!binding) throw Error('Inbox membership is unavailable')
-  while (work.reports.length) {
-    // World commands share a 16 KiB limit with the foreground presence envelope.
-    const batch = work.reports.slice(0, work.action === 'read' ? 1000 : 250)
-    if (!model.binding || !sameBinding(binding, model.binding))
-      throw Error('Inbox membership changed')
-    if (work.action === 'read') await model.markReportsRead(batch)
-    else await changeReportSelection(model, batch, work.action === 'archive')
-    work.reports.splice(0, batch.length)
+  if (!model.binding) throw Error('Inbox membership is unavailable')
+  const binding = (work.binding ??= model.binding)
+  if (!sameBinding(binding, model.binding))
+    throw Error('Inbox membership changed')
+  if (work.action === 'read') {
+    while (work.reports.length || work.messages.length) {
+      if (!model.binding || !sameBinding(binding, model.binding))
+        throw Error('Inbox membership changed')
+      const reports = work.reports.slice(0, 10_000)
+      const messages = work.messages.slice(0, 10_000 - reports.length)
+      await model.markInboxRead(reports, messages)
+      work.reports.splice(0, reports.length)
+      work.messages.splice(0, messages.length)
+    }
+    return
   }
+  // Up to 500 conversation targets, including peer and message UUIDs, fit the
+  // 64 KiB social command envelope. Reuse the command ID after a lost reply.
   while (work.messages.length) {
+    const reports = work.reports.slice(0, 500)
+    const messages = work.messages.slice(0, 500 - reports.length)
     const command_id = work.commandId ?? (await model.newCommandId())
     work.commandId = command_id
     if (!model.binding || !sameBinding(binding, model.binding))
       throw Error('Inbox membership changed')
-    const action = work.messages[0]
-    const result = await model.socialCommand({ command_id, action })
-    if (!result) throw Error(action.type + ' was not confirmed')
-    work.messages.shift()
+    const result = await model.socialCommand({
+      command_id,
+      action: {
+        type: work.action === 'archive' ? 'ArchiveInbox' : 'RestoreInbox',
+        targets: [
+          ...messages,
+          ...reports.map((report) => ({ type: 'Report' as const, report })),
+        ],
+      },
+    })
+    if (!result) throw Error('Inbox move was not confirmed')
+    work.messages.splice(0, messages.length)
+    work.reports.splice(0, reports.length)
     work.commandId = undefined
+  }
+  while (work.reports.length) {
+    // World commands share a 16 KiB limit with the foreground presence envelope.
+    const batch = work.reports.slice(0, 250)
+    if (!model.binding || !sameBinding(binding, model.binding))
+      throw Error('Inbox membership changed')
+    await changeReportSelection(model, batch, work.action === 'archive')
+    work.reports.splice(0, batch.length)
   }
 }

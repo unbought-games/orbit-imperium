@@ -97,17 +97,32 @@ struct InboxItem: Identifiable {
         }
     }
 
-    func socialAction(_ operation: InboxOperation) -> JSONValue? {
-        if operation == .read ? !unread : !archivable { return nil }
+    var readTarget: JSONValue {
         switch kind {
-        case .conversation:
-            let type = operation == .read ? "Read" : operation == .archive ? "Hide" : "Restore"
-            return ["type": .string(type), "player": .string(sourceID), "message": .string(message)]
-        case .circular:
-            let type = operation == .read ? "ReadCircular" : operation == .archive ? "HideCircular" : "RestoreCircular"
-            return ["type": .string(type), "circular": .string(sourceID)]
-        case .application: return ["type": "ReadApplication", "application": .string(sourceID)]
-        case .report: return nil
+        case .report: ["type": "ReadReport", "report": .string(sourceID)]
+        case .conversation: ["type": "Read", "player": .string(sourceID), "message": .string(message)]
+        case .circular: ["type": "ReadCircular", "circular": .string(sourceID)]
+        case .application: ["type": "ReadApplication", "application": .string(sourceID)]
+        }
+    }
+
+    static func batches(for operation: InboxOperation, items: [InboxItem]) -> [[InboxItem]] {
+        let reading = operation == .read
+        let eligible = items.filter { reading ? $0.unread : $0.archivable }
+        // Report-only foreground commands have a smaller envelope.
+        let reportOnly = eligible.allSatisfy { $0.kind == .report }
+        let size = reading ? 10_000 : reportOnly ? 250 : 500
+        return stride(from: 0, to: eligible.count, by: size).map {
+            Array(eligible[$0..<min($0 + size, eligible.count)])
+        }
+    }
+
+    var moveTarget: JSONValue? {
+        switch kind {
+        case .report: ["type":"Report", "report":.string(sourceID)]
+        case .conversation: ["type":"Conversation", "player":.string(sourceID), "message":.string(message)]
+        case .circular: ["type":"Circular", "circular":.string(sourceID)]
+        case .application: nil
         }
     }
 

@@ -1,3 +1,5 @@
+import { useAtomValue } from 'jotai'
+import { signalPhase } from '../opening/signal'
 import { usePlayerIdentity } from '../../shell/player-profiles-context'
 import { useIdentityTitle } from '../../client-model/use-identity-title'
 import { useHudChat } from '../chat/use-hud-chat'
@@ -39,6 +41,7 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
   const { model, universeName, view } = useGameSession()
   const identity = usePlayerIdentity(view.binding.player)
   const title = useIdentityTitle(identity?.title)
+  const signal = useAtomValue(signalPhase)
   const hud = useCommandHud(model)
   const chatEnabled = view.capabilities.some(
     (c) => c.capability === 'LiveChat' && c.enabled,
@@ -85,7 +88,7 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
           }
         />
         <TutorialAdvisor
-          suspended={!!quietReading || hud.selection !== null}
+          suspended={!!signal || !!quietReading || hud.selection !== null}
           onOpenCommands={() => hud.select('inbox')}
         >
           {(tutorialProps, tutorialSpeaking) => (
@@ -93,6 +96,7 @@ function LiveCommandHud({ body, onDraft, quietReading }: HudProps) {
             <ReleaseAnnouncement
               account={view.binding.account}
               suspended={
+                !!signal ||
                 !!quietReading ||
                 hud.selection !== null ||
                 tutorialProps !== undefined ||

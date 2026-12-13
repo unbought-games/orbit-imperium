@@ -264,6 +264,7 @@ async function prepare() {
     headers,
     submissions,
     readBatches,
+    inboxMoveAttempts: 0,
     view,
     advance(ms: number) {
       elapsed += ms

@@ -151,6 +151,13 @@
   background: #081a25f5;
   text-shadow: 0 0 12px rgba(var(--hud-rgb), 0.8);
 }
+.orbCaption.signalHint {
+  width: max-content;
+  max-width: min(34ch, calc(100vw - 40px));
+  white-space: normal;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
 .typedCaption {
   letter-spacing: 0;
   animation: captionFade var(--caption-life) linear both !important;
@@ -1368,4 +1375,19 @@
       var(--chat-viewport-height, 100dvh) - 24px - env(safe-area-inset-bottom)
     );
   }
+}
+.orb:has([data-signal='quiet'])::before,
+.orb:has([data-signal='quiet'])::after {
+  display: none;
+}
+.silentCommand {
+  position: absolute;
+  inset: 14%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border-control);
+  border-radius: 50%;
+  background: var(--surface-page);
+  color: var(--hud);
+  pointer-events: none;
 }

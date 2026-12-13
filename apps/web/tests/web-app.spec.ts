@@ -39,6 +39,37 @@ test('iOS installed app keeps scrolling, fixed navigation and menu taps after re
     name: 'Main navigation',
     exact: true,
   })
+  // A fixed body collapses the scrolling document. After rotation, iOS also
+  // shortens the Home Screen viewport, lifting the dock and orb together.
+  await page.setViewportSize({ width: 867, height: 669 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => window.scrollTo(0, 150))
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(150)
+  const orb = page.getByTestId('command-orb')
+  const navElement = (await dock.elementHandle())!
+  try {
+    const anchors = () =>
+      orb.evaluate(
+        (button, nav) => ({
+          orbTop: button.getBoundingClientRect().top,
+          navBottom: nav.getBoundingClientRect().bottom,
+          pageTop: document.querySelector('main')!.getBoundingClientRect().top,
+          scroll: window.scrollY,
+        }),
+        navElement,
+      )
+    const before = await anchors()
+    await orb.tap()
+    const uplink = page.getByRole('dialog', { name: 'Command uplink' })
+    await expect(uplink).toBeVisible()
+    expect(await anchors()).toEqual(before)
+    await uplink.getByRole('button', { name: 'Close command HUD' }).tap()
+    await expect(uplink).toHaveCount(0)
+    expect(await anchors()).toEqual(before)
+  } finally {
+    await navElement.dispose()
+  }
+  await page.setViewportSize({ width: 390, height: 844 })
   await dock.getByRole('link', { name: 'Develop', exact: true }).tap()
   await expect(page.locator('main h1')).toHaveText('Resources')
   let exercisedScroll = false

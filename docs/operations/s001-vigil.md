@@ -14,8 +14,9 @@ orbit opening-bell status --universe "$U" --epoch "$E"
 ```
 
 The first due pass picks a free homeworld slot near system 50 and records Vigil,
-its moon and the Sons alliance together. The recruiter's public alliance page
-preserves the coordinates. The worker advances the transport, paid scan and
+its moon and the Sons alliance together. If a player already owns the faction
+name or tag, the worker chooses an available variant and preserves the player's
+alliance. The recruiter's public alliance page preserves the coordinates. The worker advances the transport, paid scan and
 radio messages with the game clock. Repeating a step recovers its original
 command. To run one worker step manually, replace `status` with `advance`.
 Use the same release instant when repeating the schedule.
@@ -24,7 +25,9 @@ Check `moon_parent == installation.vigil` and `phalanx == 10`. The first scan
 spends 5,000 deuterium from the moon. A successful demonstration reaches
 `installation.stage == "complete"` with a non-null fleet and scan report,
 a positive observed count and matching `arrival_at` and `docked_at` in Unix
-milliseconds. A hidden or stale observation closes silently. The status reads
+milliseconds. An empty scan or expired prediction sends no tactical line. When Global is
+disabled, the worker retains the coordinates and any earned docking reply for
+delivery after chat is re-enabled. The status reads
 current fuel and building level, so later expenditure or moon destruction is
 visible. Replaying setup preserves losses.
 

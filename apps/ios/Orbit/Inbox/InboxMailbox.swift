@@ -241,12 +241,7 @@ final class InboxMailbox: ObservableObject {
         guard !busy, !game.isSubmitting, !game.pendingCommand else { return }
         workBinding = game.player
         pendingSocial = nil
-        let eligible = items.filter { operation == .read ? $0.unread : $0.archivable }
-        let reports = eligible.filter { $0.kind == .report }
-        let batch = operation == .read ? 1000 : 250
-        remaining = stride(from: 0, to: reports.count, by: batch).map {
-            (operation, Array(reports[$0..<min($0 + batch, reports.count)]))
-        } + eligible.filter { $0.kind != .report }.map { (operation, [$0]) }
+        remaining = InboxItem.batches(for: operation, items: items).map { (operation, $0) }
         await resume(game)
     }
 
@@ -265,16 +260,16 @@ final class InboxMailbox: ObservableObject {
         loading = false
         var issue: OrbitFailure?
         do {
-            while let (op, items) = remaining.first, let first = items.first {
+            while let (op, items) = remaining.first {
                 guard game.player == player else { throw CancellationError() }
-                if first.kind == .report {
+                if op == .read {
+                    _ = try await game.read("inbox/read", fields: ["targets": .array(items.map(\.readTarget))])
+                } else if items.count <= 250 && items.allSatisfy({ $0.kind == .report }) {
                     let ids = JSONValue.array(items.map { .string($0.sourceID) })
-                    if op == .read {
-                        _ = try await game.read("reports/read", fields: ["reports": ids])
-                    } else {
-                        _ = try await game.submit(command: ["type": "World", "action": ["type": "SetReportsHidden", "reports": ids, "hidden": .bool(op == .archive)]])
-                    }
-                } else if let action = first.socialAction(op) {
+                    _ = try await game.submit(command: ["type": "World", "action": ["type": "SetReportsHidden", "reports": ids, "hidden": .bool(op == .archive)]])
+                } else {
+                    let action: JSONValue = ["type": op == .archive ? "ArchiveInbox" : "RestoreInbox",
+                                             "targets": .array(items.compactMap(\.moveTarget))]
                     let revision = game.communityRevision
                     do { _ = try await game.socialCommand(action) }
                     catch {

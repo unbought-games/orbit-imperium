@@ -262,8 +262,28 @@ export async function readStableMailbox(
 /** Accepted read commands are durable facts for this session, including across later stale fetches. */
 export function reconcileMailboxReads(
   mailbox: SocialMailbox,
-  reads: Iterable<SocialAction>,
+  reads: ReadonlySet<string>,
 ): SocialMailbox {
-  for (const action of reads) mailbox = acceptMailboxAction(mailbox, action)!
-  return mailbox
+  if (!reads.size) return mailbox
+  return {
+    ...mailbox,
+    conversations: mailbox.conversations.map((row) =>
+      row.unread && reads.has(`message:${row.contact.player}:${row.latest.id}`)
+        ? { ...row, unread: false }
+        : row,
+    ),
+    circulars: mailbox.circulars.map((row) =>
+      !row.read && reads.has(`circular:${row.id}`)
+        ? { ...row, read: true }
+        : row,
+    ),
+    applicationNotices: mailbox.applicationNotices?.map((row) =>
+      !row.read && reads.has(`application:${row.id}`)
+        ? { ...row, read: true }
+        : row,
+    ),
+    pressNotices: mailbox.pressNotices?.map((row) =>
+      !row.read && reads.has(`press:${row.id}`) ? { ...row, read: true } : row,
+    ),
+  }
 }
