@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTimestampClock } from '../../ui/use-timestamp-clock'
 import { enlistment } from './recruitment-model'
 import { routeTarget } from '../../shell/route-target'
@@ -44,47 +45,55 @@ function PrivateOrders({ story, busy }: { story: Story; busy: boolean }) {
         </Button>
       </div>
       {station && (
-        <p>
-          Guard the fuel at {station.name}{' '}
-          <CoordinateLink at={station.coordinates} inline />.{' '}
-          <Button
-            variant="secondary"
-            size="small"
-            disabled={busy}
-            onClick={() =>
-              prepareDispatch({
-                coordinates: station.coordinates,
-                mission: 'Hold',
-                holdHours: 2,
-                targetKind: 'planet',
-              })
-            }
-          >
-            Plan a 2-hour Hold
-          </Button>
-        </p>
+        <>
+          <p>
+            Guard the fuel at {station.name}{' '}
+            <CoordinateLink at={station.coordinates} inline />.
+          </p>
+          <div className={styles.actions}>
+            <Button
+              variant="secondary"
+              size="small"
+              disabled={busy}
+              onClick={() =>
+                prepareDispatch({
+                  coordinates: station.coordinates,
+                  mission: 'Hold',
+                  holdHours: 2,
+                  targetKind: 'planet',
+                })
+              }
+            >
+              Plan a 2-hour Hold
+            </Button>
+          </div>
+        </>
       )}
       {lead && lead.at > now && (
-        <p>
-          The Bell saw {lead.ships} {lead.ships === 1 ? 'ship' : 'ships'} due
-          back at <CoordinateLink at={lead.coordinates} inline /> at{' '}
-          <Timestamp value={lead.at} defaultView="utc" />. Share a fresh report
-          with your alliance before it strikes.{' '}
-          <Button
-            variant="secondary"
-            size="small"
-            disabled={busy}
-            onClick={() =>
-              prepareDispatch({
-                coordinates: lead.coordinates,
-                mission: 'Espionage',
-                targetKind: 'planet',
-              })
-            }
-          >
-            Plan a scouting flight
-          </Button>
-        </p>
+        <>
+          <p>
+            The Bell saw {lead.ships} {lead.ships === 1 ? 'ship' : 'ships'} due
+            back at <CoordinateLink at={lead.coordinates} inline /> at{' '}
+            <Timestamp value={lead.at} defaultView="utc" />. Share a fresh
+            report with your alliance before it strikes.
+          </p>
+          <div className={styles.actions}>
+            <Button
+              variant="secondary"
+              size="small"
+              disabled={busy}
+              onClick={() =>
+                prepareDispatch({
+                  coordinates: lead.coordinates,
+                  mission: 'Espionage',
+                  targetKind: 'planet',
+                })
+              }
+            >
+              Plan a scouting flight
+            </Button>
+          </div>
+        </>
       )}
     </>
   )
@@ -126,7 +135,11 @@ export function Recruitment({
   busy,
   act,
   showChart,
+  declining,
+  declineProblem,
 }: {
+  declining: boolean
+  declineProblem: ReactNode
   showChart: () => void
   data: Briefing
   universe: string
@@ -190,37 +203,39 @@ export function Recruitment({
                 Membership.
               </p>
             )}
-            <div className={styles.actions}>
-              {declined && (
-                <Button size="small" onClick={showChart}>
-                  View route chart
-                </Button>
-              )}
-              <ButtonLink
-                size="small"
-                variant={declined ? 'secondary' : 'primary'}
-                {...alliance}
-              >
-                Inspect alliance [{story.tag}]
-              </ButtonLink>
-              {invited && (
-                <Button
-                  disabled={busy}
+            {declineProblem ?? (
+              <div className={styles.actions}>
+                {declined && (
+                  <Button size="small" onClick={showChart}>
+                    View route chart
+                  </Button>
+                )}
+                <ButtonLink
                   size="small"
-                  variant="secondary"
-                  onClick={() => act({ type: 'DeclineInvitation' })}
+                  variant={declined ? 'secondary' : 'primary'}
+                  {...alliance}
                 >
-                  Decline invitation
-                </Button>
-              )}
-              {story.report && (
-                <Link
-                  {...routeTarget(universe, 'reports', origin, story.report)}
-                >
-                  View your report
-                </Link>
-              )}
-            </div>
+                  Inspect alliance [{story.tag}]
+                </ButtonLink>
+                {invited && (
+                  <Button
+                    disabled={busy}
+                    size="small"
+                    variant="secondary"
+                    onClick={() => act({ type: 'DeclineInvitation' })}
+                  >
+                    {declining ? 'Declining…' : 'Decline invitation'}
+                  </Button>
+                )}
+                {story.report && (
+                  <Link
+                    {...routeTarget(universe, 'reports', origin, story.report)}
+                  >
+                    View your report
+                  </Link>
+                )}
+              </div>
+            )}
           </>
         )}
         {story.membership !== 'none' && !declined && (
