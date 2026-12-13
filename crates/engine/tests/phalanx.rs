@@ -425,6 +425,8 @@ fn privacy_snapshot_has_exact_ships_one_deadline_and_no_private_fields() {
             at: 500,
             source: ep.original_origin.clone(),
             target: ep.effective_destination.clone(),
+            target_name: None,
+            target_player_name: None,
             cost: PHALANX_COST_V1,
             rows,
         })

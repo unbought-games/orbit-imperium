@@ -845,7 +845,7 @@
       "phalanx at 390",
       "explicit paid scan opens immutable receipt report"
     ],
-    "risk": "A paid Phalanx scan must open the immutable receipt-owned report for its actual moon even after the live source observation changes."
+    "risk": "A paid Phalanx scan must open a scrollable saved report directly from Galaxy, preserve its moon on coordinate navigation and never buy another scan on reload."
   },
   {
     "file": "shell.spec.ts",

@@ -114,6 +114,8 @@ pub(crate) async fn load(
         .iter()
         .map(|f| f.owner.0)
         .chain(missiles.iter().map(|f| f.owner.0))
+        // The scanned planet has a public owner even when there is no visible traffic.
+        .chain(state.bodies.get(&target).map(|body| body.owner.0))
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect();

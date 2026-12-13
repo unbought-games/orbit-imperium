@@ -20,6 +20,7 @@ import {
 import { coordinates, label } from '../../ui/format'
 import { formatDuration } from '../../client-model/duration'
 import { incomingManifest, missionLocation } from '../mission-presentation'
+import { orbReportGlance } from './report-glance'
 import { reportPreview } from '../report-preview'
 
 type S = components['schemas']
@@ -313,9 +314,11 @@ export function noticeContent(
     const preview = reportPreview(header.preview)
     return {
       title:
-        header.kind === 'SiteEncounter'
-          ? 'NPC encounter report'
-          : `${label(header.kind)} report`,
+        header.kind === 'Phalanx'
+          ? orbReportGlance(header).title
+          : header.kind === 'SiteEncounter'
+            ? 'NPC encounter report'
+            : `${label(header.kind)} report`,
       detail: preview.location || 'New intelligence · Tap to read',
       tone: 'champagne',
       icon: header.kind === 'SpyContact' ? 'scan' : 'report',

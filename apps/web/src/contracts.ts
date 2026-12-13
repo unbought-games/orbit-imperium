@@ -7553,6 +7553,10 @@ export interface components {
             kind: "Phalanx";
             source: components["schemas"]["PhalanxEndpoint4"];
             target: components["schemas"]["PhalanxEndpoint4"];
+            /** @description Planet name at scan time, omitted for unnamed planets and older scans. */
+            target_name?: string;
+            /** @description Public name of the planet owner at scan time, absent on older scans. */
+            target_player_name?: string;
             at: number;
             /** @constant */
             cost: "5000000000";
@@ -8869,6 +8873,10 @@ export interface components {
                 at: number;
                 source: components["schemas"]["PhalanxEndpoint4"];
                 target: components["schemas"]["PhalanxEndpoint4"];
+                /** @description Planet name at scan time, omitted for unnamed planets and older scans. */
+                target_name?: string;
+                /** @description Public name of the planet owner at scan time, absent on older scans. */
+                target_player_name?: string;
                 /** @constant */
                 cost: "5000000000";
                 rows: components["schemas"]["PhalanxRow4"][];

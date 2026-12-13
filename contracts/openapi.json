@@ -18790,6 +18790,14 @@
               "target": {
                 "$ref": "#/components/schemas/PhalanxEndpoint4"
               },
+              "target_name": {
+                "type": "string",
+                "description": "Planet name at scan time, omitted for unnamed planets and older scans."
+              },
+              "target_player_name": {
+                "type": "string",
+                "description": "Public name of the planet owner at scan time, absent on older scans."
+              },
               "at": {
                 "type": "integer",
                 "minimum": 0,
@@ -24387,6 +24395,14 @@
               },
               "target": {
                 "$ref": "#/components/schemas/PhalanxEndpoint4"
+              },
+              "target_name": {
+                "type": "string",
+                "description": "Planet name at scan time, omitted for unnamed planets and older scans."
+              },
+              "target_player_name": {
+                "type": "string",
+                "description": "Public name of the planet owner at scan time, absent on older scans."
               },
               "cost": {
                 "const": "5000000000"

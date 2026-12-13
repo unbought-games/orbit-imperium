@@ -226,6 +226,11 @@ fn report(receipt: &BoundReceipt) -> ReportId {
 async fn serial_and_scoped_paid_scan_dedup_recovery_and_recipient_history() {
     for scoped in [false, true] {
         let f = setup(scoped, 9999 * SCALE).await;
+        sqlx::query("UPDATE bodies SET name='Quiet Horizon' WHERE id=$1")
+            .bind(f.target.0)
+            .execute(&f.pool)
+            .await
+            .unwrap();
         let first = scan(&f);
         let second = scan(&f);
         let game = GameService::new(f.store.clone());
@@ -267,6 +272,13 @@ async fn serial_and_scoped_paid_scan_dedup_recovery_and_recipient_history() {
             .await
             .unwrap();
         let payload = detail.data.payload.clone();
+        let observation = &payload["observation"]["report"];
+        assert_eq!(observation["target_name"], "Quiet Horizon");
+        assert_eq!(observation["target_player_name"], "target");
+        let preview = detail.data.header.preview.as_ref().unwrap();
+        assert_eq!(preview["target_name"], "Quiet Horizon");
+        assert_eq!(preview["target_player_name"], "target");
+        assert!(preview.get("rows").is_none());
         assert_eq!(
             payload["observation"]["report"]["rows"]
                 .as_array()
@@ -317,6 +329,16 @@ async fn serial_and_scoped_paid_scan_dedup_recovery_and_recipient_history() {
             .execute(&f.pool)
             .await
             .unwrap();
+        sqlx::query("UPDATE accounts SET name='renamed-target' WHERE id=$1")
+            .bind(f.other.account.0)
+            .execute(&f.pool)
+            .await
+            .unwrap();
+        sqlx::query("UPDATE bodies SET name='New Horizon' WHERE id=$1")
+            .bind(f.target.0)
+            .execute(&f.pool)
+            .await
+            .unwrap();
         f.store.set_test_time(AT + 7_200_000).await.unwrap();
         drain(&f, scoped).await;
         let restarted = GameService::new(
@@ -333,6 +355,23 @@ async fn serial_and_scoped_paid_scan_dedup_recovery_and_recipient_history() {
                 .payload,
             payload
         );
+        let page = restarted
+            .reports4(
+                principal(f.b),
+                ReportsQuery4 {
+                    context: context(f.b),
+                    cursor: None,
+                    kind: Some("Phalanx".into()),
+                    limit: 10,
+                    include_hidden: false,
+                    filter: Default::default(),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(page.data.items[0].preview.as_ref(), Some(preview));
+        assert!(page.data.player_names.is_empty());
+        assert_eq!(fuel(&f).await, 4999 * SCALE);
         assert_eq!(receipt(&f, winner).await.status, committed.status);
     }
 }

@@ -2,6 +2,9 @@
   container-type: inline-size;
   overflow-wrap: anywhere;
 }
+.phalanxEndpoint {
+  display: inline-block;
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

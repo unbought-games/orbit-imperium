@@ -104,6 +104,11 @@ pub(crate) fn resolve(
         at: i.at,
         source: PhalanxEndpoint::from_body(&source),
         target: PhalanxEndpoint::from_body(target),
+        target_name: target.name.clone(),
+        target_player_name: scan
+            .owners
+            .get(&target.owner)
+            .map(|owner| owner.name.clone()),
         cost: PHALANX_COST_V1,
         rows,
     });
