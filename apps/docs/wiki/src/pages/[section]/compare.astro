@@ -1,4 +1,5 @@
 ---
+import { ErrorDetails } from '../../../../../web/src/ui/error-details'
 import Shell from '../../Shell.astro'
 import Comparison from '../../Comparison'
 import { catalog, categories, path } from '../../library'
@@ -27,10 +28,53 @@ const units = catalog.filter((c) => c.section === section).map((c) => c.entry)
       <a href={path(section)}>{categories[section]}</a>
     </div>
     <h1 data-pagefind-meta="title">{title}</h1>
-    <Comparison client:load units={units} section={section} />
+    <div class="plan">
+      <script is:inline>
+        // Static HTML contains the base table. Keep it out of view on shared
+        // links until React has applied the units and research from the URL.
+        if (location.search) {
+          const plan = document.currentScript.parentElement
+          plan.dataset.shared = ''
+          plan.addEventListener(
+            'astro:hydration-error',
+            () => {
+              plan.dataset.failed = ''
+            },
+            { once: true },
+          )
+        }
+      </script>
+      <p class="pending" role="status" data-pagefind-ignore>
+        Loading your comparison…
+      </p>
+      <div class="failed" role="alert" data-pagefind-ignore>
+        <p>
+          Your shared comparison couldn’t load. Check your connection and{' '}
+          <a href="">reload this page</a> to try again.
+        </p>
+        <ErrorDetails
+          report={`wiki.comparison.hydration — Restore shared ${section} comparison. Astro reported a hydration error before the comparison could apply the URL selection.`}
+        />
+      </div>
+      <Comparison client:load units={units} section={section} />
+    </div>
   </div>
 </Shell>
 <style>
+  .pending,
+  .failed {
+    display: none;
+    position: absolute;
+    max-width: min(640px, 86vw);
+  }
+  .plan[data-shared]:not([data-failed]):has(:global([data-plan-pending]))
+    .pending,
+  .plan[data-failed]:has(:global([data-plan-pending])) .failed {
+    display: block;
+  }
+  .plan[data-shared] :global([data-plan-pending]) {
+    visibility: hidden;
+  }
   .directory {
     padding-top: 32px;
   }

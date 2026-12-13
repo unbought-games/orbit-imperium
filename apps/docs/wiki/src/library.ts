@@ -25,6 +25,8 @@ export const categories = {
   resources: 'Resources',
   ...groups,
 }
+// Achievements have a dedicated index rather than a generated article directory.
+export const directories = { ...categories, achievements: 'Achievements' }
 export const path = (id: string) => '/wiki/' + (id ? id + '/' : '')
 export const catalog = snapshot.map(({ entry, base }) => {
   const { id, kind } = entry.key

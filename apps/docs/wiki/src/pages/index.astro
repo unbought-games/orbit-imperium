@@ -1,6 +1,6 @@
 ---
 import Shell from '../Shell.astro'
-import { categories, artwork, path, library } from '../library'
+import { directories, artwork, path, library } from '../library'
 import { ArrowRight } from 'lucide-react'
 const pages = await library()
 const covers = {
@@ -50,7 +50,7 @@ const covers = {
       {Object.entries(covers).map(([key, art]) => (
         <a href={path(key)}>
           <img src={artwork(art).thumbnail} alt="" />
-          <h3>{categories[key]}</h3>
+          <h3>{directories[key]}</h3>
           <ArrowRight size={16} />
         </a>
       ))}

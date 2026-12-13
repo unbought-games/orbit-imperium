@@ -73,6 +73,11 @@ assert.match(
   /Base fuel use<\/dt>[^]*?data-resource="deuterium"/,
 )
 const home = html('')
+assert.match(
+  home,
+  /href="\/wiki\/achievements\/"><img[^>]*><h3>Achievements<\/h3>/,
+)
+assert.doesNotMatch(home, /<h3>\s*<\/h3>/)
 for (const section of ['ships', 'buildings', 'achievements']) {
   assert.ok(
     home.includes('&quot;/wiki/' + section + '/&quot;'),
@@ -107,6 +112,20 @@ assert.match(html('ships/battlecruiser'), /85\.71%/)
 // React inserts comment nodes between static and dynamic text.
 const comparisonHtml = (section) =>
   html(section + '/compare').replaceAll('<!-- -->', '')
+for (const section of ['ships', 'defenses']) {
+  const page = comparisonHtml(section)
+  const guard = page.indexOf('if (location.search)')
+  const pending = page.indexOf('data-plan-pending=')
+  assert.match(
+    page.slice(0, pending),
+    /addEventListener\(\s*['"]astro:hydration-error['"]/,
+  )
+  assert.match(page, /wiki\.comparison\.hydration/)
+  assert.ok(
+    guard >= 0 && guard < pending && pending < page.indexOf('<table'),
+    section + ' must gate the prerendered table before paint',
+  )
+}
 assert.match(comparisonHtml('ships'), /<span>Rapid fire against<\/span>/)
 assert.match(comparisonHtml('defenses'), /Recovery after combat/)
 

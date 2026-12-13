@@ -319,7 +319,11 @@ export default function Comparison({ section, units }: Props) {
     history.replaceState(history.state, '', location.pathname + '?' + query)
   }
   return (
-    <div className={styles.comparison} data-pagefind-ignore="">
+    <div
+      className={styles.comparison}
+      data-plan-pending={plan === null || undefined}
+      data-pagefind-ignore=""
+    >
       <div className={styles.controls}>
         <details>
           <summary>
