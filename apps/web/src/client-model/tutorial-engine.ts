@@ -71,7 +71,10 @@ export class TutorialEngine {
           !('enrolled' in result.data) ||
           !sameBinding(result.binding, binding) ||
           BigInt(result.viewer_revision) <
-            BigInt(current.view?.viewer_revision ?? '0')
+            BigInt(current.view?.viewer_revision ?? '0') ||
+          // The last tutorial read may already be ahead of the overview.
+          BigInt(result.viewer_revision) <
+            BigInt(current.tutorial.revision ?? '0')
         ) {
           this.store.setState({
             tutorial: {
