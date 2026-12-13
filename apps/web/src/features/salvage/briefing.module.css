@@ -576,3 +576,21 @@
     max-width: 72%;
   }
 }
+.story {
+  display: flex;
+  flex-direction: column;
+}
+.chapter {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-navigation);
+}
+.story .hero {
+  order: -1;
+}
+.logLink {
+  white-space: nowrap;
+  font-size: var(--font-size-sm);
+}
+.logLink > span {
+  min-height: 44px;
+}

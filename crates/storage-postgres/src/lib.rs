@@ -53,6 +53,7 @@ mod oidc_wait;
 mod salvage;
 #[cfg(feature = "test-support")]
 mod seed;
+mod warfare;
 #[derive(Clone)]
 pub struct PgStore {
     pub(crate) newspaper_enabled: bool,

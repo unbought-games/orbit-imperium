@@ -78,6 +78,7 @@ impl PgStore {
                 SELECT $1,$2,$3,$4,$5,$6,$7,'observed' FROM bodies b WHERE (b.universe,b.owner,b.id)=($1,$3,$4)
                 AND NOT EXISTS(SELECT FROM bot_participation WHERE (universe,player)=($1,$3))
                 AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE (universe,epoch,player)=($1,$2,$3))
+                AND NOT EXISTS(SELECT FROM s001_warfare_leads WHERE (universe,epoch,player,planet,return_at)=($1,$2,$3,$4,$5))
                 ON CONFLICT DO NOTHING")
                 .bind(u.0).bind(e.0).bind(owner.id.0).bind(planet.0).bind(eta).bind(report_id.0).bind(source).execute(&mut *tx).await?.rows_affected();
             if new == 1 && !crate::social::blocked(&mut tx, sons, owner.id).await? {

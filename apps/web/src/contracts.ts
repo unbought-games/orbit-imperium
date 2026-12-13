@@ -7141,6 +7141,12 @@ export interface components {
             }[];
             moon_creation?: components["schemas"]["MoonCreation4"];
             moon_destruction?: components["schemas"]["MoonDestructionResult4"];
+            warfare?: {
+                origin: components["schemas"]["Coordinates"];
+                homecoming: number | null;
+                ships: number | null;
+                ship: string | null;
+            };
         };
         ContactLostPayload4: {
             /** @constant */
@@ -10721,6 +10727,38 @@ export interface components {
                 coordinates: components["schemas"]["Coordinates"];
             } | null;
             hunt_complete?: boolean;
+            warfare?: {
+                vigil: components["schemas"]["Coordinates"];
+                bell: boolean;
+                sons: boolean;
+                depot: {
+                    name: string;
+                    coordinates: components["schemas"]["Coordinates"];
+                    arrival: number | null;
+                } | null;
+                threat: {
+                    origin: components["schemas"]["Coordinates"];
+                    homecoming: number | null;
+                    ships: number | null;
+                    ship: string | null;
+                    target: components["schemas"]["Coordinates"];
+                    /** Format: uuid */
+                    body: string;
+                    impact: number;
+                } | null;
+                last: {
+                    origin: components["schemas"]["Coordinates"];
+                    homecoming: number | null;
+                    ships: number | null;
+                    ship: string | null;
+                    /** Format: uuid */
+                    report: string;
+                    impact: number;
+                    outcome: string;
+                    lost: number;
+                    survived: number;
+                } | null;
+            };
         };
         S001SalvageAction: {
             /** @enum {string} */

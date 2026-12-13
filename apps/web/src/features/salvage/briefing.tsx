@@ -1,3 +1,5 @@
+import { Warfare } from '../warfare/scene'
+import { MissionStory } from './mission-story'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { AuthContext } from '../../shell/auth-context'
@@ -93,14 +95,6 @@ export function SalvageBriefing({ origin }: { origin: string }) {
           <Orbit size={16} aria-hidden /> View wormhole
         </Link>
       </div>
-      <header className={styles.hero}>
-        <div className={styles.kicker}>Andromeda · Mission log</div>
-        <Heading level={2}>System 101</Heading>
-        <p>
-          Wreckage is spilling through the wormhole. The Sons have marked it as
-          theirs. Salvage what you can or send a probe to map the crossing.
-        </p>
-      </header>
       <BriefingReader
         key={binding.epoch + binding.player + origin}
         model={model}
@@ -217,6 +211,8 @@ function BriefingReader({
       >
         {data && (
           <BriefingContents
+            binding={binding}
+            csrf={csrf}
             data={data}
             busy={busy || readOnly || !!problem}
             act={act}
@@ -272,25 +268,23 @@ function showObjective(id: string) {
   objective?.scrollIntoView({ block: 'start' })
 }
 
-function BriefingContents({
-  data,
-  busy,
-  act,
-  universe,
-  origin,
-  chart,
-  blocker,
-}: {
+function BriefingContents(props: {
   universe: string
   origin: string
+  binding: Binding
+  csrf: string
   data: Briefing
   busy: boolean
   act: (action: Action | number) => void
   chart: ReturnType<typeof surveyChart>
   blocker: string | null
 }) {
+  const { data, busy, act, universe, origin, chart, blocker } = props
   return (
     <>
+      <MissionStory>
+        <Warfare {...props} />
+      </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button
           variant="ghost"

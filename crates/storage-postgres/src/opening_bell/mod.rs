@@ -23,7 +23,7 @@ async fn enabled(tx: &mut Tx<'_>, u: UniverseId, e: Epoch) -> Result<bool> {
         .await?,
     )
 }
-async fn actor(tx: &mut Tx<'_>, u: UniverseId, e: Epoch, role: &str) -> Result<Binding> {
+pub(crate) async fn actor(tx: &mut Tx<'_>, u: UniverseId, e: Epoch, role: &str) -> Result<Binding> {
     let (player,account):(Uuid,Uuid)=sqlx::query_as("SELECT a.player,m.account FROM s001_opening_actors a JOIN universe_memberships m USING(universe,player)
         WHERE (a.universe,a.epoch,a.role)=($1,$2,$3) AND NOT EXISTS(SELECT FROM bot_participation bp WHERE bp.universe=a.universe AND bp.player=a.player)")
         .bind(u.0).bind(e.0).bind(role).fetch_one(&mut **tx).await?;
@@ -105,7 +105,7 @@ impl PgStore {
             UNION ALL SELECT a.universe,a.epoch,r.launch_source,NULL FROM active a
                 JOIN s001_bell_returns r USING(universe,epoch) WHERE r.state IN ('waiting','observed')")
             .fetch_all(self.worker_pool()?).await?;
-        let active = !jobs.is_empty();
+        let active = self.warfare_due().await? || !jobs.is_empty();
         for job in jobs {
             let u = UniverseId(job.try_get("universe")?);
             let e = Epoch(job.try_get("epoch")?);
