@@ -50,6 +50,7 @@ mod identity;
 mod native_sessions;
 mod oidc;
 mod oidc_wait;
+pub mod referendum;
 mod salvage;
 #[cfg(feature = "test-support")]
 mod seed;

@@ -663,3 +663,6 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         4
     );
 }
+
+#[path = "referendum.rs"]
+mod referendum;

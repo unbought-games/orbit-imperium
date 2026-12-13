@@ -1,3 +1,4 @@
+import { Referendum } from '../referendum/referendum'
 import { MissionStory } from './mission-story'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -31,7 +32,7 @@ import { ErrorDetails } from '../../ui/error-details'
 import type { Coordinator } from '../../client-model/coordinator'
 import { attemptKey, type Binding } from '../../client-model/commands'
 import { dispatchFailure } from '../../client-model/dispatch-validation'
-import { mailCondition } from '../social/mail-problem'
+import { mailCondition, MailProblem } from '../social/mail-problem'
 import { CoordinateLink } from '../coordinate-link'
 import {
   artifactNames,
@@ -191,7 +192,12 @@ function BriefingReader({
       }
     } catch (error) {
       setProblem({
-        op: typeof action === 'number' ? 'Survey' : action.type,
+        op:
+          typeof action === 'number'
+            ? 'Survey'
+            : action.type === 'Referendum'
+              ? 'Referendum_' + action.round
+              : action.type,
         condition: mailCondition(error),
       })
     } finally {
@@ -202,6 +208,16 @@ function BriefingReader({
   if (data === null) return <Navigate {...returnTo} replace />
   return (
     <div className={styles.content}>
+      {problem?.op.startsWith('Referendum_') && (
+        <MailProblem
+          message="We couldn’t confirm your choice. Check the latest count and your receipt before trying again."
+          site="S001_RESERVE_DECISION"
+          operation={problem.op}
+          condition={problem.condition}
+          label="Refresh ballot"
+          retry={() => setReload((n) => n + 1)}
+        />
+      )}
       {notice && <p role="status">{notice}</p>}
       <LoadingRegion
         className={styles.region}
@@ -234,7 +250,7 @@ function BriefingReader({
           />
         </div>
       )}
-      {problem && (
+      {problem && !problem.op.startsWith('Referendum_') && (
         <div role="alert">
           <Text>
             We couldn’t confirm the mission update. Refresh the log before
@@ -282,7 +298,7 @@ function BriefingContents(props: {
   return (
     <>
       <MissionStory>
-        {/* Chapters receive binding, csrf, origin, universe, data and busy. */}
+        <Referendum {...props} />
       </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button

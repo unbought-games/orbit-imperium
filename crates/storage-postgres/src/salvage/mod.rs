@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 mod briefing;
 pub(crate) mod chart;
 mod hunt;
-mod seed;
+pub(crate) mod seed;
 mod tender;
 
 fn positive(value: &Value) -> bool {

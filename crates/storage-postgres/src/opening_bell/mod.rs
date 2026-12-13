@@ -23,7 +23,7 @@ async fn enabled(tx: &mut Tx<'_>, u: UniverseId, e: Epoch) -> Result<bool> {
         .await?,
     )
 }
-async fn actor(tx: &mut Tx<'_>, u: UniverseId, e: Epoch, role: &str) -> Result<Binding> {
+pub(crate) async fn actor(tx: &mut Tx<'_>, u: UniverseId, e: Epoch, role: &str) -> Result<Binding> {
     let (player,account):(Uuid,Uuid)=sqlx::query_as("SELECT a.player,m.account FROM s001_opening_actors a JOIN universe_memberships m USING(universe,player)
         WHERE (a.universe,a.epoch,a.role)=($1,$2,$3) AND NOT EXISTS(SELECT FROM bot_participation bp WHERE bp.universe=a.universe AND bp.player=a.player)")
         .bind(u.0).bind(e.0).bind(role).fetch_one(&mut **tx).await?;

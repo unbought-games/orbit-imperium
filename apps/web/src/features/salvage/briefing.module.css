@@ -362,8 +362,9 @@
 }
 @container (max-width: 560px) {
   .hero {
+    background-repeat: no-repeat;
     background-image:
-      linear-gradient(0deg, #091925 20%, #091925d9 45%, transparent 66%),
+      linear-gradient(180deg, transparent 78px, #091925dc 155px, #091925 200px),
       linear-gradient(90deg, #091925 12%, transparent 78%),
       url('../opening/wormhole.webp');
     background-size:
@@ -381,6 +382,7 @@
   }
   .hero h2 {
     max-width: 65%;
+    text-wrap: balance;
     font-size: 32px;
   }
   .hero .kicker {
