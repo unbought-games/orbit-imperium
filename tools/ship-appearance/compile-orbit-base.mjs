@@ -8,6 +8,14 @@ import { validateManifest } from '../../packages/ship-appearance/validation.mjs'
 import { compileDecalResponse } from '../ship-livery/emblem-authoring.mjs'
 
 const ships = {
+  'colony-ship': {
+    directory: 'colony-ship',
+    target: 'ColonyShip',
+    workbenchOnly: true,
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
+  },
   'espionage-probe': {
     directory: 'espionage-probe-census',
     target: 'EspionageProbe',

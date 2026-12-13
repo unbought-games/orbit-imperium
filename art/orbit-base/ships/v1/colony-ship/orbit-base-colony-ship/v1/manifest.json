@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "orbit-base-colony-ship",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "ColonyShip"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#9899a5",
+    "#d3ac83"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "038fcf32cb7596b1d8927ac222e9efcbbbcb278bfcc76d8f98bc9ef68bb0f483",
+      "bytes": 2024897
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "7f4a0b9049405490faa792ac717ab4ac989eb35efa722dd0cea9cc45f4a8c90f",
+      "bytes": 81960
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "aafc06eb761dfc32f3f60f0366747960ef50b22a16c626c1cc5016bde8ec6eba",
+      "bytes": 446931
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "8a32bebdd88c75059e1573391bd2ed394f9e342c8495a855b11b0f737c8fa650",
+      "bytes": 45707
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "5970024e4286f307c69f87e9e3ea41bfafb9bb3da00849c1202bb6ab600c9e5a",
+      "bytes": 691432
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          178,
+          816
+        ],
+        [
+          229,
+          792
+        ],
+        [
+          229,
+          843
+        ],
+        [
+          178,
+          862
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-appearance/compile-orbit-base.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/colony-ship",
+    "inputs": {
+      "master.png": "038fcf32cb7596b1d8927ac222e9efcbbbcb278bfcc76d8f98bc9ef68bb0f483",
+      "livery.png": "3375a38c7dd48ad1392c04dcd19e537eaba31aae62decbc643897c90e73078da",
+      "emblem-slots.json": "6d96c5a47a7377aa54cec0c3ad08d0a4c88787f379fad0bbebabd6ae652341bf",
+      "paint.json": "1cd3a203ab798948925843bb84c4ad54c4522d1744cda9ffbe5cb4b12e7c1ad3"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}

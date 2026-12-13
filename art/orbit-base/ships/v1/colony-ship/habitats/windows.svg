@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="570 140 600 600">
+  <g fill="white">
+    <!-- Main pane inside the two ribs and above the rail. -->
+    <path d="M635 407 C641 309 695 214 776 170 Q868 141 945 164 C1033 195 1097 272 1117 351 C1132 409 1126 501 1091 554 L1081 565 L1072 583 Q1043 632 1006 651 L977 663 Q932 684 878 681 L862 678 L837 670 Q812 651 782 614 L772 602 L764 593 C735 530 684 441 641 419 Z"/>
+    <!-- Glass visible to the left of the forward hoop. -->
+    <path d="M592 421 Q591 310 678 223 Q623 299 616 406 L605 416 Z"/>
+    <!-- Back of the aft hoop, and lower exposed lip under the cradle. -->
+    <path d="M1092 260 Q1158 340 1151 427 Q1141 327 1092 260"/>
+    <path d="M790 720 L846 715 L878 702 Q933 704 972 694 Q897 731 790 720"/>
+  </g>
+</svg>
