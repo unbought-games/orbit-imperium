@@ -17,6 +17,7 @@ export function sitesAtPosition(
   coordinates: S['Coordinates'],
 ) {
   return (data?.sites ?? []).filter(({ site }) => {
+    if (site.retired) return false
     const c = site.destination.coordinates
     return (
       c.galaxy === coordinates.galaxy &&
@@ -31,11 +32,7 @@ export function personalSiteTitle(site: PersonalSite) {
 }
 
 export function personalSiteStatus(site: PersonalSite) {
-  return site.site.retired
-    ? 'Completed'
-    : site.busy
-      ? 'Mission in progress'
-      : 'Available'
+  return site.busy ? 'Mission in progress' : 'Available'
 }
 
 export function siteDispatchDraft(

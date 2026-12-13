@@ -85,6 +85,31 @@ export function Galaxy({
     galaxy <= (model.settings?.galaxies ?? 1) &&
     system <= (model.settings?.systems_per_galaxy ?? 5) &&
     (position === undefined || position <= slotCount)
+  const selectedSite = search.site
+    ? tutorial.data?.sites.find((site) => {
+        const location = siteLocation(site)
+        return (
+          location.site === search.site &&
+          location.galaxy === galaxy &&
+          location.system === system &&
+          (position === undefined || location.position === position)
+        )
+      })
+    : undefined
+  // A completed operation can still be selected in an open tab or an old link.
+  // Keep the position so the normal Galaxy focus behavior takes over.
+  useEffect(() => {
+    if (!valid || !selectedSite?.site.retired) return
+    void navigate({
+      ...galaxyTarget(
+        universe,
+        origin,
+        selectedSite.site.destination.coordinates,
+      ),
+      replace: true,
+      resetScroll: false,
+    })
+  }, [valid, selectedSite, navigate, universe, origin])
   const browse = (galaxy: number, system: number) =>
     void navigate({
       ...galaxyTarget(universe, origin, { galaxy, system }),
@@ -256,15 +281,7 @@ export function Galaxy({
         !tutorial.error &&
         !tutorial.loading &&
         tutorial.data &&
-        !tutorial.data.sites.some((site) => {
-          const location = siteLocation(site)
-          return (
-            location.site === search.site &&
-            location.galaxy === galaxy &&
-            location.system === system &&
-            (position === undefined || location.position === position)
-          )
-        }) && (
+        !selectedSite && (
           <p role="status">
             This personal site is not available at this location.
           </p>
@@ -390,16 +407,13 @@ export function Galaxy({
                             key={site.site.destination.selection.id}
                             site={site}
                             origin={origin}
-                            expanded={
-                              search.site === site.site.destination.selection.id
-                            }
+                            expanded={selectedSite === site}
                             onToggle={() =>
                               void navigate({
                                 ...galaxyTarget(
                                   universe,
                                   origin,
-                                  search.site ===
-                                    site.site.destination.selection.id
+                                  selectedSite === site
                                     ? { galaxy, system }
                                     : siteLocation(site),
                                 ),

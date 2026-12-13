@@ -62,6 +62,8 @@ coordinate grouping, status and dispatch preparation. `galaxy-sites.tsx` renders
 a quiet indented row with a full-width divider. Only the image/name/status
 control and shared Galaxy Actions button are interactive; both open one shared
 `ActionPopover`. The selected site's ID and coordinates live in the Galaxy URL,
-so Briefing links and reloads open the same details. Busy and completed sites
-remain visible, with dispatch disabled. `GalaxyActionsTrigger` is also used by
+so Briefing links and reloads open the same details while the site is active.
+Busy sites offer a fleet link. Retirement removes the row and its actions and
+returns an open selection to the position. The shared tutorial read retains
+retired sites for fleet and report labels. `GalaxyActionsTrigger` is also used by
 ordinary planet rows, preserving their exact desktop/mobile Actions control.

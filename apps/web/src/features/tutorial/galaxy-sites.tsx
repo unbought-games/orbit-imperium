@@ -41,11 +41,7 @@ export function GalaxySite({
     }
   }, [expanded, id])
   return (
-    <section
-      className={styles.site}
-      aria-label={personalSiteTitle(site)}
-      data-completed={site.site.retired || undefined}
-    >
+    <section className={styles.site} aria-label={personalSiteTitle(site)}>
       <button
         ref={trigger}
         type="button"
@@ -135,11 +131,7 @@ function SiteDetails({ site, origin }: { site: PersonalSite; origin: string }) {
           <dd>{site.recommended_ships.map(label).join(' + ')}</dd>
         </div>
       </dl>
-      {site.site.retired ? (
-        <p className={styles.completed}>
-          Mission completed. Any returning fleet continues home.
-        </p>
-      ) : site.busy ? (
+      {site.busy ? (
         <>
           <p>Mission in progress.</p>
           <ButtonLink
@@ -169,12 +161,10 @@ function SiteDetails({ site, origin }: { site: PersonalSite; origin: string }) {
           Send fleet
         </Button>
       )}
-      {!site.site.retired && (
-        <p className={styles.lootNote}>
-          Ships can take up to half the stockpile, limited by cargo space. Loot
-          arrives when your fleet returns.
-        </p>
-      )}
+      <p className={styles.lootNote}>
+        Ships can take up to half the stockpile, limited by cargo space. Loot
+        arrives when your fleet returns.
+      </p>
     </>
   )
 }

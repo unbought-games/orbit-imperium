@@ -82,5 +82,11 @@
     "revision": "v1",
     "name": "Heavy Fighter wreck",
     "target": "Recycler"
+  },
+  {
+    "id": "orbit-base-espionage-probe",
+    "revision": "v1",
+    "name": "Census",
+    "target": "EspionageProbe"
   }
 ]

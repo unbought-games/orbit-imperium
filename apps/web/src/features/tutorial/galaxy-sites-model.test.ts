@@ -7,25 +7,41 @@ import {
   sitesAtPosition,
 } from './galaxy-sites-model'
 
-it('groups private sites by their full coordinates and retains completed sites', () => {
+it('keeps available and busy sites at their exact coordinates until retirement', () => {
   const data = tutorialFixture(true)
-  const site = data.sites[0]
+  const [site, peer] = data.sites
   const coordinates = site.site.destination.coordinates
-  expect(sitesAtPosition(data, coordinates)).toContain(site)
-  expect(
-    sitesAtPosition(data, { ...coordinates, system: coordinates.system + 1 }),
-  ).not.toContain(site)
+  site.site.retired = false
+  peer.site.retired = false
+  site.busy = false
+  expect(personalSiteStatus(site)).toBe('Available')
+  expect(sitesAtPosition(data, coordinates)).toEqual([site, peer])
+  for (const key of ['galaxy', 'system', 'position'] as const) {
+    expect(
+      sitesAtPosition(data, { ...coordinates, [key]: coordinates[key] + 1 }),
+    ).toEqual([])
+  }
   expect(sitesAtPosition(null, coordinates)).toEqual([])
   expect(siteLocation(site)).toEqual({
     ...coordinates,
     site: site.site.destination.selection.id,
   })
-  expect(personalSiteStatus(site)).toBe('Completed')
-  site.site.retired = false
+
   site.busy = true
   expect(personalSiteStatus(site)).toBe('Mission in progress')
-  site.busy = false
-  expect(personalSiteStatus(site)).toBe('Available')
+  expect(sitesAtPosition(data, coordinates)).toEqual([site, peer])
+
+  // The fleet can still be returning when the site retires.
+  site.site.retired = true
+  expect(sitesAtPosition(data, coordinates)).toEqual([peer])
+  expect(data.sites).toEqual([site, peer])
+})
+
+it('omits previously completed sites when Galaxy opens with saved history', () => {
+  const data = tutorialFixture(true)
+  for (const { site } of data.sites) {
+    expect(sitesAtPosition(data, site.destination.coordinates)).toEqual([])
+  }
 })
 
 it('prepares the exact private site and recommended ships without exposing unavailable attack actions', () => {
