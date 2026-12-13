@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import {
+  developPlate,
+  mount,
+} from '../../../art/orbit-base/ships/v1/colony-ship/optics.mjs'
 import { loadColonyShip, renderColonyShip, study } from './render.mjs'
 import { exampleEmblem } from '../recycler/render.mjs'
 
@@ -30,6 +34,26 @@ assert.deepEqual(
 const emblem = await exampleEmblem()
 const render = (recipe) => Buffer.from(renderColonyShip(kit, recipe, emblem))
 const stock = render({})
+// A one-pixel slit at the lower rim has full coverage but little surrounding
+// light. The white insert used to wrap its shaded red channel to 254.
+{
+  const mask = Buffer.alloc(mount.width * mount.height * 4)
+  const i = 4 * ((710 - mount.y) * mount.width + 868 - mount.x)
+  mask[i + 3] = 255
+  const shade = Buffer.alloc(mask.length)
+  shade[i + 3] = 11
+  const white = { info: { width: 2, height: 2 }, data: Buffer.alloc(12, 255) }
+  const plate = developPlate(
+    stock,
+    kit.asset.manifest.width,
+    mask,
+    shade,
+    Buffer.alloc(mask.length),
+    white,
+    'test',
+  )
+  assert.deepEqual([...plate.subarray(i, i + 4)], [0, 6, 11, 255])
+}
 const primary = '#e01b95',
   accent = '#00fb96'
 const hull = render({ primary }),

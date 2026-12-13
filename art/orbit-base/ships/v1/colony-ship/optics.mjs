@@ -57,7 +57,10 @@ export function developPlate(base, stride, mask, shade, gloss, texture, id) {
         a = rgb(a, [147, 186, 222][c], sky)
         a = rgb(a, [160, 184, 202][c], fresnel)
         a = rgb(a, [240, 246, 255][c], gleam + highlight + edge)
-        plate[i - 3 + c] = Math.round(rgb(base[j + c], a, cover))
+        // Overlapping shadows can drive the signed lighting term below zero.
+        // Clip after reflections and coverage so the Buffer cannot wrap it.
+        const value = Math.round(rgb(base[j + c], a, cover))
+        plate[i - 3 + c] = Math.max(0, Math.min(255, value))
       }
     }
   return plate
