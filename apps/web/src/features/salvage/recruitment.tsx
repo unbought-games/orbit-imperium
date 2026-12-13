@@ -224,7 +224,14 @@ export function Recruitment({
                     variant="secondary"
                     onClick={() => act({ type: 'DeclineInvitation' })}
                   >
-                    {declining ? 'Declining…' : 'Decline invitation'}
+                    <span
+                      className={styles.decisionLabel}
+                      data-label="Decline invitation"
+                    >
+                      <span>
+                        {declining ? 'Declining…' : 'Decline invitation'}
+                      </span>
+                    </span>
                   </Button>
                 )}
                 {story.report && (

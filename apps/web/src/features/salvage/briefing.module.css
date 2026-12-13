@@ -660,3 +660,15 @@
   border-inline-start: 2px solid var(--danger);
   padding-inline-start: var(--space-3);
 }
+/* Keep adjacent links under the same fingers while the decision saves. */
+.decisionLabel {
+  display: grid;
+}
+.decisionLabel > span {
+  grid-area: 1 / 1;
+}
+.decisionLabel::before {
+  content: attr(data-label);
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
