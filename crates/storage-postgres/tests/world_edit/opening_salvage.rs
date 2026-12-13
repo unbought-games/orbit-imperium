@@ -132,8 +132,7 @@ impl Captain {
     }
 }
 
-#[tokio::test]
-async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
+async fn opening_wave() -> Captain {
     let (store, pool) = fresh().await;
     let u = UniverseId(Uuid::new_v4());
     let doc = document(json!([
@@ -186,7 +185,6 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .await
         .unwrap()
         .unwrap();
-    let sons = vigil_recruiter(u, Epoch(epoch)).0;
     c.store.salvage_install(u, b.epoch).await.unwrap();
     assert!(
         c.store
@@ -198,6 +196,67 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .execute(&c.pool)
         .await
         .unwrap();
+    c
+}
+
+#[tokio::test]
+async fn a_failed_first_placement_does_not_starve_the_next_empire_or_tender() {
+    let c = opening_wave().await;
+    let b = c.b;
+    c.store
+        .apply_world_scenario(
+            b.universe,
+            &document(json!([{"op":"add-player","user":"neighbor","password":"fixture","planet":"1:41:9"}])),
+            ScenarioMode::Patch,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    let players: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT m.player FROM universe_memberships m JOIN accounts a ON a.id=m.account
+         WHERE m.universe=$1 AND a.name IN ('captain','neighbor') ORDER BY m.player",
+    )
+    .bind(b.universe.0)
+    .fetch_all(&c.pool)
+    .await
+    .unwrap();
+    assert_eq!(players.len(), 2);
+    // Reject the first captain's second assignment, after the starter and station edits.
+    sqlx::query(&format!(
+        "ALTER TABLE s001_salvage_assignments ADD CONSTRAINT reject_first_rich
+         CHECK (sponsor <> '{}' OR tier <> 'rich')",
+        players[0]
+    ))
+    .execute(&c.pool)
+    .await
+    .unwrap();
+    assert!(c.store.advance_salvage(b.universe, b.epoch).await.is_err());
+    let seeded: Vec<Uuid> = sqlx::query_scalar("SELECT sponsor FROM s001_salvage_fields")
+        .fetch_all(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(seeded, vec![players[1]; 2]);
+    let tenders: i64 = sqlx::query_scalar("SELECT count(*) FROM s001_salvage_runs")
+        .fetch_one(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(tenders, 1);
+    sqlx::query("ALTER TABLE s001_salvage_assignments DROP CONSTRAINT reject_first_rich")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    c.drain().await;
+    let retry = c.store.advance_salvage(b.universe, b.epoch).await.unwrap();
+    assert_eq!(retry["fields"], 4);
+    assert_eq!(retry["relief_claims"], 0);
+}
+
+#[tokio::test]
+async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
+    let c = opening_wave().await;
+    let b = c.b;
+    let (u, epoch, player) = (b.universe, b.epoch.0, b.player.0);
+    let sons = vigil_recruiter(u, b.epoch).0;
     c.store.advance_salvage(u, b.epoch).await.unwrap();
     c.drain().await;
     c.store.advance_salvage(u, b.epoch).await.unwrap();

@@ -152,24 +152,32 @@ impl PgStore {
         let players:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT m.account,m.player FROM universe_memberships m
             JOIN player_policies p ON (p.universe,p.id)=(m.universe,m.player)
             WHERE m.universe=$1 AND (p.data->>'last_presence_at')::bigint >= $3
+            AND EXISTS(SELECT FROM bodies WHERE universe=$1 AND owner=m.player AND kind='Planet')
             AND NOT EXISTS(SELECT FROM bot_participation WHERE universe=$1 AND player=m.player)
             AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE universe=$1 AND epoch=$2 AND player=m.player)
             AND NOT EXISTS(SELECT FROM s001_salvage_assignments WHERE (universe,epoch,sponsor,wave)=($1,$2,m.player,$4))
             ORDER BY m.player").bind(u.0).bind(e.0).bind(crate::ordering::now(&mut tx).await?-7*DAY).bind(wave)
             .fetch_all(&mut *tx).await?;
         tx.commit().await?;
+        // Each placement has its own transaction. The next pass retries only
+        // unassigned empires, so finish independent work before reporting failure.
+        let mut first_failure = None;
         for (account, player) in players {
-            self.salvage_wave(
-                Binding {
-                    universe: u,
-                    epoch: e,
-                    account: AccountId(account),
-                    player: PlayerId(player),
-                },
-                wave,
-                false,
-            )
-            .await?;
+            if let Err(error) = self
+                .salvage_wave(
+                    Binding {
+                        universe: u,
+                        epoch: e,
+                        account: AccountId(account),
+                        player: PlayerId(player),
+                    },
+                    wave,
+                    false,
+                )
+                .await
+            {
+                first_failure.get_or_insert(error);
+            }
         }
         // Poll ordinary order admission on its own task, outside the world-edit stack.
         let controller = self.clone();
@@ -179,6 +187,9 @@ impl PgStore {
             tender
         })
         .await??;
+        if let Some(error) = first_failure {
+            return Err(error);
+        }
         self.salvage_status(u, e).await
     }
 
