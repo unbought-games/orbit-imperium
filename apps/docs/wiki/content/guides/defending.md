@@ -14,7 +14,7 @@ Open Fleets. Note the impact time, the destination body and any of your own ship
 
 ## Decide what’s worth keeping there
 
-If you’re outmatched, spend resources on useful work or load them onto departing ships. Confirm that the flight actually launched. A waiting construction order leaves resources available to take. Static defenses and Solar Satellites can’t leave.
+If you’re outmatched, spend resources on useful work or load them onto departing ships. Check that the upgrade started or the fleet launched before impact. Static defenses and Solar Satellites can’t leave.
 
 If you plan to stand and fight, simulate the incoming force. Unknown counts are a reason to leave a margin. Ask allies about a **Hold** early enough for them to arrive.
 

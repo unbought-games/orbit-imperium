@@ -12,7 +12,7 @@ order: 4
 Start with the earliest time you can actually play again. If you’ll wake up at seven and have time to play at eight, plan around eight. Include a little room for a late start.
 
 1. Look through **Fleets** for incoming attacks and your own returns. A ship that lands ten minutes after you log off can sit there all night.
-2. Spend what you can on useful work. A waiting upgrade won’t take its resources until it starts.
+2. Spend what you can on useful work. If you start an upgrade, check its finish time and the resources you have left.
 3. Check the space left in storage against the number of hours you’ll be away.
 4. Load spare resources and send your mobile ships on a [fleet save](/wiki/guides/fleet-saving/). Check the arrival or return time on the launched fleet.
 5. Repeat for each planet and moon. A fleet on one world can’t carry what you left on another.
