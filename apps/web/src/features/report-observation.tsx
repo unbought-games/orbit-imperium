@@ -1,3 +1,4 @@
+import { DockReceipt } from './keel/dispatch'
 import { SalvageReport } from './salvage/report'
 import { MoonLossReport } from './moon-destruction'
 import { PhalanxReport } from './phalanx-report'
@@ -684,7 +685,14 @@ function ReportObservationContent({
             )}
           </>
         )}
+        {kind === 'Delivered' && !!payload.keel && (
+          <DockReceipt
+            receipt={payload.keel as components['schemas']['S001KeelReceipt']}
+            origin={missionOrigin}
+          />
+        )}
         {!payload.route_observation &&
+          !payload.keel &&
           'cargo' in payload &&
           (kind !== 'Harvested' || !payload.harvested) && (
             <>

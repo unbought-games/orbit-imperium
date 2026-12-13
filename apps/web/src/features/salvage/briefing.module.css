@@ -366,6 +366,7 @@
       linear-gradient(0deg, #091925 20%, #091925d9 45%, transparent 66%),
       linear-gradient(90deg, #091925 12%, transparent 78%),
       url('../opening/wormhole.webp');
+    background-repeat: no-repeat;
     background-size:
       auto,
       auto,

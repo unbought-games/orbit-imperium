@@ -758,3 +758,21 @@ it('a refused replacement quote cannot reopen earlier terms at the same revision
   await outstanding
   expect(preparation.valid('profile')).toBeNull()
 })
+
+it('quotes a station sponsorship separately and omits it for ordinary transports', async () => {
+  const { requests, ports } = fixture()
+  const load = {
+    ...input,
+    mission: 'Transport' as const,
+    cargo: ['15', '0', '0'],
+  }
+  await requests.review({ ...load, keelDefenses: true }, ports)
+  expect(ports.quote.mock.calls[0][0].intent).toMatchObject({
+    keel_defenses: true,
+    cargo: { metal: '15000000' },
+  })
+  await requests.review(load, ports)
+  expect(ports.quote.mock.calls[1][0].intent).not.toHaveProperty(
+    'keel_defenses',
+  )
+})

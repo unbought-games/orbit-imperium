@@ -287,6 +287,7 @@ mod tests {
         let fleet = Command::World {
             action: WorldAction::LaunchFleet {
                 intent: FleetIntent {
+                    keel_defenses: false,
                     cargo_fill: None,
                     attack_group: None,
                     hold_hours: None,

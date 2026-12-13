@@ -38,7 +38,7 @@ impl PgStore {
             }
             _ => {}
         }
-        let data: Value = sqlx::query_scalar(include_str!("briefing.sql"))
+        let mut data: Value = sqlx::query_scalar(include_str!("briefing.sql"))
             .bind(b.universe.0)
             .bind(b.epoch.0)
             .bind(b.player.0)
@@ -46,6 +46,17 @@ impl PgStore {
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
+        if let Some(keel) = sqlx::query_scalar::<_, Value>(include_str!("../keel/briefing.sql"))
+            .bind(b.universe.0)
+            .bind(b.epoch.0)
+            .bind(b.player.0)
+            .bind(s001::BATTERY)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(db_error)?
+        {
+            data["keel"] = keel;
+        }
         tx.commit().await.map_err(db_error)?;
         Ok(data)
     }

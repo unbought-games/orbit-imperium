@@ -331,6 +331,7 @@ pub(crate) async fn manufacturing_window(
 }
 impl PgStore {
     pub(crate) async fn claim_facts(&self, claim: &Claim) -> Result<ClaimSnapshot, StoreError> {
+        Box::pin(self.before_keel_event(&claim.input)).await?;
         // A coherent tentative read needs no ordering gate. Final commit fences
         // the lease and revalidates against current facts under the gate.
         let mut tx = crate::snapshots::begin(self, self.worker_pool()?).await?;

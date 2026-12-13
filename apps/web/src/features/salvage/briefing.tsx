@@ -1,3 +1,4 @@
+import { KeelScene } from '../keel/scene'
 import { MissionStory } from './mission-story'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -282,6 +283,7 @@ function BriefingContents(props: {
   return (
     <>
       <MissionStory>
+        <KeelScene {...props} />
         {/* Chapters receive binding, csrf, origin, universe, data and busy. */}
       </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">

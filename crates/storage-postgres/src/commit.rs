@@ -24,8 +24,7 @@ impl PgStore {
         claim: &Claim,
         outcome: TransitionResult,
     ) -> Result<CommitOutcome, StoreError> {
-        self.commit_transition(CommitClaim::Serial(claim), outcome)
-            .await
+        Box::pin(self.commit_transition(CommitClaim::Serial(claim), outcome)).await
     }
     pub(crate) async fn commit_transition(
         &self,
@@ -149,7 +148,7 @@ impl PgStore {
                     return Err(StoreError::CorruptData);
                 }
                 let rules = crate::facts::rules(&mut tx, i.universe).await?;
-                let facts = crate::facts::load(
+                let facts = Box::pin(crate::facts::load(
                     &mut tx,
                     i.universe,
                     i.epoch,
@@ -157,12 +156,13 @@ impl PgStore {
                     i.actor,
                     &i.payload,
                     Some(i.id),
-                )
+                ))
                 .await?;
                 (facts, rules)
             }
             CommitClaim::Scoped(c) => {
-                let snapshot = crate::scoped_facts::load_execution(&mut tx, i, &c.scopes).await?;
+                let snapshot =
+                    Box::pin(crate::scoped_facts::load_execution(&mut tx, i, &c.scopes)).await?;
                 (snapshot.state, snapshot.rules)
             }
         };
@@ -196,7 +196,7 @@ impl PgStore {
             TransitionResult::InvalidState(_) => return Err(StoreError::CorruptData),
             TransitionResult::Rejected(_) => {}
             TransitionResult::Applied(change) => {
-                match persist_changes(
+                match Box::pin(persist_changes(
                     &mut tx,
                     i,
                     &facts,
@@ -206,7 +206,7 @@ impl PgStore {
                         CommitClaim::Scoped(c) => Some(&c.scopes),
                         _ => None,
                     },
-                )
+                ))
                 .await
                 {
                     Ok(ids) => {
@@ -477,6 +477,7 @@ pub(crate) async fn persist_changes(
     }
     if i.protocol >= 3 {
         crate::progression_state::save(tx, i.universe, facts, change).await?;
+        Box::pin(crate::keel::crew::purchase(tx, i, change)).await?;
         result_ids.extend(change.research_operations.iter().map(|x| x.id.to_string()));
         result_ids.extend(
             change
@@ -487,7 +488,7 @@ pub(crate) async fn persist_changes(
     }
     if let Some(world) = &change.world {
         crate::mission_sites::save(tx, i, facts, &world.records, claimed_scopes, rules).await?;
-        crate::world::save(tx, i, facts, world).await?;
+        Box::pin(crate::world::save(tx, i, facts, world)).await?;
         if crate::phalanx::target(&i.payload).is_some() {
             result_ids.extend(
                 world

@@ -164,6 +164,7 @@ impl PgStore {
             cargo: Resources::default(),
             speed_percent: 100,
             attack_group: None,
+            keel_defenses: false,
             cargo_fill: None,
             hold_hours: None,
         };

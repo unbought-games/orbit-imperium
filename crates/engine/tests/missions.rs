@@ -132,6 +132,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
         }
     }
     s.world = Some(WorldFacts {
+        keel: None,
         salvage: None,
         covered_gate_bodies: Default::default(),
         machine_players: Default::default(),
@@ -160,6 +161,7 @@ fn fixture_with_rules(r: Ruleset) -> (GameState, Ruleset, PlayerId, BodyId, Body
 }
 fn intent(s: &GameState, p: PlayerId, b: BodyId, t: BodyId) -> FleetIntent {
     FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,
@@ -513,6 +515,7 @@ fn harvest_reports(lunar: bool) {
         let loaded = Resources::from_values(loaded.map(|n| n * SCALE));
         let collected = Resources::from_values(expected.map(|n| n * SCALE));
         let intent = FleetIntent {
+            keel_defenses: false,
             cargo_fill: None,
             attack_group: None,
             hold_hours: None,
@@ -629,6 +632,7 @@ fn harvest_reference_survives_return_and_cleanup_records_loss() {
         },
     );
     let intent = FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,
@@ -758,6 +762,7 @@ fn equal_time_collectors_serialize_and_empty_marker_remains_eligible() {
         },
     );
     let intent = FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,
@@ -3676,3 +3681,45 @@ fn reactor_consumption_between_review_and_departure_loads_every_remaining_whole_
 
 #[path = "missions/hyperspace_cargo.rs"]
 mod hyperspace_cargo;
+
+#[test]
+fn keel_manifest_keeps_excess_and_late_stock_aboard_the_carrier() {
+    for (defenses, at, accepted) in [
+        (false, s001::LAST_DOCK, 7),
+        (true, s001::LAST_DOCK, 3),
+        (false, s001::LAST_DOCK + 1, 0),
+        (true, s001::LAST_DOCK + 1, 0),
+    ] {
+        let (mut s, r, p, b, t) = fixture();
+        s.world.as_mut().unwrap().keel = Some(s001::Yard {
+            planet: t,
+            open: true,
+            ark: Resources::all(7),
+            defenses: Resources::all(3),
+            excluded: vec![],
+            funded: None,
+        });
+        let mut load = intent(&s, p, b, t);
+        load.keel_defenses = defenses;
+        let duration = quote_fleet(&s, p, &load, 0, &r).unwrap().duration_ms;
+        let arrival = launch_raid(&mut s, &r, p, b, load, at - duration, 45);
+        assert_eq!(arrival.at, at);
+        let result = run(&mut s, &r, p, b, at, 46, Input::Event(arrival.event));
+        let changes = apply(&mut s, result);
+        let world = &changes.world.unwrap().records;
+        let returning = world
+            .fleets
+            .values()
+            .find(|f| f.leg == MissionLeg::Returning)
+            .unwrap();
+        assert_eq!(returning.cargo.metal, (10 - accepted) * SCALE);
+        let receipt = &world
+            .reports
+            .values()
+            .find(|r| r.kind == "Delivered")
+            .unwrap()
+            .payloads[&p];
+        assert_eq!(receipt["keel"]["accepted"]["metal"], accepted);
+        assert_eq!(receipt["cargo"]["metal"], (accepted * SCALE).to_string());
+    }
+}

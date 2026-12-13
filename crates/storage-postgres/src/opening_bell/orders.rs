@@ -26,6 +26,9 @@ impl PgStore {
         intent: BellOrder,
     ) -> Result<BoundReceipt> {
         let mut tx = self.begin_tx(&self.pool).await?;
+        if role == "civilian" {
+            return Err("the civilian queue only accepts funded batteries".into());
+        }
         let b = actor(&mut tx, u, e, role).await?;
         authorize_order(&mut tx, b, role).await?;
         let saved:Option<(String,Value,Value)>=sqlx::query_as("SELECT role,intent,envelope FROM s001_bell_orders WHERE (universe,epoch,source)=($1,$2,$3)")
