@@ -9,7 +9,7 @@ import {
   Crosshair,
   RadioTower,
 } from 'lucide-react'
-import { useSearch } from '@tanstack/react-router'
+import { Navigate, useSearch } from '@tanstack/react-router'
 import { useGameScreen } from '../../shell/screen-context'
 import { galaxyTarget } from '../../shell/galaxy-location'
 import { Link } from '../../ui/link'
@@ -20,6 +20,7 @@ import { probeAvailability } from '../../client-model/galaxy-fleets'
 import { activeGameplayBanUntil } from '../../client-model/game-projection'
 import { fleetSummaryRows } from '../command-hud/fleet-summary'
 import { SupporterIdentity } from '../supporter-identity'
+import { useOpening } from '../opening/use-opening'
 import { Fields } from './fields'
 import { RouteChart } from './route-chart'
 import { surveyChart } from './survey'
@@ -33,6 +34,7 @@ import { CoordinateLink } from '../coordinate-link'
 import {
   artifactNames,
   briefing,
+  readBriefing,
   sendSurvey,
   type Action,
   type Briefing,
@@ -44,7 +46,26 @@ export function SalvageBriefing({ origin }: { origin: string }) {
   const auth = useContext(AuthContext)
   const binding = useStore(model.store, (s) => s.binding)
   const { galaxy, system } = useSearch({ strict: false })
+  // A bookmark is a request to read the log, never a visit to the wormhole.
+  const opening = useOpening(
+    binding,
+    model.settings?.systems_per_galaxy === 100,
+    false,
+  )
   if (auth?.runtime.status !== 'authenticated' || !binding) return null
+  if (opening.loading)
+    return <LoadingRegion loading label="Checking the expedition…" />
+  if (!opening.salvage)
+    return (
+      <Navigate
+        {...galaxyTarget(
+          universe,
+          origin,
+          system === 101 && !opening.open ? {} : { galaxy, system },
+        )}
+        replace
+      />
+    )
   return (
     <section
       id={missionHash}
@@ -93,7 +114,7 @@ function BriefingReader({
   binding: Binding
   csrf: string
 }) {
-  const [data, setData] = useState<Briefing>()
+  const [data, setData] = useState<Briefing | null>()
   const [busy, setBusy] = useState(false)
   const held = useRef(false)
   const [notice, setNotice] = useState('')
@@ -111,7 +132,7 @@ function BriefingReader({
     let live = true
     const seq = ++version.current
     if (!held.current)
-      void briefing(binding, csrf, { type: 'Briefing' }).then(
+      void readBriefing(binding, csrf).then(
         (result) => {
           if (live && seq === version.current) {
             setData(result)
@@ -170,6 +191,8 @@ function BriefingReader({
       setBusy(false)
     }
   }
+  if (data === null)
+    return <Navigate {...galaxyTarget(universe, origin, {})} replace />
   return (
     <div className={styles.content}>
       {notice && <p role="status">{notice}</p>}

@@ -1,4 +1,4 @@
-import { request } from '../../adapters/http'
+import { HttpError, request } from '../../adapters/http'
 import { universeApi } from '../../adapters/api-path'
 import { commandId } from '../../adapters/command-id'
 import { sameBinding, type Binding } from '../../client-model/commands'
@@ -20,6 +20,17 @@ export async function briefing(binding: Binding, csrf: string, action: Action) {
       csrf,
     ),
   )
+}
+
+// The installation can disappear between the opening check and a read.
+// Never treat a failed mutation or a temporary outage as a closed expedition.
+export async function readBriefing(binding: Binding, csrf: string) {
+  try {
+    return await briefing(binding, csrf, { type: 'Briefing' })
+  } catch (error) {
+    if (error instanceof HttpError && error.status === 404) return null
+    throw error
+  }
 }
 
 export async function sendSurvey(
