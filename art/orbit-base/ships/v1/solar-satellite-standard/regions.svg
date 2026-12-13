@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="1024" viewBox="0 0 1536 1024">
+  <!-- Gold rails, collars and support arms. The glass and metal hardware
+       inside these bounds are isolated by finish during preparation. -->
+  <g fill="#00ff00">
+    <path d="M45 264 291 65 665 249 667 390 421 478 45 286Z"/>
+    <path d="M809 678 1036 431 1493 662 1275 939 813 687Z"/>
+    <path d="M470 397 570 314 643 351 582 458 506 465Z"/>
+    <path d="M803 544 881 476 997 495 883 660 812 625Z"/>
+    <path d="M680 330Q729 250 830 272T948 502L907 506Q909 353 823 320Q745 275 680 330Z"/>
+    <path d="M530 520Q526 450 615 405L704 389 776 455 806 575 800 651 693 681C800 604 728 478 665 464C604 420 544 454 530 520Z"/>
+  </g>
+  <!-- Porcelain enamel between the drum's two collars. -->
+  <path fill="#ff0000" d="M551 452L695 313C734 270 842 308 883 371Q916 426 913 484L895 449Q853 471 848 511L846 558Q817 539 803 610L788 627C801 544 763 465 697 430C659 410 596 397 551 452Z"/>
+  <!-- Catches, bearings and screws remain bare. -->
+  <g fill="#0000ff">
+    <path d="M606 453L607 431 633 403 660 407 636 441 632 457Z M726 513L778 474 792 499 745 541Z M739 651L783 615 796 626 754 664Z"/>
+    <path d="M755 301L756 285 783 269 808 277 776 305Z M878 372L909 343 926 371 894 397Z"/>
+    <path d="M847 558L849 497Q866 442 899 455L914 487Q883 476 884 537L863 554Z M797 606Q807 545 829 549L841 557Q817 558 818 615Z"/>
+    <ellipse cx="668" cy="387" rx="7" ry="5"/>
+    <ellipse cx="848" cy="367" rx="6" ry="5" transform="rotate(35 848 367)"/>
+    <ellipse cx="773" cy="440" rx="7" ry="6" transform="rotate(35 773 440)"/>
+  </g>
+</svg>

@@ -60,6 +60,12 @@
     "target": "SmallCargo"
   },
   {
+    "id": "orbit-base-solar-satellite",
+    "revision": "v1",
+    "name": "Standard",
+    "target": "SolarSatellite"
+  },
+  {
     "id": "orbit-base-recycler",
     "revision": "v1",
     "name": "Open cradle",

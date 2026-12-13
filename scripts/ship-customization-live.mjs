@@ -622,6 +622,19 @@ try {
       ],
     ],
     [
+      'SolarSatellite',
+      'solar-satellite',
+      'Solar Satellite',
+      'v1',
+      'Ivory',
+      'Red',
+      [
+        [811, 485],
+        [693, 452],
+        [310, 145],
+      ],
+    ],
+    [
       'Recycler',
       'recycler',
       'Recycler',
@@ -887,8 +900,9 @@ try {
     'LightFighter',
     'Recycler',
     'SmallCargo',
+    'SolarSatellite',
   ])
-  assert.equal(new Set(Object.values(shipArtifacts)).size, 11)
+  assert.equal(new Set(Object.values(shipArtifacts)).size, 12)
   assert.deepEqual(errors, [])
   timings.acceptance_ms = Math.round(
     performance.now() - started - timings.preparation_ms,

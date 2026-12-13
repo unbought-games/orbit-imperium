@@ -280,6 +280,7 @@ test('data-only installed registry loads a second independently authored package
     { id: 'orbit-base-battleship', revision: 'v1' },
     { id: 'orbit-base-bomber', revision: 'v1' },
     { id: 'orbit-base-small-cargo', revision: 'v1' },
+    { id: 'orbit-base-solar-satellite', revision: 'v1' },
     { id: 'orbit-base-recycler', revision: 'v1' },
     { id: 'orbit-base-recycler-small-cargo', revision: 'v1' },
     { id: 'orbit-base-recycler-light-fighter', revision: 'v1' },
@@ -538,6 +539,26 @@ for (const [id, revision, target, protectedPoints, paintPoints] of [
     ], // Shell and service band
   ],
   [
+    'solar-satellite',
+    'v1',
+    'SolarSatellite',
+    [
+      [310, 145], // Far photovoltaic array
+      [1117, 728], // Near array
+      [632, 572], // Blue cap
+      [613, 432], // Collar latch
+      [773, 440], // Hatch screw
+      [410, 462], // Corner cap
+      [864, 486], // Bearing
+    ],
+    [
+      [811, 485], // Drum
+      [693, 452], // Collar
+      [1093, 645], // Collector rail
+      [538, 426], // Support arm
+    ],
+  ],
+  [
     'small-cargo',
     'v1',
     'SmallCargo',
@@ -655,7 +676,7 @@ for (const [id, revision, target, protectedPoints, paintPoints] of [
       // These painted plates are identified on the approved master.
       for (const [x, y, changed, unchanged] of [
         [...paintPoints[0], hull, trim],
-        [...paintPoints[1], trim, hull],
+        ...paintPoints.slice(1).map(([x, y]) => [x, y, trim, hull]),
       ]) {
         const offset = 4 * (y * manifest.width + x)
         const sample = (pixels) => pixels.slice(offset, offset + 4)
@@ -685,6 +706,30 @@ for (const [id, revision, target, protectedPoints, paintPoints] of [
     assert.ok(hullChanges > 1000 && trimChanges > 1000)
   })
 }
+
+test('Standard projects a single empire emblem on the service hatch', async () => {
+  const ship = await loadPackage('orbit-base-solar-satellite', 'v1')
+  const [primary, accent] = ship.manifest.reference
+  const marked = renderShipPixels(
+    ship,
+    { primary, accent },
+    {
+      texture: {
+        width: 1,
+        height: 1,
+        pixels: new Uint8ClampedArray([31, 55, 154, 255]),
+      },
+      treatment: 'full',
+      placement: 'paired',
+    },
+  )
+  const hatch = (377 * ship.manifest.width + 758) * 4
+  assert.notDeepEqual(
+    marked.slice(hatch, hatch + 4),
+    ship.source.slice(hatch, hatch + 4),
+  )
+  assert.equal(ship.manifest.slots.length, 1)
+})
 
 for (const [slug, nearPoint, farPoint] of [
   ['destroyer', [1065, 365], [535, 321]],
