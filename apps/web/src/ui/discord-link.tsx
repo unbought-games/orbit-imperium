@@ -7,7 +7,7 @@ export function DiscordLink({
   appearance = 'button',
 }: {
   className?: string
-  appearance?: 'button' | 'navigation'
+  appearance?: 'button' | 'compact' | 'navigation'
 }) {
   if (appearance === 'navigation')
     return (
@@ -25,18 +25,20 @@ export function DiscordLink({
         description="Talk strategy with the community"
       />
     )
+  const compact = appearance === 'compact'
   return (
     <a
-      className={classes(styles.link, className)}
+      className={classes(styles.link, compact && styles.compact, className)}
+      aria-label="Join Discord"
       href="https://discord.gg/AVMHp7jUcw"
     >
       <img
         src="/brand/discord-symbol-white.svg"
-        width="28"
-        height="21"
+        width={compact ? 21 : 28}
+        height={compact ? 16 : 21}
         alt=""
       />
-      Join Discord
+      <span>Join Discord</span>
     </a>
   )
 }

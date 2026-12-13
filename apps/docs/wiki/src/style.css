@@ -42,7 +42,6 @@ a:focus-visible {
 }
 .mast,
 .identity,
-.discord,
 #find,
 aside a,
 footer a,
@@ -52,7 +51,7 @@ footer a,
 }
 .mast {
   height: 84px;
-  gap: 36px;
+  gap: 16px;
   border-bottom: 1px solid #857354a6;
 }
 .identity {
@@ -70,14 +69,12 @@ footer a,
   font: 25px/1.14 var(--font-editorial);
   color: var(--champagne-light);
 }
-.discord,
 aside a {
   min-height: 44px;
   gap: 10px;
   font-size: 15px;
   font-weight: 550;
 }
-.discord img,
 aside img {
   opacity: 0.9;
 }
@@ -387,9 +384,6 @@ small {
   h1 {
     font-size: min(64px, 7.3vw);
   }
-  .mast {
-    gap: 24px;
-  }
   #find {
     width: 260px;
   }
@@ -401,11 +395,10 @@ small {
   }
 }
 @media (max-width: 880px) {
-  .mast {
-    gap: 16px;
-  }
   #find {
     width: 205px;
+    gap: 8px;
+    padding: 0 8px;
   }
   .identity {
     gap: 12px;
@@ -440,7 +433,7 @@ small {
   }
   .mast {
     height: 68px;
-    gap: 4px;
+    gap: 8px;
   }
   .identity {
     gap: 10px;
@@ -452,21 +445,16 @@ small {
     font-size: 21px;
     padding-left: 10px;
   }
-  #find,
-  .discord {
+  #find {
     background: none;
     border: none;
     padding: 0;
     width: 44px;
-    height: 44px;
     justify-content: center;
-  }
-  .discord {
     margin-right: -8px;
   }
   #find span,
-  kbd,
-  .discord span {
+  kbd {
     display: none;
   }
   #find svg {
