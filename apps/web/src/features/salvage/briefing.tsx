@@ -13,6 +13,7 @@ import { Navigate, useSearch } from '@tanstack/react-router'
 import { useGameScreen } from '../../shell/screen-context'
 import { galaxyTarget } from '../../shell/galaxy-location'
 import { Link } from '../../ui/link'
+import { missionEntry } from './entry'
 import { missionHash } from './log-link'
 import { Disclosure } from '../../ui/disclosure'
 import { LoadingRegion } from '../../ui/loading-region'
@@ -53,19 +54,30 @@ export function SalvageBriefing({ origin }: { origin: string }) {
     false,
   )
   if (auth?.runtime.status !== 'authenticated' || !binding) return null
-  if (opening.loading)
+  const entry = missionEntry(
+    opening,
+    { galaxy, system },
+    model.settings?.systems_per_galaxy,
+  )
+  const returnTo = galaxyTarget(universe, origin, entry.returnMap)
+  if (entry.mode === 'checking')
     return <LoadingRegion loading label="Checking the expedition…" />
-  if (!opening.salvage)
+  if (entry.mode === 'retry')
     return (
-      <Navigate
-        {...galaxyTarget(
-          universe,
-          origin,
-          system === 101 && !opening.open ? {} : { galaxy, system },
-        )}
-        replace
-      />
+      <div role="alert" className={styles.content}>
+        <Text>
+          We couldn’t check the expedition. Your bookmark is still here.
+        </Text>
+        <div className={styles.actions}>
+          <Button onClick={opening.retry} size="small">
+            Retry status
+          </Button>
+          <Link {...returnTo}>Back to Galaxy</Link>
+        </div>
+        {opening.failure && <ErrorDetails report={opening.failure.report} />}
+      </div>
     )
+  if (entry.mode === 'map') return <Navigate {...returnTo} replace />
   return (
     <section
       id={missionHash}
@@ -74,7 +86,7 @@ export function SalvageBriefing({ origin }: { origin: string }) {
       aria-label="System 101 mission log"
     >
       <div className={styles.nav}>
-        <Link {...galaxyTarget(universe, origin, { galaxy, system })}>
+        <Link {...returnTo}>
           <ArrowLeft size={16} aria-hidden /> Galaxy
         </Link>
         <Link {...galaxyTarget(universe, origin, { galaxy: 1, system: 101 })}>
@@ -95,6 +107,7 @@ export function SalvageBriefing({ origin }: { origin: string }) {
         binding={binding}
         origin={origin}
         universe={universe}
+        returnTo={returnTo}
         csrf={auth.runtime.session.csrf}
       />
     </section>
@@ -107,7 +120,9 @@ function BriefingReader({
   csrf,
   origin,
   universe,
+  returnTo,
 }: {
+  returnTo: ReturnType<typeof galaxyTarget>
   model: Coordinator
   origin: string
   universe: string
@@ -191,8 +206,7 @@ function BriefingReader({
       setBusy(false)
     }
   }
-  if (data === null)
-    return <Navigate {...galaxyTarget(universe, origin, {})} replace />
+  if (data === null) return <Navigate {...returnTo} replace />
   return (
     <div className={styles.content}>
       {notice && <p role="status">{notice}</p>}
