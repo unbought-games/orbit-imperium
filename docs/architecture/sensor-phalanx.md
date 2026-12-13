@@ -205,8 +205,11 @@ revisions or report metadata. Presence follows the existing explicit actor gestu
 contract and creates no target activity signal.
 
 Report detail is recipient-authorized and immutable, with no live enrichment of
-observed owner names. Preview contains only source, target, observation time, and
-cost. Existing report pagination, retention and metadata actions apply. The
+observed owner names. New observations also snapshot the target planet’s
+public name (when named) and its owner’s public name independently of traffic.
+Previews include only these optional names, source, target, observation time and
+cost. Older scans remain unnamed. The reader orders saved rows by their one
+deadline, retaining the original order for ties. Existing report pagination, retention and metadata actions apply. The
 sharing allowlist rejects Phalanx. Generated client contracts include the paid
 action, `ScanPlanet` capability for enabled custom rules, report envelope, and
 single `{ kind, at }` deadline representation. The player UI uses this contract without live report enrichment.

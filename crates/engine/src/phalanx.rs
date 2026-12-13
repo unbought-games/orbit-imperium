@@ -253,6 +253,10 @@ pub struct PhalanxReportV1 {
     pub at: Timestamp,
     pub source: PhalanxEndpoint,
     pub target: PhalanxEndpoint,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_player_name: Option<String>,
     #[serde(with = "decimal_wire")]
     pub cost: i64,
     pub rows: Vec<PhalanxObservationV1>,

@@ -353,3 +353,49 @@ it('interleaves interviews and printed copy with ordinary mail and addresses eac
     'invalid notice',
   )
 })
+
+it('searches Phalanx titles by the planet and player at scan time, including scans with no movements', () => {
+  const coordinates = { galaxy: 1, system: 50, position: 13 }
+  const preview = {
+    kind: 'Phalanx',
+    at: 17,
+    cost: '5000000000',
+    source: {
+      kind: 'Moon',
+      body: 'moon',
+      coordinates: { ...coordinates, system: 53 },
+    },
+    target: { kind: 'Planet', body: 'planet', coordinates },
+  } as const
+  const old = {
+    id: 'old',
+    kind: 'Phalanx',
+    observed_at: 17,
+    hidden: false,
+    read: true,
+    preview,
+  }
+  const current = {
+    ...old,
+    id: 'new',
+    preview: {
+      ...preview,
+      target_name: 'Quiet Horizon',
+      target_player_name: 'Atlas',
+    },
+  }
+  const items = mailItems(null, [old, current], 'me', { planet: 'Renamed' })
+  expect(items.find((item) => item.id === 'new')?.title).toBe(
+    'Phalanx scan · Quiet Horizon · Atlas',
+  )
+  for (const term of [' horizon ', 'ATLAS']) {
+    expect(matchingMail(items, term, false).map((item) => item.id)).toEqual([
+      'new',
+    ])
+    expect(
+      matchingMail(items, term, false, 'Reports').map((item) => item.id),
+    ).toEqual(['new'])
+  }
+  expect(matchingMail(items, 'Renamed', false)).toEqual([])
+  expect(matchingMail(items, '[1:50:13]', false)).toHaveLength(2)
+})

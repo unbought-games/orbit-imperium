@@ -211,6 +211,7 @@ function Risk({ value }: { value: unknown }) {
   )
 }
 type ObservationProps = {
+  origin?: string
   siteName?: string
   payload: RecordValue
   viewer?: string
@@ -229,6 +230,7 @@ export function ReportObservation(props: ObservationProps) {
   )
 }
 function ReportObservationContent({
+  origin,
   payload,
   siteName,
   viewer,
@@ -265,6 +267,7 @@ function ReportObservationContent({
   if (kind === 'Phalanx')
     return (
       <PhalanxReport
+        origin={origin}
         observation={
           payload.observation as components['schemas']['PhalanxReport4']
         }

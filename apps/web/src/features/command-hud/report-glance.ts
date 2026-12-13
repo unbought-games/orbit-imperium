@@ -338,7 +338,13 @@ export function orbReportGlance(
     }
     case 'Phalanx':
       return glance(
-        'Phalanx scan completed',
+        p.target_name || p.target_player_name
+          ? facts(
+              'Phalanx scan',
+              p.target_name ?? '',
+              p.target_player_name ?? '',
+            )
+          : 'Phalanx scan completed',
         words(label(p.target.kind), at(p.target.coordinates)),
         Radar,
       )

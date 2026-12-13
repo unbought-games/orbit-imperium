@@ -1,18 +1,89 @@
 import type { components } from '../contracts'
-import { coordinates, label } from '../ui/format'
+import { CoordinateLink } from './coordinate-link'
+import { label } from '../ui/format'
 import { NumberValue, ResourceQuantity } from '../ui/number-value'
 import { exactTime } from './mission-presentation'
 import { Panel } from '../ui/panel'
 import styles from './report-observation.module.css'
 type S = components['schemas']
-const endpoint = (e: S['PhalanxEndpoint4']) =>
-  `${label(e.kind)} ${coordinates(e)}`
+type Endpoint = S['PhalanxEndpoint4']
+const galaxyKind = {
+  Planet: 'planet',
+  Moon: 'moon',
+  Debris: 'debris',
+  EmptyPosition: 'planet',
+} as const
+
+function endpoint(e: Endpoint, selectedBody?: string, prefix = '') {
+  return (
+    <span className={styles.phalanxEndpoint}>
+      {prefix}
+      {label(e.kind)}{' '}
+      <CoordinateLink
+        at={e.coordinates}
+        origin={selectedBody}
+        label={label(e.kind)}
+        target={galaxyKind[e.kind]}
+        known={e.kind === 'EmptyPosition' ? { empty: true } : undefined}
+      />
+    </span>
+  )
+}
+
+function MovementRoute({
+  row,
+  selectedBody,
+}: {
+  row: S['PhalanxRow4']
+  selectedBody?: string
+}) {
+  if (row.kind === 'Missile')
+    return (
+      <p>
+        <CoordinateLink
+          at={row.source}
+          origin={selectedBody}
+          label="missile source"
+        />{' '}
+        → {endpoint(row.target, selectedBody)}
+      </p>
+    )
+
+  const {
+    effective_origin: home,
+    effective_destination: away,
+    original_origin: origin,
+    original_destination: destination,
+  } = row.endpoints
+  const returning = row.phase === 'Returning'
+  // A redirected flight or a return has a distinct original route.
+  const showOriginal =
+    returning || home.body !== origin.body || away.body !== destination.body
+  return (
+    <>
+      <p>
+        {endpoint(returning ? away : home, selectedBody)} →{' '}
+        {endpoint(returning ? home : away, selectedBody)}
+      </p>
+      {showOriginal && (
+        <p>
+          Original route: {endpoint(origin, selectedBody)} →{' '}
+          {endpoint(destination, selectedBody)}
+        </p>
+      )}
+    </>
+  )
+}
+
 export function PhalanxReport({
   observation,
+  origin,
 }: {
+  origin?: string
   observation: S['PhalanxReport4']
 }) {
   const r = observation.report
+  const movements = [...r.rows].sort((a, b) => a.deadline.at - b.deadline.at)
   return (
     <Panel
       as="section"
@@ -25,7 +96,8 @@ export function PhalanxReport({
         reopened or refreshed.
       </p>
       <p>
-        From {endpoint(r.source)} · Target {endpoint(r.target)}
+        {endpoint(r.source, origin, 'From ')} ·{' '}
+        {endpoint(r.target, origin, 'Target ')}
       </p>
       <p>
         Paid <ResourceQuantity resource="deuterium" value={r.cost} /> from the
@@ -37,31 +109,19 @@ export function PhalanxReport({
           disclosed.
         </p>
       )}
-      {r.rows.map((row, i) => (
+      {movements.map((row, i) => (
         <section key={i}>
           <h4>
             {row.kind === 'Fleet'
               ? `${label(row.mission)} · ${label(row.phase)} · ${row.owner.name}`
               : `Missiles · ${row.attacker.name}`}
           </h4>
-          <p>
-            {row.kind === 'Fleet'
-              ? `${endpoint(row.endpoints.effective_origin)} → ${endpoint(row.endpoints.effective_destination)}`
-              : `${coordinates({ coordinates: row.source })} → ${endpoint(row.target)}`}
-          </p>
-          {row.kind === 'Fleet' && (
-            <p>
-              Original route: {endpoint(row.endpoints.original_origin)} →{' '}
-              {endpoint(row.endpoints.original_destination)}
-            </p>
-          )}
+          <MovementRoute row={row} selectedBody={origin} />
           <p>
             <strong>
               {row.deadline.kind === 'HoldEnd'
                 ? 'Hold ends'
-                : row.deadline.kind === 'Return'
-                  ? 'Return'
-                  : row.deadline.kind}
+                : row.deadline.kind}
               :
             </strong>{' '}
             {exactTime(row.deadline.at)}

@@ -5,7 +5,13 @@ use serde_json::{Map, Value};
 pub fn report_preview(payload: &Value) -> Value {
     if payload["kind"] == "Phalanx" {
         let report = &payload["observation"]["report"];
-        return serde_json::json!({"kind":"Phalanx", "source":report["source"], "target":report["target"], "at":report["at"], "cost":report["cost"]});
+        let mut preview = serde_json::json!({"kind":"Phalanx", "source":report["source"], "target":report["target"], "at":report["at"], "cost":report["cost"]});
+        for key in ["target_name", "target_player_name"] {
+            if let Some(name) = report.get(key).and_then(Value::as_str) {
+                preview[key] = Value::String(name.to_owned());
+            }
+        }
+        return preview;
     }
     if payload["kind"] == "SiteEncounter" {
         let mut preview = Map::new();
@@ -157,6 +163,16 @@ pub fn report_preview(payload: &Value) -> Value {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn empty_phalanx_preview_preserves_the_player_of_an_unnamed_planet() {
+        let report = json!({"source": {}, "target": {}, "at": 1, "cost": "5000000000",
+            "target_player_name": "Atlas", "rows": []});
+        assert_eq!(
+            report_preview(&json!({"kind": "Phalanx", "observation": {"report": report}})),
+            json!({"kind": "Phalanx", "source": {}, "target": {}, "at": 1, "cost": "5000000000", "target_player_name": "Atlas"})
+        );
+    }
 
     #[test]
     fn spy_preview_only_identifies_the_sender_recorded_in_the_recipient_observation() {

@@ -104,7 +104,10 @@ export function GalaxyActionMenu({
     actions.some((action) => !action.reason)
   return (
     <>
+      {/* The scan sheet owns the document lock. A modal menu releases its
+          lock asynchronously, after the sheet has saved the locked styles. */}
       <Menu.Root
+        modal={!scanAction || scanAction.disabled}
         onOpenChange={(open) => {
           if (open) handingOff.current = false
         }}
