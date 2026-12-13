@@ -26,6 +26,7 @@ export default defineConfig({
     proxy: {
       '/v1': apiProxy,
       '/docs': apiProxy,
+      '/wiki': apiProxy,
       '/llms.txt': apiProxy,
       '/mcp': apiProxy,
       '/health': process.env.ORBIT_DEV_API_URL || 'http://127.0.0.1:8080',

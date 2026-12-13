@@ -72,3 +72,11 @@
   padding-inline: var(--space-3);
   font-size: var(--font-size-sm);
 }
+
+/* Keep the account actions beside the name and clear of the fixed command orb. */
+@media (max-width: 1439px) {
+  .account {
+    justify-content: flex-start;
+    padding-inline-end: 88px;
+  }
+}

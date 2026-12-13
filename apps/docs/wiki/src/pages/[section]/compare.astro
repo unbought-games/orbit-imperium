@@ -1,0 +1,85 @@
+---
+import { ErrorDetails } from '../../../../../web/src/ui/error-details'
+import Shell from '../../Shell.astro'
+import Comparison from '../../Comparison'
+import { catalog, categories, path } from '../../library'
+import { comparisons } from '../../comparison-model.mjs'
+import { ChevronRight } from 'lucide-react'
+export function getStaticPaths() {
+  return Object.keys(comparisons).map((section) => ({ params: { section } }))
+}
+const { section } = Astro.params
+const { title } = comparisons[section]
+const units = catalog.filter((c) => c.section === section).map((c) => c.entry)
+---
+
+<Shell
+  title={title}
+  summary={
+    'Compare costs, combat statistics and rapid fire across ' +
+    section +
+    ' with your own research levels.'
+  }
+>
+  <div class="wrap directory">
+    <div class="eyebrow">
+      <a href="/wiki/">Wiki</a>
+      <ChevronRight size={14} />
+      <a href={path(section)}>{categories[section]}</a>
+    </div>
+    <h1 data-pagefind-meta="title">{title}</h1>
+    <div class="plan">
+      <script is:inline>
+        // Static HTML contains the base table. Keep it out of view on shared
+        // links until React has applied the units and research from the URL.
+        if (location.search) {
+          const plan = document.currentScript.parentElement
+          plan.dataset.shared = ''
+          plan.addEventListener(
+            'astro:hydration-error',
+            () => {
+              plan.dataset.failed = ''
+            },
+            { once: true },
+          )
+        }
+      </script>
+      <p class="pending" role="status" data-pagefind-ignore>
+        Loading your comparison…
+      </p>
+      <div class="failed" role="alert" data-pagefind-ignore>
+        <p>
+          Your shared comparison couldn’t load. Check your connection and{' '}
+          <a href="">reload this page</a> to try again.
+        </p>
+        <ErrorDetails
+          report={`wiki.comparison.hydration — Restore shared ${section} comparison. Astro reported a hydration error before the comparison could apply the URL selection.`}
+        />
+      </div>
+      <Comparison client:load units={units} section={section} />
+    </div>
+  </div>
+</Shell>
+<style>
+  .pending,
+  .failed {
+    display: none;
+    position: absolute;
+    max-width: min(640px, 86vw);
+  }
+  .plan[data-shared]:not([data-failed]):has(:global([data-plan-pending]))
+    .pending,
+  .plan[data-failed]:has(:global([data-plan-pending])) .failed {
+    display: block;
+  }
+  .plan[data-shared] :global([data-plan-pending]) {
+    visibility: hidden;
+  }
+  .directory {
+    padding-top: 32px;
+  }
+  .directory h1 {
+    font-size: clamp(33px, 4vw, 52px);
+    margin: 12px 0 20px;
+  }
+</style>

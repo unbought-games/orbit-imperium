@@ -104,6 +104,7 @@ describe('technical data', () => {
       },
     })
     expect(html).toContain('<summary>Technical data</summary>')
+    expect(html).toContain('href="/wiki/research/weapons-technology/"')
     expect(html).not.toContain(' open=')
     expect(html).toContain('+10% of base')
     expect(html).toContain('Level 7: +70% of base')

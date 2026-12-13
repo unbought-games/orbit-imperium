@@ -1,0 +1,11 @@
+---
+import { ResourceMark } from '../../../web/src/ui/resource-mark'
+const { resource, value } = Astro.props
+const name = resource[0].toUpperCase() + resource.slice(1)
+---
+
+<span class="resource" title={name}>
+  <ResourceMark resource={resource} width={23} height={23} />
+  <span class="sr">{name} </span>
+  {Number(value).toLocaleString('en-US')}
+</span>
