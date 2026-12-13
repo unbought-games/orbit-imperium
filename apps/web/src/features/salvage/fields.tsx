@@ -121,6 +121,14 @@ export function Fields({ data }: { data: Briefing }) {
               <Check size={16} aria-hidden /> First hunt complete · You took
               loot from the Sons.
             </strong>
+          ) : data.recruitment?.membership === 'sons' ? (
+            <>
+              <strong>Protect the claim</strong>
+              <p>
+                Your alliance marked the wreckage. See your private orders above
+                to guard the fuel.
+              </p>
+            </>
           ) : buoy ? (
             <>
               <strong>First hunt · Station located</strong>

@@ -82,6 +82,9 @@ impl Captain {
             hold_hours: None,
             speed_percent: 100,
         };
+        self.launch_intent(intent).await
+    }
+    async fn launch_intent(&self, intent: FleetIntent) -> MissionFleet {
         let p = Principal {
             universe: self.b.universe,
             player: self.b.player,
@@ -663,3 +666,6 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         4
     );
 }
+
+#[path = "recruitment.rs"]
+mod recruitment;

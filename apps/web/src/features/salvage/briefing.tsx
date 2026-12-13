@@ -1,3 +1,4 @@
+import { Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
 import { useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -282,7 +283,10 @@ function BriefingContents(props: {
   return (
     <>
       <MissionStory>
-        {/* Chapters receive binding, csrf, origin, universe, data and busy. */}
+        <Recruitment
+          {...props}
+          showChart={() => showObjective('survey-chart')}
+        />
       </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button
@@ -311,6 +315,7 @@ function BriefingContents(props: {
             </p>
           </div>
           <Button
+            variant={data.recruitment ? 'secondary' : 'primary'}
             size="small"
             disabled={busy}
             onClick={() => act({ type: 'ClaimRelief' })}
@@ -398,7 +403,10 @@ function BriefingContents(props: {
           <section>
             <Heading level={3}>Sons supply flights</Heading>
             <p>
-              Captains share these routes. Scout the destination before raiding.
+              Captains share these routes.{' '}
+              {data.recruitment?.membership === 'sons'
+                ? 'Guard the destination until the shipment arrives.'
+                : 'Scout the destination before raiding.'}{' '}
               Ships can be recalled.
             </p>
             {data.leads.map((lead) => (
@@ -427,9 +435,10 @@ function BriefingContents(props: {
         </p>
         <p>
           <strong>Who are the Sons?</strong> Their crews mark wrecks with claim
-          buoys. Your first successful starter harvest reveals a station. Scout
-          it, check the defenders in your espionage report and decide whether to
-          risk a raid.
+          buoys. Your first successful starter harvest reveals a station.{' '}
+          {data.recruitment?.membership === 'sons'
+            ? 'You can help guard it.'
+            : 'Scout it, check the defenders in your espionage report and decide whether to risk a raid.'}
         </p>
         <p>
           <strong>What can I find?</strong> Your first haul from each field has

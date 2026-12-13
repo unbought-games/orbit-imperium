@@ -17,6 +17,7 @@ mod press_art;
 mod public_universe;
 mod ranking_snapshots;
 mod rankings_cli;
+mod recruitment;
 mod request_metrics;
 mod restart;
 mod rules_cli;
@@ -80,6 +81,9 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
     if args.get(1).is_some_and(|s| s == "opening-bell") {
         return opening_bell::run(&args[2..]).await;
+    }
+    if args.get(1).is_some_and(|v| v == "recruitment") {
+        return recruitment::command(&args[2..]).await;
     }
     if args.get(1).is_some_and(|v| v == "opening-salvage") {
         return salvage::command(&args[2..]).await;
