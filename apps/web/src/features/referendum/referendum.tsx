@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { ErrorDetails } from '../../ui/error-details'
 import { useState } from 'react'
 import { Button } from '../../ui/button'
 import { Disclosure } from '../../ui/disclosure'
@@ -181,12 +182,48 @@ function Receipt({ v, universe }: { v: Reserve; universe: string }) {
   ) : null
 }
 
+type BallotProblem = { op: string; condition: string; retry: () => void }
+function focusRecovery(button: HTMLButtonElement | null) {
+  if (!button) return
+  button.focus({ preventScroll: true })
+  button.scrollIntoView({ block: 'center' })
+}
+
+function Recovery({ problem }: { problem: BallotProblem }) {
+  return (
+    <div role="alert" className={styles.failure}>
+      <div>
+        We couldn’t confirm your choice. Refresh to check your receipt before
+        trying again.
+      </div>
+      <Button
+        ref={focusRecovery}
+        size="small"
+        variant="secondary"
+        onClick={problem.retry}
+      >
+        Refresh ballot
+      </Button>
+      <ErrorDetails
+        report={[
+          'S001_RESERVE_DECISION',
+          problem.op,
+          problem.condition,
+          import.meta.env.ORBIT_CLIENT_BUILD || 'development',
+        ].join('\n')}
+      />
+    </div>
+  )
+}
+
 export function Referendum({
+  ballotProblem,
   data,
   busy,
   act,
   universe,
 }: {
+  ballotProblem?: BallotProblem
   data: Briefing
   busy: boolean
   act: (a: Action) => void
@@ -244,6 +281,7 @@ export function Referendum({
             />
           </>
         )}
+        {ballotProblem && <Recovery problem={ballotProblem} />}
         {canDecide && (
           <div className={styles.destination}>
             Ships go to your first planet in coordinate order. You choose where

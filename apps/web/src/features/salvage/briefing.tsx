@@ -32,7 +32,7 @@ import { ErrorDetails } from '../../ui/error-details'
 import type { Coordinator } from '../../client-model/coordinator'
 import { attemptKey, type Binding } from '../../client-model/commands'
 import { dispatchFailure } from '../../client-model/dispatch-validation'
-import { mailCondition, MailProblem } from '../social/mail-problem'
+import { mailCondition } from '../social/mail-problem'
 import { CoordinateLink } from '../coordinate-link'
 import {
   artifactNames,
@@ -208,16 +208,6 @@ function BriefingReader({
   if (data === null) return <Navigate {...returnTo} replace />
   return (
     <div className={styles.content}>
-      {problem?.op.startsWith('Referendum_') && (
-        <MailProblem
-          message="We couldn’t confirm your choice. Check the latest count and your receipt before trying again."
-          site="S001_RESERVE_DECISION"
-          operation={problem.op}
-          condition={problem.condition}
-          label="Refresh ballot"
-          retry={() => setReload((n) => n + 1)}
-        />
-      )}
       {notice && <p role="status">{notice}</p>}
       <LoadingRegion
         className={styles.region}
@@ -226,6 +216,11 @@ function BriefingReader({
       >
         {data && (
           <BriefingContents
+            ballotProblem={
+              problem?.op.startsWith('Referendum_')
+                ? { ...problem, retry: () => setReload((n) => n + 1) }
+                : undefined
+            }
             binding={binding}
             csrf={csrf}
             data={data}
@@ -284,6 +279,7 @@ function showObjective(id: string) {
 }
 
 function BriefingContents(props: {
+  ballotProblem?: { op: string; condition: string; retry: () => void }
   universe: string
   origin: string
   binding: Binding

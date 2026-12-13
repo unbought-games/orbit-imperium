@@ -50,8 +50,28 @@
 }
 .options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(145px, 1fr));
 }
 .options button {
   gap: var(--space-1);
+}
+
+.failure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.failure > div {
+  flex-basis: 100%;
+  color: var(--danger);
+}
+@container (max-width: 335px) {
+  .options {
+    grid-template-columns: 1fr;
+  }
+}
+
+.failure details[open] {
+  flex-basis: 100%;
 }
