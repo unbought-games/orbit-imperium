@@ -218,9 +218,13 @@ for (const width of [390]) {
         'Alliance',
         'High Scores',
         'Combat Simulator',
+        'Player wiki',
         'Settings',
         ...(width === 390 ? ['Unbought Games account'] : []),
       ])
+      const wiki = menu.getByRole('link', { name: /Player wiki/ })
+      await expect(wiki).toHaveAttribute('href', '/wiki/')
+      await expect(wiki).toHaveAttribute('target', '_blank')
       // Native external navigation must preserve the game tab on mobile.
       if (width === 390) {
         const account = menu
@@ -256,6 +260,16 @@ for (const width of [390]) {
         expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44)
       const logout = main.getByRole('button', { name: 'Log out', exact: true })
       await expect(logout).toBeInViewport({ ratio: 1 })
+      // Scrolling the longer Menu must never put Log out under the fixed orb.
+      expect(
+        await logout.evaluate((button) => {
+          const orb = document.querySelector('[data-testid="command-orb"]')!
+          return (
+            button.getBoundingClientRect().right <=
+            orb.getBoundingClientRect().left
+          )
+        }),
+      ).toBe(true)
       if (process.env.ORBIT_TEST_SCREENSHOTS === '1') {
         await expect(page.getByTestId('orb-caption')).toHaveCount(0, {
           timeout: 10000,
