@@ -8,6 +8,14 @@ import { validateManifest } from '../../packages/ship-appearance/validation.mjs'
 import { compileDecalResponse } from '../ship-livery/emblem-authoring.mjs'
 
 const ships = {
+  'espionage-probe': {
+    directory: 'espionage-probe-census',
+    target: 'EspionageProbe',
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
+    fitPaintChroma: true,
+  },
   'small-cargo': {
     directory: 'small-cargo-tug',
     target: 'SmallCargo',
