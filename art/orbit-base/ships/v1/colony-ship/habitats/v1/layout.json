@@ -1,0 +1,14 @@
+{
+  "masterSha256": "038fcf32cb7596b1d8927ac222e9efcbbbcb278bfcc76d8f98bc9ef68bb0f483",
+  "x": 570,
+  "y": 140,
+  "width": 600,
+  "height": 600,
+  "plates": {
+    "blue-haven": "2c741c544105ecfa07f3e5e45d06cb9c9423ca00904e6ea72cf30d0fa60e14c1",
+    "ember-isles": "7744a33dcd375405542b0515b33ce328411db6f0a25c1948ec040a3314bd0976",
+    "icefall": "78eae672a7ccb9eaacff93cd73da2df1e3fec8820096641a04eb030aeeb9bd90",
+    "nightbloom": "a2f990bbf672019d8275dfd6380e6f05d9885d565646b6ca0b2d8310159b9174",
+    "sunwell": "430243f162bc6c2f41e4e35edbb067a24a63510e43af6925ad06bdc49533bafb"
+  }
+}
