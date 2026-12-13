@@ -1,5 +1,6 @@
 ---
 import { bonusPercent } from '../../../web/src/features/progression/technical-data-model'
+import RapidFire from './RapidFire.astro'
 import Amount from './Amount.astro'
 import { catalog, item } from './library'
 import { formatCombatStat } from '../../../web/src/features/progression/ship-statistics-format'
@@ -68,24 +69,6 @@ const upgrades = [
             <dd>{formatCombatStat(combat[stat.toLowerCase() + '_ticks'])}</dd>
           </div>
         ))}
-        {['against', 'from'].map(
-          (direction) =>
-            combat['rapid_fire_' + direction].length > 0 && (
-              <div>
-                <dt>
-                  <a href="/wiki/mechanics/rapid-fire/">Rapid fire</a>{' '}
-                  {direction}
-                </dt>
-                <dd class="links">
-                  {combat['rapid_fire_' + direction].map(({ unit, factor }) => (
-                    <a href={item(unit.id).url}>
-                      {item(unit.id).title} ×{factor}
-                    </a>
-                  ))}
-                </dd>
-              </div>
-            ),
-        )}
       </>
     )}
     {data?.facts.map((f) => (
@@ -140,3 +123,5 @@ const upgrades = [
     </>
   )}
 </section>
+
+{combat && <RapidFire combat={combat} title={Astro.props.page.title} />}

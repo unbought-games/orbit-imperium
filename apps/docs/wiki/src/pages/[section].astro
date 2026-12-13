@@ -1,4 +1,5 @@
 ---
+import CompareLink from '../CompareLink.astro'
 import Shell from '../Shell.astro'
 import { library, categories } from '../library'
 export async function getStaticPaths() {
@@ -21,7 +22,10 @@ const pages = (await library()).filter(
     <div class="eyebrow">
       <a href="/wiki/">Wiki</a>
     </div>
-    <h1 data-pagefind-meta="title">{title}</h1>
+    <div class="heading">
+      <h1 data-pagefind-meta="title">{title}</h1>
+      <CompareLink section={Astro.params.section} />
+    </div>
     <div class="shelf">
       {pages.map((p) => (
         <a href={p.url}>
@@ -35,3 +39,16 @@ const pages = (await library()).filter(
     </div>
   </div>
 </Shell>
+<style>
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 20px;
+    justify-content: space-between;
+    margin: 16px 0 28px;
+  }
+  .heading h1 {
+    margin: 0;
+  }
+</style>

@@ -2,6 +2,7 @@
 import { render } from 'astro:content'
 import { library, categories, path, item } from '../library'
 import Shell from '../Shell.astro'
+import CompareLink from '../CompareLink.astro'
 import Hero from '../Hero.astro'
 import Facts from '../Facts.astro'
 import Technical from '../Technical.astro'
@@ -22,6 +23,8 @@ const { Content, headings } = doc
   : { Content: null, headings: [] }
 const toc = headings.filter((h) => h.depth === 2)
 if (catalog) toc.push({ text: 'Technical data', slug: 'details', depth: 2 })
+const unit = section === 'ships' || section === 'defenses'
+if (unit) toc.push({ text: 'Rapid fire', slug: 'rapid-fire', depth: 2 })
 const all = await library()
 const related = (doc?.data.related ?? []).map((slug) => {
   const dest = all.find((p) => p.url === path(slug))
@@ -38,7 +41,14 @@ const compare = doc.data.compare ? [item(doc.data.compare), page] : []
     section={{ name: categories[section], url: path(section) }}
     group={catalog && page.group}
     art={art}
-  />
+  >
+    {unit && (
+      <div class="shortcuts">
+        <CompareLink section={section} id={page.id} />
+        <a href="#rapid-fire">Rapid fire ↓</a>
+      </div>
+    )}
+  </Hero>
   <div class="wrap">
     {catalog && <Facts page={page} />}
     <div class="reading">
@@ -120,3 +130,23 @@ const compare = doc.data.compare ? [item(doc.data.compare), page] : []
     </div>
   </div>
 </Shell>
+<style>
+  .shortcuts {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 14px;
+  }
+  .shortcuts a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  @media (max-width: 500px) {
+    .shortcuts {
+      font-size: 14px;
+      gap: 16px;
+      margin-top: 6px;
+    }
+  }
+</style>

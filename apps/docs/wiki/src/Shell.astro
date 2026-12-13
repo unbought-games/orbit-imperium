@@ -3,12 +3,18 @@ import '../../../web/src/styles/tokens.css'
 import './style.css'
 import { ErrorDetails } from '../../../web/src/ui/error-details'
 import { Search, ArrowUp, ArrowUpRight, X } from 'lucide-react'
+import { comparisons, comparisonHref } from './comparison-model.mjs'
 import { library, awards, categories, path } from './library'
 const { title, summary } = Astro.props
 const index = [
   ...Object.entries({ ...categories, achievements: 'Achievements' }).map(
     ([id, title]) => [path(id), title, []],
   ),
+  ...Object.entries(comparisons).map(([section, c]) => [
+    comparisonHref(section),
+    c.title,
+    c.aliases,
+  ]),
   ...(await library()).map((p) => [p.url, p.title, p.doc?.data.aliases ?? []]),
   ...awards.map((a) => [a.url, a.name, []]),
 ]

@@ -1,0 +1,41 @@
+---
+import Shell from '../../Shell.astro'
+import Comparison from '../../Comparison'
+import { catalog, categories, path } from '../../library'
+import { comparisons } from '../../comparison-model.mjs'
+import { ChevronRight } from 'lucide-react'
+export function getStaticPaths() {
+  return Object.keys(comparisons).map((section) => ({ params: { section } }))
+}
+const { section } = Astro.params
+const { title } = comparisons[section]
+const units = catalog.filter((c) => c.section === section).map((c) => c.entry)
+---
+
+<Shell
+  title={title}
+  summary={
+    'Compare costs, combat statistics and rapid fire across ' +
+    section +
+    ' with your own research levels.'
+  }
+>
+  <div class="wrap directory">
+    <div class="eyebrow">
+      <a href="/wiki/">Wiki</a>
+      <ChevronRight size={14} />
+      <a href={path(section)}>{categories[section]}</a>
+    </div>
+    <h1 data-pagefind-meta="title">{title}</h1>
+    <Comparison client:load units={units} section={section} />
+  </div>
+</Shell>
+<style>
+  .directory {
+    padding-top: 32px;
+  }
+  .directory h1 {
+    font-size: clamp(33px, 4vw, 52px);
+    margin: 12px 0 20px;
+  }
+</style>

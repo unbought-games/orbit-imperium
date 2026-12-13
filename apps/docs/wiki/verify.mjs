@@ -16,7 +16,7 @@ function visit(file) {
   assert.match(page, /<h1\b/, file)
   assert.doesNotMatch(page, /\b(?:undefined|NaN)\b/, file)
   for (const [, target] of page.matchAll(/(?:href|src)="([^"]+)"/g)) {
-    const [dest, hash] = target.split('#')
+    const [dest, hash] = target.split(/[?#]/)
     if (!dest && hash)
       assert.ok(page.includes('id="' + hash + '"'), file + ' missing ' + target)
     if (dest.startsWith('/art/'))
@@ -91,6 +91,25 @@ cpSync(
   join(root, 'pagefind/LICENSE'),
   { recursive: true },
 )
+for (const { entry } of catalog) {
+  const { kind, id } = entry.key
+  if (!['Ship', 'Defense'].includes(kind)) continue
+  const section = kind === 'Ship' ? 'ships' : 'defenses'
+  const slug = id.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
+  const page = html(section + '/' + slug)
+  assert.ok(
+    page.includes('href="/wiki/' + section + '/compare/?units=' + id + ','),
+    id,
+  )
+  assert.ok(page.includes('id="rapid-fire"'), id)
+}
+assert.match(html('ships/battlecruiser'), /85\.71%/)
+// React inserts comment nodes between static and dynamic text.
+const comparisonHtml = (section) =>
+  html(section + '/compare').replaceAll('<!-- -->', '')
+assert.match(comparisonHtml('ships'), /<span>Rapid fire against<\/span>/)
+assert.match(comparisonHtml('defenses'), /Recovery after combat/)
+
 console.log(
   'Verified ' +
     files.length +

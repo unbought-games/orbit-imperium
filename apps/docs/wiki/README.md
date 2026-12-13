@@ -49,6 +49,20 @@ universes can differ. In-game quotes are authoritative for a particular order.
 The achievements section reads the game definitions directly and omits hidden
 goals. Keep support for new achievement categories in `src/library.ts`.
 
+## Ship and defense comparisons
+
+The ship and defense directories link to their comparison tables. Individual
+articles put their own unit first. The comparison uses the game’s shared
+`comparisonStats` and `comparisonFacts` with the standard catalog. Research
+levels are hypothetical player inputs, never fetched from an account. Copy
+the URL to share the selected columns and levels.
+
+For a new unit, check the suggested peers in `src/comparison-model.mjs`.
+Rapid fire rows are the union of the selected units’ opponents in each
+direction. An empty matchup has no bonus. An unavailable data set remains
+unknown. The article percentage is the chance of a fresh shot after a hit,
+not a damage multiplier.
+
 ## Corrections
 
 Invite players to share the page title, a suggestion and any relevant universe
