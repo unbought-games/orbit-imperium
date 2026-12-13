@@ -16,6 +16,13 @@ const ships = {
     exactDrawing: true,
     fitPaintChroma: true,
   },
+  'solar-satellite': {
+    directory: 'solar-satellite-standard',
+    target: 'SolarSatellite',
+    revision: 'v1',
+    drawing: 'livery.png',
+    exactDrawing: true,
+  },
   'small-cargo': {
     directory: 'small-cargo-tug',
     target: 'SmallCargo',

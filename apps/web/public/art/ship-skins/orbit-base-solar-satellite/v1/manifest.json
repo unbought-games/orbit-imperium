@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "id": "orbit-base-solar-satellite",
+  "revision": "v1",
+  "renderer": "finish-decal-v1",
+  "target": {
+    "kind": "Ship",
+    "id": "SolarSatellite"
+  },
+  "collection_id": "orbit-standard",
+  "view": "front-three-quarter-left",
+  "channels": [
+    "primary",
+    "accent"
+  ],
+  "map_encoding": "rgba8-finish-decal-v1",
+  "color_space": "srgb",
+  "alpha": "straight-preserved",
+  "capabilities": {
+    "treatments": [
+      "none",
+      "full",
+      "layers"
+    ],
+    "placements": [
+      "near-wing",
+      "paired"
+    ]
+  },
+  "width": 1536,
+  "height": 1024,
+  "reference": [
+    "#e7dacb",
+    "#caa368"
+  ],
+  "maps": {
+    "source": {
+      "file": "source.png",
+      "sha256": "87e5a7ccf84ad13873652c0434d4d98c794e7a91c0b71921e3581b9810f9991e",
+      "bytes": 1189933
+    },
+    "material": {
+      "file": "material-mask.png",
+      "sha256": "8037411cc0de081573189cc88c1bdc2d224a41868d917200352ebf09149cff3c",
+      "bytes": 94374
+    },
+    "response": {
+      "file": "response-map.png",
+      "sha256": "c151fdbae9fec42c3f8d2541e1f391f3d041b96e1def5f0c7efc49e019d5cb7c",
+      "bytes": 265642
+    },
+    "receiver": {
+      "file": "receiver.png",
+      "sha256": "7547ca7a01451c51a549b4e66b56a8788ce5be9a8e57a575e783e7ec2b129ce1",
+      "bytes": 10670
+    },
+    "decalResponse": {
+      "file": "decal-response.png",
+      "sha256": "08f1b48b613dcc4caffecc17791ee8b48b3da38ce8e8f86d62a368cf37b63a91",
+      "bytes": 374873
+    }
+  },
+  "slots": [
+    {
+      "id": "near-wing",
+      "quad": [
+        [
+          742,
+          310
+        ],
+        [
+          846,
+          373
+        ],
+        [
+          770,
+          449
+        ],
+        [
+          669,
+          383
+        ]
+      ]
+    }
+  ],
+  "paint": {
+    "opacity": 0.96,
+    "responseFloor": 0,
+    "responseCeiling": 1.5
+  },
+  "license": "CC-BY-SA-4.0 under repository artwork scope",
+  "attribution": "Orbit Imperium contributors / Unbought Games, LLC",
+  "provenance": {
+    "authoring": "tools/ship-appearance/compile-orbit-base.mjs",
+    "sourceDirectory": "art/orbit-base/ships/v1/solar-satellite-standard",
+    "inputs": {
+      "master.png": "87e5a7ccf84ad13873652c0434d4d98c794e7a91c0b71921e3581b9810f9991e",
+      "livery.png": "6d2f877449bf96026cd34dc783d7d866f4a5135031227d2379973b15a7ae9a1b",
+      "emblem-slots.json": "e2f5e82cbbad44dc33178d0b54cf96bf9bef0cf7010c06e8ac7d33bdbb1c77f0",
+      "paint.json": "bad031a8a09c6aa5d813ead3330c3e4ff8abcd4017f503d92a31b6048e5d4d00"
+    },
+    "versions": {
+      "sharp": "0.35.5"
+    }
+  }
+}
