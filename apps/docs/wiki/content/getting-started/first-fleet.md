@@ -23,4 +23,4 @@ A freighter adds carrying capacity but little firepower. A second fighter can he
 
 The report tells you what your surviving ships picked up. Watch for the return before spending it. The Briefing’s last step is to reinvest the haul in your Metal Mine.
 
-For a real opponent, get a recent [espionage report](/wiki/mechanics/espionage/), run the [Combat Simulator](/wiki/mechanics/combat-simulator/) and check the [bashing rules](/wiki/mechanics/bashing/). A profitable practice run tells you little about a planet another player can reinforce.
+For a real opponent, get a recent [espionage report](/wiki/mechanics/espionage/), run the [Combat Simulator](/wiki/mechanics/combat-simulator/) and check the [protection rules](/wiki/mechanics/protection/). A profitable practice run tells you little about a planet another player can reinforce.

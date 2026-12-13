@@ -2,7 +2,7 @@
 title: "Attack"
 summary: "Send a fleet into combat at a planet or moon and bring surviving ships home."
 art: "LightFighter"
-related: ["mechanics/raiding","mechanics/combat","mechanics/acs","mechanics/bashing"]
+related: ["mechanics/raiding","mechanics/combat","mechanics/acs"]
 aliases: ["attack mission","battle"]
 ---
 

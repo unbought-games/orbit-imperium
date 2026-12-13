@@ -12,4 +12,4 @@ Recent activity covers less than fifteen minutes. After that you can see an age 
 
 ## Empire inactivity
 
-Seven days without qualifying player activity changes the empire’s inactive status and affects beginner protection and bashing. This is a different clock from the location marker. For a long absence, review [vacation mode](/wiki/mechanics/vacation/).
+Seven days without qualifying player activity changes the empire’s inactive status and affects beginner protection. This is a different clock from the location marker. For a long absence, review [vacation mode](/wiki/mechanics/vacation/).

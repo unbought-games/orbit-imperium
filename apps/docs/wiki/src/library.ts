@@ -1,4 +1,3 @@
-import achievements from '../../../../rules/content/achievements.json'
 import { getCollection } from 'astro:content'
 import snapshot from '../catalog.json'
 import notes from '../../../../rules/reference/catalog-field-notes.json'
@@ -25,8 +24,6 @@ export const categories = {
   resources: 'Resources',
   ...groups,
 }
-// Achievements have a dedicated index rather than a generated article directory.
-export const directories = { ...categories, achievements: 'Achievements' }
 export const path = (id: string) => '/wiki/' + (id ? id + '/' : '')
 export const catalog = snapshot.map(({ entry, base }) => {
   const { id, kind } = entry.key
@@ -89,79 +86,3 @@ export async function library() {
   }
   return all
 }
-
-const themes = {
-  'industry-and-power': [
-    'Industry and power',
-    'SolarPlant',
-    'resources/energy',
-  ],
-  'construction-and-storage': [
-    'Construction and storage',
-    'RoboticsFactory',
-    'mechanics/construction',
-  ],
-  'research-and-engineering': [
-    'Research and engineering',
-    'ResearchLab',
-    'mechanics/research',
-  ],
-  'colonies-and-geography': [
-    'Colonies and geography',
-    'Planet8',
-    'mechanics/colonization',
-  ],
-  'shipyards-and-fleets': [
-    'Shipyards and fleets',
-    'Shipyard',
-    'mechanics/manufacturing',
-  ],
-  'freight-and-neighbors': [
-    'Freight and neighbors',
-    'LargeCargo',
-    'mechanics/transport',
-  ],
-  'fleet-logistics-and-fleetsaves': [
-    'Fleet logistics and fleet saving',
-    'SmallCargo',
-    'guides/fleet-saving',
-  ],
-  'intelligence-and-reconnaissance': [
-    'Intelligence and reconnaissance',
-    'EspionageProbe',
-    'mechanics/espionage',
-  ],
-  'combat-and-defense': [
-    'Combat and defense',
-    'Battleship',
-    'mechanics/combat',
-  ],
-  'salvage-moons-and-gates': [
-    'Salvage, moons and gates',
-    'Moon',
-    'universe/moons',
-  ],
-  'cooperation-and-alliances': [
-    'Cooperation and alliances',
-    'AllianceDepot',
-    'universe/alliances',
-  ],
-  'decisions-timing-and-callbacks': [
-    'Decisions and timing',
-    'ComputerTechnology',
-    'mechanics/flight-time',
-  ],
-  'long-careers': ['Long careers', 'Planet10', 'universe/empire'],
-}
-export const awards = achievements
-  .filter((a) => !a.traits.includes('hidden'))
-  .map((a) => {
-    const [theme, art, read] = themes[a.traits[0] as keyof typeof themes]
-    return {
-      ...a,
-      theme,
-      art: artwork(art),
-      read,
-      url: path('achievements/' + a.id),
-    }
-  })

@@ -2,7 +2,7 @@
 title: "Alliance Combat System"
 summary: "Coordinate a group attack or send a fleet to help defend another player."
 art: "Battlecruiser"
-related: ["mechanics/hold","mechanics/attack","mechanics/bashing","universe/alliances"]
+related: ["mechanics/hold","mechanics/attack","universe/alliances"]
 aliases: ["ACS","group attack","alliance attack","fleet union","ACS defend"]
 order: 1
 ---
@@ -21,7 +21,7 @@ Each player controls their own recalls. The shared arrival won’t move earlier 
 
 ## After the battle
 
-Survivors share one pool of loot according to available cargo space. Each fleet makes its own trip home. Check your own report before planning a follow-up. The [bashing limit](/wiki/mechanics/bashing/) applies to each participant.
+Survivors share one pool of loot according to available cargo space. Each fleet makes its own trip home. Check your own report before planning a follow-up.
 
 ## Defend together
 

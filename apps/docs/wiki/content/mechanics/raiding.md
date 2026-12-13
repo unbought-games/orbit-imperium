@@ -2,7 +2,7 @@
 title: "Raiding and loot"
 summary: "Winning a battle and paying for the trip are two separate questions."
 art: "SmallCargo"
-related: ["mechanics/attack","mechanics/espionage","guides/fleet-composition","mechanics/bashing"]
+related: ["mechanics/attack","mechanics/espionage","guides/fleet-composition"]
 aliases: ["raid","plunder","profit","farming"]
 order: 3
 ---

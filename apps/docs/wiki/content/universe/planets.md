@@ -1,6 +1,6 @@
 ---
 title: "Planets"
-summary: "Each planet has its own buildings, resources, ships and construction queue. Research travels with your empire."
+summary: "Each planet has its own buildings, resources, ships and construction projects. Research travels with your empire."
 art: "Planet6"
 related: ["universe/coordinates","universe/fields","universe/temperature","mechanics/colonization"]
 aliases: ["worlds","home planet","planet size"]

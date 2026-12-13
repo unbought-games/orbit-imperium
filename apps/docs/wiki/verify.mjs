@@ -51,21 +51,6 @@ for (const {
     name,
   )
 }
-const achievements = JSON.parse(
-  readFileSync(
-    new URL('../../../rules/content/achievements.json', import.meta.url),
-  ),
-)
-for (const award of achievements) {
-  const slug = 'achievements/' + award.id
-  assert.equal(
-    visited.has(slug + '/index.html'),
-    !award.traits.includes('hidden'),
-    slug,
-  )
-  if (award.traits.includes('hidden'))
-    assert.ok(!html('').includes('/wiki/' + slug + '/'))
-}
 assert.match(html('ships/large-cargo'), /<dd>25,000<\/dd>/)
 assert.match(html('ships/large-cargo'), /after fuel/)
 assert.match(
@@ -73,12 +58,17 @@ assert.match(
   /Base fuel use<\/dt>[^]*?data-resource="deuterium"/,
 )
 const home = html('')
+// This season predates these systems. Keep them out of search and navigation.
+for (const slug of ['achievements', 'universe/wars', 'mechanics/bashing']) {
+  assert.ok(!home.includes('/wiki/' + slug + '/'), slug)
+  assert.ok(!existsSync(join(root, slug)), slug)
+}
 assert.match(
   home,
-  /href="\/wiki\/achievements\/"><img[^>]*><h3>Achievements<\/h3>/,
+  /href="\/wiki\/guides\/"><img[^>]*><h3>Strategy guides<\/h3>/,
 )
 assert.doesNotMatch(home, /<h3>\s*<\/h3>/)
-for (const section of ['ships', 'buildings', 'achievements']) {
+for (const section of ['ships', 'buildings', 'guides']) {
   assert.ok(
     home.includes('&quot;/wiki/' + section + '/&quot;'),
     section + ' missing from title search',

@@ -12,6 +12,6 @@ Choose a universe to start with a homeworld. An empire, its fleets and its stock
 
 ## Read the clock
 
-A faster universe changes resource production, work durations and flight times. A 24-hour bashing window still lasts a real day. Hold durations and the vacation minimum also use real hours.
+A faster universe changes resource production, work durations and flight times. Hold durations and the vacation minimum still use real hours.
 
 The wiki uses the standard 3× configuration for examples. Use the live quote in your universe for the exact price and completion time. Compare arrival times in UTC when coordinating across time zones.

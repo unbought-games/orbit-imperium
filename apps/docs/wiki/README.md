@@ -46,9 +46,6 @@ checks the snapshot against the Rust catalog from a fresh 3× universe. Review
 worked examples in the prose when balance changes. Existing and customized
 universes can differ. In-game quotes are authoritative for a particular order.
 
-The achievements section reads the game definitions directly and omits hidden
-goals. Keep support for new achievement categories in `src/library.ts`.
-
 ## Ship and defense comparisons
 
 The ship and defense directories link to their comparison tables. Individual

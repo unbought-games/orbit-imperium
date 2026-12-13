@@ -1,6 +1,6 @@
 ---
 title: "Research and technology"
-summary: "Your empire shares one research queue. The planet you choose supplies the materials."
+summary: "Your empire can research one technology at a time. The planet you choose supplies the materials."
 art: "ResearchLab"
 related: ["buildings/research-lab","research/intergalactic-research-network","mechanics/construction"]
 aliases: ["technology tree","dependency tree","research queue"]

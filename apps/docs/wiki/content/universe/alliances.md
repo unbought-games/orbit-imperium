@@ -2,7 +2,7 @@
 title: "Alliances"
 summary: "Find a group, apply for membership and coordinate with other commanders."
 art: "AllianceDepot"
-related: ["universe/wars","mechanics/acs","mechanics/hold","universe/messages"]
+related: ["mechanics/acs","mechanics/hold","universe/messages"]
 aliases: ["recruitment","applications","roles","diplomacy","noticeboard"]
 ---
 

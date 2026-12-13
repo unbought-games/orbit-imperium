@@ -2,7 +2,7 @@
 title: "Beginner protection"
 summary: "A large difference in completed asset value can block hostile missions in either direction."
 art: "SmallShieldDome"
-related: ["universe/high-scores","mechanics/bashing","mechanics/vacation"]
+related: ["universe/high-scores","mechanics/vacation"]
 aliases: ["newbie protection","inactive players"]
 ---
 

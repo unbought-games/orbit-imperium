@@ -889,16 +889,6 @@ summary {
     font-size: 15px;
   }
 }
-.achievements details {
-  border-bottom: 1px solid var(--border);
-}
-.achievements summary {
-  font-size: 19px;
-  padding: 16px 0;
-}
-.achievements > p {
-  margin-bottom: 18px;
-}
 .featured {
   display: flex;
   gap: 8px;
