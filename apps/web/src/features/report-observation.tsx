@@ -687,6 +687,7 @@ function ReportObservationContent({
         )}
         {kind === 'Delivered' && !!payload.keel && (
           <DockReceipt
+            at={Number(payload.at)}
             receipt={payload.keel as components['schemas']['S001KeelReceipt']}
             origin={missionOrigin}
           />

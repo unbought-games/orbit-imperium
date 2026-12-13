@@ -4,6 +4,14 @@ import { orbReportAge, orbReportGlance } from './report-glance'
 
 type S = components['schemas']
 type Preview = S['ReportPreview4']
+it('labels the missed dock without claiming delivery', () => {
+  expect(
+    orbReportGlance({
+      kind: 'Delivered',
+      preview: { kind: 'Delivered', keel_returned: true },
+    }),
+  ).toMatchObject({ title: 'No cargo unloaded', tone: 'neutral' })
+})
 const home = { galaxy: 1, system: 26, position: 12 }
 const away = { galaxy: 1, system: 23, position: 7 }
 const cargo = { metal: '12000000000', crystal: '4800000000', deuterium: '0' }

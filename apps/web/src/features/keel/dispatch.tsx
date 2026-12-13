@@ -11,6 +11,7 @@ import { mailCondition } from '../social/mail-problem'
 import { ErrorDetails } from '../../ui/error-details'
 import { Amounts, Deadlines } from './shared'
 import {
+  cutoff,
   difference,
   needs,
   shift,
@@ -289,9 +290,11 @@ function Back({ origin }: { origin?: string }) {
   ) : null
 }
 export function DockReceipt({
+  at,
   receipt: r,
   origin,
 }: {
+  at: number
   receipt: Receipt
   origin?: string
 }) {
@@ -306,7 +309,11 @@ export function DockReceipt({
           Unloaded <Amounts value={r.accepted} />
         </div>
       ) : (
-        <span>The crew kept none of this load.</span>
+        <span>
+          {at > cutoff
+            ? 'Your ships arrived after the January 3 cutoff at 15:00 UTC. The cargo stayed aboard.'
+            : 'The crew already had enough of these supplies. The cargo stayed aboard.'}
+        </span>
       )}
       {has(r.returned) && (
         <div>

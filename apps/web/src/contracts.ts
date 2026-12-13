@@ -7476,6 +7476,7 @@ export interface components {
         } | {
             /** @constant */
             kind: "Delivered";
+            keel_returned?: boolean;
             origin?: components["schemas"]["Coordinates"];
             target?: components["schemas"]["Coordinates"];
             cargo?: components["schemas"]["Resources"];

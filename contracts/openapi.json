@@ -18480,6 +18480,9 @@
               "kind": {
                 "const": "Delivered"
               },
+              "keel_returned": {
+                "type": "boolean"
+              },
               "origin": {
                 "$ref": "#/components/schemas/Coordinates"
               },
