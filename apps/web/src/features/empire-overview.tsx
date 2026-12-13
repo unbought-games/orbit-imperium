@@ -1,4 +1,3 @@
-import { useOpening } from './opening/use-opening'
 import { MissionLink } from './salvage/log-link'
 import { StationedUnits } from './empire-inventory'
 import { EmpireWealth } from './empire-wealth'
@@ -692,11 +691,6 @@ export function EmpireOverview({
   model: Coordinator
 }) {
   const { universeName } = useGameSession()
-  const opening = useOpening(
-    view.binding,
-    model.settings?.systems_per_galaxy === 100,
-    false,
-  )
   const flights = empireFlights(view)
   const state = useStore(model.store)
   const researchActive = researchProgress(state) !== null
@@ -717,7 +711,7 @@ export function EmpireOverview({
           <EmpireEmblemLink player={view.binding.player} body={body.id} />
           <EmpireName player={view.binding.player} />
         </div>
-        {opening.salvage && (
+        {view.protocol === 4 && view.salvage_open && (
           <MissionLink universe={universeName} origin={body.id} compact />
         )}
         <BriefingIcon />

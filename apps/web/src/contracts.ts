@@ -6648,6 +6648,8 @@ export interface components {
             depots?: components["schemas"]["DepotView4"][];
             attack_groups?: components["schemas"]["AttackGroup4"][];
             empire_deletion?: components["schemas"]["EmpireDeletionStatus4"];
+            /** @description The installed System 101 mission log is available in this viewer snapshot. */
+            salvage_open?: boolean;
             leads_alliance?: boolean;
             vacation?: components["schemas"]["VacationView4"];
             /** @description Whether this empire still has its one-time arrival scene to complete. */

@@ -14921,6 +14921,10 @@
           "empire_deletion": {
             "$ref": "#/components/schemas/EmpireDeletionStatus4"
           },
+          "salvage_open": {
+            "type": "boolean",
+            "description": "The installed System 101 mission log is available in this viewer snapshot."
+          },
           "leads_alliance": {
             "type": "boolean"
           },
