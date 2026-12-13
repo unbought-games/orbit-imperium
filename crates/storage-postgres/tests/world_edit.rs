@@ -1396,3 +1396,6 @@ async fn timed_ban_retries_preserve_deadline_and_lift_preserves_vacation_and_pro
 
 #[path = "world_edit/ban_history.rs"]
 mod ban_history;
+
+#[path = "world_edit/opening_salvage.rs"]
+mod opening_salvage;

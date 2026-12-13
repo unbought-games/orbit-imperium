@@ -7,7 +7,7 @@ import { ContractDataError } from '../../client-model/contract-error'
 
 const pollInterval = 30_000
 
-type Reading = { scope: string; open: boolean; observed: boolean }
+type Reading = { scope: string } & Awaited<ReturnType<typeof openingRequest>>
 type Failure = { scope: string; operation: OpeningOperation; report: string }
 
 export function useOpening(
@@ -42,7 +42,9 @@ export function useOpening(
         if (!live) return
         setReading({ scope, ...value })
         setFailure(null)
-        if (!value.open) timer = setTimeout(read, pollInterval)
+        // Keep an open map in sync through the transition from Vigil to salvage.
+        if (value.beat !== 'salvage' && operation === 'status')
+          timer = setTimeout(read, pollInterval)
       } catch (error) {
         if (!live) return
         const condition =
@@ -90,6 +92,7 @@ export function useOpening(
   }, [scope, csrf, operation, attempt])
   return {
     open,
+    salvage: current?.beat === 'salvage',
     loading: !!scope && !current && failure?.scope !== scope,
     failure: failure?.scope === scope ? failure : null,
     retry: () => setAttempt((n) => n + 1),

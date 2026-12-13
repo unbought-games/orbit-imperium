@@ -30,7 +30,7 @@ impl PgStore {
             _ => Err("multiple universes; select --universe UUID".into()),
         }
     }
-    async fn drain_world(&self, u: UniverseId) -> Result<()> {
+    pub(crate) async fn drain_world(&self, u: UniverseId) -> Result<()> {
         let exists: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM universes WHERE id=$1)")
             .bind(u.0)
             .fetch_one(&self.pool)

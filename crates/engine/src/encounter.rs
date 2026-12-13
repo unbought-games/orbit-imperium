@@ -622,13 +622,7 @@ fn combat_encounters(
     let debris = result.debris;
     if debris.metal > 0 || debris.crystal > 0 || debris.deuterium > 0 {
         let coords = target.coordinates;
-        let id = OperationId(derived_id(
-            InputId(s.epoch.0),
-            &format!(
-                "debris:{}:{}:{}:{}",
-                s.universe, coords.galaxy, coords.system, coords.position
-            ),
-        ));
+        let id = combat_debris_id(s.universe, s.epoch, coords);
         let field = w.debris.entry(id).or_insert(DebrisField {
             id,
             coordinates: coords,

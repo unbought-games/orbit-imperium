@@ -1,3 +1,4 @@
+import { SalvageBriefing } from './salvage/briefing'
 import { probePreferenceReason } from '../client-model/player-preferences'
 import { usePlayerPreferences } from '../shell/player-preferences-context'
 import { scanTargetBlocker } from './phalanx-model'
@@ -240,7 +241,7 @@ export function Galaxy({
           )
         }
       />
-      {wormhole && <Wormhole />}
+      {wormhole && <Wormhole salvage={opening.salvage} />}
       {opening.failure && (address101 || (galaxy === 1 && system === 100)) && (
         <ErrorBannerMessage>
           <p role="alert">
@@ -274,6 +275,7 @@ export function Galaxy({
           Loading system…
         </p>
       )}
+      {data?.salvage_open && <SalvageBriefing model={model} origin={origin} />}
       {valid && tutorial.error && (
         <div className={tutorial.data ? styles.loading : styles.error}>
           <p role={tutorial.data ? 'status' : 'alert'}>

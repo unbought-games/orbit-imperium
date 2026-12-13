@@ -246,7 +246,10 @@ fn edit_world_target(
     let mut change = ChangeSet::new(state, input, rules);
     let ids = if let Some(target) = target {
         vec![target]
-    } else if matches!(op.as_str(), "add-planet" | "debris") {
+    } else if matches!(
+        op.as_str(),
+        "add-planet" | "s001-station" | "debris" | "s001-debris"
+    ) {
         vec![]
     } else if let Some(label) = &edit.planet {
         let id = planet_id(state, label)?;
@@ -378,7 +381,7 @@ fn edit_world_target(
         "finish" | "clear" | "queue" => {
             return events::queues(state, rules, input, edit, &ids, owner);
         }
-        "add-planet" => {
+        "add-planet" | "s001-station" => {
             return events::colony(
                 state,
                 rules,
@@ -387,7 +390,7 @@ fn edit_world_target(
                 owner.ok_or("add-planet requires user")?,
             );
         }
-        "debris" => {
+        "debris" | "s001-debris" => {
             let coord = coordinates(edit.planet.as_deref().ok_or("debris requires planet")?)?;
             if !rules
                 .artifact
@@ -515,7 +518,17 @@ fn edit_world_target(
         }
     }
     for (id, r) in &next.research {
-        let count = owned_planet_count(&next, *id).map_err(|e| e.to_string())?;
+        // The season installs staffed stations independently of the NPC's colony research.
+        let stations = next
+            .world
+            .as_ref()
+            .unwrap()
+            .records
+            .colonies
+            .values()
+            .filter(|c| c.s001_station && next.bodies.get(&c.body).is_some_and(|b| b.owner == *id))
+            .count() as u64;
+        let count = owned_planet_count(&next, *id).map_err(|e| e.to_string())? - stations;
         if count > 1
             && !colony_capacity_available(
                 r.levels

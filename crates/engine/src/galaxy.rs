@@ -51,6 +51,8 @@ impl PublicDebris {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct GalaxySystem {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub salvage_open: bool,
     pub galaxy: u32,
     pub system: u32,
     pub positions: Vec<GalaxyPosition>,
@@ -277,6 +279,7 @@ pub fn galaxy_system(
         });
     }
     Ok(GalaxySystem {
+        salvage_open: w.salvage.is_some(),
         galaxy,
         system,
         positions,

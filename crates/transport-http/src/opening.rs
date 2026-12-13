@@ -46,3 +46,26 @@ pub(super) async fn character<S: GameStore + IdentityStore>(
             .map_err(ServiceError::from)?,
     ))
 }
+pub(super) async fn salvage<S: GameStore + IdentityStore>(
+    State(s): State<Arc<HttpState<S>>>,
+    h: HeaderMap,
+    Path(id): Path<uuid::Uuid>,
+    ApiJson(q): ApiJson<SalvageRequest>,
+) -> Result<Response, Problem> {
+    let u = UniverseId(id);
+    let session = authenticate_gameplay(&s, &h, true)
+        .await?
+        .into_player_session()?;
+    let b = q.context.binding;
+    bound_api::path_binding(u, b)?;
+    let p = bound_api::principal(&session, u)?;
+    if (p.account, p.player) != (b.account, b.player) {
+        return Err(ServiceError::NotFound.into());
+    }
+    Ok(bound_api::no_store_json(
+        s.updates
+            .opening_salvage(b, q.action)
+            .await
+            .map_err(ServiceError::from)?,
+    ))
+}

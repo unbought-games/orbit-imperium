@@ -121,6 +121,7 @@ mod fusion;
 pub use fusion::*;
 mod fuel_settlement;
 
+pub mod s001;
 pub mod world_edit;
 
 mod attack_groups;

@@ -147,6 +147,7 @@ fn setup(protocol: i32) -> (Memory, AuthenticatedSession) {
     };
     let world = GameState {
         world: Some(WorldFacts {
+            salvage: None,
             covered_gate_bodies: Default::default(),
             machine_players: Default::default(),
             site_fleets_enabled: false,

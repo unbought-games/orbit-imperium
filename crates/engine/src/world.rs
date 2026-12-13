@@ -370,6 +370,8 @@ pub struct WorldRecords {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorldFacts {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub salvage: Option<crate::s001::SalvageSky>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub covered_gate_bodies: BTreeSet<BodyId>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]

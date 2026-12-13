@@ -184,6 +184,14 @@ pub fn check_site_attack_eligibility(
     }
     check_action_policy(s, actor, None, Some(Mission::Attack), at, r, true)
 }
+pub(crate) fn check_survey_eligibility(
+    s: &GameState,
+    actor: PlayerId,
+    at: Timestamp,
+    r: &Ruleset,
+) -> Result<(), GameError> {
+    check_action_policy(s, actor, None, Some(Mission::Espionage), at, r, true)
+}
 fn check_action_policy(
     s: &GameState,
     actor: PlayerId,

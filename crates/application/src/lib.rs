@@ -1,3 +1,5 @@
+mod salvage;
+pub use salvage::*;
 mod opening;
 pub use opening::*;
 mod api_keys;
