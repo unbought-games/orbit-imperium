@@ -8,6 +8,8 @@ apps/web/dist
 test-results
 playwright-report
 apps/docs/.astro
+apps/docs/wiki/.astro
+apps/docs/wiki/node_modules
 apps/docs/node_modules
 apps/docs/content/reference
 apps/docs/public/openapi.json

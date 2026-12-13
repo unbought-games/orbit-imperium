@@ -1,0 +1,141 @@
+---
+import { item } from './library'
+import { chance, matchups } from './comparison-model.mjs'
+const { combat, title } = Astro.props
+const rows = matchups([combat.rapid_fire_against, combat.rapid_fire_from]).sort(
+  (a, b) => Number(!a.factors[0]) - Number(!b.factors[0]),
+)
+---
+
+<section class="rapid">
+  <h2 id="rapid-fire">Rapid fire</h2>
+  {rows.length ? (
+    <>
+      <p>
+        <strong>Against</strong> shows when the {title} can fire again.{' '}
+        <strong>From</strong> shows when the opponent can fire again.
+      </p>
+      <table>
+        <caption class="sr">
+          Rapid fire factors and extra shot chances for {title}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Opponent</th>
+            <th scope="col">Against</th>
+            <th scope="col">From</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ unit, factors }) => {
+            const other = item(unit.id)
+            return (
+              <tr>
+                <th scope="row">
+                  <a href={other.url}>
+                    <img
+                      src={other.art.thumbnail}
+                      width="40"
+                      height="40"
+                      alt=""
+                    />
+                    {other.title}
+                  </a>
+                </th>
+                {factors.map((f) => (
+                  <td>
+                    {f ? (
+                      <>
+                        <b>×{f}</b> <span>{chance(f)}</span>
+                      </>
+                    ) : (
+                      <span aria-label="None">—</span>
+                    )}
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      <p class="explain">
+        Percentages give the chance of another shot after a hit. Each new shot
+        picks a fresh target.{' '}
+        <a href="/wiki/mechanics/rapid-fire/">How rapid fire works</a>
+      </p>
+    </>
+  ) : (
+    <p>
+      The {title} has no <a href="/wiki/mechanics/rapid-fire/">rapid fire</a>{' '}
+      matchups in either direction.
+    </p>
+  )}
+</section>
+<style>
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    margin-top: 14px;
+  }
+  th,
+  td {
+    border-bottom: 1px solid var(--border-navigation);
+    text-align: right;
+    padding: 6px 0;
+  }
+  th:first-child {
+    text-align: left;
+    width: 47%;
+  }
+  thead th {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-weight: 550;
+  }
+  th a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    gap: 12px;
+    font-weight: 500;
+  }
+  tbody tr:hover {
+    background: var(--surface);
+  }
+  td b {
+    color: var(--champagne-light);
+    font-weight: 600;
+  }
+  td span,
+  .explain {
+    font-size: 15px;
+    color: var(--text-muted);
+  }
+  td span {
+    display: inline-block;
+    width: 70px;
+  }
+  @media (max-width: 600px) {
+    th a {
+      gap: 6px;
+    }
+    th img {
+      width: 30px;
+      height: 30px;
+    }
+    table {
+      font-size: 15px;
+      line-height: 1.3;
+    }
+    td span {
+      width: auto;
+      display: block;
+      font-size: 13px;
+    }
+    th:first-child {
+      width: 50%;
+    }
+  }
+</style>

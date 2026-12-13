@@ -49,7 +49,8 @@
     "art:orbit-base-heavy-fighter": "npm run art:orbit-base -- heavy-fighter",
     "art:orbit-base-battlecruiser": "npm run art:orbit-base -- battlecruiser",
     "art:orbit-base-light-fighter": "node tools/ship-appearance/compile-orbit-base.mjs",
-    "docs:build": "npm run build --prefix apps/docs",
+    "docs:build": "npm run build --prefix apps/docs && npm run wiki:build",
+    "wiki:build": "npm run wiki --prefix apps/docs",
     "docs:dev": "npm run dev --prefix apps/docs",
     "postinstall": "npm ci --prefix apps/docs --no-audit --no-fund"
   },
