@@ -656,6 +656,7 @@ for (const width of [390]) {
               'Alliance',
               'High Scores',
               'Combat Simulator',
+              'Player wiki',
             ]
           : ['Empire', 'Develop', 'Galaxy', 'Fleets', 'Menu'],
       )
