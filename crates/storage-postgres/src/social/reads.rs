@@ -11,9 +11,37 @@ fn message(r: &PgRow) -> Result<SocialMessage, StoreError> {
         sent_at: r.try_get("sent_at").map_err(db_error)?,
     })
 }
-async fn contact(tx: &mut Tx<'_>, b: Binding, p: PlayerId) -> Result<SocialContact, StoreError> {
+
+/// Only for a participant or sender already established by a retained delivery.
+/// Live lookups and commands must still require a current membership.
+async fn mail_name(tx: &mut Tx<'_>, b: Binding, p: PlayerId) -> Result<String, StoreError> {
+    match known_player(tx, b, p).await {
+        Err(StoreError::NotFound) => {
+            let removed: bool = sqlx::query_scalar(
+                "SELECT EXISTS(SELECT 1 FROM player_policies WHERE universe=$1 AND id=$2 AND data->>'lifecycle'='Removed')",
+            )
+            .bind(b.universe.0)
+            .bind(p.0)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(db_error)?;
+            if removed {
+                Ok("Former empire".into())
+            } else {
+                Err(StoreError::NotFound)
+            }
+        }
+        result => result,
+    }
+}
+
+async fn contact(
+    tx: &mut Tx<'_>,
+    b: Binding,
+    p: PlayerId,
+    username: String,
+) -> Result<SocialContact, StoreError> {
     let (lo, hi) = pair(b, p)?;
-    let username = known_player(tx, b, p).await?;
     let blocked=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM player_blocks WHERE universe=$1 AND epoch=$2 AND blocker=$3 AND blocked=$4)")
         .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(p.0).fetch_one(&mut **tx).await.map_err(db_error)?;
     let row=sqlx::query("SELECT request,requested_by,accepted_at FROM friend_relationships WHERE universe=$1 AND epoch=$2 AND player_low=$3 AND player_high=$4")
@@ -190,8 +218,14 @@ async fn history(
     if before.is_some() && after.is_some() {
         return Err(StoreError::Conflict);
     }
-    v.contact = Some(contact(tx, b, p).await?);
-    let Some(c) = conversation(tx, b, p).await? else {
+    let thread = conversation(tx, b, p).await?;
+    let username = if thread.is_some() {
+        mail_name(tx, b, p).await?
+    } else {
+        known_player(tx, b, p).await?
+    };
+    v.contact = Some(contact(tx, b, p, username).await?);
+    let Some(c) = thread else {
         return if before.is_some() || after.is_some() {
             Err(StoreError::NotFound)
         } else {
@@ -254,8 +288,10 @@ async fn inbox(
             .transpose()?;
     }
     for r in rows {
+        let peer = PlayerId(r.try_get("peer").map_err(db_error)?);
+        let username = mail_name(tx, b, peer).await?;
         v.conversations.push(SocialConversation {
-            contact: contact(tx, b, PlayerId(r.try_get("peer").map_err(db_error)?)).await?,
+            contact: contact(tx, b, peer, username).await?,
             latest: message(&r)?,
             unread: r.try_get("unread").map_err(db_error)?,
         });
@@ -299,7 +335,7 @@ async fn circulars(
             sender_name: if automated {
                 "Alliance war office".into()
             } else {
-                known_player(tx, b, sender).await?
+                mail_name(tx, b, sender).await?
             },
             body: r.try_get("body").map_err(db_error)?,
             sent_at: r.try_get("sent_at").map_err(db_error)?,
@@ -331,7 +367,9 @@ async fn contacts(
         v.next_cursor = ids.last().copied();
     }
     for id in ids {
-        v.contacts.push(contact(tx, b, PlayerId(id)).await?);
+        let username = known_player(tx, b, PlayerId(id)).await?;
+        v.contacts
+            .push(contact(tx, b, PlayerId(id), username).await?);
     }
     Ok(())
 }

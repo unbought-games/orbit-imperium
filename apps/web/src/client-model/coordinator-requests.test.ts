@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { readyFixture, id } from '../test-support/bootstrap'
 import { Coordinator } from './coordinator'
+import { emptySocialView, type SocialQuery } from './social'
 import { ContractDataError } from './schema'
 import type {
   BoundProgressionOptions,
@@ -366,6 +367,34 @@ it.each(['progressionOptions', 'reports', 'report', 'world'] as const)(
     expect(port[endpoint]).toHaveBeenCalledTimes(1)
   },
 )
+
+it('keeps reports available through a social 404 and publishes mail on retry', async () => {
+  const { model, port } = await setup()
+  const missing = { status: 404, code: 'NotFound' }
+  let available = false
+  Object.assign(port, {
+    socialQuery: async (context: QueryContext, query: SocialQuery) => {
+      if (query.type === 'Conversations' && !available) throw missing
+      return { ...context, ...emptySocialView() }
+    },
+  })
+  port.reports.mockImplementation(async (context) => ({
+    ...reports(context),
+    data: { ...reports(context).data, items: [report(context).data.header] },
+  }))
+  await Promise.all([
+    model.refreshReportInbox(),
+    expect(model.refreshMailbox()).rejects.toBe(missing),
+  ])
+  const page = model.store.getState().reportInbox
+  expect(page?.items).toEqual([id(50)])
+  expect(model.store.getState().mailbox).toBeNull()
+  available = true
+  await model.refreshMailbox()
+  expect(model.store.getState().mailbox?.conversations).toEqual([])
+  expect(model.store.getState().reportInbox).toBe(page)
+  model.invalidate()
+})
 
 it('restarts paging after acknowledged reads, reconciles later stale mail, and fences session resets', async () => {
   const { model, port } = await setup()

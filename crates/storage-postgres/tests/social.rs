@@ -1,5 +1,7 @@
 #[path = "social/live_http.rs"]
 mod live_http;
+#[path = "social/retained_mail.rs"]
+mod retained_mail;
 use axum::{
     Router,
     body::Body,
@@ -841,11 +843,9 @@ async fn concurrent_send_and_block_have_serial_outcomes() {
             .is_err()
     );
 }
-#[tokio::test]
-async fn transport_requires_auth_csrf_binding_and_valid_content() {
-    let f = Fixture::new().await;
-    let u = f.bindings[0].universe;
-    let config = orbit_transport_http::HttpConfig {
+
+fn social_config() -> orbit_transport_http::HttpConfig {
+    orbit_transport_http::HttpConfig {
         account_url: None,
         origin: "https://game.test".into(),
         assets: "missing".into(),
@@ -855,7 +855,14 @@ async fn transport_requires_auth_csrf_binding_and_valid_content() {
         legacy_signup_enabled: true,
         wake: None,
         observer: None,
-    };
+    }
+}
+
+#[tokio::test]
+async fn transport_requires_auth_csrf_binding_and_valid_content() {
+    let f = Fixture::new().await;
+    let u = f.bindings[0].universe;
+    let config = social_config();
     let (_tx, rx) = tokio::sync::watch::channel(false);
     let app = orbit_transport_http::router_with_profiles(f.store.clone(), config, rx, None, None);
     let url = format!("/v1/universes/{u}/social/commands");
