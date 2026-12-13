@@ -1,4 +1,4 @@
-import { SalvageBriefing } from './salvage/briefing'
+import { MissionLink } from './salvage/log-link'
 import { probePreferenceReason } from '../client-model/player-preferences'
 import { usePlayerPreferences } from '../shell/player-preferences-context'
 import { scanTargetBlocker } from './phalanx-model'
@@ -275,7 +275,13 @@ export function Galaxy({
           Loading system…
         </p>
       )}
-      {data?.salvage_open && <SalvageBriefing model={model} origin={origin} />}
+      {(data?.salvage_open || (wormhole && opening.salvage)) && (
+        <MissionLink
+          universe={universe}
+          origin={origin}
+          map={{ galaxy, system }}
+        />
+      )}
       {valid && tutorial.error && (
         <div className={tutorial.data ? styles.loading : styles.error}>
           <p role={tutorial.data ? 'status' : 'alert'}>

@@ -279,6 +279,8 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     );
     let start: Coordinates = serde_json::from_value(log["field"].clone()).unwrap();
     let rich: Coordinates = serde_json::from_value(log["rich"].clone()).unwrap();
+    assert_eq!(log["buoy"], Value::Null);
+    assert_eq!(log["hunt_complete"], false);
     assert!(start.system.abs_diff(40) <= 1 && (5..=10).contains(&rich.system.abs_diff(40)));
     let (field, station, buoy): (Uuid, Uuid, Value) = sqlx::query_as(
         "SELECT field,station,buoy FROM s001_salvage_fields WHERE sponsor=$1 AND tier='starter'",
@@ -388,6 +390,13 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .opening_salvage(b, SalvageAction::Briefing)
         .await
         .unwrap();
+    assert_eq!(log["buoy"], buoy);
+    let neighbor = c
+        .store
+        .opening_salvage(scout, SalvageAction::Briefing)
+        .await
+        .unwrap();
+    assert_eq!(neighbor["buoy"], Value::Null);
     let tile = log["artifacts"][0]["id"].as_str().unwrap().parse().unwrap();
     assert_eq!(log["artifacts"].as_array().unwrap().len(), 1);
     let target = MissionDestination::Body {
@@ -441,6 +450,20 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     c.at(raid.due_at).await;
     let battle = c.report("Combat", raid.id).await;
     assert_eq!(battle["outcome"], "AttackerVictory");
+    assert_eq!(
+        c.store
+            .opening_salvage(b, SalvageAction::Briefing)
+            .await
+            .unwrap()["hunt_complete"],
+        true
+    );
+    assert_eq!(
+        c.store
+            .opening_salvage(scout, SalvageAction::Briefing)
+            .await
+            .unwrap()["hunt_complete"],
+        false
+    );
     let letter:String=sqlx::query_scalar("SELECT m.body FROM s001_salvage_hunts h JOIN conversation_messages m ON m.id=h.message WHERE h.player=$1").bind(player).fetch_one(&c.pool).await.unwrap();
     assert!(
         letter.contains("tug frequency")
@@ -519,6 +542,14 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .await
         .unwrap();
     assert_eq!(log["fixes"].as_array().unwrap().len(), 2);
+    assert_eq!(log["fixes"][0]["yours"], true);
+    assert_eq!(
+        c.store
+            .opening_salvage(scout, SalvageAction::Briefing)
+            .await
+            .unwrap()["fixes"][0]["yours"],
+        false
+    );
     assert_eq!(log["artifacts"][0]["used"], true);
     assert_eq!(
         c.report("Returned", survey.id).await["route_observation"]["fixes"],

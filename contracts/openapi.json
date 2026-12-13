@@ -32806,6 +32806,9 @@
                 },
                 "at": {
                   "type": "integer"
+                },
+                "yours": {
+                  "type": "boolean"
                 }
               },
               "additionalProperties": false
@@ -32844,6 +32847,32 @@
             "type": "boolean"
           },
           "rich_available": {
+            "type": "boolean"
+          },
+          "buoy": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "coordinates"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "coordinates": {
+                    "$ref": "#/components/schemas/Coordinates"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hunt_complete": {
             "type": "boolean"
           }
         },

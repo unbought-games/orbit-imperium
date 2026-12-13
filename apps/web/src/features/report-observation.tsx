@@ -211,6 +211,7 @@ function Risk({ value }: { value: unknown }) {
   )
 }
 type ObservationProps = {
+  missionOrigin?: string
   siteName?: string
   payload: RecordValue
   viewer?: string
@@ -229,6 +230,7 @@ export function ReportObservation(props: ObservationProps) {
   )
 }
 function ReportObservationContent({
+  missionOrigin,
   payload,
   siteName,
   viewer,
@@ -605,63 +607,66 @@ function ReportObservationContent({
             : styles.observation
         }
       >
-        <Text>
-          {kind === 'Delivered' || payload.origin_coordinates ? (
-            <>
-              {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
-              {kind === 'Delivered' &&
-                typeof payload.origin_name === 'string' &&
-                `${payload.origin_name} `}
-              <CoordinateLink
-                at={
-                  kind === 'Delivered'
-                    ? payload.origin
-                    : payload.origin_coordinates
-                }
-                target={payload.origin_kind === 'Moon' ? 'moon' : 'planet'}
-                label="origin"
-              />
-              {kind === 'Returned' || kind === 'Recalled' ? ' ← ' : ' → '}
-              {kind === 'Delivered' &&
-                typeof payload.target_name === 'string' &&
-                `${payload.target_name} `}
-              {record(payload.destination).type === 'Site' ? (
-                <span>{siteName ?? 'Personal site'} · private operation</span>
-              ) : (
+        {!payload.route_observation && (
+          <Text>
+            {kind === 'Delivered' || payload.origin_coordinates ? (
+              <>
+                {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
+                {kind === 'Delivered' &&
+                  typeof payload.origin_name === 'string' &&
+                  `${payload.origin_name} `}
                 <CoordinateLink
                   at={
                     kind === 'Delivered'
-                      ? payload.target
-                      : payload.destination_coordinates
+                      ? payload.origin
+                      : payload.origin_coordinates
                   }
-                  target={
-                    payload.target_kind === 'Moon' ||
-                    (
-                      payload.destination as
-                        | { expected_kind?: string }
-                        | undefined
-                    )?.expected_kind === 'Moon'
-                      ? 'moon'
-                      : kind === 'Harvested'
-                        ? 'debris'
-                        : 'planet'
-                  }
-                  label="destination"
+                  target={payload.origin_kind === 'Moon' ? 'moon' : 'planet'}
+                  label="origin"
                 />
-              )}
-            </>
-          ) : payload.target ? (
-            <>
-              {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
-              {'Destination '}
-              <CoordinateLink at={payload.target} label="destination" />
-            </>
-          ) : (
-            reportKindLabel(text(kind))
-          )}
-        </Text>
+                {kind === 'Returned' || kind === 'Recalled' ? ' ← ' : ' → '}
+                {kind === 'Delivered' &&
+                  typeof payload.target_name === 'string' &&
+                  `${payload.target_name} `}
+                {record(payload.destination).type === 'Site' ? (
+                  <span>{siteName ?? 'Personal site'} · private operation</span>
+                ) : (
+                  <CoordinateLink
+                    at={
+                      kind === 'Delivered'
+                        ? payload.target
+                        : payload.destination_coordinates
+                    }
+                    target={
+                      payload.target_kind === 'Moon' ||
+                      (
+                        payload.destination as
+                          | { expected_kind?: string }
+                          | undefined
+                      )?.expected_kind === 'Moon'
+                        ? 'moon'
+                        : kind === 'Harvested'
+                          ? 'debris'
+                          : 'planet'
+                    }
+                    label="destination"
+                  />
+                )}
+              </>
+            ) : payload.target ? (
+              <>
+                {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
+                {'Destination '}
+                <CoordinateLink at={payload.target} label="destination" />
+              </>
+            ) : (
+              reportKindLabel(text(kind))
+            )}
+          </Text>
+        )}
         {Boolean(payload.salvage || payload.route_observation) && (
           <SalvageReport
+            origin={missionOrigin}
             payload={payload as components['schemas']['MissionOutcomePayload4']}
           />
         )}
@@ -679,18 +684,20 @@ function ReportObservationContent({
             )}
           </>
         )}
-        {'cargo' in payload && (kind !== 'Harvested' || !payload.harvested) && (
-          <>
-            <Heading level={3}>
-              {kind === 'Delivered' ||
-              kind === 'Deployed' ||
-              kind === 'Returned'
-                ? 'Delivered resources'
-                : 'Carried resources'}
-            </Heading>
-            {renderResources(payload.cargo)}
-          </>
-        )}
+        {!payload.route_observation &&
+          'cargo' in payload &&
+          (kind !== 'Harvested' || !payload.harvested) && (
+            <>
+              <Heading level={3}>
+                {kind === 'Delivered' ||
+                kind === 'Deployed' ||
+                kind === 'Returned'
+                  ? 'Delivered resources'
+                  : 'Carried resources'}
+              </Heading>
+              {renderResources(payload.cargo)}
+            </>
+          )}
         {kind === 'Returned' && record(payload.destination).type === 'Site' && (
           <Text>
             This cargo reached the fleet’s return destination. Directive rewards

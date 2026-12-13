@@ -1,30 +1,578 @@
 .log {
-  border-bottom: 1px solid var(--border);
-  padding-inline: var(--space-3);
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  scroll-margin-top: var(--shell-header-height, 0px);
+  padding-block-end: 6rem;
 }
-.briefing {
+.nav,
+.banner,
+.banner > span:last-child,
+.logLink > span,
+.kicker,
+.actions,
+.relief,
+.waiting,
+.success,
+.tracking {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.nav {
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+  padding-inline: var(--space-2);
+}
+.nav a {
+  gap: var(--space-2);
+  text-decoration: none;
+}
+.nav a:hover,
+.banner:hover > span:last-child {
+  text-decoration: underline;
+}
+.banner {
+  width: 100%;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4) var(--space-3)
+    clamp(112px, 13vw, 154px);
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0,
+      #0a1a27 clamp(112px, 13vw, 154px),
+      #122938
+    ),
+    url('../opening/wormhole.webp') -35px center/184px auto no-repeat;
+  border-bottom: 1px solid var(--border-accent);
+  text-decoration: none;
+  justify-content: space-between;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted);
+}
+.banner strong {
+  display: block;
+  font: normal var(--font-size-lg) / 1.3 var(--font-editorial);
+  color: var(--champagne-light);
+}
+.banner > span:last-child,
+.logLink {
+  color: var(--ice);
+  font-weight: 650;
+  flex-shrink: 0;
+}
+.hero,
+.report {
+  background:
+    linear-gradient(90deg, #091925 0%, #091925ef 40%, #09192500 73%),
+    url('../opening/wormhole.webp') right -8cqw center / 59% auto no-repeat,
+    #020405;
+  padding: clamp(18px, 3.4cqw, 38px);
+  border-block: 1px solid var(--border-accent);
+}
+.log p,
+.log h3,
+.report p {
+  margin: 0;
+}
+.hero h2 {
+  font: normal clamp(28px, 4.5cqw, 46px) / 1.08 var(--font-editorial);
+  margin: var(--space-3) 0;
+  color: var(--champagne-light);
+}
+.hero p {
+  width: 60%;
+  text-wrap: pretty;
+  line-height: 1.5;
+  color: var(--text);
+}
+.kicker {
+  color: var(--champagne);
+  font-size: var(--font-size-xs);
+  text-transform: uppercase;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+}
+.content {
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+.content strong,
+.content h3 {
+  color: var(--text);
+}
+.content .region {
+  min-height: 0;
+}
+.content > [role] {
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 2px solid var(--ice);
+  background: var(--surface);
+}
+.content > [role='alert'] {
+  border-color: var(--danger);
+}
+.missions,
+.extras {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
-  align-items: start;
-  gap: var(--space-5) var(--space-6);
-  padding-block: var(--space-2) var(--space-5);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-block-start: var(--space-4);
 }
-.briefing section,
+.missions > section,
+.extras > section {
+  border: 1px solid var(--border-navigation);
+  background: linear-gradient(160deg, #112635, #0b1c27 75%);
+  min-width: 0;
+}
+.scene {
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--border-navigation);
+  position: relative;
+  background:
+    linear-gradient(110deg, #302b2355, transparent),
+    radial-gradient(ellipse at right, #8063426b, transparent 65%);
+  isolation: isolate;
+  overflow: hidden;
+}
+.scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/art/atlas/objects/recycler-320.webp') right 12px center/36%
+    auto no-repeat;
+  mask-image: linear-gradient(90deg, transparent 56%, #000 79%);
+}
+.survey .scene {
+  background: radial-gradient(ellipse at right, #315878, transparent 82%);
+}
+.survey .scene::after {
+  background-image: url('/art/atlas/objects/espionage-probe-320.webp');
+}
+.survey .kicker,
+.survey .progress {
+  color: var(--ice);
+}
+.scene h3 {
+  font: normal clamp(23px, 2.75cqw, 30px) / 1.18 var(--font-editorial);
+  text-shadow: 0 2px 6px #03121c;
+  margin-top: var(--space-2);
+  max-width: 76%;
+}
+.body,
+.extras > section {
+  padding: var(--space-4) var(--space-5);
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+.field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  border-block-start: 1px solid var(--border-navigation);
+  min-height: 68px;
+  padding-block: var(--space-2);
+}
+.field strong {
+  display: block;
+}
+.field[data-cleared] img {
+  filter: grayscale(1);
+  opacity: 0.45;
+}
+.hunt,
+.waiting,
+.tracking {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: var(--space-3);
+}
+.hunt strong {
+  color: var(--champagne-light);
+}
+.hunt p,
+.waiting p {
+  margin-top: var(--space-1);
+}
+.hunt button {
+  margin-top: var(--space-2);
+}
+.track {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  margin: 0 0 var(--space-1);
+  text-align: center;
+}
+.track li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  position: relative;
+  padding-inline: 2px;
+  font-size: var(--font-size-sm);
+  --mark: var(--ice);
+}
+.track li[data-state='mapped'] {
+  --mark: var(--report-win);
+}
+.track li[data-state='waiting'] {
+  --mark: var(--champagne);
+}
+.track li::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  height: 1px;
+  background: var(--border-control);
+  inset-inline: 0;
+}
+.track li:first-child::before {
+  left: 50%;
+}
+.track li:last-child::before {
+  right: 50%;
+}
+.node {
+  display: grid;
+  place-items: center;
+  position: relative;
+  color: var(--mark);
+  width: 33px;
+  height: 33px;
+  background: #09202b;
+  border-radius: 50%;
+  border: 1px solid;
+  box-shadow:
+    0 0 0 4px #0e212f,
+    inset 0 0 12px color-mix(in srgb, var(--mark) 22%, transparent);
+  margin-bottom: var(--space-2);
+}
+.track li > span:last-child {
+  color: var(--mark);
+  max-width: 100%;
+}
+.actions,
+.tracking {
+  flex-wrap: wrap;
+}
+.tracking a {
+  margin-left: auto;
+}
+.waiting {
+  align-items: flex-start;
+}
+.waiting svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--champagne);
+}
+.waiting strong {
+  color: var(--champagne-light);
+  font-size: var(--font-size-base);
+}
+.body .success {
+  color: var(--report-win);
+}
+.relief {
+  background: linear-gradient(100deg, #302d27, #19282e);
+  border-bottom: 1px solid var(--border-accent);
+  padding: var(--space-4) var(--space-5);
+  gap: var(--space-4);
+}
+.relief svg {
+  color: var(--champagne);
+  flex-shrink: 0;
+}
+.relief button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
 .artifact {
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border-navigation);
+  padding-top: var(--space-3);
+}
+.extras:empty {
+  display: none;
+}
+.report {
+  padding: var(--space-4);
+  background-size:
+    auto,
+    auto,
+    430px auto;
+  background-position:
+    center,
+    center,
+    right -76px top -32px;
+  background-image:
+    linear-gradient(
+      0deg,
+      #0c2130 calc(100% - 198px),
+      transparent calc(100% - 128px)
+    ),
+    linear-gradient(105deg, #0c2130 66%, transparent 93%),
+    url('../opening/wormhole.webp');
+  background-color: var(--surface-page);
+  background-repeat: no-repeat;
   display: grid;
   justify-items: start;
   gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-size: var(--font-size-sm);
 }
-.briefing :is(h3, p) {
-  margin: 0;
+.report > strong {
+  font: normal var(--font-size-xl) / 1.15 var(--font-editorial);
+  color: var(--champagne-light);
 }
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+.report p {
+  color: var(--text-muted);
+  max-width: 65ch;
+  text-shadow: 0 1px 3px #030a12;
 }
-@media (min-width: 768px) {
-  .log {
+@container (max-width: 755px) {
+  .missions,
+  .extras {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .hero p {
+    width: 70%;
+    font-size: var(--font-size-sm);
+  }
+  .hero h2 {
+    max-width: 68%;
+  }
+  .scene {
+    padding: var(--space-4);
+  }
+  .body,
+  .extras > section {
+    padding: var(--space-4);
+  }
+}
+@container (max-width: 560px) {
+  .hero {
+    background-image:
+      linear-gradient(0deg, #091925 20%, #091925d9 45%, transparent 66%),
+      linear-gradient(90deg, #091925 12%, transparent 78%),
+      url('../opening/wormhole.webp');
+    background-size:
+      auto,
+      auto,
+      106% auto;
+    background-position:
+      center,
+      center,
+      right -31cqw top -10cqw;
+  }
+  .hero p {
+    width: 100%;
+    margin-top: var(--space-4);
+  }
+  .hero h2 {
+    max-width: 65%;
+    font-size: 32px;
+  }
+  .hero .kicker {
+    font-size: 11px;
+  }
+  .scene h3 {
+    font-size: 22px;
+  }
+  .field {
+    gap: var(--space-2);
+  }
+  .field img {
+    width: 36px;
+    height: 36px;
+  }
+  .relief {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-2);
+  }
+  .relief button {
+    grid-column: 2;
+    margin-left: 0;
+    justify-self: start;
+  }
+  .log .track li {
+    font-size: var(--font-size-xs);
+  }
+  .log .track {
     padding-inline: 0;
+  }
+}
+@media (max-width: 767px) {
+  .banner {
+    display: grid;
+    gap: var(--space-1);
+    padding: var(--space-3) var(--space-3) var(--space-3) 88px;
+    background-position:
+      center,
+      -34px center;
+    background-size:
+      auto,
+      160px auto;
+  }
+  .banner strong {
+    font-size: var(--font-size-base);
+  }
+  .missions,
+  .extras {
+    margin-block-start: var(--space-3);
+  }
+}
+@media (max-width: 360px) {
+  .field {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .field img {
+    display: none;
+  }
+}
+
+.jump {
+  display: none;
+}
+.missions > section {
+  scroll-margin-top: calc(var(--shell-header-height, 0px) + var(--space-3));
+}
+@media (max-width: 1023px) {
+  .jump {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: space-evenly;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .jump button {
+    color: var(--ice);
+    min-height: var(--control-size);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 600px) {
+  .hero {
+    padding: var(--space-3) var(--space-4);
+    background-size:
+      auto,
+      46% auto;
+    background-position:
+      center,
+      right 0 center;
+  }
+  .hero h2 {
+    margin: var(--space-1) 0;
+    font-size: 26px;
+  }
+  .hero p {
+    font-size: var(--font-size-sm);
+    width: 62%;
+  }
+  .log {
+    margin-inline-end: 110px;
+  }
+  .log .missions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .log .scene h3 {
+    font-size: 20px;
+    max-width: 72%;
+  }
+  .log .body {
+    padding: var(--space-3);
+  }
+  .log .field img {
+    display: none;
+  }
+  .log .field {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .log .track li {
+    font-size: var(--font-size-xs);
+  }
+}
+
+.log :is(button, a),
+.logLink {
+  scroll-margin-block: var(--shell-header-height, 64px) 7rem;
+}
+.observed {
+  font-size: var(--font-size-xs);
+  color: var(--text-muted);
+}
+@container (max-width:700px) {
+  .report {
+    background-image:
+      linear-gradient(0deg, #0c2130 calc(100% - 95px), transparent),
+      linear-gradient(90deg, #0c2130 57%, transparent 99%),
+      url('../opening/wormhole.webp');
+    background-size:
+      auto,
+      auto,
+      236px auto;
+    background-position:
+      center,
+      center,
+      right -65px top -22px;
+  }
+  .report > strong {
+    max-width: 80%;
+  }
+}
+@media (max-width: 767px) {
+  .jump {
+    position: fixed;
+    inset: auto 0 calc(72px + env(safe-area-inset-bottom));
+    padding-inline: var(--space-2) 142px;
+    min-height: 58px;
+    z-index: 8;
+    border-top: 1px solid var(--border);
+    justify-content: space-around;
+  }
+  .jump button {
+    padding-inline: var(--space-1);
+  }
+  .jump button:first-child span {
+    display: none;
+  }
+  .jump button svg {
+    flex-shrink: 0;
+  }
+  .log {
+    padding-bottom: 9rem;
+  }
+}
+@media (max-width: 375px) {
+  .jump button svg {
+    display: none;
+  }
+}
+
+.guide {
+  margin-block-start: var(--space-3);
+  border-block: 1px solid var(--border-navigation);
+}
+.guide p {
+  margin: 0 0 var(--space-3);
+  max-width: 76ch;
+}
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 600px) {
+  .report {
+    padding: var(--space-3);
+    gap: var(--space-1);
+  }
+  .report p {
+    max-width: 72%;
   }
 }

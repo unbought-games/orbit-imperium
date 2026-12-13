@@ -10705,6 +10705,7 @@ export interface components {
                 angle: number;
                 player: string;
                 at: number;
+                yours?: boolean;
             }[];
             leads: {
                 coordinates: components["schemas"]["Coordinates"];
@@ -10715,6 +10716,11 @@ export interface components {
             window_remaining_ms: number;
             field_available: boolean;
             rich_available: boolean;
+            buoy?: {
+                name: string;
+                coordinates: components["schemas"]["Coordinates"];
+            } | null;
+            hunt_complete?: boolean;
         };
         S001SalvageAction: {
             /** @enum {string} */

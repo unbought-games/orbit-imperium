@@ -2,7 +2,27 @@ import { useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { AuthContext } from '../../shell/auth-context'
 import { Button } from '../../ui/button'
+import {
+  ArrowLeft,
+  Orbit,
+  PackageOpen,
+  Crosshair,
+  RadioTower,
+} from 'lucide-react'
+import { useSearch } from '@tanstack/react-router'
+import { useGameScreen } from '../../shell/screen-context'
+import { galaxyTarget } from '../../shell/galaxy-location'
+import { Link } from '../../ui/link'
+import { missionHash } from './log-link'
 import { Disclosure } from '../../ui/disclosure'
+import { LoadingRegion } from '../../ui/loading-region'
+import { probeAvailability } from '../../client-model/galaxy-fleets'
+import { activeGameplayBanUntil } from '../../client-model/game-projection'
+import { fleetSummaryRows } from '../command-hud/fleet-summary'
+import { SupporterIdentity } from '../supporter-identity'
+import { Fields } from './fields'
+import { RouteChart } from './route-chart'
+import { surveyChart } from './survey'
 import { Heading, Text } from '../../ui/typography'
 import { ErrorDetails } from '../../ui/error-details'
 import type { Coordinator } from '../../client-model/coordinator'
@@ -19,38 +39,44 @@ import {
 } from './actions'
 import styles from './briefing.module.css'
 
-export function SalvageBriefing({
-  model,
-  origin,
-}: {
-  model: Coordinator
-  origin: string
-}) {
-  const [open, setOpen] = useState(
-    () =>
-      typeof window !== 'undefined' && window.location.hash === '#salvage-log',
-  )
+export function SalvageBriefing({ origin }: { origin: string }) {
+  const { model, universeName: universe } = useGameScreen()
   const auth = useContext(AuthContext)
   const binding = useStore(model.store, (s) => s.binding)
+  const { galaxy, system } = useSearch({ strict: false })
   if (auth?.runtime.status !== 'authenticated' || !binding) return null
   return (
-    <Disclosure
-      id="salvage-log"
-      open={open}
+    <section
+      id={missionHash}
+      tabIndex={-1}
       className={styles.log}
-      summary="Salvage log and route chart"
-      onToggle={(event) => setOpen(event.currentTarget.open)}
+      aria-label="System 101 mission log"
     >
-      {open && (
-        <BriefingReader
-          key={binding.epoch + binding.player + origin}
-          model={model}
-          binding={binding}
-          csrf={auth.runtime.session.csrf}
-          origin={origin}
-        />
-      )}
-    </Disclosure>
+      <div className={styles.nav}>
+        <Link {...galaxyTarget(universe, origin, { galaxy, system })}>
+          <ArrowLeft size={16} aria-hidden /> Galaxy
+        </Link>
+        <Link {...galaxyTarget(universe, origin, { galaxy: 1, system: 101 })}>
+          <Orbit size={16} aria-hidden /> View wormhole
+        </Link>
+      </div>
+      <header className={styles.hero}>
+        <div className={styles.kicker}>Andromeda · Mission log</div>
+        <Heading level={2}>System 101</Heading>
+        <p>
+          Wreckage is spilling through the wormhole. The Sons have marked it as
+          theirs. Salvage what you can or send a probe to map the crossing.
+        </p>
+      </header>
+      <BriefingReader
+        key={binding.epoch + binding.player + origin}
+        model={model}
+        binding={binding}
+        origin={origin}
+        universe={universe}
+        csrf={auth.runtime.session.csrf}
+      />
+    </section>
   )
 }
 
@@ -59,11 +85,13 @@ function BriefingReader({
   binding,
   csrf,
   origin,
+  universe,
 }: {
   model: Coordinator
+  origin: string
+  universe: string
   binding: Binding
   csrf: string
-  origin: string
 }) {
   const [data, setData] = useState<Briefing>()
   const [busy, setBusy] = useState(false)
@@ -72,10 +100,12 @@ function BriefingReader({
   const [problem, setProblem] = useState<{ op: string; condition: string }>()
   const [reload, setReload] = useState(0)
   const [departure, setDeparture] = useState<string>()
-  const revision = useStore(model.store, (s) => s.view?.viewer_revision)
-  const attempt = useStore(model.store, (s) =>
-    departure ? s.attempts.get(attemptKey(binding, departure)) : undefined,
-  )
+  const state = useStore(model.store)
+  const revision = state.view?.viewer_revision
+  const readOnly = activeGameplayBanUntil(state) !== null
+  const attempt = departure
+    ? state.attempts.get(attemptKey(binding, departure))
+    : undefined
   const version = useRef(0)
   useEffect(() => {
     let live = true
@@ -98,13 +128,13 @@ function BriefingReader({
     }
   }, [binding, csrf, revision, reload])
   useEffect(() => {
-    if (!data) return
+    if (!data || problem || busy) return
     const timer = setTimeout(
       () => setReload((n) => n + 1),
-      data.window_remaining_ms + 100,
+      Math.min(data.window_remaining_ms + 100, 30_000),
     )
     return () => clearTimeout(timer)
-  }, [data])
+  }, [data, problem, busy])
   async function act(action: Action | number) {
     if (held.current) return
     held.current = true
@@ -112,10 +142,11 @@ function BriefingReader({
     setBusy(true)
     setProblem(undefined)
     setNotice('')
+    setDeparture(undefined)
     try {
       if (typeof action === 'number') {
         setDeparture(await sendSurvey(model, binding, origin, action))
-        setNotice('Probe departure submitted. Track the flight in Fleets.')
+        setReload((n) => n + 1)
       } else {
         const next = await briefing(binding, csrf, action)
         setData(next)
@@ -124,10 +155,10 @@ function BriefingReader({
           !next.artifacts.find((a) => a.id === action.artifact)?.used
         )
           setNotice(
-            'No loaded tender is available to decode. Your bearing is still aboard.',
+            'No new supply ship is in flight. You still have your bearing.',
           )
         if (action.type === 'ClaimRelief')
-          setNotice('Your relief flotilla has arrived.')
+          setNotice('Your relief ships have arrived at your first planet.')
       }
     } catch (error) {
       setProblem({
@@ -140,15 +171,29 @@ function BriefingReader({
     }
   }
   return (
-    <>
-      {data ? (
-        <BriefingContents data={data} busy={busy} act={act} />
-      ) : (
-        !problem && <Text>Reading the salvage log…</Text>
-      )}
-      {notice && attempt?.status !== 'rejected' && (
-        <p role="status">{notice}</p>
-      )}
+    <div className={styles.content}>
+      {notice && <p role="status">{notice}</p>}
+      <LoadingRegion
+        className={styles.region}
+        loading={!data && !problem}
+        label="Reading the salvage log…"
+      >
+        {data && (
+          <BriefingContents
+            data={data}
+            busy={busy || readOnly || !!problem}
+            act={act}
+            chart={surveyChart(data, fleetSummaryRows(state))}
+            blocker={
+              readOnly
+                ? 'Gameplay is paused.'
+                : probeAvailability(state, origin)
+            }
+            universe={universe}
+            origin={origin}
+          />
+        )}
+      </LoadingRegion>
       {attempt?.receipt?.status === 'Rejected' && (
         <div role="alert">
           {dispatchFailure(attempt.receipt.code)}
@@ -160,7 +205,7 @@ function BriefingReader({
       {problem && (
         <div role="alert">
           <Text>
-            We couldn’t confirm the salvage update. Refresh the log before
+            We couldn’t confirm the mission update. Refresh the log before
             trying again.
           </Text>
           <Button
@@ -180,170 +225,195 @@ function BriefingReader({
           />
         </div>
       )}
-    </>
+    </div>
   )
 }
 
-export function BriefingContents({
+function showObjective(id: string) {
+  const objective = document.getElementById(id)
+  objective?.focus({ preventScroll: true })
+  objective?.scrollIntoView({ block: 'start' })
+}
+
+function BriefingContents({
   data,
   busy,
   act,
+  universe,
+  origin,
+  chart,
+  blocker,
 }: {
+  universe: string
+  origin: string
   data: Briefing
   busy: boolean
   act: (action: Action | number) => void
+  chart: ReturnType<typeof surveyChart>
+  blocker: string | null
 }) {
-  const angles = [data.first_angle, data.first_angle + 1].filter(
-    (angle) => !data.fixes.some((f) => f.angle === angle),
-  )
   return (
-    <div className={styles.briefing}>
-      <section>
-        <Heading level={3}>Public salvage fields</Heading>
-        {data.field && (
-          <Text>
-            {data.field_available ? (
-              <>
-                Starter field{' '}
-                <CoordinateLink target="debris" at={data.field} inline />
-              </>
-            ) : (
-              'Starter field cleared'
-            )}{' '}
-            ·{' '}
-            {data.rich_available ? (
-              <>
-                Rich field{' '}
-                <CoordinateLink target="debris" at={data.rich} inline />
-              </>
-            ) : (
-              'Rich field cleared'
-            )}
-          </Text>
-        )}
-        {data.relief_open && !data.relief_claimed && (
-          <>
-            <Text>
-              Your relief flotilla carries two recyclers, three probes, two
-              small cargos and fuel.
-            </Text>
-            <Button
-              disabled={busy}
-              onClick={() => act({ type: 'ClaimRelief' })}
-            >
-              Claim relief flotilla
-            </Button>
-          </>
-        )}
-      </section>
-      <section>
-        <Heading level={3}>Route chart</Heading>
-        <Text>
-          {data.fixes.length} of 4 fixes recorded. Each fix adds 2.5 percentage
-          points to the crossing odds.
-        </Text>
-        {data.fixes.map((f) => (
-          <Text key={f.angle}>
-            Angle {f.angle} · {f.player}
-          </Text>
-        ))}
-        {angles.length > 0 ? (
-          <>
-            <Text>
-              Send one probe to System 101. Its observation is recorded when it
-              returns.
-            </Text>
-            <div className={styles.actions}>
-              {angles.map((a) => (
-                <Button
-                  key={a}
-                  size="small"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => act(a)}
-                >
-                  Probe angle {a}
-                </Button>
-              ))}
-            </div>
-          </>
-        ) : (
-          data.fixes.length < 4 && (
-            <Text>
-              The next pair of angles opens in{' '}
-              {Math.ceil(data.window_remaining_ms / 60000)} minutes.
-            </Text>
-          )
-        )}
-      </section>
-      {data.artifacts.length > 0 && (
-        <section>
-          <Heading level={3}>Recovered artifacts</Heading>
-          {data.artifacts.map((a) => (
-            <div key={a.id} className={styles.artifact}>
-              <strong>{artifactNames[a.kind]}</strong>
-              {a.used ? (
-                <Text>
-                  {a.kind === 'tile'
-                    ? 'Used on the route chart.'
-                    : 'Used to decode a tender flight.'}
-                </Text>
-              ) : a.flying ? (
-                <Text>Aboard a survey probe.</Text>
-              ) : a.kind === 'reel' ? (
-                <Text>Stored for repairs.</Text>
-              ) : a.kind === 'bearing' ? (
-                <Button
-                  size="small"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => act({ type: 'Decode', artifact: a.id })}
-                >
-                  Spend one bearing to locate a loaded tender
-                </Button>
-              ) : a.mounted ? (
-                <Button
-                  size="small"
-                  variant="secondary"
-                  disabled={busy}
-                  onClick={() => act({ type: 'Unmount', artifact: a.id })}
-                >
-                  Remove tile from next probe
-                </Button>
-              ) : (
-                <Button
-                  size="small"
-                  variant="secondary"
-                  disabled={
-                    busy ||
-                    angles.length !== 2 ||
-                    data.artifacts.some((a) => a.mounted)
-                  }
-                  onClick={() => act({ type: 'Mount', artifact: a.id })}
-                >
-                  Mount one tile to chart both angles
-                </Button>
-              )}
-            </div>
-          ))}
-        </section>
+    <>
+      <nav className={styles.jump} aria-label="Mission objectives">
+        <Button
+          variant="ghost"
+          size="small"
+          onClick={() => showObjective('salvage-fields')}
+        >
+          <Crosshair size={16} aria-hidden /> Salvage<span>&amp; hunt</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="small"
+          onClick={() => showObjective('survey-chart')}
+        >
+          <RadioTower size={16} aria-hidden /> Chart · {chart.recorded}/4
+        </Button>
+      </nav>
+      {data.relief_open && !data.relief_claimed && (
+        <div className={styles.relief}>
+          <PackageOpen size={24} aria-hidden />
+          <div>
+            <strong>Relief fleet ready</strong>
+            <p>
+              Claim 2 recyclers, 3 probes, 2 small cargos and fuel at your first
+              planet.
+            </p>
+          </div>
+          <Button
+            size="small"
+            disabled={busy}
+            onClick={() => act({ type: 'ClaimRelief' })}
+          >
+            Claim relief fleet
+          </Button>
+        </div>
       )}
-      {data.leads.length > 0 && (
-        <section>
-          <Heading level={3}>Decoded tender flights</Heading>
-          {data.leads.map((lead) => (
-            <Text key={lead.arrival + lead.player}>
-              {lead.player} decoded a delivery to{' '}
-              <CoordinateLink at={lead.coordinates} inline /> · Landing{' '}
-              {new Date(lead.arrival)
-                .toISOString()
-                .slice(0, 19)
-                .replace('T', ' ')}{' '}
-              UTC
-            </Text>
-          ))}
-        </section>
-      )}
-    </div>
+      <div className={styles.missions}>
+        <Fields data={data} />
+        <RouteChart
+          chart={chart}
+          data={data}
+          busy={busy}
+          blocker={blocker}
+          launch={act}
+          universe={universe}
+          origin={origin}
+        />
+      </div>
+      <div className={styles.extras}>
+        {data.artifacts.length > 0 && (
+          <section>
+            <Heading level={3}>Your recovered artifacts</Heading>
+            {data.artifacts.map((a) => (
+              <div key={a.id} className={styles.artifact}>
+                <strong>{artifactNames[a.kind]}</strong>
+                {a.kind === 'tile' &&
+                  !a.used &&
+                  !a.flying &&
+                  !a.mounted &&
+                  chart.current.length !== 2 && (
+                    <p>
+                      One tile lets one probe map two angles. Both must be open
+                      and unmapped.
+                    </p>
+                  )}
+                {a.used ? (
+                  <Text>
+                    {a.kind === 'tile'
+                      ? 'Used on the route chart.'
+                      : 'Used to locate a supply ship.'}
+                  </Text>
+                ) : a.flying ? (
+                  <Text>Aboard a survey probe.</Text>
+                ) : a.kind === 'reel' ? (
+                  <Text>Stored for repairs.</Text>
+                ) : a.kind === 'bearing' ? (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => act({ type: 'Decode', artifact: a.id })}
+                  >
+                    Use bearing to locate a supply ship
+                  </Button>
+                ) : a.mounted ? (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={busy}
+                    onClick={() => act({ type: 'Unmount', artifact: a.id })}
+                  >
+                    Remove tile from next probe
+                  </Button>
+                ) : (
+                  <Button
+                    size="small"
+                    variant="secondary"
+                    disabled={
+                      busy ||
+                      chart.current.length !== 2 ||
+                      data.artifacts.some((a) => a.mounted)
+                    }
+                    onClick={() => act({ type: 'Mount', artifact: a.id })}
+                  >
+                    Mount one tile to chart both angles
+                  </Button>
+                )}
+              </div>
+            ))}
+          </section>
+        )}
+        {data.leads.length > 0 && (
+          <section>
+            <Heading level={3}>Sons supply flights</Heading>
+            <p>
+              Captains share these routes. Scout the destination before raiding.
+              Ships can be recalled.
+            </p>
+            {data.leads.map((lead) => (
+              <Text key={lead.arrival + lead.player}>
+                <SupporterIdentity name={lead.player} /> decoded a delivery to{' '}
+                <CoordinateLink at={lead.coordinates} inline /> · Scheduled
+                arrival{' '}
+                {new Date(lead.arrival)
+                  .toISOString()
+                  .slice(0, 19)
+                  .replace('T', ' ')}{' '}
+                UTC
+              </Text>
+            ))}
+          </section>
+        )}
+      </div>
+      <Disclosure
+        className={styles.guide}
+        summary="Field guide · How the expedition works"
+      >
+        <p>
+          <strong>What comes through?</strong> For the first seven days, new
+          wreckage appears daily near active empires. Rich fields start with
+          five times the resources of starter fields. Anyone can collect them.
+        </p>
+        <p>
+          <strong>Who are the Sons?</strong> Their crews mark wrecks with claim
+          buoys. Your first successful starter harvest reveals a station. Scout
+          it, check the defenders in your espionage report and decide whether to
+          risk a raid.
+        </p>
+        <p>
+          <strong>What can I find?</strong> Your first haul from each field has
+          a chance to bring back an artifact. A ceramic tile can map two angles
+          with one probe. A navigation bearing can reveal a supply flight to all
+          captains. Keep copper reels for repairs.
+        </p>
+        <p>
+          <strong>What does a survey do?</strong> Probes observe the entrance
+          from four angles. Two are open at a time, alternating every 30
+          minutes. The first probe back from each new angle improves the odds
+          for everyone. Mapping the route does not send your fleet through.
+        </p>
+      </Disclosure>
+    </>
   )
 }

@@ -1391,3 +1391,27 @@
   color: var(--hud);
   pointer-events: none;
 }
+
+/* Beside the mission shortcuts, clear of field and probe actions. */
+@media (max-width: 767px) {
+  .surface[data-mission-log] .hudLayer {
+    right: var(--space-2);
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  .surface[data-mission-log] .orbDock {
+    width: auto;
+    flex-direction: row-reverse;
+    gap: var(--space-1);
+  }
+  .surface[data-mission-log] .orb {
+    width: 54px;
+    height: 54px;
+  }
+  .surface[data-mission-log] .slotBadge {
+    margin: 0;
+  }
+  .surface[data-mission-log] .toasts {
+    bottom: 68px;
+    right: 0;
+  }
+}
