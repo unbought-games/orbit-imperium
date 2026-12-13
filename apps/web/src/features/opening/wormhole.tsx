@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import { useSetAtom } from 'jotai'
 import { Pause, Play } from 'lucide-react'
 import { useReducedMotion } from '../../ui/use-reduced-motion'
@@ -7,7 +7,22 @@ import { orbTranscript, signalPhase } from './signal'
 import styles from './wormhole.module.css'
 import sky from './wormhole.webp'
 
-export function Wormhole() {
+// Stagger the fragments along a cone facing the viewer. Fixed phases also
+// give the still exposure a complete spread on its very first frame.
+const fragments = Array.from(
+  { length: 54 },
+  (_, i) =>
+    ({
+      '--bearing': `${i * 137.5}deg`,
+      '--distance': `${19 + ((i * 7) % 15)}cqw`,
+      '--phase': `-${(((i * 23) % 54) / 54) * (12 + (i % 7))}s`,
+      '--period': `${12 + (i % 7)}s`,
+      '--spin': i % 2 ? '290deg' : '-230deg',
+      '--tilt': i % 5 ? '310deg' : '130deg',
+    }) as CSSProperties,
+)
+
+export function Wormhole({ salvage }: { salvage: boolean }) {
   const controls = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const [paused, setPaused] = useState(false)
@@ -43,6 +58,13 @@ export function Wormhole() {
       <figure className={styles.exposure} data-still={still || undefined}>
         <div className={styles.plate} aria-hidden="true">
           <img src={sky} alt="" width="1672" height="941" />
+          {salvage && (
+            <span className={styles.debris}>
+              {fragments.map((style, index) => (
+                <i key={index} style={style} />
+              ))}
+            </span>
+          )}
           <span className={styles.stars}>
             <i />
             <i />
@@ -54,6 +76,7 @@ export function Wormhole() {
         </figcaption>
       </figure>
       <p className={still ? styles.description : styles.srOnly}>
+        {salvage && 'Pieces of wreckage tumble out of the wormhole. '}
         The red points on opposite edges flash in sync. Twice, a pause, then
         once.
       </p>

@@ -241,7 +241,7 @@ export function Galaxy({
           )
         }
       />
-      {wormhole && <Wormhole />}
+      {wormhole && <Wormhole salvage={opening.salvage} />}
       {opening.failure && (address101 || (galaxy === 1 && system === 100)) && (
         <ErrorBannerMessage>
           <p role="alert">

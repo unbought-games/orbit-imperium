@@ -141,3 +141,94 @@
     scroll-margin-block-end: calc(108px + env(safe-area-inset-bottom));
   }
 }
+
+.debris {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  container-type: inline-size;
+}
+.debris i {
+  position: absolute;
+  top: 49.5%;
+  left: 49.6%;
+  transform-origin: left center;
+  transform: rotate(var(--bearing));
+}
+.debris i::after {
+  content: '';
+  position: absolute;
+  width: 1.45cqw;
+  aspect-ratio: 1.8;
+  background: linear-gradient(
+    160deg,
+    #fff0d6 12%,
+    #ac8660 18%,
+    #534331 45%,
+    #1a1819 46%,
+    #6c7785 90%
+  );
+  clip-path: polygon(
+    0 22%,
+    78% 0,
+    100% 43%,
+    88% 48%,
+    93% 70%,
+    30% 100%,
+    24% 73%,
+    6% 78%
+  );
+  animation: eject var(--period) cubic-bezier(0.35, 0.12, 0.75, 0.44)
+    var(--phase) infinite paused !important;
+}
+.debris i:nth-child(3n)::after {
+  width: 3.6cqw;
+  aspect-ratio: 2.3;
+  clip-path: polygon(
+    0 0,
+    70% 6%,
+    65% 21%,
+    95% 26%,
+    86% 48%,
+    100% 55%,
+    63% 95%,
+    20% 100%,
+    27% 78%,
+    14% 80%
+  );
+  background:
+    repeating-linear-gradient(80deg, transparent 0 17%, #05070a99 18% 21%),
+    linear-gradient(
+      #fff8ed 6%,
+      #9daab8 10%,
+      #333e50 42%,
+      #c89365 43%,
+      #44352b 54%,
+      #0d121d 58%,
+      #526171
+    );
+}
+.debris i:nth-child(4n)::after {
+  width: 0.85cqw;
+  background: linear-gradient(135deg, #fff, #97bbdb 46%, #425571 55%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .exposure:not([data-still]) .debris i::after {
+    animation-play-state: running !important;
+  }
+}
+@keyframes eject {
+  from {
+    opacity: 0;
+    transform: translateX(0) scale(0.08) rotate(0deg);
+  }
+  30%,
+  88% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateX(var(--distance)) scale(1.85) rotate(var(--spin))
+      rotateX(var(--tilt));
+  }
+}
