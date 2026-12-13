@@ -284,6 +284,7 @@ test('data-only installed registry loads a second independently authored package
     { id: 'orbit-base-recycler-small-cargo', revision: 'v1' },
     { id: 'orbit-base-recycler-light-fighter', revision: 'v1' },
     { id: 'orbit-base-recycler-heavy-fighter', revision: 'v1' },
+    { id: 'orbit-base-espionage-probe', revision: 'v1' },
   ])
   for (const entries of [
     [{ id: '../escape', revision: 'v1' }],
@@ -517,7 +518,25 @@ test('Orbit Base reconstructs its approved master and dyes armor without coating
   }
 })
 
-for (const [id, revision, target, protectedPoints] of [
+for (const [id, revision, target, protectedPoints, paintPoints] of [
+  [
+    'espionage-probe',
+    'v1',
+    'EspionageProbe',
+    [
+      [340, 745], // Latch
+      [412, 570], // Inventory tag
+      [650, 620], // Ceramic insulator
+      [1248, 40], // Four aerial tips
+      [1447, 215],
+      [1469, 454],
+      [1399, 635],
+    ],
+    [
+      [290, 575],
+      [234, 701],
+    ], // Shell and service band
+  ],
   [
     'small-cargo',
     'v1',
@@ -527,6 +546,10 @@ for (const [id, revision, target, protectedPoints] of [
       [275, 845],
       [1060, 423],
     ], // Glass, fender and cargo latch
+    [
+      [300, 701],
+      [803, 560],
+    ], // Tug and container
   ],
   [
     'dreadnought',
@@ -628,11 +651,11 @@ for (const [id, revision, target, protectedPoints] of [
     }
     const hull = renderShipPixels(ship, { primary: '#d91fe3', accent })
     const trim = renderShipPixels(ship, { primary, accent: '#09fe4e' })
-    if (target === 'SmallCargo') {
+    if (paintPoints) {
       // These painted plates are identified on the approved master.
       for (const [x, y, changed, unchanged] of [
-        [300, 701, hull, trim],
-        [803, 560, trim, hull],
+        [...paintPoints[0], hull, trim],
+        [...paintPoints[1], trim, hull],
       ]) {
         const offset = 4 * (y * manifest.width + x)
         const sample = (pixels) => pixels.slice(offset, offset + 4)
@@ -666,6 +689,7 @@ for (const [id, revision, target, protectedPoints] of [
 for (const [slug, nearPoint, farPoint] of [
   ['destroyer', [1065, 365], [535, 321]],
   ['small-cargo', [950, 553], [750, 459]],
+  ['espionage-probe', [195, 550], [390, 844]],
 ]) {
   test(`${slug} receivers distinguish near-only and paired emblems`, async () => {
     const ship = await loadPackage('orbit-base-' + slug, 'v1')
