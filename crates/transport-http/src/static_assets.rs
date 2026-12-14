@@ -17,6 +17,7 @@ type Prepare = Arc<
 #[derive(Clone)]
 struct StaticAssets {
     files: ServeDir,
+    sitemap: Arc<str>,
     docs_not_found: ServeFile,
     wiki_not_found: ServeFile,
     index: PathBuf,
@@ -42,6 +43,7 @@ pub(super) fn router<S: GameStore + IdentityStore + Send + Sync + 'static>(
 }
 fn router_with(assets: String, origin: String, prepare: Prepare) -> Router {
     Router::new().fallback(serve).with_state(StaticAssets {
+        sitemap: super::home_seo::sitemap(&assets, &origin).into(),
         files: ServeDir::new(&assets).append_index_html_on_directories(false),
         wiki_not_found: ServeFile::new(PathBuf::from(&assets).join("wiki/404.html")),
         docs_not_found: ServeFile::new(PathBuf::from(&assets).join("docs/404.html")),
@@ -76,19 +78,10 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
         )
             .into_response();
     }
-    if let Some((content_type, body)) = super::home_seo::discovery(&path, &assets.origin) {
-        return (
-            [
-                (header::CONTENT_TYPE, content_type),
-                (header::CACHE_CONTROL, "public, max-age=300"),
-            ],
-            if request.method() == Method::HEAD {
-                String::new()
-            } else {
-                body
-            },
-        )
-            .into_response();
+    if let Some((content_type, body)) =
+        super::home_seo::discovery(&path, &assets.origin, &assets.sitemap)
+    {
+        return public_response(request.method() == Method::HEAD, content_type, body);
     }
     let entry = path == "/" || path == "/index.html";
     let docs = matches!(namespace, "docs" | "wiki");
@@ -195,10 +188,22 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
             path.split('/').nth(2),
             Some("api" | "_astro" | "_fumapress" | "pagefind")
         );
+    // ServeDir owns path validation, slash redirects and missing pages. The
+    // on-disk validators and byte ranges don't describe origin-expanded HTML.
+    let wiki = namespace == "wiki";
+    let wiki_html = wiki && (doc_page || path.ends_with("/index.html"));
+    let head = request.method() == Method::HEAD;
+    let mut request = request;
+    if wiki_html {
+        *request.method_mut() = Method::GET;
+        request.headers_mut().remove(header::RANGE);
+        request.headers_mut().remove(header::IF_MODIFIED_SINCE);
+        request.headers_mut().remove(header::IF_UNMODIFIED_SINCE);
+    }
     let mut files = assets.files.append_index_html_on_directories(docs);
     let result = if doc_page {
         files
-            .not_found_service(if namespace == "wiki" {
+            .not_found_service(if wiki {
                 assets.wiki_not_found
             } else {
                 assets.docs_not_found
@@ -209,9 +214,40 @@ async fn serve(State(mut assets): State<StaticAssets>, request: Request) -> Resp
         files.try_call(request).await
     };
     match result {
+        Ok(response) if wiki_html && response.status() == StatusCode::OK => {
+            wiki_response(response.into_response(), &assets.origin, head).await
+        }
+        Ok(response) if wiki_html && head => response.map(|_| Body::empty()),
         Ok(response) => response.into_response(),
         Err(_) => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
     }
+}
+
+async fn wiki_response(response: Response, origin: &str, head: bool) -> Response {
+    let Ok(bytes) = axum::body::to_bytes(response.into_body(), 8 * 1024 * 1024).await else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let Ok(template) = std::str::from_utf8(&bytes) else {
+        return StatusCode::INTERNAL_SERVER_ERROR.into_response();
+    };
+    let html = super::home_seo::with_origin(template, origin);
+    public_response(head, "text/html; charset=utf-8", html)
+}
+
+fn public_response(head: bool, content_type: &'static str, body: String) -> Response {
+    let length = body.len();
+    let mut response = (
+        [
+            (header::CONTENT_TYPE, content_type),
+            (header::CACHE_CONTROL, "public, max-age=300"),
+        ],
+        if head { String::new() } else { body },
+    )
+        .into_response();
+    response
+        .headers_mut()
+        .insert(header::CONTENT_LENGTH, length.into());
+    response
 }
 
 #[cfg(test)]
@@ -682,6 +718,67 @@ mod tests {
                         .get(header::CONTENT_TYPE)
                         .and_then(|h| h.to_str().ok()),
                     Some("text/html")
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn wiki_serves_the_configured_origin_in_html_and_sitemap() {
+        let assets = Assets::new();
+        let wiki = assets.0.join("wiki");
+        std::fs::create_dir_all(wiki.join("ships/compare")).unwrap();
+        std::fs::write(wiki.join("pages.txt"), "/wiki/\n/wiki/ships/compare/\n").unwrap();
+        std::fs::write(wiki.join("ships/compare/index.html"),
+            r#"<link rel="canonical" href="__ORBIT_ORIGIN__/wiki/ships/compare/"><script type="application/ld+json">{"url":"__ORBIT_ORIGIN_JSON__/wiki/ships/compare/"}</script>"#).unwrap();
+        let app = router_with(
+            assets.0.to_string_lossy().into_owned(),
+            "https://community.example:8443".into(),
+            Arc::new(|_, _| panic!("public wiki must not bootstrap")),
+        );
+        for url in [
+            "/wiki/ships/compare/?units=Recycler,LargeCargo",
+            "/wiki/ships/compare/index.html",
+            "/sitemap.xml",
+        ] {
+            let response = app
+                .clone()
+                .oneshot(
+                    Request::get(url)
+                        .header("host", "attacker.example")
+                        .header("range", "bytes=0-16")
+                        .body(Body::empty())
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(response.status(), StatusCode::OK);
+            let body =
+                String::from_utf8(to_bytes(response.into_body(), 8192).await.unwrap().to_vec())
+                    .unwrap();
+            let head = app
+                .clone()
+                .oneshot(Request::head(url).body(Body::empty()).unwrap())
+                .await
+                .unwrap();
+            assert_eq!(
+                head.headers()[header::CONTENT_LENGTH],
+                body.len().to_string()
+            );
+            assert!(to_bytes(head.into_body(), 8192).await.unwrap().is_empty());
+            assert!(!body.contains("__ORBIT_ORIGIN"));
+            assert!(!body.contains("attacker.example"));
+            assert!(!body.contains("units="));
+            if url == "/sitemap.xml" {
+                assert_eq!(body.matches("<loc>").count(), 3);
+                assert!(
+                    body.contains("<loc>https://community.example:8443/wiki/ships/compare/</loc>")
+                );
+            } else {
+                assert_eq!(
+                    body.matches("https://community.example:8443/wiki/ships/compare/")
+                        .count(),
+                    2
                 );
             }
         }

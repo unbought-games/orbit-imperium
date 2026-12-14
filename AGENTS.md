@@ -25,6 +25,20 @@ When an agent makes a reasonable mistake, treat it as feedback about the interfa
 Write **Unbought Games** with capital U and G in all text. The lowercase
 **unbought games** styling is reserved for the logo only.
 
+# Player wiki
+
+Every change affecting the [player wiki](apps/docs/wiki/README.md#search-and-sharing)
+must keep search and sharing up to date. Use the shared generators for unique
+titles and descriptions, canonical URLs, structured data, breadcrumbs, Open
+Graph and X cards, preview images, the search index and the sitemap. Update
+internal links when pages change. Keep hidden achievements and error pages
+out of search results and the sitemap.
+
+Run `npm run wiki:build` from the repository root and inspect affected
+`preview.jpg` files for artwork and title fit. When routes or URL generation
+change, verify the served canonical and image URLs and `/sitemap.xml` against
+the game server’s configured public origin.
+
 # UI design
 
 Before designing, implementing, reviewing, or fixing UI, use the repository

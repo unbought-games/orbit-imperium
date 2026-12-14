@@ -11,20 +11,41 @@ fn escape(value: &str) -> String {
         .replace('\'', "&#39;")
 }
 
-pub(super) fn head(origin: &str) -> String {
+pub(super) fn with_origin(template: &str, origin: &str) -> String {
     let json = serde_json::to_string(origin).expect("string serialization");
-    HEAD.replace(
-        "__ORBIT_ORIGIN_JSON__",
-        &json[1..json.len() - 1].replace('<', "\\u003c"),
-    )
-    .replace("__ORBIT_ORIGIN__", &escape(origin))
+    template
+        .replace(
+            "__ORBIT_ORIGIN_JSON__",
+            &json[1..json.len() - 1].replace('<', "\\u003c"),
+        )
+        .replace("__ORBIT_ORIGIN__", &escape(origin))
+}
+
+pub(super) fn head(origin: &str) -> String {
+    with_origin(HEAD, origin)
 }
 
 pub(super) fn decorate(html: String, origin: &str) -> String {
     html.replace("<title>Orbit Imperium</title>", &head(origin))
 }
 
-pub(super) fn discovery(path: &str, origin: &str) -> Option<(&'static str, String)> {
+// Read once alongside the static site. Older builds have no page inventory.
+pub(super) fn sitemap(assets: &str, origin: &str) -> String {
+    let paths = std::fs::read_to_string(std::path::Path::new(assets).join("wiki/pages.txt"))
+        .unwrap_or_else(|_| "/wiki/".into());
+    let origin = escape(origin);
+    let mut xml = String::from(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">"#,
+    );
+    for path in std::iter::once("/").chain(paths.lines()) {
+        xml.push_str(&format!("<url><loc>{origin}{}</loc></url>\n", escape(path)));
+    }
+    xml.push_str("</urlset>\n");
+    xml
+}
+
+pub(super) fn discovery(path: &str, origin: &str, sitemap: &str) -> Option<(&'static str, String)> {
     match path {
         "/llms.txt" => Some((
             "text/plain; charset=utf-8",
@@ -36,13 +57,7 @@ pub(super) fn discovery(path: &str, origin: &str) -> Option<(&'static str, Strin
             "text/plain; charset=utf-8",
             format!("User-agent: *\nAllow: /\n\nSitemap: {origin}/sitemap.xml\n"),
         )),
-        "/sitemap.xml" => Some((
-            "application/xml; charset=utf-8",
-            format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>{0}/</loc></url><url><loc>{0}/wiki/</loc></url></urlset>\n",
-                escape(origin)
-            ),
-        )),
+        "/sitemap.xml" => Some(("application/xml; charset=utf-8", sitemap.to_owned())),
         _ => None,
     }
 }

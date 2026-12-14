@@ -14,7 +14,7 @@ Compare the age of the report with the time it will take you to arrive. Check fo
 
 ## Give each ship a job
 
-- **Hauling** — start with cargo ships. Compare the arrival time and space after fuel for each mix.
+- **Hauling** — start with cargo ships. [Compare ships](/wiki/ships/compare/) for speed and capacity, then check arrival time and space after fuel for each mix.
 - **Raiding** — start with the opposition. Add enough combat ships to survive, then add freighters to collect the stockpile. Recheck the losses after adding them.
 - **Fleet battles** — inspect rapid fire in both directions. A mass of Light Fighters gives your opponent more targets but also gives Cruisers more chances to fire again.
 - **Salvage** — compare a separate Recycler flight with sending slow ships in the main fleet. Debris only becomes available after the battle.

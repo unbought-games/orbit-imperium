@@ -12,6 +12,6 @@ Choose the planet or moon that holds your supplies. Select **Transport** and dou
 
 ## Follow the delivery
 
-At a successful arrival the recipient gets the cargo. Your ships turn around and keep a fleet slot occupied until they return. For a trade, agree on amounts and delivery times with the other player first. Each shipment is a separate order.
+At a successful arrival the recipient gets the cargo. Your ships turn around and keep a fleet slot occupied until they return. For a [trade](/wiki/mechanics/trade/), agree on amounts and delivery times with the other player first. Each shipment is a separate order.
 
 Use **Deploy** when you want to leave the freighters with the goods on another world you own.

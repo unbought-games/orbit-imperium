@@ -35,6 +35,24 @@ details in examples. For contributed guides, use the agreed public byline in
 `author` and credit sources. Use `order` to place a lesson in the opening series
 and `shortTitle` for a shorter home link.
 
+## Search and sharing
+
+Use a specific title and write the summary as a short answer to a player's
+question. Link to the next useful page in the text or in `related`. For
+catalog pages without a custom summary, search and social descriptions use
+standard costs and prerequisites from the catalog.
+
+`npm run wiki:build` generates a 1200 × 630 JPEG beside each page from its
+title, section and lead art. Inspect `apps/web/dist/wiki/<section>/<slug>/preview.jpg`
+to see the result. The build checks the previews, metadata, internal links
+and sitemap inventory. No separate card or search entry is needed.
+
+Use the game server to check absolute URLs. It fills in the configured
+public origin in HTML and reads `wiki/pages.txt` at startup for
+`/sitemap.xml`. Restart it after adding or removing pages. Shared comparison
+links keep the selected units and research levels, while previews and
+canonical URLs refer to the comparison tool.
+
 ## Game facts
 
 Each enabled standard item has a matching Markdown page. Its artwork, title,

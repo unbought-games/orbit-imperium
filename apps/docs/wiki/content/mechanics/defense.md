@@ -8,7 +8,7 @@ aliases: ["defence","turtle","defenses"]
 
 ## Compare the matchups
 
-Choose a defense in the catalog and inspect **Rapid fire from**. Several inexpensive units might do well against one fleet and give a different fleet many extra shots. Try the likely attackers in the simulator before committing your resources.
+[Compare defenses](/wiki/defenses/compare/) and check **Rapid fire from**. Several inexpensive units might do well against one fleet and give a different fleet many extra shots. Try the likely attackers in the simulator before committing your resources.
 
 ## Recovery
 

@@ -2,7 +2,7 @@
 title: "Reports"
 summary: "Read what happened at a point in time, save important reports and decide what to share."
 art: "EspionageProbe"
-related: ["mechanics/espionage","mechanics/combat","universe/messages"]
+related: ["mechanics/espionage","mechanics/combat","universe/messages","universe/newspaper"]
 aliases: ["inbox","combat report","contact lost","archive","share report"]
 ---
 

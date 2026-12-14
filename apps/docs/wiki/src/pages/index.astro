@@ -1,25 +1,14 @@
 ---
 import Shell from '../Shell.astro'
-import { directories, artwork, path, library } from '../library'
+import { directories, artwork, covers, path, library } from '../library'
 import { ArrowRight } from 'lucide-react'
 const pages = await library()
-const covers = {
-  ships: 'Cruiser',
-  resources: 'CrystalMine',
-  buildings: 'Shipyard',
-  research: 'HyperspaceDrive',
-  defenses: 'LargeShieldDome',
-  missiles: 'MissileSilo',
-  universe: 'Planet4',
-  mechanics: 'Moon',
-  achievements: 'GravitonTechnology',
-  guides: 'LargeCargo',
-}
 ---
 
 <Shell
-  title="Player wiki"
-  summary="Learn to run your homeworld, compare ships and keep your fleet safe."
+  title="Guides and reference"
+  art={artwork('Battlecruiser')}
+  summary="Build your first colony in Orbit Imperium, a multiplayer space strategy game. Compare ships, plan research and learn how to keep your fleet safe overnight."
 >
   <div class="wrap directory">
     <div class="eyebrow">Getting started</div>

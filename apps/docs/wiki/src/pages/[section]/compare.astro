@@ -2,7 +2,7 @@
 import { ErrorDetails } from '../../../../../web/src/ui/error-details'
 import Shell from '../../Shell.astro'
 import Comparison from '../../Comparison'
-import { catalog, categories, path } from '../../library'
+import { artwork, catalog, categories, path } from '../../library'
 import { comparisons } from '../../comparison-model.mjs'
 import { ChevronRight } from 'lucide-react'
 export function getStaticPaths() {
@@ -15,6 +15,8 @@ const units = catalog.filter((c) => c.section === section).map((c) => c.entry)
 
 <Shell
   title={title}
+  section={section}
+  art={artwork(comparisons[section].defaults[0])}
   summary={
     'Compare costs, combat statistics and rapid fire across ' +
     section +

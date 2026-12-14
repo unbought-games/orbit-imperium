@@ -34,7 +34,15 @@ const related = (doc?.data.related ?? []).map((slug) => {
 const compare = doc.data.compare ? [item(doc.data.compare), page] : []
 ---
 
-<Shell title={title} summary={summary}>
+<Shell
+  title={title}
+  summary={summary}
+  section={section}
+  art={art}
+  article
+  author={doc.data.author}
+  catalogEntry={catalog && !doc.data.summary ? page : undefined}
+>
   <Hero
     title={title}
     summary={summary}

@@ -7,10 +7,19 @@ export async function getStaticPaths() {
 }
 const { a } = Astro.props
 const guide = (await library()).find((p) => p.url === path(a.read))
-const peers = awards.filter((b) => b.theme === a.theme && b.id !== a.id)
+// Keep the category browsable beyond its first four goals.
+const category = awards.filter((b) => b.theme === a.theme)
+const current = category.findIndex((b) => b.id === a.id)
+const peers = [...category.slice(current + 1), ...category.slice(0, current)]
 ---
 
-<Shell title={a.name} summary={a.condition}>
+<Shell
+  title={a.name}
+  summary={a.condition}
+  section="achievements"
+  art={a.art}
+  article
+>
   <Hero
     title={a.name}
     summary={a.condition}

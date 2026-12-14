@@ -27,6 +27,18 @@ export const categories = {
 }
 // Achievements have a dedicated index rather than a generated article directory.
 export const directories = { ...categories, achievements: 'Achievements' }
+export const covers = {
+  ships: 'Cruiser',
+  resources: 'CrystalMine',
+  buildings: 'Shipyard',
+  research: 'HyperspaceDrive',
+  defenses: 'LargeShieldDome',
+  missiles: 'MissileSilo',
+  universe: 'Planet4',
+  mechanics: 'Moon',
+  achievements: 'GravitonTechnology',
+  guides: 'LargeCargo',
+}
 export const path = (id: string) => '/wiki/' + (id ? id + '/' : '')
 export const catalog = snapshot.map(({ entry, base }) => {
   const { id, kind } = entry.key
