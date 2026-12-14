@@ -1,6 +1,7 @@
 ---
 import '../../../web/src/styles/tokens.css'
 import './style.css'
+import { DiscordLink } from '../../../web/src/ui/discord-link'
 import { ErrorDetails } from '../../../web/src/ui/error-details'
 import { Search, ArrowUp, ArrowUpRight, X } from 'lucide-react'
 import { comparisons, comparisonHref } from './comparison-model.mjs'
@@ -38,23 +39,11 @@ const index = [
           />
           <span>Wiki</span>
         </a>
+        <DiscordLink appearance="compact" />
         <button id="find" aria-label="Search the wiki" aria-haspopup="dialog">
           <Search size={18} aria-hidden="true" /> <span>Search the wiki</span>
           <kbd>/</kbd>
         </button>
-        <a
-          class="discord"
-          aria-label="Join Discord"
-          href="https://discord.gg/AVMHp7jUcw"
-        >
-          <img
-            width="21"
-            height="16"
-            alt=""
-            src="/brand/discord-symbol-white.svg"
-          />
-          <span>Join Discord</span>
-        </a>
       </div>
     </header>
     <main data-pagefind-body>

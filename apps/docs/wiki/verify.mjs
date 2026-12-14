@@ -73,6 +73,12 @@ assert.match(
   /Base fuel use<\/dt>[^]*?data-resource="deuterium"/,
 )
 const home = html('')
+const header = home.match(/<header\b[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
+assert.match(
+  header,
+  /<a\b[^>]*aria-label="Join Discord"[^>]*>.*?<button\b[^>]*aria-label="Search the wiki"/s,
+  'Wiki header must offer Join Discord before Search the wiki',
+)
 assert.match(
   home,
   /href="\/wiki\/achievements\/"><img[^>]*><h3>Achievements<\/h3>/,
