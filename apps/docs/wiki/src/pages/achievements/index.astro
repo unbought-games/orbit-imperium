@@ -1,12 +1,13 @@
 ---
 import Shell from '../../Shell.astro'
-import { awards } from '../../library'
+import { awards, artwork, covers } from '../../library'
 const themes = [...new Set(awards.map((a) => a.theme))]
 ---
 
 <Shell
   title="Achievements"
-  summary="Explore achievement conditions in participating universes."
+  art={artwork(covers.achievements)}
+  summary="Find out how to earn Orbit Imperium achievements, from your first mines to coordinated fleet attacks. Browse categories and check each goal’s rarity."
 >
   <div class="wrap directory achievements">
     <div class="eyebrow">

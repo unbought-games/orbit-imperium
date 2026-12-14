@@ -1,5 +1,7 @@
 // Verify the artifact shipped by both official and self-hosted images.
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import sharp from 'sharp'
 import { existsSync, readFileSync, readdirSync, cpSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -135,10 +137,80 @@ for (const section of ['ships', 'defenses']) {
 assert.match(comparisonHtml('ships'), /<span>Rapid fire against<\/span>/)
 assert.match(comparisonHtml('defenses'), /Recovery after combat/)
 
+// Check the actual prerendered head, not a second list of expected routes.
+const titles = new Set()
+const images = new Set()
+const pages = readFileSync(join(root, 'pages.txt'), 'utf8').trim().split('\n')
+assert.deepEqual(
+  pages.sort(),
+  files.map((f) => '/wiki/' + f.slice(0, -'index.html'.length)).sort(),
+)
+const missing = readFileSync(join(root, '404.html'), 'utf8')
+assert.match(missing, /name="robots" content="noindex"/)
+assert.doesNotMatch(missing, /rel="canonical"|property="og:image"/)
+for (const route of pages) {
+  const slug = route.slice(6)
+  const head = html(slug).split('</head>')[0]
+  const canonical = '__ORBIT_ORIGIN__' + route
+  const meta = (name) => {
+    const values = [
+      ...head.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]+)"/g),
+    ].filter(([, key]) => key === name)
+    assert.equal(values.length, 1, route + ' needs one ' + name)
+    return values[0][2]
+  }
+  assert.equal(head.match(/rel="canonical"/g)?.length, 1, route)
+  assert.ok(head.includes('rel="canonical" href="' + canonical + '"'), route)
+  assert.match(meta('robots'), /^index, follow, max-image-preview:large$/)
+  assert.equal(meta('og:url'), canonical)
+  const title = head.match(/<title>([^<]+)<\/title>/)[1]
+  assert.ok(!titles.has(title), title)
+  titles.add(title)
+  assert.equal(meta('og:title'), title)
+  assert.equal(meta('twitter:title'), title)
+  assert.equal(meta('twitter:card'), 'summary_large_image')
+  assert.equal(meta('og:description'), meta('description'))
+  assert.equal(meta('twitter:description'), meta('description'))
+  const bytes = readFileSync(join(root, slug, 'preview.jpg'))
+  const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 12)
+  assert.ok(!images.has(hash), 'Duplicate preview on ' + route)
+  images.add(hash)
+  const image = await sharp(bytes).metadata()
+  assert.equal(image.format, 'jpeg')
+  assert.equal(image.width, 1200)
+  assert.equal(image.height, 630)
+  assert.equal(meta('og:image:type'), 'image/jpeg')
+  assert.equal(meta('og:image:width'), String(image.width))
+  assert.equal(meta('og:image:height'), String(image.height))
+  assert.equal(meta('og:image'), canonical + 'preview.jpg?v=' + hash)
+  assert.equal(meta('twitter:image'), meta('og:image'))
+  assert.equal(meta('twitter:image:alt'), meta('og:image:alt'))
+  const data = JSON.parse(
+    head.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1],
+  )
+  assert.equal(data.url, '__ORBIT_ORIGIN_JSON__' + route)
+  assert.equal(data.image[0], data.url + 'preview.jpg?v=' + hash)
+  if (slug) {
+    const trail = data.breadcrumb.itemListElement
+    assert.equal(trail.at(-1).item, data.url)
+    assert.equal(trail[0].item, '__ORBIT_ORIGIN_JSON__/wiki/')
+    if (slug.split('/').length > 2) {
+      assert.equal(
+        trail[1].item,
+        '__ORBIT_ORIGIN_JSON__/wiki/' + slug.split('/')[0] + '/',
+      )
+    }
+  }
+}
+assert.match(
+  html('ships/recycler'),
+  /name="description" content="Recycler costs 10,000 metal, 6,000 crystal, and 2,000 deuterium\./,
+)
+
 console.log(
   'Verified ' +
     files.length +
-    ' linked wiki pages and ' +
+    ' linked wiki pages with share cards and ' +
     catalog.length +
     ' catalog entries.',
 )

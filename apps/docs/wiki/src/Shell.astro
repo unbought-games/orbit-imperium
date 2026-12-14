@@ -6,7 +6,7 @@ import { ErrorDetails } from '../../../web/src/ui/error-details'
 import { Search, ArrowUp, ArrowUpRight, X } from 'lucide-react'
 import { comparisons, comparisonHref } from './comparison-model.mjs'
 import { library, awards, directories, path } from './library'
-const { title, summary } = Astro.props
+import Metadata from './Metadata.astro'
 const index = [
   ...Object.entries(directories).map(([id, title]) => [path(id), title, []]),
   ...Object.entries(comparisons).map(([section, c]) => [
@@ -25,8 +25,14 @@ const index = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="description" content={summary} />
-    <title>{title} · Orbit Imperium Wiki</title>
+    {Astro.props.noindex ? (
+      <>
+        <title>{Astro.props.title} · Orbit Imperium Wiki</title>
+        <meta name="robots" content="noindex" />
+      </>
+    ) : (
+      <Metadata {...Astro.props} />
+    )}
     <link rel="icon" href="/favicon.svg" />
   </head>
   <body id="top">

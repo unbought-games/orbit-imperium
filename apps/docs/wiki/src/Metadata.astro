@@ -1,0 +1,73 @@
+---
+import { directories, path } from './library'
+import { catalogSummary } from './catalog-summary'
+
+const { title, section, article, art, author, catalogEntry, summary } = Astro.props
+const site = 'Orbit Imperium Wiki'
+const route = Astro.url.pathname
+const home = route === path('')
+const heading = section === 'achievements' ? title + ' achievement' : title
+const pageTitle = home ? site + ' · ' + title : heading + ' · ' + site
+const description = catalogEntry ? catalogSummary(catalogEntry) : summary
+const parent = section && directories[section]
+const alt = [site, parent, title].filter(Boolean).join(' · ')
+
+// The same artifact runs at every game origin. Only the server knows the host.
+const canonical = '__ORBIT_ORIGIN__' + route
+const card = route + 'preview.jpg?v=__CARD_HASH__'
+const origin = '__ORBIT_ORIGIN_JSON__'
+const url = origin + route
+const crumbs = [
+  { name: site, item: origin + path('') },
+  ...(parent ? [{ name: parent, item: origin + path(section) }] : []),
+  { name: title, item: url },
+]
+const data = {
+  '@context': 'https://schema.org',
+  '@type': section ? 'WebPage' : 'CollectionPage',
+  name: title,
+  url,
+  description,
+  inLanguage: 'en',
+  image: [origin + card, origin + art.src],
+  isPartOf: { '@id': origin + '/#website', '@type': 'WebSite', name: 'Orbit Imperium' },
+  about: { '@id': origin + '/#game', '@type': 'VideoGame', name: 'Orbit Imperium' },
+  breadcrumb: home ? undefined : {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((crumb, i) => ({
+      '@type': 'ListItem', position: i + 1, ...crumb,
+    })),
+  },
+  mainEntity: article ? {
+    '@type': 'Article',
+    headline: title,
+    image: origin + card,
+    author: author && { '@type': author === 'Unbought Games' ? 'Organization' : 'Person', name: author },
+    mainEntityOfPage: url,
+    articleSection: parent,
+  } : undefined,
+}
+---
+
+<title>{pageTitle}</title>
+<meta name="description" content={description} />
+<meta name="robots" content="index, follow, max-image-preview:large" />
+<link rel="canonical" href={canonical} />
+<meta property="og:site_name" content={site} />
+<meta property="og:type" content={article ? 'article' : 'website'} />
+<meta property="og:locale" content="en_US" />
+<meta property="og:title" content={pageTitle} />
+<meta property="og:description" content={description} />
+<meta property="og:url" content={canonical} />
+{article && <meta property="article:section" content={parent} />}
+<meta property="og:image" content={'__ORBIT_ORIGIN__' + card} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={alt} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={pageTitle} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={'__ORBIT_ORIGIN__' + card} />
+<meta name="twitter:image:alt" content={alt} />
+<script type="application/ld+json" set:html={JSON.stringify(data).replaceAll('<', '\\u003c')} />

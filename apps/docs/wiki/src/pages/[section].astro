@@ -1,7 +1,7 @@
 ---
 import CompareLink from '../CompareLink.astro'
 import Shell from '../Shell.astro'
-import { library, categories } from '../library'
+import { artwork, covers, library, categories } from '../library'
 export async function getStaticPaths() {
   return Object.entries(categories).map(([section, title]) => ({
     params: { section },
@@ -9,6 +9,19 @@ export async function getStaticPaths() {
   }))
 }
 const { title } = Astro.props
+const section = Astro.params.section
+const summaries = {
+  'getting-started': 'Spend your first day in Orbit Imperium. Power your mines, build a fleet, launch your first raid and prepare to log off.',
+  guides: 'Plan your next move in Orbit Imperium. Learn fleet saving, choose ships for a raid, defend against an incoming attack or settle your second planet.',
+  mechanics: 'Learn how Orbit Imperium calculates flight times, fuel, fleet combat and loot. Check mission rules before you dispatch a fleet.',
+  universe: 'Find your way around an Orbit Imperium universe, from galaxy coordinates and moon locations to alliances, wars and High Scores.',
+  resources: 'Balance metal, crystal, deuterium and energy in Orbit Imperium. Learn what each resource does and how to keep your mines running.',
+  buildings: 'Plan your next building on a planet or moon. Check construction costs, prerequisites and effects for Orbit Imperium mines, factories and facilities.',
+  research: 'Choose your next technology in Orbit Imperium. Look up research costs, lab requirements and the ships and upgrades each technology unlocks.',
+  ships: 'Compare Orbit Imperium ships by speed, cargo space, fuel use and combat stats. Check build costs, shipyard requirements and rapid fire matchups.',
+  defenses: 'Compare Orbit Imperium defenses, from Rocket Launchers to shield domes. Check costs, combat stats, rapid fire and recovery after battle.',
+  missiles: 'Look up costs, requirements and uses for Interplanetary Missiles and Anti Ballistic Missiles in Orbit Imperium.',
+}
 const pages = (await library()).filter(
   (p) => p.section === Astro.params.section,
 )
@@ -16,7 +29,8 @@ const pages = (await library()).filter(
 
 <Shell
   title={title}
-  summary={'Explore ' + title.toLowerCase() + ' in Orbit Imperium.'}
+  art={artwork(section === 'getting-started' ? 'Planet4' : covers[section])}
+  summary={summaries[section]}
 >
   <div class="wrap directory">
     <div class="eyebrow">
