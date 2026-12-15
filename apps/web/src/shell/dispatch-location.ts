@@ -9,6 +9,7 @@ export function validateDispatchSearch(
   search: Record<string, unknown>,
 ): ReturnType<typeof validateGalaxySearch> &
   LocationIntent & {
+    holdHours?: DispatchDraft['holdHours']
     attackGroup?: string
     site?: string
     siteRevision?: string
@@ -23,8 +24,20 @@ export function validateDispatchSearch(
     throw new Error(
       'This address contains an invalid personal site selection. Return to opening guidance for the current briefing.',
     )
+  const intent = validateLocationIntent(search)
+  const holdHours = ([0, 1, 2, 4, 8, 16, 32] as const).find(
+    (h) => h === search.holdHours,
+  )
+  if (
+    search.holdHours !== undefined &&
+    (intent.mission !== 'Hold' ||
+      holdHours === undefined ||
+      search.site !== undefined)
+  )
+    throw Error('Invalid holding duration.')
   return {
     ...validateGalaxySearch(search),
+    ...(holdHours !== undefined ? { holdHours } : {}),
     site:
       typeof search.site === 'string' && /^[0-9a-f-]{36}$/i.test(search.site)
         ? search.site
@@ -34,7 +47,7 @@ export function validateDispatchSearch(
       /^(0|[1-9][0-9]*)$/.test(search.siteRevision)
         ? search.siteRevision
         : undefined,
-    ...validateLocationIntent(search),
+    ...intent,
     attackGroup:
       typeof search.attackGroup === 'string' &&
       /^[0-9a-f-]{36}$/i.test(search.attackGroup)
@@ -53,6 +66,9 @@ export function dispatchSearch(draft: DispatchDraft) {
       : {}),
     attackGroup: draft.attackGroup,
     mission: draft.mission,
+    ...(draft.mission === 'Hold' && draft.holdHours !== undefined
+      ? { holdHours: draft.holdHours }
+      : {}),
     target:
       draft.targetKind ??
       (draft.target?.type === 'Body' && draft.target.expected_kind === 'Moon'
@@ -64,6 +80,7 @@ export function dispatchSearch(draft: DispatchDraft) {
 }
 export function draftFromSearch(
   search: {
+    holdHours?: DispatchDraft['holdHours']
     attackGroup?: string
     site?: string
     siteRevision?: string
@@ -78,6 +95,9 @@ export function draftFromSearch(
   return coordinates
     ? {
         coordinates,
+        ...(search.mission === 'Hold' && search.holdHours !== undefined
+          ? { holdHours: search.holdHours }
+          : {}),
         ...(search.site && search.siteRevision
           ? {
               target: {

@@ -6,6 +6,7 @@ use uuid::Uuid;
 pub enum SalvageAction {
     Briefing,
     ClaimRelief,
+    DeclineInvitation,
     Decode { artifact: Uuid },
     Mount { artifact: Uuid },
     Unmount { artifact: Uuid },

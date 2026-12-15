@@ -118,6 +118,7 @@ pub(super) fn world_projection(
         }
     }
     Ok(BoundView4 {
+        salvage_open: world.salvage.is_some(),
         destroyed_moons: world
             .records
             .destroyed_moons

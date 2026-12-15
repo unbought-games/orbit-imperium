@@ -6648,6 +6648,8 @@ export interface components {
             depots?: components["schemas"]["DepotView4"][];
             attack_groups?: components["schemas"]["AttackGroup4"][];
             empire_deletion?: components["schemas"]["EmpireDeletionStatus4"];
+            /** @description The installed System 101 mission log is available in this viewer snapshot. */
+            salvage_open?: boolean;
             leads_alliance?: boolean;
             vacation?: components["schemas"]["VacationView4"];
             /** @description Whether this empire still has its one-time arrival scene to complete. */
@@ -10721,6 +10723,7 @@ export interface components {
                 coordinates: components["schemas"]["Coordinates"];
             } | null;
             hunt_complete?: boolean;
+            recruitment?: components["schemas"]["S001Recruitment"];
         };
         S001SalvageAction: {
             /** @enum {string} */
@@ -10743,6 +10746,48 @@ export interface components {
             type: "Unmount";
             /** Format: uuid */
             artifact: string;
+        } | {
+            /** @enum {string} */
+            type: "DeclineInvitation";
+        };
+        S001Recruitment: {
+            /** Format: uuid */
+            alliance: string;
+            name: string;
+            tag: string;
+            vigil: components["schemas"]["Coordinates"];
+            bell: boolean;
+            address: {
+                name: string;
+                coordinates: components["schemas"]["Coordinates"];
+            } | null;
+            /** @enum {string} */
+            membership: "none" | "other" | "sons";
+            invitation: ("salvage" | "battle" | "declined") | null;
+            report: string | null;
+            accessions: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            orders: {
+                station: {
+                    name: string;
+                    coordinates: components["schemas"]["Coordinates"];
+                } | null;
+                lead?: {
+                    coordinates: components["schemas"]["Coordinates"];
+                    at: number;
+                    ships: number;
+                };
+            } | null;
+            service: {
+                /** @enum {string} */
+                role: "recruitment.fuel" | "recruitment.guard";
+                outcome: string;
+                /** @enum {string} */
+                side: "sons" | "independent";
+            } | null;
         };
     };
     responses: never;

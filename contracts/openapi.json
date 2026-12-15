@@ -14921,6 +14921,10 @@
           "empire_deletion": {
             "$ref": "#/components/schemas/EmpireDeletionStatus4"
           },
+          "salvage_open": {
+            "type": "boolean",
+            "description": "The installed System 101 mission log is available in this viewer snapshot."
+          },
           "leads_alliance": {
             "type": "boolean"
           },
@@ -32874,6 +32878,9 @@
           },
           "hunt_complete": {
             "type": "boolean"
+          },
+          "recruitment": {
+            "$ref": "#/components/schemas/S001Recruitment"
           }
         },
         "additionalProperties": false
@@ -32969,8 +32976,230 @@
               }
             },
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "DeclineInvitation"
+                ]
+              }
+            },
+            "additionalProperties": false
           }
         ]
+      },
+      "S001Recruitment": {
+        "type": "object",
+        "required": [
+          "alliance",
+          "name",
+          "tag",
+          "vigil",
+          "bell",
+          "address",
+          "membership",
+          "invitation",
+          "report",
+          "accessions",
+          "orders",
+          "service"
+        ],
+        "properties": {
+          "alliance": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "tag": {
+            "type": "string"
+          },
+          "vigil": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "bell": {
+            "type": "boolean"
+          },
+          "address": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "coordinates"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "coordinates": {
+                    "$ref": "#/components/schemas/Coordinates"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "membership": {
+            "type": "string",
+            "enum": [
+              "none",
+              "other",
+              "sons"
+            ]
+          },
+          "invitation": {
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "salvage",
+                  "battle",
+                  "declined"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "accessions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "orders": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "station"
+                ],
+                "properties": {
+                  "station": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "coordinates"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "coordinates": {
+                            "$ref": "#/components/schemas/Coordinates"
+                          }
+                        },
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lead": {
+                    "type": "object",
+                    "required": [
+                      "coordinates",
+                      "at",
+                      "ships"
+                    ],
+                    "properties": {
+                      "coordinates": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      },
+                      "at": {
+                        "type": "integer"
+                      },
+                      "ships": {
+                        "type": "integer"
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "service": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "role",
+                  "outcome",
+                  "side"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "recruitment.fuel",
+                      "recruitment.guard"
+                    ]
+                  },
+                  "outcome": {
+                    "type": "string"
+                  },
+                  "side": {
+                    "type": "string",
+                    "enum": [
+                      "sons",
+                      "independent"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
       }
     },
     "securitySchemes": {

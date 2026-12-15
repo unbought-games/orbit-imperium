@@ -41,6 +41,12 @@ pub async fn run(store: PgStore, mut drain: watch::Receiver<bool>) {
                 orbit_application::orbit_log!(WARN,event="salvage_wave_failed",error_code=%error);
             }
         }
+        tokio::select! {
+            _=drain.changed()=>return,
+            result=store.run_recruitment()=>if let Err(error)=result {
+                orbit_application::orbit_log!(WARN,event="recruitment_failed",error_code=%error);
+            }
+        }
         tokio::select! {_=drain.changed()=>return,_=tokio::time::sleep(Duration::from_secs(60))=>{}}
     }
 }

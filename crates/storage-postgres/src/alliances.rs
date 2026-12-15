@@ -25,6 +25,13 @@ impl PgStore {
         &self,
         q: AllianceCommandRequest,
     ) -> Result<AllianceCommandResult, StoreError> {
+        self.commit_campaign_alliance(q, false).await
+    }
+    pub(crate) async fn commit_campaign_alliance(
+        &self,
+        q: AllianceCommandRequest,
+        campaign: bool,
+    ) -> Result<AllianceCommandResult, StoreError> {
         let b = q.context.binding;
         let mut tx = self.begin_tx(self.admission_pool()?).await?;
         // Shared universe lock excludes reset/epoch replacement for the whole write.
@@ -58,6 +65,9 @@ impl PgStore {
         crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
         crate::bots::charge(&mut tx, b, "alliance", q.command_id, true).await?;
         let at = now(&mut tx).await?;
+        if campaign {
+            crate::recruitment::authorize(&mut tx, &q, at).await?;
+        }
         let gaining_leadership = match &q.action {
             AllianceAction::Create { .. } => Some(b.player),
             AllianceAction::Transfer { player, .. } => Some(*player),
@@ -185,6 +195,25 @@ impl PgStore {
             if matches!(q.action, AllianceAction::SavePresentation { .. }) {
                 crate::alliance_presentation::save(&mut tx, state.id, &state.presentation).await?;
             }
+        }
+        if campaign && joined == Some(b.player) {
+            let name: String = sqlx::query_scalar("SELECT name FROM accounts WHERE id=$1")
+                .bind(b.account.0)
+                .fetch_one(&mut *tx)
+                .await
+                .map_err(db_error)?;
+            self.record_public_campaign_reveal(
+                &mut tx,
+                b.universe,
+                b.epoch,
+                crate::press_evidence::PublicCampaignReveal {
+                    publication: q.command_id,
+                    revealed_at: at,
+                    title: "New colors in Galaxy",
+                    text: &format!("{name} joined {} [{}].", state.name, state.tag),
+                },
+            )
+            .await?;
         }
         if let Some(player) = joined {
             // Withdrawal affects other alliances' revisions, so an administrator

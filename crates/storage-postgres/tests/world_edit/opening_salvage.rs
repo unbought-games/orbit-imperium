@@ -56,7 +56,7 @@ impl Captain {
             })
             .await
             .unwrap();
-        self.drain().await;
+        Box::pin(self.drain()).await;
     }
     async fn launch(
         &self,
@@ -82,6 +82,9 @@ impl Captain {
             hold_hours: None,
             speed_percent: 100,
         };
+        Box::pin(self.launch_intent(intent)).await
+    }
+    async fn launch_intent(&self, intent: FleetIntent) -> MissionFleet {
         let p = Principal {
             universe: self.b.universe,
             player: self.b.player,
@@ -103,19 +106,19 @@ impl Captain {
             .await
             .unwrap();
         let terms: FleetTerms = serde_json::from_value(quote.facts.data).unwrap();
-        self.submit(Command::World {
+        Box::pin(self.submit(Command::World {
             action: WorldAction::LaunchFleet {
                 intent,
                 expected_terms_hash: terms.terms_hash.clone(),
             },
-        })
+        }))
         .await;
         let data:Value=sqlx::query_scalar("SELECT data FROM mission_fleets WHERE owner=$1 AND data->>'leg'='Outbound' ORDER BY (data->>'launched_at')::bigint DESC LIMIT 1").bind(self.b.player.0).fetch_one(&self.pool).await.unwrap();
         serde_json::from_value(data).unwrap()
     }
     async fn at(&self, time: i64) {
         self.store.set_test_time(time).await.unwrap();
-        self.drain().await;
+        Box::pin(self.drain()).await;
     }
     async fn report(&self, kind: &str, fleet: FleetId) -> Value {
         let id: Uuid = sqlx::query_scalar(
@@ -253,10 +256,24 @@ async fn a_failed_first_placement_does_not_starve_the_next_empire_or_tender() {
 
 #[tokio::test]
 async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
-    let c = opening_wave().await;
+    // Release each phase's snapshots and command futures before the next
+    // begins. A single debug poll frame exhausted the Linux test thread.
+    let c = Box::pin(opening_wave()).await;
+    let (dest, field, station, buoy, scout, fields) = Box::pin(prepare_fields(&c)).await;
+    let (tile, travel) = Box::pin(recover_tile(&c, scout, &dest, &buoy)).await;
+    Box::pin(hunt_station(&c, scout, station, buoy, travel)).await;
+    Box::pin(survey_with_tile(&c, scout, dest, tile)).await;
+    let bearing = Box::pin(collect_artifacts(&c, fields, field)).await;
+    Box::pin(decode_and_finish_chart(&c, scout, bearing)).await;
+}
+
+type Field = (Uuid, String, Uuid, Value);
+
+async fn prepare_fields(
+    c: &Captain,
+) -> (MissionDestination, Uuid, Uuid, Value, Binding, Vec<Field>) {
     let b = c.b;
-    let (u, epoch, player) = (b.universe, b.epoch.0, b.player.0);
-    let sons = vigil_recruiter(u, b.epoch).0;
+    let (u, player) = (b.universe, b.player.0);
     c.store.advance_salvage(u, b.epoch).await.unwrap();
     c.drain().await;
     c.store.advance_salvage(u, b.epoch).await.unwrap();
@@ -370,12 +387,22 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .execute(&c.pool)
         .await
         .unwrap();
+    (dest, field, station, buoy, scout, fields)
+}
+
+async fn recover_tile(
+    c: &Captain,
+    scout: Binding,
+    dest: &MissionDestination,
+    buoy: &Value,
+) -> (Uuid, i64) {
+    let b = c.b;
     let harvest = c
         .launch(Mission::Harvest, dest.clone(), &[(ShipType::Recycler, 2)])
         .await;
     c.at(harvest.due_at).await;
     let found = c.report("Harvested", harvest.id).await;
-    assert_eq!(found["salvage"]["buoy"], buoy);
+    assert_eq!(found["salvage"]["buoy"], *buoy);
     assert_eq!(found["salvage"]["artifact"], "tile");
     assert_eq!(
         c.store
@@ -390,7 +417,7 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .opening_salvage(b, SalvageAction::Briefing)
         .await
         .unwrap();
-    assert_eq!(log["buoy"], buoy);
+    assert_eq!(log["buoy"], *buoy);
     let neighbor = c
         .store
         .opening_salvage(scout, SalvageAction::Briefing)
@@ -399,6 +426,13 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     assert_eq!(neighbor["buoy"], Value::Null);
     let tile = log["artifacts"][0]["id"].as_str().unwrap().parse().unwrap();
     assert_eq!(log["artifacts"].as_array().unwrap().len(), 1);
+    (tile, harvest.terms.duration_ms)
+}
+
+async fn hunt_station(c: &Captain, scout: Binding, station: Uuid, buoy: Value, travel: i64) {
+    let b = c.b;
+    let (player, late_player) = (b.player.0, scout.player.0);
+    let sons = vigil_recruiter(b.universe, b.epoch).0;
     let target = MissionDestination::Body {
         id: BodyId(station),
         expected_kind: BodyKind::Planet,
@@ -473,7 +507,7 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     );
     println!(
         "First harvest {} ms each way. Probe {} ms. Five fighters complete by {} ms. Raid {} ms. Loot {}.",
-        harvest.terms.duration_ms,
+        travel,
         probe.terms.duration_ms,
         start_battle - START,
         raid.terms.duration_ms,
@@ -507,6 +541,10 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
     let letter:String=sqlx::query_scalar("SELECT m.body FROM s001_salvage_hunts h JOIN conversation_messages m ON m.id=h.message WHERE h.player=$1 AND NOT h.escort_loss")
         .bind(late_player).fetch_one(&c.pool).await.unwrap();
     assert!(letter.contains("How far did it get you?") && !letter.contains("wreck"));
+}
+
+async fn survey_with_tile(c: &Captain, scout: Binding, dest: MissionDestination, tile: Uuid) {
+    let b = c.b;
     for expected in [true, false] {
         let repeat = c
             .launch(Mission::Harvest, dest.clone(), &[(ShipType::Recycler, 2)])
@@ -555,6 +593,11 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         c.report("Returned", survey.id).await["route_observation"]["fixes"],
         json!([1, 2])
     );
+}
+
+async fn collect_artifacts(c: &Captain, fields: Vec<Field>, field: Uuid) -> Uuid {
+    let b = c.b;
+    let player = b.player.0;
     for (sponsor, tier, id, coordinates) in fields {
         if id == field {
             continue;
@@ -585,11 +628,16 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         .unwrap();
     let pieces = inventory["artifacts"].as_array().unwrap();
     assert_eq!(pieces.len(), 3);
-    let bearing = pieces.iter().find(|a| a["kind"] == "bearing").unwrap()["id"]
+    pieces.iter().find(|a| a["kind"] == "bearing").unwrap()["id"]
         .as_str()
         .unwrap()
         .parse()
-        .unwrap();
+        .unwrap()
+}
+
+async fn decode_and_finish_chart(c: &Captain, scout: Binding, bearing: Uuid) {
+    let b = c.b;
+    let (u, epoch) = (b.universe, b.epoch.0);
     // No future committed tender: decoding keeps the piece. A new shift buys
     // a real shipment and two retries reveal its exact destination and ETA once.
     let action = SalvageAction::Decode { artifact: bearing };
@@ -663,3 +711,6 @@ async fn relief_harvest_return_probe_and_hunt_are_playable_once_per_source() {
         4
     );
 }
+
+#[path = "recruitment.rs"]
+mod recruitment;
