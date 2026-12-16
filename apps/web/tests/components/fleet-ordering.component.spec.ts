@@ -122,6 +122,8 @@ for (const width of [320, 1280])
         exact: true,
       }),
     ).toBeVisible()
+    const survivors = attack.getByRole('group', { name: 'Survivors due home' })
+    await expect(survivors.getByRole('button')).toBeVisible()
     expect((await attack.boundingBox())!.height).toBeLessThan(240)
     const marker = (await attack
       .getByRole('img', { name: /^Outbound:/ })
@@ -151,9 +153,15 @@ for (const width of [320, 1280])
         .getByRole('list', { name: 'Ship composition' })
         .getByRole('listitem'),
     ).toHaveText(['Large Cargo 2', 'Cruiser 11'])
-    await expect(attack.locator('time')).toHaveAttribute(
+    const arrival = attack.getByRole('group', { name: 'Arrival', exact: true })
+    await expect(arrival).toBeVisible()
+    await expect(arrival.locator('time')).toHaveAttribute(
       'datetime',
       new Date(now + 1810000).toISOString(),
+    )
+    await expect(survivors.locator('time')).toHaveAttribute(
+      'datetime',
+      new Date(now + 3800000).toISOString(),
     )
     await manifestToggle.click()
     await expect(
@@ -188,6 +196,7 @@ for (const width of [320, 1280])
       'Attack Returning',
     )
     await expect(cards.first()).toContainText('Awaiting confirmation')
+    await expect(survivors).toHaveCount(0)
     const address = cards.first().getByText('[1:371:12]', { exact: true })
     expect(
       await address.evaluate((el) => {

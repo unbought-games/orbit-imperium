@@ -97,7 +97,7 @@ it('incoming and outgoing missiles share the ordered fleet list without consumin
     expect(movement).toContain('role="timer"')
     expect(movement).toContain('Impact in')
     expect(movement).not.toMatch(
-      /Review recall|ship composition|Carried resources|Survivors expected home/,
+      /Review recall|ship composition|Carried resources|Survivors due home/,
     )
   }
   expect(rows[2][2]).toContain('3 Interplanetary Missiles')

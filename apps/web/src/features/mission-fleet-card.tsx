@@ -145,14 +145,19 @@ function AttackTiming({
   const [view, setView] = useState<TimestampView>('local')
   const times = [
     { label: 'Arrival', value: arrival },
-    { label: 'Survivors expected home', value: returnAt },
+    { label: 'Survivors due home', value: returnAt },
   ]
   return (
     <div className={fleetStyles.attackTiming}>
       {times.map(
         ({ label, value }) =>
           value !== undefined && (
-            <div key={label} className={fleetStyles.movementTime}>
+            <div
+              key={label}
+              role="group"
+              aria-label={label}
+              className={fleetStyles.movementTime}
+            >
               {label}
               <Timestamp
                 value={value}
@@ -308,14 +313,16 @@ export function MissionFleetCardPresentation({
         )}
         {row.target.kind === 'Site' && <p>Personal site</p>}
       </div>
-      {returnAt !== null && (
-        <AttackTiming
-          now={now}
-          arrival={showShips ? fleet.due_at : undefined}
-          returnAt={returnAt}
-        />
-      )}
-      <div className={fleetStyles.actions}>{actions}</div>
+      <div className={fleetStyles.actions}>
+        {returnAt !== null && (
+          <AttackTiming
+            now={now}
+            arrival={showShips ? fleet.due_at : undefined}
+            returnAt={returnAt}
+          />
+        )}
+        {actions}
+      </div>
       {detail && (
         <>
           <div className={styles.fuel}>

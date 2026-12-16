@@ -26,16 +26,16 @@ it('shows the normal survivor return from each current attack snapshot until res
     )
   fleet.leg = 'Outbound'
   fleet.can_recall = true
-  expect(render()).not.toContain('Survivors expected home')
+  expect(render()).not.toContain('Survivors due home')
   fleet.intent.mission = 'Attack'
-  expect(render()).toContain('Survivors expected home')
+  expect(render()).toContain('Survivors due home')
   expect(render()).toContain('2026-11-01T12:20:10.000Z')
   fleet.attack_group = 'allies'
   fleet.due_at += 60_000
   expect(render(now + 20000)).toContain('2026-11-01T12:21:10.000Z')
-  expect(render(fleet.due_at)).not.toContain('Survivors expected home')
+  expect(render(fleet.due_at)).not.toContain('Survivors due home')
   fleet.leg = 'Returning'
   fleet.due_at = now + 40_000
-  expect(render()).not.toContain('Survivors expected home')
+  expect(render()).not.toContain('Survivors due home')
   expect(render().replace(/<[^>]+>/g, '')).toContain('Home in 40s')
 })
