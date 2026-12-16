@@ -27,7 +27,12 @@ import {
   ownFleetTone,
 } from './command-hud/fleet-summary'
 import { MissionTrajectory } from './mission-trajectory'
-import { exactTime, recallEstimate } from './mission-presentation'
+import { Timestamp, type TimestampView } from '../ui/timestamp'
+import {
+  exactTime,
+  expectedAttackReturn,
+  recallEstimate,
+} from './mission-presentation'
 import styles from './missions.module.css'
 import fleetStyles from './mission-fleets.module.css'
 type S = components['schemas']
@@ -128,6 +133,42 @@ export function FleetRecallPresentation({
   )
 }
 
+function AttackTiming({
+  now,
+  arrival,
+  returnAt,
+}: {
+  now: number
+  arrival?: number
+  returnAt: number
+}) {
+  const [view, setView] = useState<TimestampView>('local')
+  const times = [
+    { label: 'Arrival', value: arrival },
+    { label: 'Survivors expected home', value: returnAt },
+  ]
+  return (
+    <div className={fleetStyles.attackTiming}>
+      {times.map(
+        ({ label, value }) =>
+          value !== undefined && (
+            <div key={label} className={fleetStyles.movementTime}>
+              {label}
+              <Timestamp
+                value={value}
+                now={now}
+                view={view}
+                onViewChange={setView}
+                className={styles.planningTimestamp}
+                contentProps={{ 'aria-label': label }}
+              />
+            </div>
+          ),
+      )}
+    </div>
+  )
+}
+
 type MissionFleetCardProps = {
   view: S['BoundView4']
   fleet: S['OwnMission4']
@@ -205,6 +246,7 @@ export function MissionFleetCardPresentation({
   const { linkRef, rowProps } = useRowLink(!detail && linkEnabled)
   const row = ownFleetSummary(view, fleet, tutorial)
   const count = fleetShipCount(fleet.ships)
+  const returnAt = expectedAttackReturn(fleet, now)
   return (
     <Container
       {...rowProps}
@@ -251,19 +293,28 @@ export function MissionFleetCardPresentation({
       <FleetCargo cargo={fleet.cargo} />
       <div id={shipsId} hidden={!showShips} className={fleetStyles.manifest}>
         <ShipComposition ships={fleet.ships} />
-        <p className={fleetStyles.exactArrival}>
-          {fleet.leg === 'Holding'
-            ? 'Departure'
-            : fleet.leg === 'Returning'
-              ? 'Return'
-              : 'Arrival'}
-          :{' '}
-          <time dateTime={new Date(fleet.due_at).toISOString()}>
-            {exactTime(fleet.due_at)}
-          </time>
-        </p>
+        {returnAt === null && (
+          <p className={fleetStyles.exactArrival}>
+            {fleet.leg === 'Holding'
+              ? 'Departure'
+              : fleet.leg === 'Returning'
+                ? 'Return'
+                : 'Arrival'}
+            :{' '}
+            <time dateTime={new Date(fleet.due_at).toISOString()}>
+              {exactTime(fleet.due_at)}
+            </time>
+          </p>
+        )}
         {row.target.kind === 'Site' && <p>Personal site</p>}
       </div>
+      {returnAt !== null && (
+        <AttackTiming
+          now={now}
+          arrival={showShips ? fleet.due_at : undefined}
+          returnAt={returnAt}
+        />
+      )}
       <div className={fleetStyles.actions}>{actions}</div>
       {detail && (
         <>

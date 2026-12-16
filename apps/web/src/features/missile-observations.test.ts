@@ -91,6 +91,15 @@ it('incoming and outgoing missiles share the ordered fleet list without consumin
     'Incoming attack fleet',
   ])
   expect(rows[1][2]).toContain('View missile attack details')
+  expect(rows[1][2]).toMatch(/Outbound direction \(position unknown\).*→/)
+  expect(rows[2][2]).toMatch(/Incoming direction \(position unknown\).*←/)
+  for (const [, , movement] of rows.slice(1, 3)) {
+    expect(movement).toContain('role="timer"')
+    expect(movement).toContain('Impact in')
+    expect(movement).not.toMatch(
+      /Review recall|ship composition|Carried resources|Survivors expected home/,
+    )
+  }
   expect(rows[2][2]).toContain('3 Interplanetary Missiles')
   expect(rows[2][2]).not.toContain('View missile attack details')
 })

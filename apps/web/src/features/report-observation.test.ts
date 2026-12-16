@@ -504,3 +504,35 @@ it('pairs expanded planet levels with their recorded groups in publication order
   )
   expect(text).not.toMatch(/Observed level|Lunar Base|Sensor Phalanx|Jump Gate/)
 })
+
+it.each([
+  [
+    {
+      origin_kind: 'Moon',
+      destination: { type: 'Body', expected_kind: 'Planet' },
+    },
+    'Moon [1:53:8] → Planet [1:53:8]',
+  ],
+  [
+    {
+      target_kind: 'Moon',
+      destination: { type: 'Body', expected_kind: 'Moon' },
+    },
+    'Planet [1:53:8] → Moon [1:53:8]',
+  ],
+  [
+    { origin_kind: null, destination: { type: 'Body', expected_kind: 'Moon' } },
+    '[1:53:8] → Moon [1:53:8]',
+  ],
+  [{}, '[1:53:8] → [1:53:8]'],
+])('labels only known deployment endpoints for %j', (kinds, expected) => {
+  const at = { galaxy: 1, system: 53, position: 8 }
+  expect(
+    render({
+      kind: 'Deployed',
+      origin_coordinates: at,
+      destination_coordinates: at,
+      ...kinds,
+    }),
+  ).toBe('Deployed · ' + expected)
+})
