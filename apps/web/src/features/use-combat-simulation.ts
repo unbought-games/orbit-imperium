@@ -10,9 +10,13 @@ import type {
 type RunState =
   | { scope: string; status: 'running' }
   | { scope: string; status: 'done'; response: SimulationResponse }
-  | { scope: string; status: 'error'; message: string }
-export function useCombatSimulation(model: Coordinator, scope: string) {
-  const [allies, setAllies] = useState<SimulationAlly[]>([])
+  | { scope: string; status: 'error'; diagnostic: string }
+export function useCombatSimulation(
+  model: Coordinator,
+  scope: string,
+  initialAllies: SimulationAlly[] = [],
+) {
+  const [allies, setAllies] = useState<SimulationAlly[]>(initialAllies)
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [defenderSource, setDefenderSource] = useState<string | null>(null)
   const [state, setState] = useState<RunState | null>(null)
@@ -40,10 +44,20 @@ export function useCombatSimulation(model: Coordinator, scope: string) {
         setState({
           scope,
           status: 'error',
-          message:
-            e instanceof Error
-              ? `Simulation failed: ${e.message}. Try again.`
-              : 'Simulation failed. Try again.',
+          diagnostic: [
+            'COMBAT-SIMULATION-RUN',
+            'Run combat simulation',
+            'No valid simulation result returned for the current universe.',
+            e &&
+            typeof e === 'object' &&
+            'status' in e &&
+            typeof e.status === 'number'
+              ? 'HTTP ' + e.status
+              : e instanceof Error
+                ? e.name
+                : 'Request failed',
+            'Build: ' + (import.meta.env.ORBIT_CLIENT_BUILD || 'development'),
+          ].join('\n'),
         })
     }
   }
@@ -82,7 +96,7 @@ export function useCombatSimulation(model: Coordinator, scope: string) {
     },
     edits,
     result: current?.status === 'done' ? current.response : null,
-    error: current?.status === 'error' ? current.message : null,
+    error: current?.status === 'error' ? current.diagnostic : null,
     running: current?.status === 'running',
     edit,
     run,

@@ -1,3 +1,4 @@
+import { label } from '../ui/format'
 import schema from '../../../../contracts/openapi.json' with { type: 'json' }
 import { formatWholeNumber } from '../ui/whole-number'
 import { compareShips } from './ship-order'
@@ -13,7 +14,7 @@ export type SimulationField = {
   side: 'attacker' | 'defender'
   label: string
   value: string | null
-  source: 'Report' | 'Your research' | 'Plan' | 'Imported plan'
+  source: 'Battle' | 'Report' | 'Your research' | 'Plan' | 'Imported plan'
   item?: S['ItemKey3']
   hyperspace?: boolean
   technology?: number
@@ -140,6 +141,7 @@ export function simulationInputs(
   fields: SimulationField[],
   edits: Record<string, string>,
   resources?: Espionage['resources'],
+  allied = false,
 ): { inputs: SimulationInputs | null; error: string | null } {
   const inputs: SimulationInputs = {
     ...(resources?.visibility === 'Known'
@@ -150,7 +152,13 @@ export function simulationInputs(
   }
   let total = 0
   for (const field of fields) {
-    const value = (edits[field.key] ?? field.value) || '0'
+    const raw = edits[field.key] ?? field.value
+    if (field.source === 'Battle' && !raw)
+      return {
+        inputs: null,
+        error: `Enter an estimate for ${allied ? '' : field.side + ' '}${label(field.label)}, or enter 0 if none.`,
+      }
+    const value = raw || '0'
     if (!/^(0|[1-9][0-9]*)$/.test(value))
       return { inputs: null, error: 'Use nonnegative whole numbers.' }
     const n = Number(value)
@@ -174,7 +182,12 @@ export function simulationInputs(
       error: `Keep both sides combined to ${simulationUnitLimitLabel} units or fewer.`,
     }
   if (!inputs.attacker.units.length)
-    return { inputs: null, error: 'Add at least one attacking ship.' }
+    return {
+      inputs: null,
+      error: allied
+        ? 'Add at least one ship or remove this fleet.'
+        : 'Add at least one attacking ship.',
+    }
   return { inputs, error: null }
 }
 export function simulationSummary(response: SimulationResponse) {
@@ -213,7 +226,9 @@ export function blankSimulationEdits(
   edits: Record<string, string>,
 ) {
   return Object.fromEntries(
-    fields.filter((f) => edits[f.key] === '').map((f) => [f.key, '0']),
+    fields
+      .filter((f) => f.source !== 'Battle' && edits[f.key] === '')
+      .map((f) => [f.key, '0']),
   )
 }
 
@@ -300,7 +315,11 @@ export function simulationGroupSummary(
   let invalid = 0
   for (const field of fields) {
     const raw = edits[field.key] ?? field.value
-    if (raw === null && field.source === 'Report') unknown++
+    if (
+      (raw === null && field.source === 'Report') ||
+      (!raw && field.source === 'Battle')
+    )
+      unknown++
     const value = raw || '0'
     if (!/^(0|[1-9][0-9]*)$/.test(value)) {
       invalid++
