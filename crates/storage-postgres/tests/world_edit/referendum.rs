@@ -267,3 +267,34 @@ async fn referendum_tied_resolution_is_binding_even_on_a_dissenting_captain() {
     assert_eq!(mine["resolution"], "escorts");
     assert_eq!(mine["delivered"], "freight");
 }
+
+#[tokio::test]
+async fn independent_majority_keeps_an_abstainers_claim_across_worker_restart() {
+    let (c, other) = electorate().await;
+    let b = c.b;
+    let vote = decide(&c, b, Mandate, Independent).await.unwrap();
+    let replay = decide(&c, b, Mandate, Independent).await.unwrap();
+    assert_eq!(vote, replay);
+    assert_eq!(vote["independent"], 1);
+    assert_eq!(vote["urgent"], false);
+    c.store
+        .opening_rehearse(b.universe.0, b.epoch.0, START + 4 * DAY - DAY / 4)
+        .await
+        .unwrap();
+    assert_eq!(log(&c, other).await["urgent"], true);
+    advance(&c, 4).await;
+    assert_eq!(log(&c, other).await["phase"], "claim");
+    decide(&c, other, Claim, Freight).await.unwrap();
+    assert_eq!(ships(&c, other, "LargeCargo").await, 0);
+    let url = std::env::var("TEST_DATABASE_URL").unwrap();
+    for _ in 0..2 {
+        let worker = PgStore::connect(&url).await.unwrap();
+        tokio::spawn(async move { worker.advance_referendums().await })
+            .await
+            .unwrap()
+            .unwrap();
+    }
+    assert_eq!(ships(&c, other, "LargeCargo").await, 10);
+    assert_eq!(ships(&c, b, "LargeCargo").await, 0);
+    assert_eq!(log(&c, b).await["delivered"], 1);
+}

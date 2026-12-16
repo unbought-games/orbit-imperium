@@ -10,6 +10,7 @@ pub enum SalvageAction {
         choice: ReserveChoice,
     },
     ClaimRelief,
+    DeclineInvitation,
     Decode {
         artifact: Uuid,
     },

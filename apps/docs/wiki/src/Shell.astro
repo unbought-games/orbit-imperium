@@ -1,0 +1,106 @@
+---
+import '../../../web/src/styles/tokens.css'
+import './style.css'
+import { ErrorDetails } from '../../../web/src/ui/error-details'
+import { Search, ArrowUp, ArrowUpRight, X } from 'lucide-react'
+import { comparisons, comparisonHref } from './comparison-model.mjs'
+import { library, categories, path } from './library'
+const { title, summary } = Astro.props
+const index = [
+  ...Object.entries(categories).map(([id, title]) => [path(id), title, []]),
+  ...Object.entries(comparisons).map(([section, c]) => [
+    comparisonHref(section),
+    c.title,
+    c.aliases,
+  ]),
+  ...(await library()).map((p) => [p.url, p.title, p.doc?.data.aliases ?? []]),
+]
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="description" content={summary} />
+    <title>{title} · Orbit Imperium Wiki</title>
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body id="top">
+    <header>
+      <div class="wrap mast">
+        <a class="identity" href="/wiki/">
+          <img
+            alt="Orbit Imperium by Unbought Games"
+            src="/brand-orbit-by-unbought.svg"
+          />
+          <span>Wiki</span>
+        </a>
+        <button id="find" aria-label="Search the wiki" aria-haspopup="dialog">
+          <Search size={18} aria-hidden="true" /> <span>Search the wiki</span>
+          <kbd>/</kbd>
+        </button>
+        <a
+          class="discord"
+          aria-label="Join Discord"
+          href="https://discord.gg/AVMHp7jUcw"
+        >
+          <img
+            width="21"
+            height="16"
+            alt=""
+            src="/brand/discord-symbol-white.svg"
+          />
+          <span>Join Discord</span>
+        </a>
+      </div>
+    </header>
+    <main data-pagefind-body>
+      <slot />
+    </main>
+    <footer class="wrap">
+      <div>
+        Standard rules at 3× speed. Your universe may use different values.
+        <div class="credit">
+          Orbit Imperium contributors / Unbought Games, LLC ·{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">
+            CC BY-SA 4.0
+          </a>
+        </div>
+      </div>
+      <a href="/">
+        Orbit Imperium <ArrowUpRight size={16} />
+      </a>
+      <a href="#top">
+        Back to top <ArrowUp size={16} />
+      </a>
+    </footer>
+    <dialog aria-label="Search the wiki" data-index={JSON.stringify(index)}>
+      <div class="query">
+        <Search size={20} />
+        <input
+          id="q"
+          autofocus
+          type="text"
+          inputmode="search"
+          autocomplete="off"
+          placeholder="Search the wiki"
+          aria-label="Search the wiki"
+        />
+        <button aria-label="Close search" id="close">
+          <X size={22} />
+        </button>
+      </div>
+      <div class="results" aria-live="polite"></div>
+      <div class="searchProblem" hidden role="alert">
+        <p>
+          Full search couldn’t load. You can still search titles and nicknames.
+          Reload this page to try again.
+        </p>
+        <ErrorDetails report="wiki.search.index — Load player wiki results. The Pagefind module, index or search results could not be read." />
+      </div>
+    </dialog>
+    <script src="./search.js"></script>
+  </body>
+</html>

@@ -6,6 +6,9 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+details > .scene {
+  padding-top: var(--space-2);
+}
 .scene strong {
   color: var(--champagne-light);
 }

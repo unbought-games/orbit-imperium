@@ -4,6 +4,7 @@ import { readCoordinates } from './galaxy-location'
 type Coordinates = components['schemas']['Coordinates']
 export const locationMissions = [
   'Transport',
+  'Hold',
   'Espionage',
   'Harvest',
   'Attack',

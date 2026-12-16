@@ -5,7 +5,11 @@ import {
   readAddress,
   validateLocationIntent,
 } from './location-address'
-import { draftFromSearch } from './dispatch-location'
+import {
+  dispatchSearch,
+  draftFromSearch,
+  validateDispatchSearch,
+} from './dispatch-location'
 const at = { galaxy: 1, system: 234, position: 8 }
 describe('location addresses', () => {
   it('shares locations independently of any player departure body', () => {
@@ -57,4 +61,19 @@ describe('location addresses', () => {
     }
     expect(draftFromSearch({})).toBeNull()
   })
+})
+
+it('retains the guard station and prepaid duration when a Hold opens in Dispatch', () => {
+  const draft = {
+    mission: 'Hold',
+    targetKind: 'planet',
+    coordinates: at,
+    holdHours: 2,
+  } as const
+  const search = dispatchSearch(draft)
+  expect(draftFromSearch(validateDispatchSearch(search))).toMatchObject(draft)
+  expect(() => validateDispatchSearch({ ...search, holdHours: 3 })).toThrow()
+  expect(() =>
+    validateDispatchSearch({ ...search, target: 'debris' }),
+  ).toThrow()
 })

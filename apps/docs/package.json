@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "wiki": "astro build --root wiki && pagefind --site ../web/dist/wiki && node wiki/verify.mjs",
     "prebuild": "node scripts/reference.mjs",
     "build": "astro build",
     "predev": "node scripts/reference.mjs",
@@ -20,6 +21,7 @@
     "astro": "7.4.14",
     "fumadocs-core": "16.19.11",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.11",
+    "pagefind": "1.6.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "tailwindcss": "4.3.5",

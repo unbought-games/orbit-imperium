@@ -50,10 +50,12 @@ mod identity;
 mod native_sessions;
 mod oidc;
 mod oidc_wait;
+mod recruitment;
 pub mod referendum;
 mod salvage;
 #[cfg(feature = "test-support")]
 mod seed;
+mod warfare;
 #[derive(Clone)]
 pub struct PgStore {
     pub(crate) newspaper_enabled: bool,

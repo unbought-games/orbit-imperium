@@ -55,7 +55,7 @@ fn nearby(
             )
         })
 }
-async fn edit(
+pub(crate) async fn edit(
     tx: &mut Tx<'_>,
     rules: &Ruleset,
     input: &OrderedInput,

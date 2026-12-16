@@ -40,6 +40,11 @@ impl PgStore {
             }
             _ => {}
         }
+        if matches!(action, SalvageAction::DeclineInvitation) {
+            sqlx::query("UPDATE s001_invitations SET declined_at=coalesce(declined_at,$4) WHERE (universe,epoch,player)=($1,$2,$3)
+                AND message IS NOT NULL AND s001_recruiting($1,$2)")
+                .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(crate::ordering::now(&mut tx).await?).execute(&mut *tx).await.map_err(db_error)?;
+        }
         let mut data: Value = sqlx::query_scalar(include_str!("briefing.sql"))
             .bind(b.universe.0)
             .bind(b.epoch.0)
@@ -48,6 +53,10 @@ impl PgStore {
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
+        crate::warfare::briefing(&mut tx, b, &mut data).await?;
+        if let Some(story) = crate::recruitment::story(&mut tx, b).await? {
+            data["recruitment"] = story;
+        }
         if let Some(reserve) = crate::referendum::view(&mut tx, b).await? {
             data["referendum"] = reserve;
         }

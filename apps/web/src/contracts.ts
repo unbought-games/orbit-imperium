@@ -6648,6 +6648,8 @@ export interface components {
             depots?: components["schemas"]["DepotView4"][];
             attack_groups?: components["schemas"]["AttackGroup4"][];
             empire_deletion?: components["schemas"]["EmpireDeletionStatus4"];
+            /** @description The installed System 101 mission log is available in this viewer snapshot. */
+            salvage_open?: boolean;
             leads_alliance?: boolean;
             vacation?: components["schemas"]["VacationView4"];
             /** @description Whether this empire still has its one-time arrival scene to complete. */
@@ -7141,6 +7143,12 @@ export interface components {
             }[];
             moon_creation?: components["schemas"]["MoonCreation4"];
             moon_destruction?: components["schemas"]["MoonDestructionResult4"];
+            warfare?: {
+                origin: components["schemas"]["Coordinates"];
+                homecoming: number | null;
+                ships: number | null;
+                ship: string | null;
+            };
         };
         ContactLostPayload4: {
             /** @constant */
@@ -10721,6 +10729,36 @@ export interface components {
                 coordinates: components["schemas"]["Coordinates"];
             } | null;
             hunt_complete?: boolean;
+            warfare?: {
+                vigil: components["schemas"]["Coordinates"];
+                bell: boolean;
+                sons: boolean;
+                depot: components["schemas"]["S001Depot"] | null;
+                threat: {
+                    origin: components["schemas"]["Coordinates"];
+                    homecoming: number | null;
+                    ships: number | null;
+                    ship: string | null;
+                    target: components["schemas"]["Coordinates"];
+                    /** Format: uuid */
+                    body: string;
+                    impact: number;
+                } | null;
+                last: {
+                    origin: components["schemas"]["Coordinates"];
+                    homecoming: number | null;
+                    ships: number | null;
+                    ship: string | null;
+                    /** Format: uuid */
+                    report: string;
+                    impact: number;
+                    outcome: string;
+                    lost: number;
+                    survived: number;
+                } | null;
+                depots?: components["schemas"]["S001Depot"][];
+            };
+            recruitment?: components["schemas"]["S001Recruitment"];
             referendum?: components["schemas"]["S001Referendum"];
         };
         S001SalvageAction: {
@@ -10746,6 +10784,9 @@ export interface components {
             artifact: string;
         } | {
             /** @enum {string} */
+            type: "DeclineInvitation";
+        } | {
+            /** @enum {string} */
             type: "Referendum";
             /** @enum {string} */
             round: "mandate";
@@ -10758,6 +10799,50 @@ export interface components {
             round: "resolution" | "claim";
             /** @enum {string} */
             choice: "freight" | "escorts";
+        };
+        S001Recruitment: {
+            /** Format: uuid */
+            alliance: string;
+            name: string;
+            tag: string;
+            vigil: components["schemas"]["Coordinates"];
+            bell: boolean;
+            address: {
+                name: string;
+                coordinates: components["schemas"]["Coordinates"];
+            } | null;
+            /** @enum {string} */
+            membership: "none" | "other" | "sons";
+            invitation: ("salvage" | "battle" | "declined") | null;
+            report: string | null;
+            accessions: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+            }[];
+            orders: {
+                station: {
+                    name: string;
+                    coordinates: components["schemas"]["Coordinates"];
+                } | null;
+                lead?: {
+                    coordinates: components["schemas"]["Coordinates"];
+                    at: number;
+                    ships: number;
+                };
+            } | null;
+            service: {
+                /** @enum {string} */
+                role: "recruitment.fuel" | "recruitment.guard";
+                outcome: string;
+                /** @enum {string} */
+                side: "sons" | "independent";
+            } | null;
+        };
+        S001Depot: {
+            name: string;
+            coordinates: components["schemas"]["Coordinates"];
+            arrival: number | null;
         };
         S001Referendum: {
             /** @enum {string} */

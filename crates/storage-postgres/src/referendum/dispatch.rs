@@ -18,7 +18,7 @@ impl Election {
     fn announcement(&self) -> Result<String> {
         Ok(match self.phase() {
             "mandate" => format!(
-                "From our civilian yard captain: “I have {} Large Cargos ready. My crews can haul plating or stand guard. Who gives the order?” Vote in the Galaxy mission log by {}.",
+                "I heard it too, arcanis. If we answer, who might follow that signal home? We have {} Large Cargos in the yard. Does a council give the order, or does each captain decide? Vote in the Galaxy mission log by {}.",
                 self.shares * CARGOS,
                 utc(self.close)?
             ),
@@ -96,7 +96,7 @@ impl PgStore {
         }
         let mut lines = vec![];
         if v.phase() == "mandate" {
-            lines.push(("distress","recruiter","Hear that distress call? That’s our frequency, on their wreckage. We believe they could follow a reply home. Stand down.".to_owned()));
+            lines.push(("distress","recruiter","You said you were taking them home, arcanis.\nThen listen to what we recovered from the wreckage.\nThat's a human distress signal.\nExplain to me what a human distress signal is doing on the other side of that goddamn wormhole.".to_owned()));
         }
         lines.push((v.phase(), "tern", v.announcement()?));
         for (scene, role, line) in lines {

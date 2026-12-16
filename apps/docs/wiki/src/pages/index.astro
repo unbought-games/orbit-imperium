@@ -1,0 +1,73 @@
+---
+import Shell from '../Shell.astro'
+import { categories, artwork, path, library } from '../library'
+import { ArrowRight } from 'lucide-react'
+const pages = await library()
+const covers = {
+  ships: 'Cruiser',
+  resources: 'CrystalMine',
+  buildings: 'Shipyard',
+  research: 'HyperspaceDrive',
+  defenses: 'LargeShieldDome',
+  missiles: 'MissileSilo',
+  universe: 'Planet4',
+  mechanics: 'Moon',
+  guides: 'LargeCargo',
+}
+---
+
+<Shell
+  title="Player wiki"
+  summary="Learn to run your homeworld, compare ships and keep your fleet safe."
+>
+  <div class="wrap directory">
+    <div class="eyebrow">Getting started</div>
+    <h1 data-pagefind-meta="title">Your first day</h1>
+    <div class="lessons">
+      {pages
+        .filter((p) => p.section === 'getting-started')
+        .map((p, i) => (
+          <a href={p.url}>
+            <img
+              src={p.art?.src}
+              srcset={p.art?.srcSet}
+              sizes="(max-width:680px) 76px, 160px"
+              alt=""
+            />
+            <span>{String(i + 1).padStart(2, '0')}</span>
+            <h2>{p.shortTitle ?? p.title}</h2>
+            <p>{p.summary}</p>
+          </a>
+        ))}
+    </div>
+    <a class="featured" href="/wiki/guides/fleet-saving/">
+      Leaving your fleet overnight? <strong>Read the fleet saving guide</strong>{' '}
+      <ArrowRight size={16} />
+    </a>
+    <h2>Encyclopedia</h2>
+    <div class="shelf sections">
+      {Object.entries(covers).map(([key, art]) => (
+        <a href={path(key)}>
+          <img src={artwork(art).thumbnail} alt="" />
+          <h3>{categories[key]}</h3>
+          <ArrowRight size={16} />
+        </a>
+      ))}
+    </div>
+    <h2>
+      <a href="/wiki/guides/">Strategy guides</a>
+    </h2>
+    <div class="shelf">
+      {pages
+        .filter((p) => p.section === 'guides')
+        .map((p) => (
+          <a href={p.url}>
+            <div>
+              <h3>{p.title}</h3>
+              <p>{p.summary}</p>
+            </div>
+          </a>
+        ))}
+    </div>
+  </div>
+</Shell>

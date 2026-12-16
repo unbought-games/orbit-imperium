@@ -1,0 +1,127 @@
+---
+import { bonusPercent } from '../../../web/src/features/progression/technical-data-model'
+import RapidFire from './RapidFire.astro'
+import Amount from './Amount.astro'
+import { catalog, item } from './library'
+import { formatCombatStat } from '../../../web/src/features/progression/ship-statistics-format'
+const { entry, id } = Astro.props.page
+const data = entry.technical_data
+const drive = entry.ship_statistics?.propulsion
+const combat = entry.ship_statistics?.combat ?? data?.combat
+const unlocks = catalog.filter((c) =>
+  c.entry.requirements.some((r) => (r.building ?? r.research) === id),
+)
+const upgrades = [
+  ['ImpulseDrive', drive?.impulse_upgrade],
+  ['HyperspaceDrive', drive?.hyperspace_upgrade],
+].filter(([, u]) => u)
+---
+
+<section>
+  <h2 id="details">Technical data</h2>
+  <dl class="technical">
+    {drive && (
+      <>
+        <div>
+          <dt>Drive</dt>
+          <dd>
+            <a href={item(drive.drive).url}>{item(drive.drive).title}</a>
+          </dd>
+        </div>
+        <div>
+          <dt>Base fuel use</dt>
+          <dd>
+            <Amount resource="deuterium" value={drive.fuel_consumption} /> ·{' '}
+            <a href="/wiki/mechanics/flight-time/">How fuel works</a>
+          </dd>
+        </div>
+        {drive.cargo_percent_per_level > 0 && (
+          <div>
+            <dt>Capacity bonus</dt>
+            <dd>
+              +{drive.cargo_percent_per_level}% per level of{' '}
+              <a href={item('HyperspaceTechnology').url}>
+                Hyperspace Technology
+              </a>
+            </dd>
+          </div>
+        )}
+        {upgrades.map(([name, u]) => (
+          <div>
+            <dt>Drive upgrade</dt>
+            <dd>
+              <a href={item(name).url}>
+                {item(name).title} {u.minimum_level}
+              </a>{' '}
+              changes base speed to{' '}
+              {Number(u.base_speed).toLocaleString('en-US')} and fuel use to{' '}
+              <Amount resource="deuterium" value={u.fuel_consumption} />.
+            </dd>
+          </div>
+        ))}
+      </>
+    )}
+    {combat && (
+      <>
+        {['Attack', 'Shield', 'Hull'].map((stat) => (
+          <div>
+            <dt>{stat}</dt>
+            <dd>{formatCombatStat(combat[stat.toLowerCase() + '_ticks'])}</dd>
+          </div>
+        ))}
+      </>
+    )}
+    {data?.facts.map((f) => (
+      <div>
+        <dt>{f.label}</dt>
+        <dd>{f.value}</dd>
+      </div>
+    ))}
+    {data?.bonuses.map((b) => (
+      <div>
+        <dt>
+          {b.label}
+          {b.subject && (
+            <>
+              {' '}
+              · <a href={item(b.subject.id).url}>{item(b.subject.id).title}</a>
+            </>
+          )}
+        </dt>
+        <dd>
+          {bonusPercent(b.fraction)} per level. {b.condition}
+        </dd>
+      </div>
+    ))}
+  </dl>
+  {data?.storage_capacities && (
+    <details>
+      <summary>Storage by level</summary>
+      <ol start="0">
+        {data.storage_capacities.map((v) => (
+          <li>{Number(v).toLocaleString('en-US')}</li>
+        ))}
+      </ol>
+    </details>
+  )}
+  {unlocks.length > 0 && (
+    <>
+      <h2 id="unlocks">What it unlocks</h2>
+      <ul>
+        {unlocks.map((p) => (
+          <li>
+            Level{' '}
+            {
+              p.entry.requirements.find(
+                (r) => (r.building ?? r.research) === id,
+              )?.level
+            }{' '}
+            · <a href={p.url}>{p.title}</a>
+          </li>
+        ))}
+      </ul>
+    </>
+  )}
+</section>
+
+{combat && <RapidFire combat={combat} title={Astro.props.page.title} />}

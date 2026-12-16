@@ -105,7 +105,7 @@ impl PgStore {
             UNION ALL SELECT a.universe,a.epoch,r.launch_source,NULL FROM active a
                 JOIN s001_bell_returns r USING(universe,epoch) WHERE r.state IN ('waiting','observed')")
             .fetch_all(self.worker_pool()?).await?;
-        let active = !jobs.is_empty();
+        let active = self.warfare_due().await? || !jobs.is_empty();
         for job in jobs {
             let u = UniverseId(job.try_get("universe")?);
             let e = Epoch(job.try_get("epoch")?);
