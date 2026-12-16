@@ -116,6 +116,19 @@ test('phone balance rows keep a billion and small amounts intact in both resourc
       expect(lastDetail.y + lastDetail.height).toBeGreaterThan(labelBox.y)
     }
   }
+
+  // A wrapped breakdown can still move the fleet list while in rows.
+  await page.setViewportSize({ width: 375, height: 844 })
+  const wealth = page.getByLabel('Empire resource totals')
+  const height = await wealth.evaluate(
+    (el) => el.getBoundingClientRect().height,
+  )
+  amounts.metal = '999999999000000'
+  await deliverEmpire(page)
+  await expect(wealth.locator('strong').first()).toHaveText('999,999,999')
+  expect(await wealth.evaluate((el) => el.getBoundingClientRect().height)).toBe(
+    height,
+  )
 })
 
 test('a resource update keeps the mobile overview at the player’s scroll position', async ({
@@ -215,7 +228,35 @@ test('resource columns respond to changing balances and panel width at a fixed v
   })
   await expectLayout('columns')
 
+  // Leave less than a digit of space, regardless of the runner's system font.
+  // The shorter balance fits here, but must not keep reopening the columns.
   const original = planet.amounts
+  planet.amounts = { ...original }
+  const metal = wealth.locator('strong').first()
+  planet.amounts.metal = '99999000000'
+  await deliverEmpire(page)
+  await expect(metal).toHaveText('99,999')
+  await groups[0].evaluateAll((cells) => {
+    let width = 2
+    for (const cell of cells) {
+      cell.style.width = 'max-content'
+      width += cell.getBoundingClientRect().width
+      cell.style.removeProperty('width')
+    }
+    cells[0].parentElement!.style.width = `${width}px`
+  })
+  await expectLayout('columns')
+  for (const amount of [100000, 99999, 100000, 99999]) {
+    planet.amounts.metal = String(amount * 1_000_000)
+    await deliverEmpire(page)
+    await expect(metal).toHaveText(amount.toLocaleString('en-US'))
+    await expectLayout('rows', 'columns')
+  }
+  await groups[0].first().evaluate((cell) => {
+    cell.parentElement!.style.removeProperty('width')
+  })
+  await expectLayout('columns')
+
   planet.amounts = {
     metal: '9000000000000000000',
     crystal: '9000000000000000000',
