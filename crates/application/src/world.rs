@@ -172,6 +172,8 @@ pub struct DestroyedMoonRoute {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct BoundView4 {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub salvage_open: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub destroyed_moons: Vec<DestroyedMoonRoute>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

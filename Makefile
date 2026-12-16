@@ -31,7 +31,16 @@ check: test-tooling test-client test-server
 check-image-inputs:
 	node scripts/check-image-inputs.mjs
 
-_static:
+WIKI_EXPORT = cargo run --locked --quiet -p orbit-application --example wiki_catalog
+WIKI_CATALOG = apps/docs/wiki/catalog.json
+.PHONY: wiki-catalog check-wiki-catalog
+wiki-catalog:
+	$(WIKI_EXPORT) > $(WIKI_CATALOG).tmp && mv $(WIKI_CATALOG).tmp $(WIKI_CATALOG)
+
+check-wiki-catalog:
+	$(WIKI_EXPORT) | diff -u $(WIKI_CATALOG) -
+
+_static: check-wiki-catalog
 	cargo fmt --all --check
 	npm run lint
 	npm run format:check

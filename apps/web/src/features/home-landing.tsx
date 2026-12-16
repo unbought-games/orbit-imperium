@@ -7,7 +7,7 @@ import { HomeDetails } from './home-details'
 import { DiscordLink } from '../ui/discord-link'
 import { GitHubLink } from '../ui/github-link'
 import { CommunityLink } from '../ui/community-link'
-import { ArrowDown, Newspaper, Users } from 'lucide-react'
+import { ArrowDown, BookOpen, Newspaper, Users } from 'lucide-react'
 import landingStyles from './home-details.module.css'
 
 function scrollToUniverses(event: MouseEvent<HTMLAnchorElement>) {
@@ -75,6 +75,12 @@ export function HomeLanding({ signupEnabled }: { signupEnabled: boolean }) {
           aria-label="News and community"
           className={landingStyles.communityNav}
         >
+          <CommunityLink
+            href="/wiki/"
+            icon={<BookOpen size={24} strokeWidth={1.5} />}
+            title="Player wiki"
+            description="Start on your homeworld, compare ships and learn fleet saving"
+          />
           <CommunityLink
             href="/updates/index.html"
             icon={<Newspaper size={24} strokeWidth={1.5} />}

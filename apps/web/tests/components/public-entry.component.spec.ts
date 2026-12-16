@@ -98,6 +98,8 @@ test('homepage aligns responsive policies and consistent community destinations'
     const community = page.getByRole('navigation', {
       name: 'News and community',
     })
+    const wiki = community.getByRole('link', { name: /^Player wiki / })
+    await expect(wiki).toHaveAttribute('href', '/wiki/')
     const news = community.getByRole('link', { name: /^What’s new / })
     const repository = community.getByRole('link', { name: /^View on GitHub / })
     const discord = community.getByRole('link', { name: /^Join Discord / })
@@ -118,7 +120,7 @@ test('homepage aligns responsive policies and consistent community destinations'
       '/brand/discord-symbol-white.svg',
     )
     const rows = await community.getByRole('link').all()
-    expect(rows).toHaveLength(4)
+    expect(rows).toHaveLength(5)
     const firstRow = (await rows[0].boundingBox())!
     for (const row of rows) {
       const bounds = (await row.boundingBox())!

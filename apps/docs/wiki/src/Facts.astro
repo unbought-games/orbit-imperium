@@ -1,0 +1,52 @@
+---
+import { item } from './library'
+import Amount from './Amount.astro'
+const { entry, base } = Astro.props.page
+const drive = entry.ship_statistics?.propulsion
+const leveled = ['Research', 'Building'].includes(entry.key.kind)
+const resources = ['metal', 'crystal', 'deuterium'] as const
+const fmt = (n: string | number) => Number(n).toLocaleString('en-US')
+---
+
+<dl class="facts">
+  <div>
+    <dt>{leveled ? 'Level 1 cost' : 'Build cost'}</dt>
+    <dd>
+      {resources.map(
+        (r, i) => base[i] > 0 && <Amount resource={r} value={base[i]} />,
+      )}
+      {!base.some(Boolean) && 'Energy only'}
+    </dd>
+  </div>
+  {drive ? (
+    <>
+      <div>
+        <dt>Base capacity</dt>
+        <dd>{fmt(drive.cargo_capacity)}</dd>
+      </div>
+      <div>
+        <dt>Base speed</dt>
+        <dd>{fmt(drive.base_speed)}</dd>
+      </div>
+    </>
+  ) : (
+    <div>
+      <dt>Location</dt>
+      <dd>{entry.body_kinds.join(' or ')}</dd>
+    </div>
+  )}
+  <div>
+    <dt>Requirements</dt>
+    <dd>
+      {entry.requirements.length === 0 && 'None'}
+      {entry.requirements.map((r) => {
+        const p = item(r.building ?? r.research)
+        return (
+          <a href={p.url}>
+            {p.title} {r.level}
+          </a>
+        )
+      })}
+    </dd>
+  </div>
+</dl>

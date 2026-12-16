@@ -9,10 +9,12 @@ export function MissionLink({
   universe,
   origin,
   map,
+  compact,
 }: {
   universe: string
   origin: string
   map?: GalaxySearch
+  compact?: boolean
 }) {
   return (
     <Link
@@ -27,7 +29,8 @@ export function MissionLink({
         </span>
       )}
       <span>
-        Open mission log <ArrowRight size={16} aria-hidden />
+        {compact ? 'Mission log' : 'Open mission log'}{' '}
+        <ArrowRight size={16} aria-hidden />
       </span>
     </Link>
   )

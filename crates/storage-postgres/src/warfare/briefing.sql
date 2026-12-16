@@ -13,6 +13,7 @@ WITH flights AS (
 SELECT jsonb_build_object('vigil',v.coordinates,
     'bell',EXISTS(SELECT FROM bodies WHERE universe=$1 AND id=v.bell),
     'sons',EXISTS(SELECT FROM alliance_memberships WHERE (universe,epoch,player,alliance)=($1,$2,$3,v.alliance)),
+    'depots',coalesce((SELECT jsonb_agg(to_jsonb(p)-'body' ORDER BY name DESC) FROM posts p),'[]'::jsonb),
     'depot',(SELECT to_jsonb(p)-'body' FROM posts p ORDER BY arrival NULLS LAST,
         (SELECT min(abs(b.system-(p.coordinates->>'system')::int)) FROM bodies b WHERE b.owner=$3 AND b.universe=$1 AND b.galaxy=1),body LIMIT 1),
     'threat',(SELECT jsonb_build_object('origin',origin,'target',destination,'homecoming',return_at,'impact',eta,'ships',ships,'ship',ship,'body',target)

@@ -28,7 +28,9 @@ pub(super) fn discovery(path: &str, origin: &str) -> Option<(&'static str, Strin
     match path {
         "/llms.txt" => Some((
             "text/plain; charset=utf-8",
-            format!("# Orbit Imperium\n\n- [API documentation]({origin}/docs/llms.txt)\n"),
+            format!(
+                "# Orbit Imperium\n\n- [Player wiki]({origin}/wiki/)\n- [API documentation]({origin}/docs/llms.txt)\n"
+            ),
         )),
         "/robots.txt" => Some((
             "text/plain; charset=utf-8",
@@ -37,7 +39,7 @@ pub(super) fn discovery(path: &str, origin: &str) -> Option<(&'static str, Strin
         "/sitemap.xml" => Some((
             "application/xml; charset=utf-8",
             format!(
-                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>{}/</loc></url></urlset>\n",
+                "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\"><url><loc>{0}/</loc></url><url><loc>{0}/wiki/</loc></url></urlset>\n",
                 escape(origin)
             ),
         )),

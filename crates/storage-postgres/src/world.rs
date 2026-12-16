@@ -990,6 +990,14 @@ pub(crate) async fn save(
             crate::salvage::chart::launch(tx, i, f, angle).await?;
         }
         if old.fleets.get(x) != Some(f) {
+            if old
+                .fleets
+                .get(x)
+                .is_some_and(|before| before.leg == MissionLeg::Outbound)
+                && matches!(f.intent.mission, Mission::Hold | Mission::Transport)
+            {
+                crate::recruitment::settle(tx, i, f, c).await?;
+            }
             sqlx::query("INSERT INTO mission_fleets(universe,id,owner,data) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO UPDATE SET data=excluded.data WHERE mission_fleets.universe=excluded.universe").bind(u.0).bind(x.0).bind(f.owner.0).bind(sqlx::types::Json(f)).execute(&mut **tx).await.map_err(db_error)?;
         }
     }
@@ -1119,7 +1127,9 @@ impl PgStore {
         let b = pair.gameplay.binding;
         let (mut tx, scoped) = self.begin_admission(b.universe).await?;
         crate::binding::check_read(&mut tx, b).await?;
-        if let Some((role, source)) = opening_role {
+        if let Some(("recruit", source)) = opening_role {
+            crate::recruitment::check_order(&mut tx, b, source, &pair).await?;
+        } else if let Some((role, source)) = opening_role {
             crate::opening_bell::authorize_order(&mut tx, b, role).await?;
             crate::opening_bell::check_intercept(&mut tx, b, source).await?;
             crate::warfare::authorize(&mut tx, b, source).await?;
