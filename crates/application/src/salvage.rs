@@ -5,11 +5,21 @@ use uuid::Uuid;
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SalvageAction {
     Briefing,
+    Referendum {
+        round: ReserveRound,
+        choice: ReserveChoice,
+    },
     ClaimRelief,
     DeclineInvitation,
-    Decode { artifact: Uuid },
-    Mount { artifact: Uuid },
-    Unmount { artifact: Uuid },
+    Decode {
+        artifact: Uuid,
+    },
+    Mount {
+        artifact: Uuid,
+    },
+    Unmount {
+        artifact: Uuid,
+    },
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -17,4 +27,21 @@ pub enum SalvageAction {
 pub struct SalvageRequest {
     pub context: crate::QueryContext,
     pub action: SalvageAction,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReserveChoice {
+    Council,
+    Independent,
+    Freight,
+    Escorts,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ReserveRound {
+    Mandate,
+    Resolution,
+    Claim,
 }

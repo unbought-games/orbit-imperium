@@ -10759,6 +10759,7 @@ export interface components {
                 depots?: components["schemas"]["S001Depot"][];
             };
             recruitment?: components["schemas"]["S001Recruitment"];
+            referendum?: components["schemas"]["S001Referendum"];
         };
         S001SalvageAction: {
             /** @enum {string} */
@@ -10784,6 +10785,20 @@ export interface components {
         } | {
             /** @enum {string} */
             type: "DeclineInvitation";
+        } | {
+            /** @enum {string} */
+            type: "Referendum";
+            /** @enum {string} */
+            round: "mandate";
+            /** @enum {string} */
+            choice: "council" | "independent";
+        } | {
+            /** @enum {string} */
+            type: "Referendum";
+            /** @enum {string} */
+            round: "resolution" | "claim";
+            /** @enum {string} */
+            choice: "freight" | "escorts";
         };
         S001Recruitment: {
             /** Format: uuid */
@@ -10828,6 +10843,30 @@ export interface components {
             name: string;
             coordinates: components["schemas"]["Coordinates"];
             arrival: number | null;
+        };
+        S001Referendum: {
+            /** @enum {string} */
+            phase: "mandate" | "resolution" | "claim" | "release";
+            stopped: boolean;
+            close: number;
+            end: number;
+            shares: number;
+            cargos: number;
+            cruisers: number;
+            council: number;
+            independent: number;
+            freight: number;
+            escorts: number;
+            delivered: number;
+            mine: {
+                mandate: ("council" | "independent") | null;
+                resolution: ("freight" | "escorts") | null;
+                claim: ("freight" | "escorts") | null;
+                delivered: ("freight" | "escorts") | null;
+                planet: string | null;
+                coordinates: string | null;
+            } | null;
+            urgent: boolean;
         };
     };
     responses: never;

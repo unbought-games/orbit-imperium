@@ -68,6 +68,16 @@ pub(crate) async fn edit(
     let edit: WorldEdit = serde_json::from_value(values)?;
     let owner:Uuid=sqlx::query_scalar("SELECT m.player FROM universe_memberships m JOIN accounts a ON a.id=m.account WHERE m.universe=$1 AND a.name=$2")
         .bind(input.universe.0).bind(edit.user.as_deref().ok_or("missing stock owner")?).fetch_one(&mut **tx).await?;
+    apply_edit(tx, rules, &step, owner, edit).await
+}
+
+pub(crate) async fn apply_edit(
+    tx: &mut Tx<'_>,
+    rules: &Ruleset,
+    step: &OrderedInput,
+    owner: Uuid,
+    edit: WorldEdit,
+) -> Result<InputId> {
     let coord = orbit_engine::world_edit::coordinates(
         edit.planet.as_deref().ok_or("missing stock coordinates")?,
     )?;
@@ -78,8 +88,8 @@ pub(crate) async fn edit(
     };
     let facts = Box::pin(crate::world::load_selected(
         tx,
-        input.universe,
-        input.epoch,
+        step.universe,
+        step.epoch,
         rules,
         &step.payload,
         None,
@@ -87,9 +97,9 @@ pub(crate) async fn edit(
     ))
     .await?;
     let changes =
-        orbit_engine::world_edit::edit_world(&facts, rules, &step, &edit, Some(PlayerId(owner)))?;
-    crate::commit::persist_changes(tx, &step, &facts, rules, &changes, None).await?;
-    crate::updates::append_updates(tx, &step, None, &changes.affected_viewers).await?;
+        orbit_engine::world_edit::edit_world(&facts, rules, step, &edit, Some(PlayerId(owner)))?;
+    crate::commit::persist_changes(tx, step, &facts, rules, &changes, None).await?;
+    crate::updates::append_updates(tx, step, None, &changes.affected_viewers).await?;
     Ok(step.id)
 }
 async fn deposit(

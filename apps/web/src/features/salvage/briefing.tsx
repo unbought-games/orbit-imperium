@@ -1,3 +1,4 @@
+import { Referendum } from '../referendum/referendum'
 import { Warfare } from '../warfare/scene'
 import { Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
@@ -194,7 +195,12 @@ function BriefingReader({
       }
     } catch (error) {
       setProblem({
-        op: typeof action === 'number' ? 'Survey' : action.type,
+        op:
+          typeof action === 'number'
+            ? 'Survey'
+            : action.type === 'Referendum'
+              ? 'Referendum_' + action.round
+              : action.type,
         condition: mailCondition(error),
       })
     } finally {
@@ -204,6 +210,8 @@ function BriefingReader({
   }
   if (data === null) return <Navigate {...returnTo} replace />
   const atDecision = problem?.op === 'DeclineInvitation' && !!data?.recruitment
+  const atBallot =
+    problem && problem.op.startsWith('Referendum_') && !!data?.referendum
   const failure = problem && (
     <div role="alert" className={styles.failure}>
       <Text>
@@ -230,7 +238,7 @@ function BriefingReader({
   )
   return (
     <div className={styles.content}>
-      {!atDecision && failure}
+      {!atDecision && !atBallot && failure}
       {notice && <p role="status">{notice}</p>}
       <LoadingRegion
         className={styles.region}
@@ -239,6 +247,11 @@ function BriefingReader({
       >
         {data && (
           <BriefingContents
+            ballotProblem={
+              atBallot
+                ? { ...problem, retry: () => setReload((n) => n + 1) }
+                : undefined
+            }
             binding={binding}
             csrf={csrf}
             data={data}
@@ -278,6 +291,7 @@ function showObjective(id: string) {
 function BriefingContents(props: {
   declining: boolean
   declineProblem: ReactNode
+  ballotProblem?: { op: string; condition: string; retry: () => void }
   universe: string
   origin: string
   binding: Binding
@@ -297,6 +311,7 @@ function BriefingContents(props: {
           {...props}
           showChart={() => showObjective('survey-chart')}
         />
+        <Referendum {...props} />
       </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button

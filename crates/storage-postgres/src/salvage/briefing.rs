@@ -18,7 +18,9 @@ impl PgStore {
         let sky = super::sky(&mut tx, b.universe, b.epoch)
             .await?
             .ok_or(StoreError::NotFound)?;
-        if !matches!(action, SalvageAction::Briefing | SalvageAction::ClaimRelief) {
+        if let SalvageAction::Referendum { round, choice } = action {
+            crate::referendum::cast(&mut tx, b, round, choice).await?;
+        } else if !matches!(action, SalvageAction::Briefing | SalvageAction::ClaimRelief) {
             binding::require_gameplay(&mut tx, b.universe, b.player).await?;
             super::chart::lock(&mut tx, b.universe, b.epoch).await?;
         }
@@ -54,6 +56,9 @@ impl PgStore {
         crate::warfare::briefing(&mut tx, b, &mut data).await?;
         if let Some(story) = crate::recruitment::story(&mut tx, b).await? {
             data["recruitment"] = story;
+        }
+        if let Some(reserve) = crate::referendum::view(&mut tx, b).await? {
+            data["referendum"] = reserve;
         }
         tx.commit().await.map_err(db_error)?;
         Ok(data)

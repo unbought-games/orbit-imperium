@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 const ANDROMEDA: Uuid = Uuid::from_u128(0xd0cc49155e594b1ba223df1e2048ef18);
 
-async fn scope(tx: &mut Tx<'_>, u: Uuid, e: Uuid) -> Result<bool, StoreError> {
+pub(crate) async fn scope(tx: &mut Tx<'_>, u: Uuid, e: Uuid) -> Result<bool, StoreError> {
     let development: bool =
         sqlx::query_scalar("SELECT development FROM universes WHERE id=$1 AND epoch=$2 FOR SHARE")
             .bind(u)

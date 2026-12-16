@@ -33103,6 +33103,9 @@
           },
           "recruitment": {
             "$ref": "#/components/schemas/S001Recruitment"
+          },
+          "referendum": {
+            "$ref": "#/components/schemas/S001Referendum"
           }
         },
         "additionalProperties": false
@@ -33209,6 +33212,67 @@
                 "type": "string",
                 "enum": [
                   "DeclineInvitation"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "round",
+              "choice"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Referendum"
+                ]
+              },
+              "round": {
+                "type": "string",
+                "enum": [
+                  "mandate"
+                ]
+              },
+              "choice": {
+                "type": "string",
+                "enum": [
+                  "council",
+                  "independent"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "round",
+              "choice"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Referendum"
+                ]
+              },
+              "round": {
+                "type": "string",
+                "enum": [
+                  "resolution",
+                  "claim"
+                ]
+              },
+              "choice": {
+                "type": "string",
+                "enum": [
+                  "freight",
+                  "escorts"
                 ]
               }
             },
@@ -33446,6 +33510,181 @@
                 "type": "null"
               }
             ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001Referendum": {
+        "type": "object",
+        "required": [
+          "phase",
+          "stopped",
+          "close",
+          "end",
+          "shares",
+          "cargos",
+          "cruisers",
+          "council",
+          "independent",
+          "freight",
+          "escorts",
+          "delivered",
+          "mine",
+          "urgent"
+        ],
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "mandate",
+              "resolution",
+              "claim",
+              "release"
+            ]
+          },
+          "stopped": {
+            "type": "boolean"
+          },
+          "close": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "shares": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cargos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cruisers": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "council": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "independent": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "freight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "escorts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "delivered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "mine": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "mandate",
+                  "resolution",
+                  "claim",
+                  "delivered",
+                  "planet",
+                  "coordinates"
+                ],
+                "properties": {
+                  "mandate": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "council",
+                          "independent"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "resolution": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "freight",
+                          "escorts"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "claim": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "freight",
+                          "escorts"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "delivered": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "freight",
+                          "escorts"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "planet": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "coordinates": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "urgent": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
