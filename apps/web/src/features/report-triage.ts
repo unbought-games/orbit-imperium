@@ -40,6 +40,11 @@ export function compareReportValues(
   if (b === null) return -1
   return (a < b ? 1 : -1) * (lowFirst ? -1 : 1)
 }
+// Chronological pages already order simultaneous events and their results.
+// Only the server knows which reports belong together. Stable sort retains it.
+export function reportTie(a: Header, b: Header, sort: ReportSort) {
+  return sort === 'newest' || sort === 'oldest' ? 0 : b.id.localeCompare(a.id)
+}
 export function triageReports(
   reports: Header[],
   sort: ReportSort,
@@ -67,7 +72,7 @@ export function triageReports(
         bv,
         sort === 'oldest' || (sort !== 'newest' && ascending),
       )
-      return order || b.observed_at - a.observed_at || b.id.localeCompare(a.id)
+      return order || b.observed_at - a.observed_at || reportTie(a, b, sort)
     })
 }
 export function ageCutoff(hours: string, now: number): number | null {

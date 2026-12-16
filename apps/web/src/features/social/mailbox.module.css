@@ -163,7 +163,8 @@
 .row[data-unread='true'] {
   background: color-mix(in srgb, var(--surface-raised) 27%, transparent);
 }
-.row[data-unread='true']::before {
+.row[data-unread='true']::before,
+.row[data-unread='true'][data-fleet='true'] .rowLink::before {
   content: '';
   position: absolute;
   left: 4px;
@@ -173,6 +174,9 @@
   height: 5px;
   border-radius: 50%;
   background: var(--ice);
+}
+.row[data-fleet='true'] .rowLink::before {
+  display: none;
 }
 .row:hover,
 .row:focus-within {
@@ -249,6 +253,10 @@
   flex-wrap: wrap;
   min-width: 0;
   color: var(--text-muted);
+}
+.rowSummary[data-scan='true'] {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .rowSummary {
   display: block;
@@ -432,6 +440,17 @@
     top: 21px;
     width: 5px;
     height: 5px;
+  }
+  .row[data-unread='true'][data-fleet='true']::before {
+    display: none;
+  }
+  /* The independent fleet link can wrap. Anchor the dot to the title line. */
+  .row[data-unread='true'][data-fleet='true'] .rowLink::before {
+    display: block;
+    top: auto;
+    left: 5px;
+    align-self: flex-start;
+    margin-top: 7px;
   }
   .rowBody {
     align-self: start;

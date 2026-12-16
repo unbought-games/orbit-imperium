@@ -1,3 +1,4 @@
+import { triageReports } from '../report-triage'
 import { inboxReadTargets, inboxWork } from './inbox-management'
 import { expect, it } from 'vitest'
 import { mailItems, matchingMail, reportMailItems } from './mail-items'
@@ -399,3 +400,93 @@ it('searches Phalanx titles by the planet and player at scan time, including sca
   expect(matchingMail(items, 'Renamed', false)).toEqual([])
   expect(matchingMail(items, '[1:50:13]', false)).toHaveLength(2)
 })
+
+it('uses one outgoing title and searches historical scan terms and observed names', () => {
+  const row = {
+    id: 'old',
+    kind: 'Espionage',
+    observed_at: 20,
+    hidden: false,
+    read: true,
+  }
+  const items = reportMailItems(
+    [
+      row,
+      { ...row, id: 'unnamed', preview: { kind: 'Espionage' } },
+      {
+        ...row,
+        id: 'named',
+        preview: {
+          kind: 'Espionage',
+          target: {
+            body: 'target',
+            owner: 'owner',
+            kind: 'Planet',
+            name: 'Copper Horizon',
+            coordinates: { galaxy: 1, system: 10, position: 10 },
+          },
+        },
+      },
+      {
+        ...row,
+        id: 'incoming',
+        kind: 'SpyContact',
+        preview: { kind: 'SpyContact' },
+      },
+    ],
+    'self',
+    { owner: 'Vega' },
+  )
+  expect(items.map((item) => item.title)).toEqual([
+    'Espionage report',
+    'Espionage report',
+    'Espionage report',
+    'Espionage contact',
+  ])
+  for (const term of [
+    'copper horizon',
+    'Scouted Copper Horizon',
+    'vega',
+    '[1:10:10]',
+  ])
+    expect(matchingMail(items, term, false).map((item) => item.id)).toEqual([
+      'named',
+    ])
+  expect(
+    matchingMail(items, 'espionage scan', false).map((item) => item.id),
+  ).toEqual(['old', 'unnamed'])
+})
+
+it.each(['newest', 'oldest'] as const)(
+  'preserves server order for reports observed in the same millisecond (%s)',
+  (sort) => {
+    const row = {
+      id: 'a',
+      kind: 'Combat',
+      observed_at: 10,
+      read: false,
+      hidden: false,
+    }
+    const pair = [
+      { ...row, kind: sort === 'oldest' ? 'SpyContact' : 'Combat' },
+      { ...row, id: 'z', kind: sort === 'oldest' ? 'Combat' : 'SpyContact' },
+    ]
+    const rows = [
+      { ...row, id: 'later', observed_at: 11 },
+      ...pair,
+      { ...row, id: 'earlier', observed_at: 9 },
+    ]
+    const ids =
+      sort === 'newest'
+        ? ['later', 'a', 'z', 'earlier']
+        : ['earlier', 'a', 'z', 'later']
+    expect(
+      mailItems(null, rows, 'self', undefined, false, sort).map(
+        (item) => item.id,
+      ),
+    ).toEqual(ids)
+    expect(
+      triageReports(rows, sort, false, 'all', false).map((item) => item.id),
+    ).toEqual(ids)
+  },
+)

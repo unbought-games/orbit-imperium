@@ -106,7 +106,7 @@ async function openInbox(page: import('@playwright/test').Page) {
   const row = page.getByRole('article').filter({ has: link })
   return {
     row,
-    link: row.getByRole('link', { name: 'Espionage', exact: true }),
+    link: row.getByRole('link', { name: 'Espionage report', exact: true }),
     route: page.getByLabel('Mounted report route'),
   }
 }
@@ -593,7 +593,7 @@ test('the shared detail archive shortcut preserves the link and stays inactive o
     await page.evaluate(() => window.reportTriage.submissions.length),
   ).toBe(1)
   await page.getByRole('button', { name: 'Done editing' }).click()
-  await page.getByRole('link', { name: 'Espionage', exact: true }).click()
+  await page.getByRole('link', { name: 'Espionage report', exact: true }).click()
   await expect(
     page.getByRole('button', { name: 'Move to inbox', exact: true }),
   ).toBeEnabled()

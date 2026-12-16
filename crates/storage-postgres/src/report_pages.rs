@@ -105,7 +105,38 @@ impl PgStore {
             .hidden
             .or(if q.include_hidden { None } else { Some(false) });
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
+        // A detected probe and its combat result share an event and millisecond.
+        // Keep the probe's UUID position for both, even if a filter hides it.
+        // Chronological cursors store that key in last_value. Finish pre-upgrade
+        // cursors (no key) in their original UUID order to avoid skips/repeats.
+        let paired = matches!(q.filter.sort, ReportSort4::Newest | ReportSort4::Oldest)
+            && (q.cursor.is_none() || last_value.is_some());
+        let (pair_columns, pair_join, cursor_value) = if paired {
+            (
+                ",COALESCE(probe.id,r.id) AS group_id,probe.id IS NOT NULL AS result",
+                "LEFT JOIN LATERAL (
+                    SELECT spy.id FROM mission_reports spy
+                    JOIN mission_report_recipients owner ON owner.report=spy.id
+                    WHERE r.kind='Combat' AND spy.universe=r.universe AND spy.event=r.event
+                    AND spy.at_ms=r.at_ms AND spy.kind IN ('SpyContact','Espionage')
+                    AND owner.recipient=p.recipient AND owner.created_revision<=$3
+                    ORDER BY spy.id DESC LIMIT 1
+                ) probe ON true",
+                "page.group_id::text",
+            )
+        } else {
+            ("", "", "page.value::text")
+        };
+        // Only a paired result has a report ID different from its group ID.
         let (order, continuation) = match q.filter.sort {
+            ReportSort4::Newest if paired => (
+                "at_ms DESC,group_id DESC,result DESC,id DESC",
+                "(at_ms,group_id,result,id)<($6,$10::text::uuid,$7<>$10::text::uuid,$7)",
+            ),
+            ReportSort4::Oldest if paired => (
+                "at_ms ASC,group_id DESC,result ASC,id DESC",
+                "(at_ms>$6 OR (at_ms=$6 AND (group_id,NOT result,id)<($10::text::uuid,$7=$10::text::uuid,$7)))",
+            ),
             ReportSort4::Newest => ("at_ms DESC,id DESC", "(at_ms,id)<($6,$7)"),
             ReportSort4::Oldest => ("at_ms ASC,id DESC", "(at_ms>$6 OR (at_ms=$6 AND id<$7))"),
             _ => (
@@ -119,14 +150,15 @@ impl PgStore {
             SELECT report,recipient,created_revision,read,hidden,starred FROM mission_report_recipients
             WHERE recipient=$2 AND created_revision<=$3 AND ($5::boolean IS NULL OR hidden=$5) {} {} {}
         ), candidates AS (
-            SELECT r.id,r.kind,r.at_ms,p.created_revision,p.read,p.hidden,p.starred,{} AS value
+            SELECT r.id,r.kind,r.at_ms,p.created_revision,p.read,p.hidden,p.starred,{} AS value{pair_columns}
             FROM recipients p JOIN mission_reports r ON r.id=p.report
+            {pair_join}
             WHERE r.universe=$1 AND ($4::text IS NULL OR lower(r.kind COLLATE \"C\")=lower($4::text COLLATE \"C\"))
             AND ($9::uuid IS NULL OR r.data->'payloads'->(p.recipient::text)->'target'->>'body'=$9::uuid::text)
         ), page AS MATERIALIZED (
             SELECT * FROM candidates WHERE ($6::bigint IS NULL OR {continuation})
             ORDER BY {order} LIMIT $8
-        ) SELECT page.*,page.value::text AS cursor_value,
+        ) SELECT page.*,{cursor_value} AS cursor_value,
             EXISTS(SELECT 1 FROM mission_report_shares s WHERE s.report=page.id AND s.recipient=$2) AS shared,
             COALESCE(ai.identities,'{{}}'::jsonb) AS alliance_identities,
             r.data->'payloads'->($2::uuid::text) AS preview_payload
@@ -147,7 +179,7 @@ impl PgStore {
             .bind(last_id)
             .bind(i64::from(q.limit) + 1)
             .bind(q.filter.target_body.map(|id| id.0));
-        if !matches!(q.filter.sort, ReportSort4::Newest | ReportSort4::Oldest) {
+        if paired || !matches!(q.filter.sort, ReportSort4::Newest | ReportSort4::Oldest) {
             query = query.bind(&last_value);
         }
         if matches!(q.filter.sort, ReportSort4::Fleet | ReportSort4::Defenses) {

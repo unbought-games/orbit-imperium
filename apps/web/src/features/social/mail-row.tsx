@@ -32,10 +32,13 @@ export function MailRow({
   const { model, universeName, body } = useGameScreen()
   const exactTime = new Date(item.at).toLocaleString()
   const Icon = item.icon
+  const scan = item.kind === 'report' && item.header.kind === 'Espionage'
+  const subject =
+    scan && item.preview ? item.title + ' · ' + item.preview : item.title
   const name =
     item.kind === 'conversation'
       ? 'Open conversation with ' + item.title
-      : item.title
+      : subject
   const target =
     item.kind === 'report'
       ? { report: item.id }
@@ -49,6 +52,7 @@ export function MailRow({
   return (
     <article
       className={styles.row}
+      data-fleet={!!fleetStatusId}
       data-unread={item.unread}
       data-selected={selection?.checked}
     >
@@ -57,7 +61,7 @@ export function MailRow({
           <input
             type="checkbox"
             aria-describedby={fleetStatusId}
-            aria-label={'Select ' + item.title + ' · ' + exactTime}
+            aria-label={'Select ' + subject + ' · ' + exactTime}
             checked={selection.checked}
             disabled={selection.disabled}
             onChange={(e) =>
@@ -115,7 +119,9 @@ export function MailRow({
         </div>
         <div className={styles.summaryLine}>
           {item.preview && (
-            <span className={styles.rowSummary}>{item.preview}</span>
+            <span className={styles.rowSummary} data-scan={scan}>
+              {item.preview}
+            </span>
           )}
           <ReportPreviewFacts facts={item.facts} />
         </div>

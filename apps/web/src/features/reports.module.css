@@ -74,8 +74,14 @@
   flex-shrink: 0;
 }
 .fleetEnRoute {
+  min-height: 24px;
+}
+.fleetEnRoute span {
+  text-decoration: underline;
+  text-underline-offset: 2px;
   display: inline-flex;
-  align-items: baseline;
+  min-height: 24px;
+  align-items: center;
   gap: 3px;
   padding-inline: 4px 6px;
   border-radius: 4px;
@@ -85,8 +91,16 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.fleetEnRoute svg {
-  align-self: center;
+.fleetEnRoute:hover span,
+.fleetEnRoute:focus-visible span {
+  background: var(--ice);
+  color: var(--surface-page);
+}
+@media (any-pointer: coarse), (max-width: 767px) {
+  .fleetEnRoute {
+    min-height: 44px;
+    margin-block: -2px;
+  }
 }
 .deliveryRoute {
   min-width: 0;

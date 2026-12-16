@@ -345,6 +345,7 @@ export function Mailbox({
               <div className={styles.list} ref={archiveList}>
                 {shown.map((item) => {
                   const fleetStatusId =
+                    body &&
                     item.kind === 'report' &&
                     reportHasOutboundFleet(item.header.preview, outboundTargets)
                       ? `report-fleet-${item.id}`
@@ -369,7 +370,11 @@ export function Mailbox({
                           ? undefined
                           : { report: item.id, folder: scope }
                       }
-                      subject={item.header.preview ? item.title : undefined}
+                      subject={
+                        item.header.preview || item.header.kind === 'Espionage'
+                          ? item.title
+                          : undefined
+                      }
                     />
                   ) : (
                     <MailRow

@@ -206,11 +206,10 @@ export function orbReportGlance(
       }
     }
     case 'Espionage': {
-      const name = p.target?.name?.trim()
       return {
         ...glance(
-          name ? `Scouted ${name}` : 'Espionage scan',
-          endpoint(p.target?.coordinates, p.target?.kind),
+          'Espionage report',
+          endpoint(p.target?.coordinates, p.target?.kind, p.target?.name),
           Radar,
           'spy',
         ),
