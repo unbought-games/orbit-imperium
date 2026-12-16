@@ -51,6 +51,7 @@ impl PgStore {
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
+        crate::warfare::briefing(&mut tx, b, &mut data).await?;
         if let Some(story) = crate::recruitment::story(&mut tx, b).await? {
             data["recruitment"] = story;
         }

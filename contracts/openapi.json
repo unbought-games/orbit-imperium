@@ -17036,6 +17036,51 @@
           },
           "moon_destruction": {
             "$ref": "#/components/schemas/MoonDestructionResult4"
+          },
+          "warfare": {
+            "type": "object",
+            "required": [
+              "origin",
+              "homecoming",
+              "ships",
+              "ship"
+            ],
+            "properties": {
+              "origin": {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              "homecoming": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ships": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "ship": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
           }
         },
         "required": [
@@ -32879,6 +32924,183 @@
           "hunt_complete": {
             "type": "boolean"
           },
+          "warfare": {
+            "type": "object",
+            "required": [
+              "vigil",
+              "bell",
+              "sons",
+              "depot",
+              "threat",
+              "last"
+            ],
+            "properties": {
+              "vigil": {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              "bell": {
+                "type": "boolean"
+              },
+              "sons": {
+                "type": "boolean"
+              },
+              "depot": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/S001Depot"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "threat": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "origin",
+                      "homecoming",
+                      "ships",
+                      "ship",
+                      "target",
+                      "body",
+                      "impact"
+                    ],
+                    "properties": {
+                      "origin": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      },
+                      "homecoming": {
+                        "oneOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ships": {
+                        "oneOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ship": {
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "target": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      },
+                      "body": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "impact": {
+                        "type": "integer"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "origin",
+                      "homecoming",
+                      "ships",
+                      "ship",
+                      "report",
+                      "impact",
+                      "outcome",
+                      "lost",
+                      "survived"
+                    ],
+                    "properties": {
+                      "origin": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      },
+                      "homecoming": {
+                        "oneOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ships": {
+                        "oneOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "ship": {
+                        "oneOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "report": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "impact": {
+                        "type": "integer"
+                      },
+                      "outcome": {
+                        "type": "string"
+                      },
+                      "lost": {
+                        "type": "integer"
+                      },
+                      "survived": {
+                        "type": "integer"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "depots": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S001Depot"
+                }
+              }
+            },
+            "additionalProperties": false
+          },
           "recruitment": {
             "$ref": "#/components/schemas/S001Recruitment"
           }
@@ -33192,6 +33414,33 @@
                   }
                 },
                 "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001Depot": {
+        "type": "object",
+        "required": [
+          "name",
+          "coordinates",
+          "arrival"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "coordinates": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "arrival": {
+            "oneOf": [
+              {
+                "type": "integer"
               },
               {
                 "type": "null"

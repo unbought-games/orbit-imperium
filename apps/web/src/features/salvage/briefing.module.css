@@ -583,11 +583,14 @@
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border-navigation);
 }
+.chapter .recruitment {
+  padding-top: var(--space-2);
+}
 .story .hero {
   order: -1;
 }
 @container (min-width:756px) {
-  .story .hero:has(.recruitment) {
+  .story .hero {
     background-repeat: no-repeat;
     background-image:
       linear-gradient(90deg, #091925 0%, #091925ef 40%, #09192500 73%),
@@ -633,7 +636,7 @@
   .recruitment {
     max-width: 100%;
   }
-  .story .hero:has(.recruitment) {
+  .story .hero {
     background-repeat: no-repeat;
     background-image:
       linear-gradient(0deg, #091925 calc(100% - 108px), transparent),

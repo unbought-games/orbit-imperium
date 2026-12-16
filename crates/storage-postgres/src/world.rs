@@ -1034,6 +1034,7 @@ pub(crate) async fn save(
         .await?;
         crate::empire_history::capture_report(tx, s, c, report).await?;
         crate::salvage::capture(tx, i, world, c, report).await?;
+        crate::warfare::capture(tx, i, c, report).await?;
         for recipient in report.payloads.keys() {
             let revision:i64=sqlx::query_scalar("UPDATE mission_report_heads SET revision=revision+1 WHERE universe=$1 AND recipient=$2 RETURNING revision").bind(u.0).bind(recipient.0).fetch_one(&mut **tx).await.map_err(db_error)?;
             sqlx::query("INSERT INTO mission_report_recipients(report,recipient,created_revision) VALUES($1,$2,$3)").bind(id.0).bind(recipient.0).bind(revision).execute(&mut **tx).await.map_err(db_error)?;
@@ -1131,6 +1132,7 @@ impl PgStore {
         } else if let Some((role, source)) = opening_role {
             crate::opening_bell::authorize_order(&mut tx, b, role).await?;
             crate::opening_bell::check_intercept(&mut tx, b, source).await?;
+            crate::warfare::authorize(&mut tx, b, source).await?;
         }
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
         if !rules.world() {
@@ -1507,6 +1509,7 @@ impl PgStore {
             .cloned()
             .ok_or(StoreError::CorruptData)?;
         crate::salvage::annotate(&mut tx, b, &r, &mut payload).await?;
+        crate::warfare::annotate(&mut tx, b, &r, &mut payload).await?;
         let detail = ReportDetail4 {
             player_alliances: visible_report_alliances(&payload, &identities),
             player_names: Default::default(),

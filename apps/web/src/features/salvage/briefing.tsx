@@ -1,3 +1,4 @@
+import { Warfare } from '../warfare/scene'
 import { Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
@@ -291,6 +292,7 @@ function BriefingContents(props: {
   return (
     <>
       <MissionStory>
+        <Warfare {...props} />
         <Recruitment
           {...props}
           showChart={() => showObjective('survey-chart')}

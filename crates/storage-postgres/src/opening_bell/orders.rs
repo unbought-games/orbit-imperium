@@ -13,7 +13,7 @@ pub enum BellOrder {
 #[derive(Deserialize)]
 pub(crate) struct QuotedFlight {
     pub(crate) terms_hash: Hash,
-    pub(super) duration_ms: i64,
+    pub(crate) duration_ms: i64,
 }
 
 impl PgStore {
