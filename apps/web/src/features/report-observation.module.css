@@ -2,6 +2,7 @@
   container-type: inline-size;
   overflow-wrap: anywhere;
 }
+.deploymentEndpoint,
 .phalanxEndpoint {
   display: inline-block;
 }

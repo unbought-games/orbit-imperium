@@ -59,6 +59,57 @@ function SpyContactEndpoint({
   )
 }
 
+function DeploymentEndpoint({
+  at,
+  kind,
+  role,
+}: {
+  at: unknown
+  kind: unknown
+  role: 'origin' | 'destination'
+}) {
+  const body = kind === 'Moon' || kind === 'Planet' ? kind : null
+  return (
+    <span className={styles.deploymentEndpoint}>
+      {body && body + ' '}
+      <CoordinateLink
+        at={at}
+        target={body === 'Moon' ? 'moon' : 'planet'}
+        label={body ? role + ' ' + body.toLowerCase() : role}
+      />
+    </span>
+  )
+}
+
+function DeploymentRoute({ payload }: { payload: RecordValue }) {
+  const destination = record(payload.destination)
+  // with_moon_endpoints omits Planet in body deployments for journal compatibility.
+  // Preserve explicit unknowns and do not infer kinds from matching coordinates.
+  const boundKind =
+    destination.type === 'Body' ? destination.expected_kind : undefined
+  const origin =
+    payload.origin_kind === undefined &&
+    (boundKind === 'Planet' || boundKind === 'Moon')
+      ? 'Planet'
+      : payload.origin_kind
+  const target = payload.target_kind ?? boundKind
+  return (
+    <>
+      <DeploymentEndpoint
+        at={payload.origin_coordinates}
+        kind={origin}
+        role="origin"
+      />
+      {' → '}
+      <DeploymentEndpoint
+        at={payload.destination_coordinates}
+        kind={target}
+        role="destination"
+      />
+    </>
+  )
+}
+
 const isCount = (value: unknown): value is string =>
   typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(value)
 
@@ -617,7 +668,12 @@ function ReportObservationContent({
         }
       >
         <Text>
-          {kind === 'Delivered' || payload.origin_coordinates ? (
+          {kind === 'Deployed' && payload.origin_coordinates ? (
+            <>
+              {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
+              <DeploymentRoute payload={payload} />
+            </>
+          ) : kind === 'Delivered' || payload.origin_coordinates ? (
             <>
               {!hasReaderTitle && reportKindLabel(text(kind)) + ' · '}
               {kind === 'Delivered' &&

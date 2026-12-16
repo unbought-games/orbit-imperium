@@ -248,3 +248,25 @@ it('keeps the delivery kind beside the route when the surrounding view supplies 
   expect(routeMarkup(false)).toContain('Delivered · ')
   expect(routeMarkup(true)).not.toContain('Delivered · ')
 })
+
+it('links the recorded moon separately from the planet in a same-slot deployment', () => {
+  const html = renderToStaticMarkup(
+    createElement(PreparedLinkContext, {
+      children: createElement(ReportObservation, {
+        payload: {
+          kind: 'Deployed',
+          origin_kind: 'Moon',
+          origin_coordinates: destination,
+          destination_coordinates: destination,
+          destination: { type: 'Body', expected_kind: 'Planet' },
+        },
+      }),
+    }),
+  )
+  const links = html.match(/<a\b[^>]*>/g)!
+  expect(links).toHaveLength(2)
+  expect(links[0]).toContain('View origin moon [1:5:12] in galaxy')
+  expect(links[0]).toContain('target=moon')
+  expect(links[1]).toContain('View destination planet [1:5:12] in galaxy')
+  expect(links[1]).not.toContain('target=moon')
+})

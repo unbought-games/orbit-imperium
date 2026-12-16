@@ -32,6 +32,7 @@
   overflow-wrap: anywhere;
 }
 .heading {
+  min-height: 32px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -121,6 +122,9 @@
   font-size: 0.875rem;
 }
 @media (max-width: 767px) {
+  .heading {
+    min-height: 40px;
+  }
   .manifestToggle,
   .recallButton {
     margin-left: auto;
@@ -173,5 +177,50 @@
 @media (max-width: 479px) {
   .dispatchSuffix {
     display: none;
+  }
+}
+
+.missileCount {
+  margin-left: auto;
+  color: #c8d8df;
+  font-size: 0.75rem;
+}
+.missileFacts,
+.attackTiming {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+.missileFacts {
+  margin-top: 4px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  line-height: 1.6;
+}
+.attackTiming {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 8px;
+}
+.movementTime {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  justify-items: start;
+}
+@media (max-width: 479px) {
+  .attackTiming {
+    flex: 1 1 7rem;
+    line-height: 1.3;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .attackTiming:has(.movementTime + .movementTime) {
+    flex-basis: 100%;
+  }
+  .missileFacts {
+    flex-direction: column;
   }
 }

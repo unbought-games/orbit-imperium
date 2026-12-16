@@ -147,47 +147,6 @@
   font-size: 0.6rem;
   color: var(--text-muted);
 }
-.missionFacts {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 1.5rem;
-  padding-block: 8px;
-}
-.missionFacts p {
-  margin-bottom: 0.5rem;
-  color: var(--text-muted);
-}
-.missionTitle {
-  font:
-    400 1.65rem/1.2 Georgia,
-    serif;
-  color: #efdfc4;
-  margin-bottom: 0.4rem;
-}
-.arrival {
-  display: grid;
-  align-content: start;
-  gap: 0.25rem;
-  text-align: right;
-  max-width: 22rem;
-}
-.arrival > span {
-  text-transform: uppercase;
-  letter-spacing: 0.15em;
-  font-size: 0.65rem;
-  color: var(--text-muted);
-}
-.arrival > strong {
-  color: #e8cb9b;
-  font:
-    400 clamp(1.5rem, 3vw, 2.6rem) / 1.15 Georgia,
-    serif;
-}
-.arrival time {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--text-muted);
-}
 .fuel {
   display: flex;
   flex-wrap: wrap;
@@ -245,16 +204,6 @@
   .trajectory {
     height: 270px;
     margin-inline: 0;
-  }
-  .missionFacts {
-    gap: 0.6rem;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
-  .arrival time {
-    font-size: 0.75rem;
-  }
-  .missionTitle {
-    font-size: 1.25rem;
   }
 }
 .shipMark {

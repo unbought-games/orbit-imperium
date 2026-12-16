@@ -1,4 +1,4 @@
-import { ArrowRight, Recycle, Rocket, Orbit } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Recycle, Rocket, Orbit } from 'lucide-react'
 import { BodyIllustration } from './body-illustration'
 import { CoordinateLink } from './coordinate-link'
 import { exactTime } from './mission-presentation'
@@ -65,7 +65,10 @@ export function FleetFlightRoute({
   now,
   origin,
 }: {
-  row: FleetSummaryRow
+  row: Pick<
+    FleetSummaryRow,
+    'leg' | 'home' | 'target' | 'duration' | 'dueAt' | 'status'
+  > & { impact?: boolean }
   now: number
   origin?: string
 }) {
@@ -75,8 +78,9 @@ export function FleetFlightRoute({
       <FleetRouteTrack
         home={row.home}
         target={row.target}
-        flight={flight}
-        label={`${row.leg === 'Incoming' ? 'Incoming direction (position unknown)' : row.leg}: ${row.home.name} ${row.home.address} ${row.leg === 'Returning' || row.leg === 'Incoming' ? '←' : '→'} ${row.target.name} ${row.target.address}`}
+        flight={row.impact ? undefined : flight}
+        direction={row.leg === 'Incoming' ? 'left' : 'right'}
+        label={`${row.leg === 'Incoming' || row.impact ? row.leg + ' direction (position unknown)' : row.leg}: ${row.home.name} ${row.home.address} ${row.leg === 'Returning' || row.leg === 'Incoming' ? '←' : '→'} ${row.target.name} ${row.target.address}`}
       />
       <div className={styles.fleetEndpoints}>
         <FleetRouteEndpoint
@@ -92,7 +96,7 @@ export function FleetFlightRoute({
         >
           {flight.label && (
             <>
-              <span>{flight.label}</span>{' '}
+              <span>{row.impact ? 'Impact in' : flight.label}</span>{' '}
             </>
           )}
           <strong>{flight.time}</strong>
@@ -113,7 +117,9 @@ export function FleetRouteTrack({
   target,
   label,
   flight,
+  direction,
 }: {
+  direction?: 'left' | 'right'
   home: Pick<FleetEndpoint, 'kind' | 'art'>
   target: Pick<FleetEndpoint, 'kind' | 'art'>
   label: string
@@ -154,6 +160,8 @@ export function FleetRouteTrack({
             size={14}
             style={{ transform: `rotate(${flight.angle}deg)` }}
           />
+        ) : direction === 'left' ? (
+          <ArrowLeft size={14} />
         ) : (
           <ArrowRight size={14} />
         )}

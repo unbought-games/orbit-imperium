@@ -45,6 +45,14 @@ export function incomingManifest(ships: S['IncomingShips4']) {
       return shipManifest(ships.ships)
   }
 }
+/** due_at includes group delays. Survivors fly home on the original paid terms. */
+export function expectedAttackReturn(fleet: S['OwnMission4'], now: number) {
+  return fleet.intent.mission === 'Attack' &&
+    fleet.leg === 'Outbound' &&
+    now < fleet.due_at
+    ? fleet.due_at + fleet.duration_ms
+    : null
+}
 export function recallEstimate(fleet: S['OwnMission4'], now: number) {
   return fleet.can_recall &&
     (fleet.leg === 'Outbound' || fleet.leg === 'Holding') &&

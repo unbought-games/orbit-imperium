@@ -73,6 +73,38 @@ function endpoint(
   }
 }
 
+/** Only an impact time is published, so neither direction has known progress. */
+export function missileRoute(
+  view: S['BoundView4'],
+  flight: S['MissileFlightView4'],
+) {
+  const at = flight.origin
+  const source = flight.outgoing
+    ? view.bodies.find(
+        (body) =>
+          body.kind === 'Planet' &&
+          body.coordinates.galaxy === at.galaxy &&
+          body.coordinates.system === at.system &&
+          body.coordinates.position === at.position,
+      )
+    : undefined
+  const from = endpoint(view, source?.id, at, 'Planet')
+  const to = endpoint(
+    view,
+    flight.target_body,
+    flight.target,
+    flight.target_kind,
+  )
+  return {
+    home: flight.outgoing ? from : to,
+    target: flight.outgoing ? to : from,
+    leg: flight.outgoing ? 'Outbound' : 'Incoming',
+    dueAt: flight.arrival_at,
+    duration: null,
+    impact: true,
+  } as const
+}
+
 /** Confirmed mission facts shared by the Orb and the active fleet cards. */
 export function ownFleetSummary(
   view: S['BoundView4'],
@@ -182,7 +214,10 @@ export function fleetShipCount(ships: S['PublicShip4'][]) {
 }
 
 /** Marker position follows paid flight duration; early recalls turn back before the target. */
-export function fleetFlight(row: FleetSummaryRow, now: number) {
+export function fleetFlight(
+  row: Pick<FleetSummaryRow, 'leg' | 'dueAt' | 'duration' | 'status'>,
+  now: number,
+) {
   const returning = row.leg === 'Returning' || row.leg === 'Incoming'
   const unknownPosition = row.leg === 'Incoming' && row.duration === null
   const remaining = row.dueAt === null ? null : Math.max(0, row.dueAt - now)

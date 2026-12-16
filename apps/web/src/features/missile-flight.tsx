@@ -3,19 +3,15 @@ import { Link } from '../ui/link'
 import { useUniverseName } from '../shell/session-context'
 import { routeTarget } from '../shell/route-target'
 import rowLinkStyles from '../ui/row-link.module.css'
-import { ShieldAlert } from 'lucide-react'
 import type { components } from '../contracts'
-import { Heading, Text } from '../ui/typography'
+import { Heading } from '../ui/typography'
 import { NumberValue } from '../ui/number-value'
-import { CoordinateLink } from './coordinate-link'
+import { exactTime } from './mission-presentation'
 import { PlayerName } from './player-name'
-import {
-  arrivalCountdown,
-  exactTime,
-  missionLocation,
-} from './mission-presentation'
-import styles from './missions.module.css'
-import incomingStyles from './incoming-fleet.module.css'
+import { FleetFlightRoute } from './fleet-flight-route'
+import { missileRoute } from './command-hud/fleet-summary'
+import styles from './mission-fleets.module.css'
+
 type S = components['schemas']
 export function MissileFlight({
   flight,
@@ -38,15 +34,17 @@ export function MissileFlight({
   const universeName = useUniverseName()
   const canOpen = outgoing && !detail && !!origin && linkEnabled
   const { linkRef, rowProps } = useRowLink(canOpen)
-  const facts = (
-    <>
-      <div className={outgoing ? undefined : incomingStyles.details}>
-        <Heading
-          level={3}
-          aria-label={outgoing ? 'Your missile attack · Outbound' : undefined}
-          className={outgoing ? styles.missionTitle : incomingStyles.heading}
-        >
-          {!outgoing && <ShieldAlert size={18} aria-hidden="true" />}
+  return (
+    <Container
+      {...rowProps}
+      aria-label={
+        outgoing ? 'Outgoing missile attack' : 'Incoming missile attack'
+      }
+      data-flight-tone={outgoing ? 'attack' : 'enemy'}
+      className={`${styles.card} ${rowLinkStyles.row}`}
+    >
+      <header className={styles.heading}>
+        <Heading level={3} className={styles.title}>
           {canOpen ? (
             <Link
               ref={linkRef}
@@ -54,54 +52,43 @@ export function MissileFlight({
               aria-label="View missile attack details"
               {...routeTarget(universeName, 'fleets', origin, flight.id)}
             >
-              Your missile attack · Outbound
+              Missile attack
             </Link>
-          ) : outgoing ? (
-            'Your missile attack · Outbound'
           ) : (
-            'Incoming missile attack · Hostile'
-          )}
+            'Missile attack'
+          )}{' '}
+          <span>{outgoing ? 'Outbound' : 'Incoming · Hostile'}</span>
         </Heading>
-        {!outgoing && (
-          <Text>
+        <span className={styles.missileCount}>
+          <NumberValue value={flight.count} />{' '}
+          {flight.count === '1'
+            ? 'Interplanetary Missile'
+            : 'Interplanetary Missiles'}
+        </span>
+      </header>
+      <div className={styles.flight}>
+        <FleetFlightRoute
+          row={missileRoute(view, flight)}
+          now={now}
+          origin={origin}
+        />
+      </div>
+      <div className={styles.missileFacts}>
+        {outgoing ? (
+          <span>Cannot be recalled.</span>
+        ) : (
+          <span>
             From{' '}
             <PlayerName player={flight.attacker} names={view.player_names} />
-          </Text>
+          </span>
         )}
-        <Text>
-          <NumberValue value={flight.count} /> Interplanetary Missiles
-        </Text>
-        <Text>
-          <CoordinateLink at={flight.origin} label="origin" />
-          {' → '}
-          <CoordinateLink
-            at={flight.target}
-            target={flight.target_kind === 'Moon' ? 'moon' : 'planet'}
-            label="destination"
-          >
-            {missionLocation(view, flight.target_body, flight.target)}
-          </CoordinateLink>
-        </Text>
-        {outgoing && <Text>Cannot be recalled.</Text>}
+        <span>
+          Impact{' '}
+          <time dateTime={new Date(flight.arrival_at).toISOString()}>
+            {exactTime(flight.arrival_at)}
+          </time>
+        </span>
       </div>
-      <div className={outgoing ? styles.arrival : incomingStyles.arrival}>
-        <span>Impact in</span>
-        <strong>{arrivalCountdown(flight.arrival_at, now)}</strong>
-        <time dateTime={new Date(flight.arrival_at).toISOString()}>
-          {exactTime(flight.arrival_at)}
-        </time>
-      </div>
-    </>
-  )
-  return (
-    <Container
-      {...rowProps}
-      aria-label={
-        outgoing ? 'Outgoing missile attack' : 'Incoming missile attack'
-      }
-      className={`${rowLinkStyles.row} ${outgoing ? styles.fleet : `${incomingStyles.row} ${incomingStyles.hostile}`}`}
-    >
-      {outgoing ? <div className={styles.missionFacts}>{facts}</div> : facts}
     </Container>
   )
 }
