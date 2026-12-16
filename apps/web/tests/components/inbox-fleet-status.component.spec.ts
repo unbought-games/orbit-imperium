@@ -1,21 +1,18 @@
 import { chooseMobileFolder, folderPicker } from '../fixtures/mobile-mail'
 import { id } from '../../src/test-support/bootstrap'
 import { fleetPresentationFixture } from '../../src/test-support/fleet-presentation'
-import { expect, test } from './fixture'
+import { expect, test, type Page } from './fixture'
 import type {} from './report-triage.scenario'
 
-test('the All types espionage row shows the outbound fleet until it arrives', async ({
-  page,
-  mount,
-}) => {
-  await page.setViewportSize({ width: 320, height: 740 })
-  await mount('report-triage')
+test.use({ hasTouch: true, viewport: { width: 320, height: 740 } })
+
+async function addOutboundFleets(page: Page) {
   await expect(
-    page.getByRole('link', { name: 'Espionage', exact: true }),
+    page.getByRole('link', { name: 'Espionage report', exact: true }),
   ).toHaveCount(2)
   const { fleet, moon } = fleetPresentationFixture()
   await page.evaluate(
-    async ({ fleet, moon, owner }) => {
+    async ({ fleet, moon, owner, second }) => {
       const { headers, model, view } = window.reportTriage
       const report = headers.find((header) => header.kind === 'Espionage')!
       report.preview = {
@@ -58,21 +55,61 @@ test('the All types espionage row shows the outbound fleet until it arrives', as
           can_recall: true,
         },
       ]
+      view.missions.fleets.push({ ...view.missions.fleets[0], id: second })
       view.viewer_revision = '2'
       await model.refresh('2')
     },
-    { fleet, moon, owner: id(9) },
+    { fleet, moon, owner: id(9), second: id(31) },
   )
   await expect(
-    page.getByRole('link', { name: /^Scouted Luna Observatory/ }),
+    page.getByRole('link', { name: /^Espionage report · Luna Observatory/ }),
   ).toHaveAccessibleDescription('Unread Fleet en route')
   await expect(
-    page.getByRole('link', { name: 'Espionage', exact: true }),
+    page.getByRole('link', { name: 'Espionage report', exact: true }),
   ).not.toHaveAccessibleDescription(/Unread/)
+}
+
+const fleetLink = (page: Page) =>
+  page.getByRole('link', { name: 'Fleet en route · Open Fleets' })
+const fleetPath = '/u/andromeda/b/' + id(5) + '/fleets'
+
+test('the Reports badge opens Fleets for the selected body from the keyboard', async ({
+  page,
+  mount,
+}) => {
+  await mount('report-triage')
+  await addOutboundFleets(page)
+  await page
+    .getByRole('link', { name: /^Espionage report · Luna Observatory/ })
+    .focus()
+  await page.keyboard.press('Tab')
+  await expect(fleetLink(page)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('Opened route')).toHaveText(fleetPath)
+})
+
+test('a tap on the mixed Inbox badge reaches Fleets through the report row hit area', async ({
+  page,
+  mount,
+}) => {
+  await mount('report-triage')
+  await addOutboundFleets(page)
+  await chooseMobileFolder(page, 'All types')
+  await expect(folderPicker(page)).toHaveAccessibleName('Choose folder, Inbox')
+  await fleetLink(page).tap()
+  await expect(page.getByLabel('Opened route')).toHaveText(fleetPath)
+})
+
+test('the All types espionage row shows the outbound fleet until it arrives', async ({
+  page,
+  mount,
+}) => {
+  await mount('report-triage')
+  await addOutboundFleets(page)
   await chooseMobileFolder(page, 'All types')
   await expect(folderPicker(page)).toHaveAccessibleName('Choose folder, Inbox')
   const report = page.getByRole('link', {
-    name: 'Scouted Luna Observatory · Unread',
+    name: 'Espionage report · Luna Observatory (Moon) [1:15:7] · Unread',
     exact: true,
   })
   const row = page.getByRole('article').filter({ has: report })

@@ -8,6 +8,8 @@ import { fleetPresentationFixture } from '../test-support/fleet-presentation'
 import { MissionFleetCardPresentation } from './mission-fleet-card'
 import { ReportObservation } from './report-observation'
 import { ReportListRow } from './report-list-row'
+import { ScreenContext } from '../shell/screen-context'
+import { ReportFleetBadge } from './report-fleet-badge'
 import { useGameSession } from '../shell/session-context'
 
 type S = components['schemas']
@@ -174,7 +176,7 @@ it('names a scouted planet once and keeps its Galaxy link independent of opening
       origin: id(5),
       now,
       disabled: false,
-      subject: 'Scouted Kepler',
+      subject: 'Espionage report',
       report: {
         id: id(70),
         kind: 'Espionage',
@@ -198,7 +200,7 @@ it('names a scouted planet once and keeps its Galaxy link independent of opening
     createElement(PreparedLinkContext, { children: createElement(ScanRow) }),
   )
   expect(html.replace(/<[^>]+>/g, '').match(/Kepler/g)).toEqual(['Kepler'])
-  expect(html).toContain('aria-label="Scouted Kepler"')
+  expect(html).toContain('aria-label="Espionage report · Kepler"')
   expect(html).toContain('aria-label="View [1:5:12] in galaxy"')
 })
 
@@ -247,4 +249,35 @@ it('keeps the delivery kind beside the route when the surrounding view supplies 
     )
   expect(routeMarkup(false)).toContain('Delivered · ')
   expect(routeMarkup(true)).not.toContain('Delivered · ')
+})
+
+it('links to Fleets for the selected moon even when a planet comes first', () => {
+  const { view, moon } = fleetPresentationFixture()
+  function MoonInbox() {
+    const session = useGameSession()
+    return createElement(ScreenContext.Provider, {
+      value: {
+        ...session,
+        body: moon,
+        route: {
+          page: 'messages',
+          body: moon.id,
+          item: null,
+          available: true,
+          reason: '',
+        },
+        prepareDispatch: () => {
+          throw Error('Unexpected dispatch')
+        },
+      },
+      children: createElement(ReportFleetBadge, { id: 'outbound' }),
+    })
+  }
+  const html = renderToStaticMarkup(
+    createElement(PreparedLinkContext, {
+      view,
+      children: createElement(MoonInbox),
+    }),
+  )
+  expect(html).toContain('href="/u/andromeda-prime/b/' + moon.id + '/fleets"')
 })

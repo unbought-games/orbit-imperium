@@ -11,6 +11,7 @@ import { Link } from '../ui/link'
 import { LoadingRegion } from '../ui/loading-region'
 import { Text } from '../ui/typography'
 import { orbReportGlance } from './command-hud/report-glance'
+import { exactTime } from './mission-presentation'
 import { MailTime } from './social/mail-letter'
 import { useReportSharing } from './use-report-sharing'
 import { useReports } from './use-reports'
@@ -80,10 +81,19 @@ function SharedRow({ row }: { row: components['schemas']['ReportHeader4'] }) {
     row.id,
   )
   const glance = orbReportGlance(row, model.binding?.player)
+  const scan =
+    row.kind === 'Espionage'
+      ? [glance.title, glance.location, exactTime(row.observed_at)]
+          .filter(Boolean)
+          .join(' · ')
+      : undefined
   return (
     <li>
       <div>
-        <Link {...routeTarget(universeName, 'reports', body?.id, row.id)}>
+        <Link
+          aria-label={scan}
+          {...routeTarget(universeName, 'reports', body?.id, row.id)}
+        >
           {glance.title}
         </Link>
         <small>
@@ -94,13 +104,24 @@ function SharedRow({ row }: { row: components['schemas']['ReportHeader4'] }) {
       <ConfirmationButton
         variant="secondary"
         size="compact"
+        aria-label={scan && 'Unshare ' + scan}
         disabled={busy}
         dialogTitle="Unshare this report?"
         review={
-          <p>
-            The public link for {glance.title} will stop working. Your report
-            stays in its current folder.
-          </p>
+          scan ? (
+            <>
+              <p className={styles.scan}>{scan}</p>
+              <p>
+                The public link will stop working. Your report stays in its
+                current folder.
+              </p>
+            </>
+          ) : (
+            <p>
+              The public link for {glance.title} will stop working. Your report
+              stays in its current folder.
+            </p>
+          )
         }
         confirmLabel="Unshare report"
         cancelLabel="Keep sharing"

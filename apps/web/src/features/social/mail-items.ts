@@ -1,4 +1,4 @@
-import { compareReportValues, reportMetric } from '../report-triage'
+import { compareReportValues, reportMetric, reportTie } from '../report-triage'
 import type { ReportListOptions } from '../report-list-options'
 import type { MailScope } from './mail-folders'
 import type { SocialMailbox } from '../../client-model/social-mailbox'
@@ -99,7 +99,7 @@ export function mailItems(
     // Match the server cursor for reports observed in the same tick.
     const tie =
       a.kind === 'report' && b.kind === 'report'
-        ? b.id.localeCompare(a.id)
+        ? reportTie(a.header, b.header, sort)
         : a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id)
     if (sort === 'newest') return recent || tie
     if (sort === 'oldest') return -recent || tie
@@ -156,10 +156,17 @@ export function matchingMail(
         scope === 'Archived' ||
         scope === scopeByKind[item.kind]) &&
       (!unread || item.unread) &&
-      [item.title, item.label, item.preview].some((s) =>
+      [item.title, item.label, item.preview, legacyScanTitle(item)].some((s) =>
         s.toLocaleLowerCase().includes(term),
       ),
   )
+}
+
+function legacyScanTitle(item: MailItem) {
+  if (item.kind !== 'report' || item.header.kind !== 'Espionage') return ''
+  const preview = item.header.preview
+  const name = preview?.kind === 'Espionage' && preview.target?.name?.trim()
+  return name ? `Scouted ${name}` : 'Espionage scan'
 }
 
 const scopeByKind = {

@@ -51,7 +51,7 @@ it('keeps spy identity tied to the recorded sender and distinguishes the origin 
   expect(legacy.player).toBeUndefined()
 })
 
-it('puts the observed body in the scouting headline and only exposes its recorded owner', () => {
+it('puts the observed body beside the scan coordinates and only exposes its recorded owner', () => {
   expect(
     glance({
       kind: 'Espionage',
@@ -64,13 +64,13 @@ it('puts the observed body in the scouting headline and only exposes its recorde
       },
     }),
   ).toMatchObject({
-    title: 'Scouted Nova Roma',
-    location: '[1:23:7]',
+    title: 'Espionage report',
+    location: 'Nova Roma [1:23:7]',
     tone: 'spy',
     player: 'target owner',
   })
   expect(glance({ kind: 'Espionage' })).toMatchObject({
-    title: 'Espionage scan',
+    title: 'Espionage report',
     location: '',
   })
 })

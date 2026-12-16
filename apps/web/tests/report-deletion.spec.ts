@@ -373,7 +373,7 @@ test('opening a report marks it read after loading, clears the inbox badge and d
     await page
       .locator('main article')
       .last()
-      .getByRole('link', { name: 'Espionage', exact: true })
+      .getByRole('link', { name: 'Espionage report', exact: true })
       .click()
     await expect.poll(() => requested).toBe(true)
     await expect(page.getByText('Fetching this report…')).toBeVisible()
@@ -508,7 +508,7 @@ test.describe('report touch actions', () => {
       if (width >= 768) return
       // Shared reports can only be unstarred from their detail page.
       await withReportResponse(page, id(70), () =>
-        row.getByRole('link', { name: 'Espionage', exact: true }).tap(),
+        row.getByRole('link', { name: 'Espionage report', exact: true }).tap(),
       )
       const shortcuts = page.getByRole('group',{name:'Report shortcuts'})
       const detailArchive = shortcuts.getByRole('button',{name:'Archive report',exact:true})
@@ -722,7 +722,7 @@ test('detail archive returns only after acceptance with list context at 390px', 
   ).toHaveAttribute('href', reportPath(id(93)))
   const link = rows
     .nth(16)
-    .getByRole('link', { name: 'Espionage', exact: true })
+    .getByRole('link', { name: 'Espionage report', exact: true })
   const report = (await link.getAttribute('href'))!.split('/').at(-1)!
   await link.evaluate((el) => el.scrollIntoView({ block: 'center' }))
   const scroll = await page.evaluate(() => window.scrollY)
@@ -769,11 +769,11 @@ test('detail archive returns only after acceptance with list context at 390px', 
     )
     .toBe(0)
   await expect(
-    rows.first().getByRole('link', { name: 'Espionage', exact: true }),
+    rows.first().getByRole('link', { name: 'Espionage report', exact: true }),
   ).toHaveAttribute('href', reportPath(id(93)))
   await chooseMobileFolder(page,'Archived')
   await expect(rows).toHaveCount(1)
-  await rows.getByRole('link', { name: 'Espionage', exact: true }).click()
+  await rows.getByRole('link', { name: 'Espionage report', exact: true }).click()
   await expect(page).toHaveURL(new RegExp('messages\\?report='+report+'&folder=Archived$'))
   await withFixtureResponse(page, matchesWorldAction('SetReportHidden'), () =>
     page.getByRole('button', { name: 'Move to inbox' }).click(),
@@ -903,7 +903,7 @@ test('a reconnect reset reconciles a pending archive and resumes at the reset cu
     await expect(rows).toHaveCount(2)
     const report = fixture.headers[0].id
     await withReportResponse(page, report, () =>
-      rows.first().getByRole('link', { name: 'Espionage', exact: true }).click())
+      rows.first().getByRole('link', { name: 'Espionage report', exact: true }).click())
     await withFixtureResponse(page, matchesWorldAction('ArchiveReport'), () =>
       page.getByRole('button', {name: 'Archive report', exact: true}).click())
     await expect(page).toHaveURL(reportPath(report))

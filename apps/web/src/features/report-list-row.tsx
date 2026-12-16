@@ -100,8 +100,13 @@ export function ReportListRow({
     <article
       className={mail.row}
       data-report-row=""
+      data-fleet={!!fleetStatusId}
       data-unread={!report.read}
-      aria-label={title + ' report ' + exactTime(report.observed_at)}
+      aria-label={
+        title +
+        (report.kind === 'Espionage' ? ' · ' : ' report ') +
+        exactTime(report.observed_at)
+      }
     >
       <span className={mail.mark} data-tone={glance.tone} aria-hidden="true">
         <Icon size={16} />

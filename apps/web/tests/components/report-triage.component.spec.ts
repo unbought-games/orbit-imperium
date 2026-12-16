@@ -584,7 +584,7 @@ test('keyboard Load more appends the next report when the sentinel has no inters
   await more.press('Enter')
   await expect(rows).toHaveCount(2)
   await expect(
-    rows.nth(1).getByRole('link', { name: 'Espionage', exact: true }),
+    rows.nth(1).getByRole('link', { name: 'Espionage report', exact: true }),
   ).toBeVisible()
 })
 

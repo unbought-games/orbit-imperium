@@ -404,7 +404,7 @@ async fn filtered_pages_are_bounded_ordered_private_and_cursor_scoped() {
                 player: other.player,
                 universe: u,
             },
-            q,
+            q.clone(),
         )
         .await
         .unwrap()
@@ -412,4 +412,80 @@ async fn filtered_pages_are_bounded_ordered_private_and_cursor_scoped() {
         .data;
     assert!(page.items.is_empty());
     assert_eq!(page.unread_count, 0);
+
+    // Opposite UUID orders, two encounters in one millisecond, and a
+    // different timestamp for the same event. Every pair straddles a cursor.
+    for (id, event, kind, at) in [
+        (701, 1, "SpyContact", 1000_i64),
+        (706, 1, "Combat", 1000),
+        (705, 2, "Espionage", 1000),
+        (702, 2, "Combat", 1000),
+        (704, 3, "SpyContact", 1001),
+        (703, 3, "Combat", 999),
+    ] {
+        sqlx::query("INSERT INTO mission_reports(universe,id,event,kind,at_ms,data) VALUES($1,$2,$3,$4,$5,$6)")
+            .bind(u.0).bind(Uuid::from_u128(id)).bind(Uuid::from_u128(event)).bind(kind).bind(at)
+            .bind(json!({"payloads":{other.player.to_string():{"kind":kind}}})).execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO mission_report_recipients(report,recipient,created_revision) VALUES($1,$2,$3)")
+            .bind(Uuid::from_u128(id)).bind(other.player.0).bind((id-700) as i64).execute(&pool).await.unwrap();
+    }
+    sqlx::query("UPDATE mission_report_heads SET revision=6 WHERE recipient=$1")
+        .bind(other.player.0)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let recipient = Principal {
+        account: other.account,
+        player: other.player,
+        universe: u,
+    };
+    q.limit = 1;
+    for (sort, expected) in [
+        (ReportSort4::Newest, [704, 702, 705, 706, 701, 703]),
+        (ReportSort4::Oldest, [703, 705, 702, 701, 706, 704]),
+        (ReportSort4::Total, [704, 706, 705, 702, 701, 703]),
+    ] {
+        q.filter.sort = sort;
+        q.cursor = None;
+        for (index, id) in expected.into_iter().enumerate() {
+            let page = game
+                .reports4(recipient, q.clone())
+                .await
+                .unwrap()
+                .facts
+                .data;
+            assert_eq!(page.items.len(), 1);
+            assert_eq!(page.items[0].id.0.as_u128(), id, "{sort:?} page {index}");
+            assert_eq!(page.has_more, index < 5);
+            assert_eq!(page.next_cursor.is_some(), page.has_more);
+            q.cursor = page.next_cursor;
+        }
+    }
+
+    // A pre-upgrade cursor after 704 still has the independent UUID order.
+    // Carry it across subsequent pages rather than switching midway.
+    q.filter.sort = ReportSort4::Newest;
+    let first = game
+        .reports4(recipient, q.clone())
+        .await
+        .unwrap()
+        .facts
+        .data;
+    q.cursor = first.next_cursor;
+    sqlx::query("UPDATE mission_report_cursors SET last_value=NULL WHERE token=$1")
+        .bind(Uuid::parse_str(q.cursor.as_ref().unwrap()).unwrap())
+        .execute(&pool)
+        .await
+        .unwrap();
+    for id in [706, 705, 702, 701, 703] {
+        let page = game
+            .reports4(recipient, q.clone())
+            .await
+            .unwrap()
+            .facts
+            .data;
+        assert_eq!(page.items[0].id.0.as_u128(), id);
+        q.cursor = page.next_cursor;
+    }
+    assert!(q.cursor.is_none());
 }

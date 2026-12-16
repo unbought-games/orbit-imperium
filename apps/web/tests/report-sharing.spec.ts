@@ -119,6 +119,11 @@ test('public report is readable without game initialization', async ({
   expect(requests).toEqual([])
 })
 
+const preview = {
+  kind: 'Espionage',
+  target: { ...payload.target, name: 'Copper Horizon' },
+}
+
 async function openSharingDetail(page: Page) {
   let active = true
   let hidden = false
@@ -150,8 +155,9 @@ async function openSharingDetail(page: Page) {
               hidden,
               starred,
               shared: active,
+              preview,
             },
-            payload,
+            payload: { ...payload, target: preview.target },
           },
         },
       })
@@ -185,6 +191,7 @@ async function openSharingDetail(page: Page) {
             hidden,
             starred,
             shared: active,
+            preview,
           },
         },
       })
@@ -289,6 +296,7 @@ test.describe('touch sharing controls', () => {
                 hidden: fixture.hidden,
                 starred: fixture.starred,
                 shared: fixture.active,
+                preview,
               },
             ]
           : []
@@ -314,7 +322,10 @@ test.describe('touch sharing controls', () => {
       page.getByRole('link', { name: 'Back to reports' }).click(),
     )
     const row = page.getByRole('article').filter({
-      has: page.getByRole('link', { name: 'Espionage', exact: true }),
+      has: page.getByRole('link', {
+        name: 'Espionage report · Copper Horizon',
+        exact: true,
+      }),
     })
     await withFixtureResponse(
       page,
@@ -358,9 +369,12 @@ test.describe('touch sharing controls', () => {
       () =>
         page.getByRole('link', { name: 'Shared reports', exact: true }).tap(),
     )
-    const unshare = page.getByRole('button', { name: 'Unshare', exact: true })
+    const unshare = page.getByRole('button', {
+      name: /^Unshare Espionage report · Copper Horizon \[1:2:3\] · .+/,
+    })
     await unshare.tap()
     const confirm = page.getByRole('dialog', { name: 'Unshare this report?' })
+    await expect(confirm).toContainText('Copper Horizon [1:2:3]')
     await confirm.getByRole('button', { name: 'Keep sharing' }).tap()
     await expect(unshare).toBeFocused()
     expect(fixture.actions).toEqual(['Create'])

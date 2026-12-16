@@ -123,6 +123,14 @@ async function prepare() {
           (!filter.unread_only || !row.read) &&
           (!filter.starred_only || row.starred),
       )
+      // These independent reports have no linked encounters. Supply the
+      // database's UUID tie order before pagination, including for oldest.
+      if (filter.sort === 'newest' || filter.sort === 'oldest') {
+        const direction = filter.sort === 'oldest' ? 1 : -1
+        rows.sort((a, b) =>
+          direction * (a.observed_at - b.observed_at) || b.id.localeCompare(a.id),
+        )
+      }
       const offset = cursor ? rows.findIndex((row) => row.id === cursor) + 1 : 0
       // One small page is sufficient by default. Tests of incomplete cleanup
       // hold the actual next page after opening the review.
