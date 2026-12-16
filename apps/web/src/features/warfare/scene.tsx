@@ -1,6 +1,8 @@
 import { utc, sighting, timing } from './sighting'
 import { ArrowRight } from 'lucide-react'
-import { galaxyTarget } from '../../shell/galaxy-location'
+import { coordinates as address } from '../../ui/format'
+import { Timestamp } from '../../ui/timestamp'
+import { useTimestampClock } from '../../ui/use-timestamp-clock'
 import { routeTarget } from '../../shell/route-target'
 import { Link } from '../../ui/link'
 import { CoordinateLink } from '../coordinate-link'
@@ -46,12 +48,12 @@ function Incoming({
 
 function Aftermath({
   last,
-  depot,
+  scene,
   origin,
   universe,
 }: {
   last: NonNullable<Scene['last']>
-  depot: Scene['depot']
+  scene: Scene
   origin: string
   universe: string
 }) {
@@ -84,15 +86,8 @@ function Aftermath({
         {last.survived > 0 && <>{last.survived} survived the fighting.</>}
       </p>
       <p>
-        Scout their launch site at <CoordinateLink at={last.origin} inline />.
-        Taking fuel there can stop another raid.{' '}
-        {depot?.arrival && (
-          <>
-            Reinforcements reach {depot.name}{' '}
-            <CoordinateLink at={depot.coordinates} inline /> at{' '}
-            {utc(depot.arrival)}.
-          </>
-        )}
+        Scout their launch site at <CoordinateLink at={last.origin} inline />. A
+        fuel raid can delay their next launch.
       </p>
       <Link
         className={styles.action}
@@ -100,74 +95,80 @@ function Aftermath({
       >
         Read combat report <ArrowRight size={16} aria-hidden />
       </Link>
+      <Depots scene={scene} />
     </MissionScene>
+  )
+}
+
+function Depots({ scene }: { scene: Scene }) {
+  const now = useTimestampClock()
+  const depots = scene.depots ?? (scene.depot ? [scene.depot] : [])
+  if (!depots.length) return null
+  return (
+    <ul className={styles.depots} aria-label="Sons supply line">
+      {depots.map(({ name, coordinates, arrival }) => (
+        <li key={name}>
+          <CoordinateLink
+            at={coordinates}
+            label={name}
+            className={styles.destination}
+          >
+            {name} {address({ coordinates })}
+          </CoordinateLink>
+          <span>{name === 'Ash Depot' ? 'Main base' : 'Fuel stop'}</span>
+          {arrival !== null && arrival > now && (
+            <span className={styles.arrival}>
+              Convoy due <Timestamp value={arrival} defaultView="utc" />
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
   )
 }
 
 export function Warfare({ data, universe, origin }: Props) {
   const scene = data.warfare
   if (!scene) return null
-  const { threat, last, depot, vigil, sons, bell } = scene
+  const { threat, last, vigil, sons, bell } = scene
   if (threat) return <Incoming threat={threat} universe={universe} />
   if (last && !sons)
     return (
       <Aftermath
-        depot={depot}
+        scene={scene}
         last={last}
         universe={universe}
         origin={origin}
       />
     )
-  const at = depot?.coordinates ?? vigil
-  const name = depot?.name ?? 'Vigil'
   return (
     <MissionScene
       priority={40}
-      title={
-        sons
-          ? 'Guard the supply line'
-          : bell
-            ? 'The Bell strikes back'
-            : 'The Sons keep raiding'
-      }
+      title={sons ? 'Guard the supply line' : 'The Sons strike back'}
     >
       <p>
         {sons ? (
-          'Your alliance needs fuel to keep its ships flying.'
+          <>
+            Send a Hold to guard a depot, or bring fuel to Vigil{' '}
+            <CoordinateLink at={vigil} inline />.
+          </>
         ) : (
           <>
-            The Sons fear that flying through 101 could lead strangers back to
-            us.{' '}
             {bell ? (
               <>
-                The Bell, their moon above Vigil{' '}
-                <CoordinateLink at={vigil} inline />, can see when ships will
-                get home.
+                The Bell, the moon above Vigil{' '}
+                <CoordinateLink at={vigil} target="moon" inline />, can spot
+                returning fleets.
               </>
             ) : (
-              'Their moon is gone, but raiders can still send probes.'
-            )}
+              'The Bell is gone, but the Sons can still send probes.'
+            )}{' '}
+            Scout a depot before you raid it. Stealing fuel can delay their next
+            launch. You can also keep salvaging below.
           </>
         )}
       </p>
-      <p>
-        {depot?.arrival ? (
-          <>
-            Escorts and cargo are due at {name} at{' '}
-            <strong>{utc(depot.arrival)}</strong>.{' '}
-          </>
-        ) : null}
-        {sons
-          ? 'Send a Hold to defend the supply line.'
-          : 'Send a probe. Stealing fuel here can delay the next raid.'}
-      </p>
-      <Link
-        className={styles.action}
-        {...galaxyTarget(universe, origin, { ...at, target: 'planet' })}
-      >
-        View {name} [{at.galaxy}:{at.system}:{at.position}]{' '}
-        <ArrowRight size={16} aria-hidden />
-      </Link>
+      <Depots scene={scene} />
     </MissionScene>
   )
 }

@@ -12,7 +12,8 @@ fn quantity(groups: &Value, player: PlayerId) -> i64 {
         .sum()
 }
 
-// Credit only the recipient's own units. Never apportion group damage by guess.
+// The report is shared evidence of the faction's losses. Link participants
+// to that event without attributing the same kills to every member of a group.
 pub(crate) async fn capture(
     tx: &mut Tx<'_>,
     i: &OrderedInput,
@@ -55,6 +56,7 @@ pub(crate) async fn capture(
                 (
                     role,
                     json!({"quantity":quantity(&payload["participants"],player),"lost":quantity(&payload["permanent_losses"],player),
+                    "sons_lost_in_battle":quantity(&payload["permanent_losses"],PlayerId(sons)),
                     "survived":quantity(&payload["survivors"],player),"outcome":payload["outcome"],"returns":payload["own_returns"]}),
                 )
             }

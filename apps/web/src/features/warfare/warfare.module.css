@@ -5,3 +5,30 @@
   min-height: 44px;
   font-weight: 650;
 }
+.depots {
+  display: grid;
+  width: 60%;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.depots li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.destination {
+  font-weight: 650;
+}
+.arrival {
+  flex-basis: 100%;
+  padding-bottom: var(--space-2);
+  color: var(--text);
+}
+@container (max-width: 755px) {
+  .depots {
+    width: 100%;
+  }
+}

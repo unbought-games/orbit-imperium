@@ -1,7 +1,8 @@
 -- No clock alone starts this controller. Stopping it never erases an accepted order.
 CREATE TABLE s001_warfare (
     universe uuid NOT NULL, epoch uuid NOT NULL, start_ms bigint NOT NULL, end_ms bigint NOT NULL,
-    stopped boolean NOT NULL DEFAULT false, installed_at bigint,
+    stopped boolean NOT NULL DEFAULT false, installed_at bigint, vigil_at bigint,
+    relief jsonb NOT NULL DEFAULT '{}', announced boolean,
     PRIMARY KEY(universe,epoch), CHECK (end_ms>start_ms AND start_ms>=0),
     FOREIGN KEY(universe,epoch) REFERENCES s001_opening ON DELETE CASCADE
 );
@@ -18,6 +19,7 @@ CREATE TABLE s001_warfare_orders (
     universe uuid NOT NULL, epoch uuid NOT NULL, source uuid PRIMARY KEY,
     task text NOT NULL, target uuid NOT NULL, player uuid NOT NULL, intent jsonb NOT NULL,
     due_at bigint NOT NULL, expires bigint NOT NULL, evidence uuid, return_at bigint,
+    heavy boolean NOT NULL DEFAULT false, launched_at bigint,
     result uuid UNIQUE, refusal text, rejected boolean NOT NULL DEFAULT false, processed boolean NOT NULL DEFAULT false,
     FOREIGN KEY(universe,epoch) REFERENCES s001_warfare ON DELETE CASCADE
 );
@@ -31,6 +33,7 @@ CREATE TABLE s001_warfare_inbound (
 CREATE TABLE s001_warfare_leads (
     universe uuid NOT NULL, epoch uuid NOT NULL, planet uuid NOT NULL, player uuid NOT NULL,
     observed_at bigint NOT NULL, return_at bigint NOT NULL, ships bigint NOT NULL, ship text NOT NULL,
+    escort_mass bigint NOT NULL DEFAULT 0,
     report uuid NOT NULL, source uuid UNIQUE NOT NULL, decided boolean NOT NULL DEFAULT false,
     PRIMARY KEY(universe,epoch,player,planet,return_at),
     FOREIGN KEY(universe,epoch) REFERENCES s001_warfare ON DELETE CASCADE

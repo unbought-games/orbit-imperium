@@ -309,3 +309,120 @@ async fn a_fleet_save_after_the_probe_leaves_the_attacker_no_cargos_to_destroy()
     );
     f.db.audit_universe(f.u).await.unwrap();
 }
+
+#[path = "warfare_relief.rs"]
+mod relief;
+
+#[tokio::test]
+async fn an_ember_raid_and_a_paid_return_commit_one_heavy_sortie() {
+    let f = Rehearsal::new(false).await;
+    let b = f.arms().await;
+    let home = f.body(50, 8).await;
+    let west = binding(&f.db, "west", f.u).await;
+    let edit=serde_json::from_value(json!({"version":1,"edits":[
+        {"op":"give","user":"middle","planet":"1:50:8","ships":{"LargeCargo":200,"Battleship":250},"resources":{"deuterium":3000000,"metal":1000},"research":{"HyperspaceDrive":8}}
+    ]})).unwrap();
+    f.db.apply_world_scenario(f.u, &edit, ScenarioMode::Patch, Uuid::new_v4())
+        .await
+        .unwrap();
+    let (ember, owner): (Uuid, Uuid) =
+        sqlx::query_as("SELECT id,owner FROM bodies WHERE name='Ember Depot'")
+            .fetch_one(&f.pool)
+            .await
+            .unwrap();
+    let mut raid = flight(
+        b,
+        home,
+        BodyId(ember),
+        PlayerId(owner),
+        BodyKind::Planet,
+        Mission::Attack,
+        ShipType::Battleship,
+    );
+    raid.ships[0].count = 250;
+    let battle = f.launch(b, raid).await;
+    let deadline = |fleet: Uuid| {
+        sqlx::query_scalar::<_, i64>(
+            "SELECT (data->>'due_at')::bigint FROM mission_fleets WHERE id=$1",
+        )
+        .bind(fleet)
+        .fetch_one(&f.pool)
+    };
+    f.at(deadline(battle).await.unwrap()).await;
+    let credit: i64=sqlx::query_scalar("SELECT count(*) FROM s001_warfare_service WHERE role='warfare.attack' AND player=$1 AND target=$2 AND effect->>'outcome'='AttackerVictory' AND (effect->>'sons_lost_in_battle')::bigint>0").bind(b.player.0).bind(ember).fetch_one(&f.pool).await.unwrap();
+    assert_eq!(credit, 1);
+    let mut convoy = flight(
+        b,
+        home,
+        f.body(1, 8).await,
+        west.player,
+        BodyKind::Planet,
+        Mission::Transport,
+        ShipType::LargeCargo,
+    );
+    convoy.ships[0].count = 100;
+    convoy.cargo.metal = 100 * SCALE;
+    convoy.speed_percent = 60;
+    let first = f.launch(b, convoy.clone()).await;
+    convoy.speed_percent = 50;
+    let second = f.launch(b, convoy.clone()).await;
+    f.at(deadline(second).await.unwrap()).await;
+    let homecoming = deadline(first).await.unwrap();
+    for _ in 0..4 {
+        f.war().await;
+    }
+    assert_eq!(f.status().await["fuel_micro"], 240_000 * SCALE);
+    let count = || {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM s001_warfare_orders WHERE heavy")
+            .fetch_one(&f.pool)
+    };
+    assert_eq!(count().await.unwrap(), 1);
+    let launch: i64 = sqlx::query_scalar(
+        "SELECT due_at FROM s001_warfare_orders WHERE heavy AND task='intercept'",
+    )
+    .fetch_one(&f.pool)
+    .await
+    .unwrap();
+    assert!(homecoming + 1000 - launch >= 300_000);
+    f.at(launch).await;
+    for _ in 0..3 {
+        f.war().await;
+    }
+    let now = f.log(b).await;
+    assert_eq!(now["warfare"]["threat"]["impact"], homecoming + 1000);
+    assert!(f.log(west).await["warfare"]["threat"].is_null());
+    let fleet:Value=sqlx::query_scalar("SELECT f.data FROM mission_fleets f JOIN s001_warfare_orders o ON o.result=f.id WHERE o.heavy").fetch_one(&f.pool).await.unwrap();
+    assert_eq!(fleet["leg"], "Outbound");
+    let manifest: Vec<ShipStack> = serde_json::from_value(fleet["ships"].clone()).unwrap();
+    assert!(
+        manifest
+            .iter()
+            .any(|s| s.ship_type == ShipType::Battleship && s.count == 100)
+    );
+    assert!(
+        manifest
+            .iter()
+            .any(|s| s.ship_type == ShipType::Cruiser && s.count == 50)
+    );
+    f.at(homecoming + 1000).await;
+    assert!(f.log(b).await["warfare"]["last"]["report"].is_string());
+    assert_eq!(count().await.unwrap(), 1);
+    // Another qualifying sighting in the same rolling day still costs
+    // fuel. Once the first strike is home only the captain limit applies.
+    f.at(START + DAY / 2 + 100).await;
+    let back:bool=sqlx::query_scalar("SELECT f.data->>'leg' IN ('Returned','Destroyed') FROM mission_fleets f JOIN s001_warfare_orders o ON o.result=f.id WHERE o.heavy").fetch_one(&f.pool).await.unwrap();
+    assert!(back);
+    let third = f.launch(b, convoy).await;
+    f.at(deadline(third).await.unwrap()).await;
+    for _ in 0..4 {
+        f.war().await;
+    }
+    assert_eq!(f.status().await["fuel_micro"], 235_000 * SCALE);
+    let leads: i64 = sqlx::query_scalar("SELECT count(*) FROM s001_warfare_leads WHERE decided")
+        .fetch_one(&f.pool)
+        .await
+        .unwrap();
+    assert_eq!(leads, 3);
+    assert_eq!(count().await.unwrap(), 1);
+    f.db.audit_universe(f.u).await.unwrap();
+}

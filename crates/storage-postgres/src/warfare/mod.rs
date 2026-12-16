@@ -40,10 +40,35 @@ impl Post {
             },
             BellOrder::Scan { planet } => (*planet, order.scan_owner.ok_or("missing port owner")?),
         };
-        sqlx::query("INSERT INTO s001_warfare_orders(universe,epoch,source,task,target,player,intent,due_at,expires,evidence,return_at)
-          SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11 WHERE s001_warfare_active($1,$2) ON CONFLICT DO NOTHING")
+        // A reservation covers the quote/receipt gap. The rolling limit starts
+        // at actual launch, and an entire return leg still ties up the squadron.
+        if order.heavy {
+            sqlx::query("SELECT 1 FROM s001_warfare WHERE (universe,epoch)=($1,$2) FOR UPDATE")
+                .bind(self.b.universe.0)
+                .bind(self.b.epoch.0)
+                .fetch_one(&mut **tx)
+                .await?;
+            let busy: bool = sqlx::query_scalar(
+                "SELECT EXISTS(SELECT FROM s001_warfare_orders o
+                LEFT JOIN mission_fleets f ON (o.universe,o.result)=(f.universe,f.id)
+                WHERE (o.universe,o.epoch)=($1,$2) AND o.heavy AND NOT o.rejected
+                AND (o.result IS NULL OR f.data->>'leg' IN ('Outbound','Returning','Holding')
+                OR (o.player=$3 AND o.launched_at>$4)))",
+            )
+            .bind(self.b.universe.0)
+            .bind(self.b.epoch.0)
+            .bind(player.0)
+            .bind(self.now - 24 * HOUR)
+            .fetch_one(&mut **tx)
+            .await?;
+            if busy {
+                return Ok(());
+            }
+        }
+        sqlx::query("INSERT INTO s001_warfare_orders(universe,epoch,source,task,target,player,intent,due_at,expires,evidence,return_at,heavy)
+          SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12 WHERE s001_warfare_active($1,$2) ON CONFLICT DO NOTHING")
           .bind(self.b.universe.0).bind(self.b.epoch.0).bind(order.source).bind(order.task).bind(target.0).bind(player.0)
-          .bind(json!(order.intent)).bind(order.due).bind(order.expires).bind(order.evidence).bind(order.eta).execute(&mut **tx).await?;
+          .bind(json!(order.intent)).bind(order.due).bind(order.expires).bind(order.evidence).bind(order.eta).bind(order.heavy).execute(&mut **tx).await?;
         Ok(())
     }
 }
@@ -56,6 +81,7 @@ struct Plan {
     evidence: Option<Uuid>,
     eta: Option<i64>,
     scan_owner: Option<PlayerId>,
+    heavy: bool,
 }
 impl Plan {
     fn new(source: Uuid, task: &'static str, intent: BellOrder, due: i64) -> Self {
@@ -68,6 +94,7 @@ impl Plan {
             evidence: None,
             eta: None,
             scan_owner: None,
+            heavy: false,
         }
     }
 }
@@ -103,11 +130,14 @@ impl PgStore {
     }
     pub async fn warfare_status(&self, u: UniverseId, e: Epoch) -> Result<Value> {
         Ok(sqlx::query_scalar("SELECT jsonb_build_object('active',s001_warfare_active($1,$2),'schedule',to_jsonb(w),
-          'depots',(SELECT jsonb_agg(d.body) FROM s001_warfare_depots d WHERE (universe,epoch)=($1,$2)),
-          'orders',(SELECT jsonb_agg(jsonb_build_object('source',source,'task',task,'result',result,'rejected',rejected,'refusal',refusal,'due_at',due_at) ORDER BY due_at DESC)
-             FROM s001_warfare_orders WHERE (universe,epoch)=($1,$2)))
+          'depots',(SELECT jsonb_agg(jsonb_build_object('body',d.body,'name',b.name,'coordinates',jsonb_build_array(b.galaxy,b.system,b.position),'stock',b.amounts) ORDER BY b.name)
+            FROM s001_warfare_depots d JOIN bodies b ON b.id=d.body WHERE (d.universe,d.epoch)=($1,$2)),
+          'scans_left',(SELECT (b.amounts->>'deuterium')::bigint/$3 FROM s001_opening_bell v JOIN bodies b ON (b.id,b.owner)=(v.bell,v.recruiter) WHERE (v.universe,v.epoch)=($1,$2)),
+          'orders',(SELECT jsonb_agg(jsonb_build_object('source',source,'task',task,'result',result,'rejected',rejected,'refusal',refusal,'due_at',due_at,'heavy',heavy,
+             'launched_at',launched_at,'leg',f.data->>'leg','deadline',f.data->'due_at') ORDER BY due_at DESC)
+             FROM s001_warfare_orders o LEFT JOIN mission_fleets f ON f.id=o.result WHERE (o.universe,o.epoch)=($1,$2)))
           FROM universes u LEFT JOIN s001_warfare w ON (w.universe,w.epoch)=(u.id,u.epoch) WHERE (u.id,u.epoch)=($1,$2)")
-          .bind(u.0).bind(e.0).fetch_one(&self.pool).await?)
+          .bind(u.0).bind(e.0).bind(PHALANX_COST_V1).fetch_one(&self.pool).await?)
     }
     pub(crate) async fn warfare_due(&self) -> Result<bool> {
         let jobs:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT universe,epoch FROM s001_warfare w WHERE s001_warfare_active(universe,epoch)
@@ -128,7 +158,7 @@ impl PgStore {
     pub async fn advance_warfare(&self, u: UniverseId, e: Epoch) -> Result<bool> {
         let mut tx = self.begin_tx(&self.pool).await?;
         let now = crate::ordering::now(&mut tx).await?;
-        let row:Option<(Uuid,Uuid,i64,bool)>=sqlx::query_as("SELECT v.vigil,v.bell,s001_opening_now(o.rehearsal_ms)-w.start_ms,w.installed_at IS NOT NULL
+        let row:Option<(Uuid,Uuid,i64,bool,bool)>=sqlx::query_as("SELECT v.vigil,v.bell,s001_opening_now(o.rehearsal_ms)-w.start_ms,w.installed_at IS NOT NULL,w.vigil_at IS NOT NULL
           FROM s001_warfare w JOIN s001_opening o USING(universe,epoch) JOIN s001_opening_bell v USING(universe,epoch)
           WHERE (w.universe,w.epoch)=($1,$2) AND s001_warfare_active($1,$2)")
           .bind(u.0).bind(e.0).fetch_optional(&mut *tx).await?;
@@ -136,7 +166,7 @@ impl PgStore {
             .bind(u.0).bind(e.0).fetch_one(&mut *tx).await? {return Ok(false)}
         let b = opening_bell::actor(&mut tx, u, e, "recruiter").await?;
         tx.commit().await?;
-        if let Some((vigil, bell, elapsed, installed)) = row {
+        if let Some((vigil, bell, elapsed, installed, ready)) = row {
             let post = Post {
                 b,
                 vigil: BodyId(vigil),
@@ -148,9 +178,58 @@ impl PgStore {
                 Box::pin(self.warfare_install(post)).await?;
                 return Ok(false);
             }
+            if !ready {
+                Box::pin(self.warfare_vigil(post)).await?;
+            }
             Box::pin(self.warfare_plan(post)).await?;
+            if elapsed >= 12 * HOUR {
+                self.bell_supply(post).await?;
+            }
         }
         self.warfare_dispatch(b, now).await
+    }
+    // One stealable load, staged at Ash. Losing the hulls, the fuel, or the
+    // receiving moon never produces another grant or another delivery order.
+    async fn bell_supply(&self, p: Post) -> Result<()> {
+        let mut tx = self.begin_tx(&self.pool).await?;
+        let source = p.key("bell-fuel");
+        let ash: Option<Uuid> = sqlx::query_scalar(
+            "SELECT d.body FROM s001_warfare_depots d
+          JOIN bodies a ON (a.id,a.owner)=(d.body,$3)
+          JOIN bodies m ON (m.id,m.owner)=($4,$3)
+          WHERE (d.universe,d.epoch)=($1,$2) AND a.name='Ash Depot'
+          AND (m.amounts->>'deuterium')::bigint<$5
+          AND NOT EXISTS(SELECT FROM s001_warfare_orders WHERE source=$6)",
+        )
+        .bind(p.b.universe.0)
+        .bind(p.b.epoch.0)
+        .bind(p.b.player.0)
+        .bind(p.bell.0)
+        .bind(38 * PHALANX_COST_V1)
+        .bind(source)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(id) = ash {
+            let mut intent = p.flight(
+                BodyId(id),
+                command::Target(p.bell, p.b.player),
+                Mission::Transport,
+                &[(ShipType::LargeCargo, 4)],
+            );
+            intent.destination = MissionDestination::Body {
+                id: p.bell,
+                expected_kind: BodyKind::Moon,
+                expected_owner: p.b.player,
+            };
+            intent.cargo.deuterium = 90_000 * SCALE;
+            p.plan(
+                &mut tx,
+                Plan::new(source, "bell-fuel", BellOrder::Launch { intent }, p.now),
+            )
+            .await?;
+        }
+        tx.commit().await?;
+        Ok(())
     }
     async fn warfare_dispatch(&self, b: Binding, now: i64) -> Result<bool> {
         let jobs = sqlx::query(
@@ -194,8 +273,49 @@ impl PgStore {
                 }
                 Err(err) => return Err(err),
             };
-            sqlx::query("UPDATE s001_warfare_orders SET result=$2,refusal=$3,rejected=$2 IS NULL,processed=$2 IS NULL OR task IN ('raid','intercept','reinforce','dock')
-              WHERE source=$1 AND result IS NULL").bind(source).bind(id).bind(reason).execute(&self.pool).await?;
+            let mut tx = self.begin_tx(&self.pool).await?;
+            let task: &str = job.try_get("task")?;
+            let launched: Option<i64> = sqlx::query_scalar(
+                "UPDATE s001_warfare_orders SET result=$2,refusal=$3,rejected=$2 IS NULL,
+                launched_at=(SELECT (data->>'launched_at')::bigint FROM mission_fleets WHERE id=$2),
+                processed=$2 IS NULL OR task IN ('raid','intercept','reinforce','dock','bell-fuel')
+              WHERE source=$1 AND result IS NULL AND NOT rejected RETURNING launched_at",
+            )
+            .bind(source)
+            .bind(id)
+            .bind(reason)
+            .fetch_optional(&mut *tx)
+            .await?
+            .flatten();
+            if task == "reinforce"
+                && launched.is_some()
+                && sqlx::query(
+                    "UPDATE s001_warfare SET announced=false WHERE (universe,epoch)=($1,$2)
+                   AND announced IS NULL AND s001_warfare_active($1,$2)",
+                )
+                .bind(b.universe.0)
+                .bind(b.epoch.0)
+                .execute(&mut *tx)
+                .await?
+                .rows_affected()
+                    == 1
+                && self
+                    .opening_radio(
+                        &mut tx,
+                        b,
+                        "You can keep the metal over Vigil. We kept the flight logs.".into(),
+                    )
+                    .await?
+            {
+                sqlx::query(
+                    "UPDATE s001_warfare SET announced=true WHERE (universe,epoch)=($1,$2)",
+                )
+                .bind(b.universe.0)
+                .bind(b.epoch.0)
+                .execute(&mut *tx)
+                .await?;
+            }
+            tx.commit().await?;
         }
         Ok(urgent)
     }
@@ -220,8 +340,8 @@ pub(crate) async fn authorize(
     let at = crate::ordering::now(tx).await?;
     let allowed:Option<bool>=sqlx::query_scalar("SELECT NOT w.stopped AND s001_warfare_active($1,$2)
         AND NOT o.rejected AND $4 BETWEEN o.due_at AND o.expires
-        AND (o.task NOT IN ('sweep','yard','home','intercept') OR EXISTS(SELECT FROM bodies WHERE universe=$1 AND id=v.bell AND owner=v.recruiter))
-        AND (o.task='reinforce' OR NOT EXISTS(SELECT FROM alliance_memberships a WHERE (a.universe,a.epoch,a.alliance,a.player)=($1,$2,v.alliance,o.player)))
+        AND (o.task NOT IN ('sweep','yard','home','intercept','bell-fuel') OR EXISTS(SELECT FROM bodies WHERE universe=$1 AND id=v.bell AND owner=v.recruiter))
+        AND (o.task IN ('reinforce','bell-fuel') OR NOT EXISTS(SELECT FROM alliance_memberships a WHERE (a.universe,a.epoch,a.alliance,a.player)=($1,$2,v.alliance,o.player)))
         FROM s001_warfare_orders o JOIN s001_warfare w USING(universe,epoch) JOIN s001_opening_bell v USING(universe,epoch)
         WHERE (o.universe,o.epoch,o.source)=($1,$2,$3) FOR SHARE OF w")
         .bind(b.universe.0).bind(b.epoch.0).bind(source).bind(at).fetch_optional(&mut **tx).await.map_err(db_error)?;
