@@ -355,11 +355,22 @@ async fn add_history(pool: &PgPool, b: Binding, n: i32) {
        .bind(b.universe.0).bind(n).execute(pool).await.unwrap();
 }
 
+async fn seed_history(pool: &PgPool, b: Binding, n: i32) {
+    add_history(pool, b, n).await;
+    // The production sweeper has a one-second statement budget. Give the
+    // planner statistics for the initial backlog before the first sweep,
+    // without re-analyzing the small arrivals between passes.
+    sqlx::query("ANALYZE commands, scheduled_events")
+        .execute(pool)
+        .await
+        .unwrap();
+}
+
 #[tokio::test]
 async fn interrupted_batches_converge_under_new_load_and_keep_claims() {
     let (store, pool, b) = setup().await;
     let u = b.universe;
-    add_history(&pool, b, 2048).await;
+    seed_history(&pool, b, 2048).await;
     let pinned: Uuid =
         sqlx::query_scalar("SELECT id FROM scheduled_events WHERE universe=$1 LIMIT 1")
             .bind(u.0)
@@ -476,7 +487,7 @@ async fn interrupted_batches_converge_under_new_load_and_keep_claims() {
 async fn protected_oldest_window_cannot_hide_later_eligible_work() {
     let (store, pool, b) = setup().await;
     let u = b.universe;
-    add_history(&pool, b, 600).await;
+    seed_history(&pool, b, 600).await;
     sqlx::query("WITH pinned AS (UPDATE commands SET retention_since=to_timestamp(0)-interval '1 day' WHERE universe=$1 AND sequence<=512 RETURNING input_id)
         INSERT INTO analytics_delivery(event_id,fact_key,payload,state) SELECT input_id,'activity:'||input_id,'{}','quarantined' FROM pinned")
         .bind(u.0).execute(&pool).await.unwrap();
@@ -556,7 +567,7 @@ async fn protected_oldest_window_cannot_hide_later_eligible_work() {
 async fn a_busy_presence_partner_does_not_spend_a_batch_slot() {
     let (store, pool, b) = setup().await;
     let u = b.universe;
-    add_history(&pool, b, 513).await;
+    seed_history(&pool, b, 513).await;
     let members:Vec<Uuid>=sqlx::query_scalar("UPDATE commands SET retention_since=to_timestamp(0)-interval '1 day' WHERE universe=$1 AND sequence<=2 RETURNING input_id")
         .bind(u.0).fetch_all(&pool).await.unwrap();
     sqlx::query("INSERT INTO presence_pairs(universe,presence_input,gameplay_input,data) VALUES($1,$2,$3,'{}')")
