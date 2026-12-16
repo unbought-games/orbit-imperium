@@ -64,11 +64,18 @@
 }
 .wealthResources[data-measure-columns],
 .resources[data-measure-columns] {
+  grid-template-columns: repeat(3, max-content);
   position: absolute;
   inset: 0 auto auto 0;
   height: 0;
   overflow: clip;
   visibility: hidden;
+}
+/* Only return to columns with room for another digit and separator across the grid.
+   Keep the probe at the real panel width so container-relative type stays accurate. */
+.wealthResources[data-measure-columns='restore'] > :first-child,
+.resources[data-measure-columns='restore'] > :first-child {
+  margin-inline-start: 1.25rem;
 }
 .wealthResources[data-rows],
 .resources[data-rows] {
@@ -875,6 +882,15 @@
 }
 .storageFull {
   color: var(--accent);
+}
+/* Keep a ten-digit total beside its breakdown on narrow phones. */
+@container resource-rows (max-width:22rem) {
+  .total {
+    padding-inline: 12px;
+  }
+  .wealthAmount strong {
+    font-size: 1rem;
+  }
 }
 @container resource-rows (max-width:21rem) {
   .wealthBreakdown {

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
+import { resourceColumnGuard } from './resource-column-guard'
 
 function columnsOverflow(panel: HTMLElement) {
   const last = panel.lastElementChild
@@ -9,16 +10,15 @@ function columnsOverflow(panel: HTMLElement) {
 }
 
 function fitColumns(panel: HTMLElement) {
-  if (!panel.hasAttribute('data-rows')) {
-    panel.toggleAttribute('data-rows', columnsOverflow(panel))
-    return
-  }
+  const rows = panel.hasAttribute('data-rows')
+  if (!rows && !columnsOverflow(panel)) return
 
+  // Check intrinsic widths, not the fractional edge of a stretched track.
   // Trying columns in the live grid briefly collapses its rows. Even a
   // synchronous layout read lets the browser adjust the player's scroll anchor.
   const probe = panel.cloneNode(true) as HTMLElement
   probe.removeAttribute('data-rows')
-  probe.setAttribute('data-measure-columns', '')
+  probe.setAttribute('data-measure-columns', rows ? 'restore' : 'fit')
   probe.inert = true
   probe.style.width = `${panel.getBoundingClientRect().width}px`
   panel.after(probe)
@@ -44,10 +44,27 @@ export function useResourceColumns<T extends HTMLElement>() {
   useLayoutEffect(() => {
     const panel = ref.current
     if (!panel) return
-    const fit = () => fitColumns(panel)
+    let lastWidth: number
+    const inRows = () => panel.hasAttribute('data-rows')
+    const guard = resourceColumnGuard(inRows, () => fitColumns(panel))
+    const fit = () => {
+      lastWidth = panel.getBoundingClientRect().width
+      guard.update()
+    }
 
     fit()
-    const size = new ResizeObserver(fit)
+    let reobserve: number | undefined
+    const size = new ResizeObserver(() => {
+      if (panel.getBoundingClientRect().width === lastWidth) return
+      const rows = inRows()
+      fit()
+      // A switch changes height inside this delivery. Resume next frame so
+      // the observer doesn't trigger a resize loop on its own layout change.
+      if (rows !== inRows()) {
+        size.disconnect()
+        reobserve = requestAnimationFrame(() => size.observe(panel))
+      }
+    })
     size.observe(panel)
     const content = new MutationObserver((records) => {
       if (records.some(affectsWidth)) fit()
@@ -59,6 +76,8 @@ export function useResourceColumns<T extends HTMLElement>() {
     })
     document.fonts.addEventListener('loadingdone', fit)
     return () => {
+      guard.dispose()
+      if (reobserve !== undefined) cancelAnimationFrame(reobserve)
       size.disconnect()
       content.disconnect()
       document.fonts.removeEventListener('loadingdone', fit)
