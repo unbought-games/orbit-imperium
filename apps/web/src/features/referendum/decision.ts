@@ -4,6 +4,19 @@ export type Reserve = NonNullable<Briefing['referendum']>
 type Decision = Extract<Action, { type: 'Referendum' }>
 export type Choice = Decision['choice']
 
+export function choiceLabel(v: Reserve, choice: Choice) {
+  switch (choice) {
+    case 'council':
+      return 'Council'
+    case 'independent':
+      return 'Independent'
+    case 'freight':
+      return `${v.cargos} Large Cargos`
+    case 'escorts':
+      return `${v.cruisers} Cruisers`
+  }
+}
+
 export function decision(
   phase: Reserve['phase'],
   choice?: Choice,
@@ -32,10 +45,13 @@ export function deadline(ms: number) {
   )
 }
 
+export function councilChoice(v: Reserve) {
+  return v.escorts > v.freight ? 'escorts' : 'freight'
+}
+
 export function issued(v: Reserve) {
   if (v.phase === 'claim') return v.mine?.claim
-  if (v.phase === 'release')
-    return v.escorts > v.freight ? 'escorts' : 'freight'
+  if (v.phase === 'release') return councilChoice(v)
 }
 
 export function scene(v: Reserve) {
@@ -44,12 +60,12 @@ export function scene(v: Reserve) {
   const canDecide = !!v.mine && !recorded && v.phase !== 'release' && !v.stopped
   const title = {
     mandate: 'Who speaks for Andromeda?',
-    resolution: 'One order for every crew',
-    claim: 'Each captain decides',
+    resolution: 'Which ships should everyone get?',
+    claim: canDecide ? 'Choose your ships' : 'Each captain decides',
     release:
-      issued(v) === 'escorts'
-        ? 'The council chose escorts'
-        : 'The yard releases freight',
+      councilChoice(v) === 'escorts'
+        ? 'The shipyard sends Cruisers'
+        : 'The shipyard sends Large Cargos',
   }[v.phase]
   return {
     title,

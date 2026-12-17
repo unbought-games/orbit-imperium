@@ -1,5 +1,12 @@
 import { expect, it } from 'vitest'
-import { deadline, decision, issued, scene, type Reserve } from './decision'
+import {
+  choiceLabel,
+  deadline,
+  decision,
+  issued,
+  scene,
+  type Reserve,
+} from './decision'
 
 const v: Reserve = {
   phase: 'mandate',
@@ -57,4 +64,25 @@ it('shows the binding result even to a losing voter and defaults a tied or empty
   expect(issued({ ...release, escorts: 2, freight: 2 })).toBe('freight')
   expect(issued({ ...release, escorts: 2, freight: 1 })).toBe('escorts')
   expect(issued({ ...release, phase: 'claim' })).toBeNull()
+})
+
+it('shows the package per captain on choices and receipts, independent of the number of captains', () => {
+  const offer = { ...v, shares: 22, cargos: 12, cruisers: 3 }
+  expect(choiceLabel(offer, 'freight')).toBe('12 Large Cargos')
+  expect(choiceLabel(offer, 'escorts')).toBe('3 Cruisers')
+  expect(choiceLabel(offer, 'council')).toBe('Council')
+  expect(choiceLabel(offer, 'independent')).toBe('Independent')
+})
+
+it('names the ships that actually won and only invites uncommitted captains to claim', () => {
+  const release = { ...v, phase: 'release' as const }
+  expect(scene(release).title).toBe('The shipyard sends Large Cargos')
+  expect(scene({ ...release, escorts: 2 }).title).toBe(
+    'The shipyard sends Cruisers',
+  )
+  const claim = { ...v, phase: 'claim' as const }
+  expect(scene(claim).title).toBe('Choose your ships')
+  expect(
+    scene({ ...claim, mine: { ...v.mine!, claim: 'freight' } }).title,
+  ).toBe('Each captain decides')
 })

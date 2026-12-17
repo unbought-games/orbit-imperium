@@ -12,6 +12,18 @@ details > .scene {
 .scene strong {
   color: var(--champagne-light);
 }
+.sides,
+.background {
+  display: grid;
+  gap: var(--space-2);
+}
+.background {
+  padding-block-start: var(--space-2);
+}
+.sides strong {
+  display: block;
+  color: var(--ice);
+}
 .scene [role='status']:empty {
   display: none;
 }
@@ -54,8 +66,10 @@ details > .scene {
 .options {
   display: grid;
   grid-template-columns: repeat(2, minmax(145px, 1fr));
+  align-items: stretch;
 }
 .options button {
+  padding-inline: var(--space-2);
   gap: var(--space-1);
 }
 

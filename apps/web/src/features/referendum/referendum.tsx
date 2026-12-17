@@ -8,6 +8,8 @@ import { routeTarget } from '../../shell/route-target'
 import { MissionScene } from '../salvage/mission-story'
 import type { Action, Briefing } from '../salvage/actions'
 import {
+  choiceLabel,
+  councilChoice,
   deadline,
   decision,
   issued,
@@ -17,12 +19,6 @@ import {
 } from './decision'
 import styles from './referendum.module.css'
 
-const labels = {
-  council: 'Council',
-  independent: 'Independent',
-  freight: 'Freight',
-  escorts: 'Escorts',
-}
 const mandate = ['council', 'independent'] as const
 const reserve = ['freight', 'escorts'] as const
 
@@ -54,8 +50,8 @@ function Ballot({
             aria-pressed={selected === value}
             onClick={() => setSelected(value)}
           >
-            {selected === value && <Check size={16} aria-hidden />}{' '}
-            {labels[value]}
+            {selected === value && <Check size={16} aria-hidden />}
+            {choiceLabel(v, value)}
           </Button>
         ))}
       </div>
@@ -69,12 +65,13 @@ function Ballot({
 function Count({ v }: { v: Reserve }) {
   return (
     <div className={styles.count}>
-      <span>
-        Council {v.council} · Independent {v.independent}
-      </span>
-      {(v.phase === 'resolution' || v.phase === 'release') && (
+      {v.phase === 'resolution' || v.phase === 'release' ? (
         <span>
-          Freight {v.freight} · Escorts {v.escorts}
+          Votes · Large Cargos {v.freight} · Cruisers {v.escorts}
+        </span>
+      ) : (
+        <span>
+          Votes · Council {v.council} · Independent {v.independent}
         </span>
       )}
     </div>
@@ -86,28 +83,36 @@ function Stakes({ v }: { v: Reserve }) {
     return (
       <>
         <div>
-          The Sons fear a reply to the wreck’s distress call could lead someone
-          home. Civilian crews need ships to move hull plates.
+          The civilian shipyard is giving each eligible captain{' '}
+          <strong>{choiceLabel(v, 'freight')}</strong> or{' '}
+          <strong>{choiceLabel(v, 'escorts')}</strong>, even if they skip the
+          vote.
+        </div>
+        <strong>Who decides which ships you get?</strong>
+        <div className={styles.sides}>
+          <div>
+            <strong>Council · We decide together</strong>We vote again for 24
+            hours. Everyone automatically gets the ships that win.
+          </div>
+          <div>
+            <strong>Independent · You decide for yourself</strong>
+            When this vote closes, come back here to choose and claim your
+            ships.
+          </div>
         </div>
         <div>
-          <strong>Council</strong> needs a majority of votes cast. A second vote
-          sets everyone’s fleet on {deadline(v.end)}. Ties or no votes mean
-          freight.
-        </div>
-        <div>
-          <strong>Independent</strong> otherwise. Even on a tie or no votes,
-          each captain chooses at close.
+          Council needs more than half the votes cast. A tie or no votes means
+          Independent.
         </div>
       </>
     )
   if (v.phase === 'resolution')
     return (
       <div>
-        The council won.{' '}
-        {scene(v).canDecide &&
-          'Even if you sat out or voted against it, you have a say.'}{' '}
-        Everyone on the roll gets the winning ships at close. A tie or no votes
-        means freight.
+        Council won the first vote. Now every eligible captain can vote on which
+        ships everyone gets, even if they skipped the first vote. The shipyard
+        delivers the winning ships automatically. If the vote is tied or nobody
+        votes, everyone gets {choiceLabel(v, 'freight')}.
       </div>
     )
   if (v.phase === 'claim')
@@ -115,23 +120,66 @@ function Stakes({ v }: { v: Reserve }) {
       <div>
         {v.council === v.independent
           ? v.council
-            ? 'The vote was tied.'
+            ? 'The first vote was tied.'
             : 'No one voted.'
-          : 'The council lost.'}{' '}
+          : 'Independent won.'}{' '}
         {scene(v).canDecide
-          ? 'You can claim your ships now, even if you missed the vote.'
-          : 'Each captain controls one share of the reserve.'}
+          ? 'Choose your own ships now, even if you skipped the vote.'
+          : 'Each eligible captain chooses their own ships.'}
       </div>
     )
   return (
     <div>
       {v.freight === v.escorts
         ? v.freight
-          ? 'The council tied. Freight wins by default.'
-          : 'No one voted on the second ballot. Freight wins by default.'
-        : 'The council’s decision holds for every captain.'}{' '}
-      The yard has delivered {v.delivered} of {v.shares} shares.
+          ? 'The second vote was tied.'
+          : 'No one voted in the second round.'
+        : 'The second vote is over.'}{' '}
+      Every eligible captain gets {choiceLabel(v, councilChoice(v))}. The
+      shipyard has delivered ships to {v.delivered} of {v.shares} captains.
     </div>
+  )
+}
+
+function Shipyard({ v }: { v: Reserve }) {
+  return (
+    <Disclosure summary="Where do these ships come from?">
+      <div className={styles.background}>
+        <div>
+          The civilian shipyard set aside extra ships for this expedition. Those
+          are the reserves. You keep your fleet and command any new ships you
+          receive. Players who joined the Sons get the same offer.
+        </div>
+        <div>
+          With {v.shares} eligible captains, the shipyard can supply{' '}
+          {v.shares * v.cargos} Large Cargos if everyone takes cargo ships, or{' '}
+          {v.shares * v.cruisers} Cruisers if everyone takes escorts. Those are
+          totals for all of Andromeda.
+        </div>
+        <div>
+          The Sons found a human distress call in the wreckage. They fear a
+          reply could reveal our location. Tern’s crews need to move hull
+          plates. Large Cargos can haul them. Cruisers can guard the convoy.
+        </div>
+        {v.phase === 'mandate' && (
+          <div>
+            If Council wins, the second vote closes {deadline(v.end)}. A tie or
+            no votes in that round gives everyone {choiceLabel(v, 'freight')}.
+          </div>
+        )}
+        {(v.phase === 'resolution' || v.phase === 'release') && (
+          <div>
+            First vote · Council {v.council} · Independent {v.independent}
+          </div>
+        )}
+        {v.phase !== 'mandate' && v.mine?.mandate && (
+          <div>Your first vote · {choiceLabel(v, v.mine.mandate)}</div>
+        )}
+        {v.phase === 'release' && v.mine?.resolution && (
+          <div>Your second vote · {choiceLabel(v, v.mine.resolution)}</div>
+        )}
+      </div>
+    </Disclosure>
   )
 }
 
@@ -143,7 +191,7 @@ function Receipt({ v, universe }: { v: Reserve; universe: string }) {
       <div>
         {v.phase === 'mandate'
           ? 'No ballot is available for this account.'
-          : 'The roll is closed.'}{' '}
+          : 'This account isn’t eligible for ships.'}{' '}
         You can still follow the expedition below.
       </div>
     )
@@ -151,10 +199,7 @@ function Receipt({ v, universe }: { v: Reserve; universe: string }) {
     return (
       <div>
         <strong>
-          {mine.delivered === 'freight'
-            ? v.cargos + ' Large Cargos'
-            : v.cruisers + ' Cruisers'}{' '}
-          delivered to [{mine.coordinates}].
+          {choiceLabel(v, mine.delivered)} delivered to [{mine.coordinates}].
         </strong>
         <br />
         <Link {...routeTarget(universe, 'dispatch', mine.planet)}>
@@ -167,7 +212,7 @@ function Receipt({ v, universe }: { v: Reserve; universe: string }) {
   if (vote && recorded)
     return (
       <div>
-        <strong>Your private vote · {labels[recorded]}</strong>{' '}
+        <strong>Your private vote · {choiceLabel(v, recorded)}</strong>{' '}
         {v.phase === 'mandate'
           ? 'Come back at the close to see who decides.'
           : 'The yard will send the winning ships automatically.'}
@@ -176,8 +221,8 @@ function Receipt({ v, universe }: { v: Reserve; universe: string }) {
   const allocation = issued(v)
   return allocation ? (
     <div>
-      <strong>{labels[allocation]} assigned.</strong> Watch here for your
-      docking receipt.
+      <strong>{choiceLabel(v, allocation)} assigned.</strong> Watch here for
+      your docking receipt.
     </div>
   ) : null
 }
@@ -244,18 +289,6 @@ export function Referendum({
     >
       <div className={styles.scene}>
         <Stakes v={v} />
-        {(vote || canDecide) && (
-          <div>
-            <strong>
-              {v.shares * v.cargos} Large Cargos or {v.shares * v.cruisers}{' '}
-              Cruisers
-            </strong>{' '}
-            {v.phase === 'claim' ? 'in the original reserve.' : 'in reserve.'}{' '}
-            Each share gives {v.cargos} freighters to haul supplies or{' '}
-            {v.cruisers} escorts to guard them.
-          </div>
-        )}
-        <Count v={v} />
         {vote && !v.stopped && (
           <div>
             Voting closes{' '}
@@ -267,7 +300,7 @@ export function Referendum({
           <>
             <div>
               {vote
-                ? 'One final vote per account, including the Sons.'
+                ? 'One vote per account. Your vote is final.'
                 : 'Your choice is final.'}
             </div>
             <Ballot
@@ -291,20 +324,8 @@ export function Referendum({
         <div role="status">
           <Receipt v={v} universe={universe} />
         </div>
-        {v.phase !== 'mandate' && (
-          <Disclosure summary="Why we voted">
-            The Sons fear a reply to the human distress call on the wreckage
-            could lead someone home. The civilian yard needed crews to haul hull
-            plates or protect the shipment. The vote decided who could assign
-            the spare ships. You still choose where to fly.
-            {v.mine?.mandate && (
-              <div>Your first vote · {labels[v.mine.mandate]}</div>
-            )}
-            {v.phase === 'release' && v.mine?.resolution && (
-              <div>Your council vote · {labels[v.mine.resolution]}</div>
-            )}
-          </Disclosure>
-        )}
+        <Count v={v} />
+        <Shipyard v={v} />
       </div>
     </MissionScene>
   )
