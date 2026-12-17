@@ -13,6 +13,7 @@ export function DispatchLoot({
   target,
   revision,
   space,
+  fillMetal,
   hasShips,
   universeName,
   origin,
@@ -21,13 +22,14 @@ export function DispatchLoot({
   target?: { id: string; owner: string; kind: 'Planet' | 'Moon' }
   revision: string
   space: { remaining: bigint | null } | null
+  fillMetal: boolean
   hasShips: boolean
   universeName: string
   origin: string
 }) {
   const { id, current, observed } = useDispatchLoot(model, target, revision)
   const plan = observed
-    ? observedLootPlan(observed.resources, space?.remaining)
+    ? observedLootPlan(observed.resources, space?.remaining, fillMetal)
     : null
   const allFits = plan?.carried === plan?.total
   return (
