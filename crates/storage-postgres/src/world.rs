@@ -701,6 +701,7 @@ pub(crate) async fn load_selected(
     .await
     .map_err(db_error)?;
     s.world = Some(WorldFacts {
+        keel: Box::pin(crate::keel::facts(tx, u, epoch, &owners)).await?,
         salvage: crate::salvage::sky(tx, u, epoch).await?,
         covered_gate_bodies: if !launch && (jump_gates_enabled(rules) || !gate_uses.is_empty()) {
             body_ids.iter().copied().map(BodyId).collect()
@@ -985,6 +986,11 @@ pub(crate) async fn save(
     crate::attack_groups::save(tx, i, &old.attack_groups, &c.records).await?;
     for (x, f) in &c.records.fleets {
         if !old.fleets.contains_key(x)
+            && let Some(y) = &world.keel
+        {
+            Box::pin(crate::keel::launch(tx, i, y, f)).await?;
+        }
+        if !old.fleets.contains_key(x)
             && let Some(angle) = s001::survey_angle(&f.intent)
         {
             crate::salvage::chart::launch(tx, i, f, angle).await?;
@@ -1034,6 +1040,7 @@ pub(crate) async fn save(
         .await?;
         crate::empire_history::capture_report(tx, s, c, report).await?;
         crate::salvage::capture(tx, i, world, c, report).await?;
+        Box::pin(crate::keel::capture(tx, i, world, c, report)).await?;
         crate::warfare::capture(tx, i, c, report).await?;
         for recipient in report.payloads.keys() {
             let revision:i64=sqlx::query_scalar("UPDATE mission_report_heads SET revision=revision+1 WHERE universe=$1 AND recipient=$2 RETURNING revision").bind(u.0).bind(recipient.0).fetch_one(&mut **tx).await.map_err(db_error)?;
@@ -1131,6 +1138,9 @@ impl PgStore {
             crate::recruitment::check_order(&mut tx, b, source, &pair).await?;
         } else if let Some((role, source)) = opening_role {
             crate::opening_bell::authorize_order(&mut tx, b, role).await?;
+            if role == "civilian" {
+                Box::pin(crate::keel::crew::authorize(&mut tx, b)).await?;
+            }
             crate::opening_bell::check_intercept(&mut tx, b, source).await?;
             crate::warfare::authorize(&mut tx, b, source).await?;
         }
@@ -1509,6 +1519,9 @@ impl PgStore {
             .cloned()
             .ok_or(StoreError::CorruptData)?;
         crate::salvage::annotate(&mut tx, b, &r, &mut payload).await?;
+        if payload.get("keel").is_some() {
+            crate::keel::annotate(&mut tx, b, id, &mut payload).await?;
+        }
         crate::warfare::annotate(&mut tx, b, &r, &mut payload).await?;
         let detail = ReportDetail4 {
             player_alliances: visible_report_alliances(&payload, &identities),

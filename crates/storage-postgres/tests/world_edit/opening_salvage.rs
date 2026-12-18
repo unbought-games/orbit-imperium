@@ -77,6 +77,7 @@ impl Captain {
                 })
                 .collect(),
             cargo: Resources::default(),
+            keel_defenses: false,
             cargo_fill: None,
             attack_group: None,
             hold_hours: None,
@@ -712,6 +713,8 @@ async fn decode_and_finish_chart(c: &Captain, scout: Binding, bearing: Uuid) {
     );
 }
 
+#[path = "keel.rs"]
+mod keel;
 #[path = "mobilization.rs"]
 mod mobilization;
 #[path = "recruitment.rs"]

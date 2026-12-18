@@ -6264,6 +6264,7 @@ export interface components {
             /** Format: uuid */
             attack_group?: string;
             cargo_fill?: components["schemas"]["FleetCargoFill4"];
+            keel_defenses?: boolean;
         };
         FleetTerms4: {
             intent: components["schemas"]["FleetIntent4"];
@@ -7019,6 +7020,7 @@ export interface components {
             origin_kind?: "Planet" | "Moon" | null;
             /** @enum {unknown} */
             target_kind?: "Planet" | "Moon" | null;
+            keel?: components["schemas"]["S001KeelReceipt"];
         };
         MissionOutcomePayload4: {
             /** @enum {unknown} */
@@ -7482,6 +7484,7 @@ export interface components {
         } | {
             /** @constant */
             kind: "Delivered";
+            keel_returned?: boolean;
             origin?: components["schemas"]["Coordinates"];
             target?: components["schemas"]["Coordinates"];
             cargo?: components["schemas"]["Resources"];
@@ -10760,6 +10763,7 @@ export interface components {
             };
             recruitment?: components["schemas"]["S001Recruitment"];
             referendum?: components["schemas"]["S001Referendum"];
+            keel?: components["schemas"]["S001Keel"];
             mobilization?: components["schemas"]["S001Mobilization"];
         };
         S001SalvageAction: {
@@ -10875,6 +10879,67 @@ export interface components {
                 coordinates: string | null;
             } | null;
             urgent: boolean;
+        };
+        S001KeelResources: {
+            metal?: number;
+            crystal?: number;
+            deuterium?: number;
+        };
+        S001KeelReceipt: {
+            /** @enum {unknown} */
+            purpose: "ark" | "defenses";
+            accepted: components["schemas"]["S001KeelResources"];
+            returned: components["schemas"]["S001KeelResources"];
+            shift: number | null;
+            waiting?: components["schemas"]["S001KeelResources"];
+            used?: components["schemas"]["S001KeelResources"];
+        };
+        S001Keel: {
+            /** Format: uuid */
+            planet: string;
+            /** Format: uuid */
+            civilian: string;
+            name: string;
+            coordinates: components["schemas"]["Coordinates"];
+            open: boolean;
+            paused: boolean;
+            freight_at: number | null;
+            bill: components["schemas"]["S001KeelResources"] | null;
+            dock: components["schemas"]["S001KeelResources"];
+            installed: components["schemas"]["S001KeelResources"];
+            next_shift: number | null;
+            battery: components["schemas"]["S001KeelResources"];
+            quantity: number;
+            duration: number;
+            sponsored: components["schemas"]["S001KeelResources"];
+            finishes_at: number | null;
+            friend: boolean;
+            latest: {
+                /** @enum {unknown} */
+                purpose: "ark" | "defenses";
+                accepted: components["schemas"]["S001KeelResources"];
+                returned: components["schemas"]["S001KeelResources"];
+                shift: number | null;
+                at: number;
+                /** Format: uuid */
+                report: string;
+                waiting: components["schemas"]["S001KeelResources"];
+                used: components["schemas"]["S001KeelResources"];
+            } | null;
+            battle: {
+                at: number;
+                lost: components["schemas"]["S001KeelResources"];
+                leader: {
+                    /** Format: uuid */
+                    player: string;
+                    name: string;
+                };
+                guards: {
+                    /** Format: uuid */
+                    player: string;
+                    name: string;
+                }[];
+            } | null;
         };
         S001IndustrialStock: {
             metal: number;

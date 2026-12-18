@@ -240,6 +240,7 @@ async fn sunday_salvage_invites_once_and_a_change_of_side_preserves_service() {
                 ..Default::default()
             },
             speed_percent: 100,
+            keel_defenses: false,
             hold_hours: None,
             cargo_fill: None,
             attack_group: None,

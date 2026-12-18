@@ -128,6 +128,14 @@ pub fn report_preview(payload: &Value) -> Value {
             serde_json::json!({"visibility":"Unknown"}),
         );
     }
+    if payload["kind"] == "Delivered"
+        && payload.get("keel").is_some()
+        && ["metal", "crystal", "deuterium"]
+            .iter()
+            .all(|k| payload["cargo"][k] == "0")
+    {
+        preview.insert("keel_returned".into(), Value::Bool(true));
+    }
     if payload["kind"] == "Combat"
         && let Some(participants) = payload["participants"].as_array()
     {
@@ -157,6 +165,16 @@ mod tests {
     use super::*;
     use serde_json::json;
 
+    #[test]
+    fn a_fully_returned_donation_is_not_a_successful_delivery() {
+        let mut payload =
+            json!({"kind":"Delivered","cargo":{"metal":"0","crystal":"0","deuterium":"0"}});
+        assert!(report_preview(&payload).get("keel_returned").is_none());
+        payload["keel"] = json!({"purpose":"ark"});
+        assert_eq!(report_preview(&payload)["keel_returned"], true);
+        payload["cargo"]["metal"] = json!("1000000");
+        assert!(report_preview(&payload).get("keel_returned").is_none());
+    }
     #[test]
     fn spy_preview_only_identifies_the_sender_recorded_in_the_recipient_observation() {
         let sender = uuid::Uuid::from_u128(42);

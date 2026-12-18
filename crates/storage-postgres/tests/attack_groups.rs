@@ -84,6 +84,7 @@ async fn launch(
 ) -> MissionFleet {
     let (host, target) = destination;
     let intent = FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: group,
         hold_hours: None,
@@ -657,6 +658,7 @@ async fn invited_group_join_restart_battle_reports_and_returns_in_both_runtimes(
                 .await
                 .unwrap();
             let hold = FleetIntent {
+                keel_defenses: false,
                 cargo_fill: None,
                 attack_group: None,
                 hold_hours: Some(16),

@@ -100,6 +100,7 @@ impl PgStore {
             } else {
                 Mission::Hold
             },
+            keel_defenses: false,
             hold_hours: (!fuel).then_some(8),
             cargo: Resources {
                 deuterium: if fuel { 2000 * SCALE } else { 0 },

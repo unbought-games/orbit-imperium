@@ -1399,3 +1399,6 @@ mod ban_history;
 
 #[path = "world_edit/opening_salvage.rs"]
 mod opening_salvage;
+
+#[path = "support/keel_fixture.rs"]
+mod keel_fixture;

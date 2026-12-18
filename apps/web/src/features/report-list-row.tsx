@@ -63,7 +63,7 @@ export function ReportListRow({
     profiles,
   )
   const route = deliveryRoute(report.preview)
-  const kindLabel = reportKindLabel(report.kind)
+  const kindLabel = reportKindLabel(report.kind, report.preview)
   // Keep established report names when the inbox subject only changes their casing.
   const heading =
     subject && subject.toLowerCase() !== kindLabel.toLowerCase()
@@ -157,7 +157,7 @@ export function ReportListRow({
       </div>
 
       <span className={mail.typeLabel}>
-        {report.hidden ? 'Archived' : reportKindLabel(report.kind)}
+        {report.hidden ? 'Archived' : kindLabel}
       </span>
       <div className={mail.rowEnd}>
         <time

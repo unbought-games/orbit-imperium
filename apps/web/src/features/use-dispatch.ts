@@ -1,3 +1,5 @@
+import { useYard } from './keel/dispatch'
+import { cutoff, forecast, has } from './keel/model'
 import { dispatchableShipTypes } from '../client-model/ship-selection'
 import {
   DispatchRequests,
@@ -142,6 +144,15 @@ export function useDispatch({
     mission,
   )
   const { target, observation } = destination
+  const yardRead = useYard(
+    view.binding,
+    mission === 'Transport' || mission === 'Hold' ? target : undefined,
+  )
+  const yard = yardRead.yard
+  const [defenses, setDefenses] = useState(
+    initialReview?.terms.intent.keel_defenses ?? false,
+  )
+  const keelDefenses = !!yard && mission === 'Transport' && defenses
   const observedTarget = observedBody(observation, target?.id)
   const colony = colonizationStatus(view, Number(position))
   const localTargetProblem =
@@ -235,6 +246,7 @@ export function useDispatch({
             origin: body.id,
             ...(draft?.attackGroup ? { attack_group: draft.attackGroup } : {}),
             mission,
+            ...(keelDefenses ? { keel_defenses: true } : {}),
             ...(mission === 'Hold' ? { hold_hours: holdHours } : {}),
             ships: timingShips,
             cargo: { metal: '0', crystal: '0', deuterium: '0' },
@@ -364,7 +376,26 @@ export function useDispatch({
   ])
   const sending =
     !!submitted && requests.isCurrent(submitted.generation) && !!quote
+  const donation =
+    yard &&
+    quote?.intent.mission === 'Transport' &&
+    quote.intent.destination.type === 'Body' &&
+    quote.intent.destination.id === yard.planet
+      ? yard
+      : undefined
+  const yardBlocked =
+    yardRead.loading ||
+    !!yardRead.failure ||
+    (yard && mission === 'Transport' && !yard.open)
   const canSend =
+    !yardBlocked &&
+    (!quote?.intent.keel_defenses || !!donation) &&
+    (!donation ||
+      !quote ||
+      (now + quote.duration_ms <= cutoff &&
+        has(
+          forecast(donation, quote.intent, now + quote.duration_ms).accepted,
+        ))) &&
     !checkingReview &&
     !!command &&
     !!quote &&
@@ -489,7 +520,12 @@ export function useDispatch({
     const prepared = !fillCargo ? preparedQuote() : null
     if (!fillCargo && manual)
       reviewTrace.current = model.startReviewObservation(!!prepared)
-    if (prepared && !targetProblem && destinationCoordinates) {
+    if (
+      prepared &&
+      !!prepared.intent.keel_defenses === keelDefenses &&
+      !targetProblem &&
+      destinationCoordinates
+    ) {
       requests.invalidate()
       setError('')
       setSubmitted(null)
@@ -507,6 +543,7 @@ export function useDispatch({
         targetKind,
         mission,
         holdHours,
+        keelDefenses,
         speed,
         types,
         ships,
@@ -553,6 +590,11 @@ export function useDispatch({
   }
   const cargoCapacity = dispatchCargoCapacity(timing?.terms, cargo)
   return {
+    yardRead,
+    keelDefenses,
+    setDefenses,
+    yardBlocked,
+    donation,
     site,
     siteId,
     target,

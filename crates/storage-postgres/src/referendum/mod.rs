@@ -225,7 +225,7 @@ impl PgStore {
                     SELECT o.universe,o.epoch,$3 FROM s001_opening o JOIN s001_salvage USING(universe,epoch)
                     JOIN s001_opening_bell USING(universe,epoch)
                     WHERE (o.universe,o.epoch)=($1,$2) AND o.salvage_ms<=$3
-                    AND (SELECT count(*) FROM s001_opening_actors WHERE (universe,epoch)=($1,$2))=2
+                    AND (SELECT count(*) FROM s001_opening_actors WHERE (universe,epoch)=($1,$2) AND role IN ('tern','recruiter'))=2
                     ON CONFLICT(universe,epoch) DO UPDATE SET start_ms=excluded.start_ms
                     WHERE s001_referendum.start_ms=excluded.start_ms")
                     .bind(u).bind(e).bind(ms).execute(&mut *tx).await?;

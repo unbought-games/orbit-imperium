@@ -2,6 +2,7 @@ import { expect, it } from 'vitest'
 import missileDefenses from '../../../../contracts/fixtures/espionage-missile-defenses.json'
 import type { components } from '../contracts'
 import {
+  reportKindLabel,
   reportPreview,
   reportAge,
   reportListIdentity,
@@ -496,4 +497,11 @@ it('shows actual stolen resources to defenders, attackers and historical viewers
   expect(
     reportPreview({ kind: 'ContactLost', own_cargo_loss: loot }).facts,
   ).not.toContainEqual({ resources: loot, label: 'Loot' })
+})
+
+it('keeps success labels off returned Keel loads in both report lists', () => {
+  expect(
+    reportKindLabel('Delivered', { kind: 'Delivered', keel_returned: true }),
+  ).toBe('Transport')
+  expect(reportKindLabel('Delivered', { kind: 'Delivered' })).toBe('Delivered')
 })

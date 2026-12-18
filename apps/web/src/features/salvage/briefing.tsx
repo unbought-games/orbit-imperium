@@ -1,3 +1,4 @@
+import { KeelScene } from '../keel/scene'
 import { Mobilization } from '../mobilization/scene'
 import { Referendum } from '../referendum/referendum'
 import { Warfare } from '../warfare/scene'
@@ -314,12 +315,13 @@ function BriefingContents(props: {
   return (
     <>
       <MissionStory>
+        <KeelScene {...props} />
+        <Referendum {...props} />
         <Warfare {...props} />
         <Recruitment
           {...props}
           showChart={() => showObjective('survey-chart')}
         />
-        <Referendum {...props} />
         <Mobilization {...props} />
       </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">
