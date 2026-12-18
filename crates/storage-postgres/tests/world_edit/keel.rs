@@ -178,9 +178,15 @@ async fn setup() -> (Captain, MissionDestination) {
     let (u, e) = (c.b.universe, c.b.epoch);
     let bill = Resources {
         metal: 120_000_000,
-        crystal: 600_000,
+        crystal: 500_000, // Plus four 25,000 shield banks.
         deuterium: 30_000_000,
     };
+    assert!(
+        c.store
+            .keel_bill(u, e, Resources::all(200_000_000))
+            .await
+            .is_err()
+    );
     c.store.keel_bill(u, e, bill).await.unwrap();
     assert!(c.store.keel_bill(u, e, Resources::all(1)).await.is_err());
     assert!(c.store.keel_freight(u, e, START).await.is_err());
@@ -207,7 +213,11 @@ async fn setup() -> (Captain, MissionDestination) {
         quote_fleet(&snap.state, c.b.player, &terms, snap.at, &snap.rules).unwrap_err(),
         GameError::UnavailableContent
     );
-    crate::keel_fixture::publish(&c.pool).await;
+    let receipt = c.store.ark_publish(u, e).await.unwrap();
+    assert_eq!(receipt, c.store.ark_publish(u, e).await.unwrap());
+    assert_eq!(receipt["chance"], 500);
+    assert!(receipt.get("reveal").is_none());
+    assert_eq!(receipt["capacity"]["crystal"], 600000);
     c.store.keel_freight(u, e, START).await.unwrap();
     (c, target)
 }
@@ -471,4 +481,51 @@ async fn one_failed_site_does_not_starve_a_later_universe() {
         c.store.keel_status(other, other_epoch).await.unwrap()["yard"]["visible"],
         true
     );
+}
+
+#[tokio::test]
+async fn ark_publication_survives_restart_and_fails_closed_on_corruption() {
+    let (c, _) = setup().await;
+    let (u, e) = (c.b.universe, c.b.epoch);
+    let store = PgStore::connect(&std::env::var("TEST_DATABASE_URL").unwrap())
+        .await
+        .unwrap();
+    let receipt = store.ark_verify(u, e).await.unwrap();
+    assert_eq!(
+        receipt["commitment"],
+        c.store.keel_status(u, e).await.unwrap()["yard"]["commitment"]
+    );
+    assert!(store.ark_resolve(u, e).await.is_err());
+    sqlx::query("UPDATE s001_ark_draw SET seed=''")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    assert!(store.ark_verify(u, e).await.is_err());
+    assert!(store.ark_publish(u, e).await.is_err());
+    assert!(store.keel_freight(u, e, START).await.is_err());
+    assert_eq!(
+        store.keel_status(u, e).await.unwrap()["yard"]["freight_open"],
+        false
+    );
+}
+
+#[tokio::test]
+async fn ark_scores_only_installed_surplus_and_distinct_objectives() {
+    let (c, _) = setup().await;
+    let (u, e) = (c.b.universe, c.b.epoch);
+    let insert = "INSERT INTO s001_keel_deliveries SELECT universe,epoch,gen_random_uuid(),civilian,planet,preview_at,'ark',s001_ark_capacity(bill),'{}',gen_random_uuid(),preview_at FROM s001_keel RETURNING fleet";
+    let fleet: Uuid = sqlx::query_scalar(insert).fetch_one(&c.pool).await.unwrap();
+    sqlx::query("INSERT INTO s001_keel_lots VALUES ($1,'crystal',1,599999),($1,'deuterium',0,36000000),($1,'metal',1,119999999)")
+        .bind(fleet).execute(&c.pool).await.unwrap();
+    let work = c.store.ark_verify(u, e).await.unwrap();
+    assert_eq!(work["chance"], 500);
+    assert_eq!(work["potential"], 6250);
+    sqlx::query("UPDATE s001_keel_lots SET installed=installed+waiting,waiting=0")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    assert_eq!(c.store.ark_verify(u, e).await.unwrap()["chance"], 6500);
+    sqlx::query("INSERT INTO s001_ark_events SELECT universe,epoch,kind,gen_random_uuid(),preview_at FROM s001_keel CROSS JOIN unnest(ARRAY['defended','defended','damage','damage','damage','bell','repair']) kind")
+       .execute(&c.pool).await.unwrap();
+    assert_eq!(c.store.ark_verify(u, e).await.unwrap()["chance"], 7200);
 }

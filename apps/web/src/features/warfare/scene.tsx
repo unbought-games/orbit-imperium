@@ -1,4 +1,5 @@
-import { utc, sighting, timing } from './sighting'
+import { sighting, timing } from './sighting'
+import { utc } from '../keel/model'
 import { ArrowRight } from 'lucide-react'
 import { coordinates as address } from '../../ui/format'
 import { Timestamp } from '../../ui/timestamp'
@@ -21,15 +22,23 @@ function Incoming({
   universe: string
 }) {
   return (
-    <MissionScene priority={100} title="The Sons are coming">
+    <MissionScene
+      priority={100}
+      title="The Sons are coming"
+      summary={
+        address({ coordinates: threat.target }) +
+        ' · Impact ' +
+        utc(threat.impact, true)
+      }
+    >
       <p>
         {threat.homecoming ? (
           sighting(threat.ships, threat.ship, threat.homecoming)
         ) : (
           <>A Sons probe scouted your planet.</>
         )}{' '}
-        Their raid reaches <CoordinateLink at={threat.target} inline /> at{' '}
-        <strong>{utc(threat.impact)}</strong>.
+        Their raid reaches <CoordinateLink at={threat.target} inline /> on{' '}
+        <strong>{utc(threat.impact, true)}</strong>.
       </p>
       <p>
         Ask a friend to send a Hold before impact. Move any ships and cargo

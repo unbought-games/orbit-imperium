@@ -82,6 +82,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 }
 async fn run_main() -> Result<(), Box<dyn Error>> {
     let args: Vec<String> = env::args().collect();
+    if args.get(1).is_some_and(|s| s == "ark") {
+        return keel::ark(&args[2..]).await;
+    }
     if args.get(1).is_some_and(|s| s == "keel") {
         return keel::command(&args[2..]).await;
     }

@@ -10932,6 +10932,76 @@ export interface components {
                     name: string;
                 }[];
             } | null;
+            ark?: components["schemas"]["S001Ark"] | null;
+            history?: {
+                /** @enum {unknown} */
+                purpose: "ark" | "defenses";
+                accepted: components["schemas"]["S001KeelResources"];
+                returned: components["schemas"]["S001KeelResources"];
+                shift: number | null;
+                at: number;
+                /** Format: uuid */
+                report: string;
+                waiting: components["schemas"]["S001KeelResources"];
+                used: components["schemas"]["S001KeelResources"];
+            }[];
+            sons?: boolean;
+            watch?: {
+                at: number;
+                role: string;
+                report: string | null;
+            }[];
+            shifts?: {
+                at: number;
+                lights: boolean;
+                installed: components["schemas"]["S001KeelResources"];
+            }[];
+            observed_at?: number;
+        };
+        S001Ark: {
+            bill: components["schemas"]["S001KeelResources"];
+            installed: components["schemas"]["S001KeelResources"];
+            capacity: components["schemas"]["S001KeelResources"];
+            /** Format: uuid */
+            planet: string;
+            commitment: string;
+            prefix: string;
+            odds: {
+                emergency: number;
+                seaworthy: number;
+                route: number;
+                shielding: number;
+                fuel: number;
+                defended: number;
+                bell: number;
+                banks: number;
+                max_offline: number;
+                shield_cost: number;
+                fuel_cost: number;
+                dock: number;
+                shift: number;
+                launch: number;
+                relay: number;
+                step: number;
+            };
+            published_at: number;
+            fixes: number;
+            shields: number;
+            tanks: number;
+            offline: number;
+            chance: number;
+            potential: number;
+            complete: boolean;
+            defended: boolean;
+            bell: boolean;
+            events: {
+                /** @enum {unknown} */
+                kind: "damage" | "repair" | "bell" | "defended";
+                at: number;
+            }[];
+            reveal?: string;
+            crossed?: boolean;
+            roll?: number;
         };
     };
     responses: never;

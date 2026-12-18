@@ -57,3 +57,25 @@ orbit keel bill UNIVERSE EPOCH METAL CRYSTAL DEUTERIUM";
     );
     Ok(())
 }
+
+pub async fn ark(args: &[String]) -> Result<(), Box<dyn std::error::Error>> {
+    const USAGE: &str = "orbit ark publish|verify|resolve UNIVERSE EPOCH";
+    if args == ["--help"] {
+        println!("{USAGE}");
+        return Ok(());
+    }
+    let [op, u, e] = args else {
+        return Err(USAGE.into());
+    };
+    let (u, e) = (UniverseId(u.parse()?), Epoch(e.parse()?));
+    let db = PgStore::connect(&std::env::var("DATABASE_URL")?).await?;
+    let receipt = match op.as_str() {
+        "publish" => db.ark_publish(u, e).await,
+        "verify" => db.ark_verify(u, e).await,
+        "resolve" => db.ark_resolve(u, e).await,
+        _ => return Err(USAGE.into()),
+    }
+    .map_err(|e| e.to_string())?;
+    println!("{}", serde_json::to_string_pretty(&receipt)?);
+    Ok(())
+}

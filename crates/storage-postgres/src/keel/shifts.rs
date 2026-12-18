@@ -93,7 +93,7 @@ impl PgStore {
             let shift: i64 = paid.get("shift_ms");
             let used = amounts(&paid.get("used"));
             needed -= used.crystal;
-            let lights = needed == 0 && used.crystal > 0;
+            let lights = needed <= 0 && needed + used.crystal > 0;
             debit.metal += used.metal;
             debit.crystal += used.crystal;
             debit.deuterium += used.deuterium;

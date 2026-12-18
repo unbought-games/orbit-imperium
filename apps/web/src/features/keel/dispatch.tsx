@@ -12,6 +12,8 @@ import { ErrorDetails } from '../../ui/error-details'
 import { Amounts, Deadlines } from './shared'
 import {
   cutoff,
+  cargoEffect,
+  yardPlan,
   difference,
   needs,
   shift,
@@ -195,6 +197,12 @@ export function KeelDispatch({
             </span>
           ) : (
             <span>
+              {y.ark && (
+                <>
+                  Hull first <Amounts value={yardPlan(y).hull} /> · Extra shield
+                  and fuel banks <Amounts value={yardPlan(y).extra} />.{' '}
+                </>
+              )}
               Supplies must wait at least three hours on the dock. Crews install
               them at 00:00, 06:00, 12:00 and 18:00 UTC.
             </span>
@@ -238,6 +246,10 @@ export function KeelReview({
   at: number
 }) {
   const { accepted, returned, remaining } = forecast(yard, intent, at)
+  const effect =
+    !intent.keel_defenses && has(accepted)
+      ? cargoEffect(yard, accepted)
+      : undefined
   return (
     <section className={styles.plan} aria-label="Donation review">
       <strong>
@@ -248,6 +260,17 @@ export function KeelReview({
       {has(accepted) ? (
         <div>
           Expected donation <Amounts value={accepted} />
+          {effect && (effect.completes || effect.bonus > 0) && (
+            <div>
+              If everything on dock survives the shifts, this shipment{' '}
+              {effect.completes ? 'finishes the hull' : ''}
+              {effect.completes && effect.bonus > 0 ? ' and ' : ''}
+              {effect.bonus > 0
+                ? 'adds ' + effect.bonus + ' points to the finished ship’s odds'
+                : ''}
+              .
+            </div>
+          )}
           {has(remaining) ? (
             <div>
               Still needed after docking <Amounts value={remaining} />
