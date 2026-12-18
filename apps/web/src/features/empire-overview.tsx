@@ -1,3 +1,4 @@
+import { MissionLink } from './salvage/log-link'
 import { StationedUnits } from './empire-inventory'
 import { EmpireWealth } from './empire-wealth'
 import { useStore } from 'zustand'
@@ -689,6 +690,7 @@ export function EmpireOverview({
   body: Body
   model: Coordinator
 }) {
+  const { universeName } = useGameSession()
   const flights = empireFlights(view)
   const state = useStore(model.store)
   const researchActive = researchProgress(state) !== null
@@ -709,6 +711,9 @@ export function EmpireOverview({
           <EmpireEmblemLink player={view.binding.player} body={body.id} />
           <EmpireName player={view.binding.player} />
         </div>
+        {view.protocol === 4 && view.salvage_open && (
+          <MissionLink universe={universeName} origin={body.id} compact />
+        )}
         <BriefingIcon />
       </header>
       <EmpireWealth view={view} pendingCargo={pendingCargo} />

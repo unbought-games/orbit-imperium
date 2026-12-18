@@ -14,6 +14,8 @@ export function ReportPreviewFacts({ facts }: { facts: ReportFact[] }) {
           {index > 0 && <span aria-hidden="true">·</span>}
           {typeof fact === 'string' ? (
             fact
+          ) : 'unknown' in fact ? (
+            <span className={styles.unknown}>{fact.unknown} unknown</span>
           ) : (
             <>
               {fact.label && <span>{fact.label}:</span>}

@@ -342,8 +342,8 @@ export function DockReceipt({
             : 'Only supplies that survive the shift can go into the hull.'}
         </span>
       ) : (
-        has(r.accepted) &&
-        (!r.used || !has(r.used)) && (
+        r.waiting &&
+        has(r.waiting) && (
           <span>
             The crew can spend these supplies on defenses once the battery is
             fully funded.

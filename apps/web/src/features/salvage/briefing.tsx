@@ -1,6 +1,9 @@
 import { KeelScene } from '../keel/scene'
+import { Referendum } from '../referendum/referendum'
+import { Warfare } from '../warfare/scene'
+import { Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
-import { useContext, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import { AuthContext } from '../../shell/auth-context'
 import { Button } from '../../ui/button'
@@ -124,7 +127,8 @@ function BriefingReader({
   csrf: string
 }) {
   const [data, setData] = useState<Briefing | null>()
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<Action['type'] | 'Survey'>()
+  const busy = !!pending
   const held = useRef(false)
   const [notice, setNotice] = useState('')
   const [problem, setProblem] = useState<{ op: string; condition: string }>()
@@ -169,7 +173,7 @@ function BriefingReader({
     if (held.current) return
     held.current = true
     ++version.current
-    setBusy(true)
+    setPending(typeof action === 'number' ? 'Survey' : action.type)
     setProblem(undefined)
     setNotice('')
     setDeparture(undefined)
@@ -192,17 +196,50 @@ function BriefingReader({
       }
     } catch (error) {
       setProblem({
-        op: typeof action === 'number' ? 'Survey' : action.type,
+        op:
+          typeof action === 'number'
+            ? 'Survey'
+            : action.type === 'Referendum'
+              ? 'Referendum_' + action.round
+              : action.type,
         condition: mailCondition(error),
       })
     } finally {
       held.current = false
-      setBusy(false)
+      setPending(undefined)
     }
   }
   if (data === null) return <Navigate {...returnTo} replace />
+  const atDecision = problem?.op === 'DeclineInvitation' && !!data?.recruitment
+  const atBallot =
+    problem && problem.op.startsWith('Referendum_') && !!data?.referendum
+  const failure = problem && (
+    <div role="alert" className={styles.failure}>
+      <Text>
+        {problem.op === 'DeclineInvitation'
+          ? 'We couldn’t confirm your decision. Refresh the log to check your invitation.'
+          : 'We couldn’t confirm the mission update. Refresh the log before trying again.'}
+      </Text>
+      <Button
+        variant="secondary"
+        size="small"
+        onClick={() => setReload((n) => n + 1)}
+      >
+        Refresh log
+      </Button>
+      <ErrorDetails
+        report={[
+          'S001_SALVAGE_' + problem.op,
+          problem.op,
+          problem.condition,
+          import.meta.env.ORBIT_CLIENT_BUILD || 'development',
+        ].join('\n')}
+      />
+    </div>
+  )
   return (
     <div className={styles.content}>
+      {!atDecision && !atBallot && failure}
       {notice && <p role="status">{notice}</p>}
       <LoadingRegion
         className={styles.region}
@@ -211,9 +248,16 @@ function BriefingReader({
       >
         {data && (
           <BriefingContents
+            ballotProblem={
+              atBallot
+                ? { ...problem, retry: () => setReload((n) => n + 1) }
+                : undefined
+            }
             binding={binding}
             csrf={csrf}
             data={data}
+            declining={pending === 'DeclineInvitation'}
+            declineProblem={atDecision ? failure : null}
             busy={busy || readOnly || !!problem}
             act={act}
             chart={surveyChart(data, fleetSummaryRows(state))}
@@ -235,29 +279,6 @@ function BriefingReader({
           />
         </div>
       )}
-      {problem && (
-        <div role="alert">
-          <Text>
-            We couldn’t confirm the mission update. Refresh the log before
-            trying again.
-          </Text>
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={() => setReload((n) => n + 1)}
-          >
-            Refresh log
-          </Button>
-          <ErrorDetails
-            report={[
-              'S001_SALVAGE_' + problem.op,
-              problem.op,
-              problem.condition,
-              import.meta.env.ORBIT_CLIENT_BUILD || 'development',
-            ].join('\n')}
-          />
-        </div>
-      )}
     </div>
   )
 }
@@ -269,6 +290,9 @@ function showObjective(id: string) {
 }
 
 function BriefingContents(props: {
+  declining: boolean
+  declineProblem: ReactNode
+  ballotProblem?: { op: string; condition: string; retry: () => void }
   universe: string
   origin: string
   binding: Binding
@@ -284,7 +308,12 @@ function BriefingContents(props: {
     <>
       <MissionStory>
         <KeelScene {...props} />
-        {/* Chapters receive binding, csrf, origin, universe, data and busy. */}
+        <Referendum {...props} />
+        <Warfare {...props} />
+        <Recruitment
+          {...props}
+          showChart={() => showObjective('survey-chart')}
+        />
       </MissionStory>
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button
@@ -313,6 +342,7 @@ function BriefingContents(props: {
             </p>
           </div>
           <Button
+            variant={data.recruitment ? 'secondary' : 'primary'}
             size="small"
             disabled={busy}
             onClick={() => act({ type: 'ClaimRelief' })}
@@ -400,7 +430,10 @@ function BriefingContents(props: {
           <section>
             <Heading level={3}>Sons supply flights</Heading>
             <p>
-              Captains share these routes. Scout the destination before raiding.
+              Captains share these routes.{' '}
+              {data.recruitment?.membership === 'sons'
+                ? 'Guard the destination until the shipment arrives.'
+                : 'Scout the destination before raiding.'}{' '}
               Ships can be recalled.
             </p>
             {data.leads.map((lead) => (
@@ -429,9 +462,10 @@ function BriefingContents(props: {
         </p>
         <p>
           <strong>Who are the Sons?</strong> Their crews mark wrecks with claim
-          buoys. Your first successful starter harvest reveals a station. Scout
-          it, check the defenders in your espionage report and decide whether to
-          risk a raid.
+          buoys. Your first successful starter harvest reveals a station.{' '}
+          {data.recruitment?.membership === 'sons'
+            ? 'You can help guard it.'
+            : 'Scout it, check the defenders in your espionage report and decide whether to risk a raid.'}
         </p>
         <p>
           <strong>What can I find?</strong> Your first haul from each field has

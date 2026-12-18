@@ -1,5 +1,7 @@
 import type { components } from '../../contracts'
 import { CatalogItemLink } from '../../ui/catalog-item-link'
+import { LinkAnchor } from '../../ui/link'
+import { catalogPath } from '../../ui/wiki'
 import { label } from '../../ui/format'
 import { NumberValue } from '../../ui/number-value'
 import { ResourceValue } from '../../ui/resource-value'
@@ -21,6 +23,7 @@ export function TechnicalData({
   view,
   body,
 }: Pick<ProgressionProps, 'view' | 'body'> & { entry: Entry }) {
+  const wiki = catalogPath(entry.key)
   const data = entry.technical_data
   const level =
     entry.key.kind === 'Building'
@@ -42,6 +45,11 @@ export function TechnicalData({
             From this universe’s active rules. Completed levels apply; queued
             levels do not.
           </p>
+          {wiki && (
+            <LinkAnchor href={wiki} target="_blank" rel="noopener noreferrer">
+              {label(entry.key.id)} in the player wiki ↗
+            </LinkAnchor>
+          )}
           {entry.key.kind === 'Ship' ? (
             <>
               <ShipStatistics entry={entry} />

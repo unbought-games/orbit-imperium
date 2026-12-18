@@ -150,9 +150,10 @@ export function KeelScene({
     >
       <div className={styles.story}>
         <p>
-          At Keel Station <CoordinateLink at={y.coordinates} target="planet" />,
-          civilian crews are building an ark to carry people through the
-          wormhole at 101. The probe chart will guide them.
+          At Keel Station{' '}
+          <CoordinateLink at={y.coordinates} target="planet" inline />, civilian
+          crews are building an ark to carry people through the wormhole at 101.
+          The probe chart will guide them.
         </p>
         <Latest yard={y} />
         {y.battle && (
@@ -211,6 +212,8 @@ export function KeelScene({
             >
               Prepare Hold
             </Button>
+          ) : y.paused ? (
+            <span>The crew has paused friend requests.</span>
           ) : (
             <Friend
               primary={guardFirst}
@@ -221,7 +224,7 @@ export function KeelScene({
           )}
           {guardFirst && freight && transport}
         </div>
-        {!y.friend && (
+        {!y.friend && !y.paused && (
           <span>
             Once the crew accepts, send ships on Hold to fight beside them.
           </span>

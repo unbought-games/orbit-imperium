@@ -11,9 +11,9 @@ pub enum BellOrder {
 // Some missions annotate their quote with odds. The order needs only the
 // accepted terms identity and the flight duration used for intercept timing.
 #[derive(Deserialize)]
-pub(super) struct QuotedFlight {
-    pub(super) terms_hash: Hash,
-    pub(super) duration_ms: i64,
+pub(crate) struct QuotedFlight {
+    pub(crate) terms_hash: Hash,
+    pub(crate) duration_ms: i64,
 }
 
 impl PgStore {
@@ -109,7 +109,7 @@ impl PgStore {
             Err(error) => Err(error.into()),
         }
     }
-    pub(super) async fn opening_quote(
+    pub(crate) async fn opening_quote(
         &self,
         b: Binding,
         intent: &FleetIntent,

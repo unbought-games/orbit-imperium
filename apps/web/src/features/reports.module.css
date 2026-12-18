@@ -57,6 +57,9 @@
   overflow-wrap: anywhere;
 }
 
+.unknown {
+  color: var(--warning);
+}
 .fact {
   display: inline-flex;
   align-items: center;

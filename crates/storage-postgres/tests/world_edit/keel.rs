@@ -67,7 +67,7 @@ async fn duration(c: &Captain, intent: &FleetIntent) -> i64 {
         .unwrap()
         .duration_ms
 }
-async fn setup() -> (Captain, MissionDestination) {
+async fn preview() -> (Captain, MissionDestination) {
     let c = opening_wave().await;
     let (u, e) = (c.b.universe, c.b.epoch);
     c.store.apply_world_scenario(u,&document(json!([
@@ -80,9 +80,23 @@ async fn setup() -> (Captain, MissionDestination) {
         {"op":"set","user":"raider","planet":"1:49:7","ships":{"Battleship":100,"LargeCargo":2},"resources":{"deuterium":1000000}}
     ])),ScenarioMode::Patch,Uuid::new_v4()).await.unwrap();
     c.drain().await;
+    sqlx::query("UPDATE universes SET global_chat_enabled=false")
+        .execute(&c.pool)
+        .await
+        .unwrap();
+    c.store
+        .referendum_control(u.0, e.0, "schedule", Some(START))
+        .await
+        .unwrap();
+    let vote = SalvageAction::Referendum {
+        round: ReserveRound::Mandate,
+        choice: ReserveChoice::Council,
+    };
+    let before = c.store.opening_salvage(c.b, vote).await.unwrap();
+    assert_eq!(before["referendum"]["mine"]["mandate"], "council");
     assert_eq!(c.store.keel_status(u, e).await.unwrap(), Value::Null);
     c.store.keel_schedule(u, e, START).await.unwrap();
-    c.store.keel_advance(u, e).await.unwrap();
+    c.store.keel_work().await.unwrap();
     let status = c.store.keel_status(u, e).await.unwrap();
     assert_ne!(status["coordinates"], json!([1, 48, 7]));
     let target = MissionDestination::Body {
@@ -90,6 +104,78 @@ async fn setup() -> (Captain, MissionDestination) {
         expected_kind: BodyKind::Planet,
         expected_owner: s001::civilian(u, e),
     };
+    assert_eq!(status["yard"]["freight_open"], false);
+    assert!(status["yard"]["bill"].is_null());
+    // Replay the original fixture schedule with a third actor present.
+    c.store
+        .referendum_control(u.0, e.0, "schedule", Some(START))
+        .await
+        .unwrap();
+    let crew = captain(&c, "Keel Station Crew").await;
+    assert!(
+        c.store
+            .opening_salvage(
+                crew.b,
+                SalvageAction::Referendum {
+                    round: ReserveRound::Mandate,
+                    choice: ReserveChoice::Council
+                }
+            )
+            .await
+            .is_err()
+    );
+    let after = c
+        .store
+        .opening_salvage(c.b, SalvageAction::Briefing)
+        .await
+        .unwrap();
+    assert_eq!(before["referendum"], after["referendum"]);
+    assert_eq!(after["keel"]["open"], false);
+    (c, target)
+}
+
+#[tokio::test]
+async fn preview_accepts_friends_and_real_holds_while_ballot_is_open() {
+    let (c, target) = preview().await;
+    c.store
+        .social_command(SocialCommandRequest {
+            context: QueryContext {
+                binding: c.b,
+                request_id: Uuid::new_v4(),
+            },
+            command_id: Uuid::new_v4(),
+            action: SocialAction::RequestFriend {
+                player: s001::civilian(c.b.universe, c.b.epoch),
+            },
+        })
+        .await
+        .unwrap();
+    c.store.keel_work().await.unwrap();
+    let flight = c
+        .launch_intent(order(
+            &c,
+            &target,
+            Mission::Hold,
+            &[(ShipType::LargeCargo, 1)],
+            0,
+        ))
+        .await;
+    assert_eq!(flight.intent.hold_hours, Some(4));
+    c.at(flight.due_at).await;
+    let log = c
+        .store
+        .opening_salvage(c.b, SalvageAction::Briefing)
+        .await
+        .unwrap();
+    assert_eq!(log["keel"]["friend"], true);
+    assert_eq!(log["referendum"]["mine"]["mandate"], "council");
+    assert_eq!(log["referendum"]["shares"], 3);
+    assert_eq!(log["keel"]["open"], false);
+}
+
+async fn setup() -> (Captain, MissionDestination) {
+    let (c, target) = preview().await;
+    let (u, e) = (c.b.universe, c.b.epoch);
     let bill = Resources {
         metal: 120_000_000,
         crystal: 600_000,
@@ -121,8 +207,7 @@ async fn setup() -> (Captain, MissionDestination) {
         quote_fleet(&snap.state, c.b.player, &terms, snap.at, &snap.rules).unwrap_err(),
         GameError::UnavailableContent
     );
-    sqlx::query("INSERT INTO s001_keel_publication SELECT universe,epoch,planet,bill,$1,repeat('a',64),preview_at FROM s001_keel")
-        .bind(json!({"emergency":5,"seaworthy":45,"route":10,"shielding":10,"fuel":10,"defended":5,"bell":10,"relay":-4})).execute(&c.pool).await.unwrap();
+    crate::keel_fixture::publish(&c.pool).await;
     c.store.keel_freight(u, e, START).await.unwrap();
     (c, target)
 }
@@ -304,4 +389,43 @@ async fn keel_1750_raid_and_real_hold_change_the_1800_shift() {
             i64::from(defend)
         );
     }
+}
+
+#[tokio::test]
+async fn defense_sponsorship_buys_one_batch_and_never_fills_the_hull() {
+    let (c, target) = setup().await;
+    let (u, e) = (c.b.universe, c.b.epoch);
+    let mut load = order(
+        &c,
+        &target,
+        Mission::Transport,
+        &[(ShipType::LargeCargo, 2)],
+        0,
+    );
+    load.cargo.metal = 40_005 * SCALE;
+    load.keel_defenses = true;
+    let flight = c.launch_intent(load).await;
+    c.at(flight.due_at).await;
+    let yard = c.store.keel_status(u, e).await.unwrap();
+    assert_eq!(yard["yard"]["sponsored"]["metal"], 40000);
+    for _ in 0..2 {
+        c.store.keel_work().await.unwrap();
+        c.drain().await;
+    }
+    let yard = c.store.keel_status(u, e).await.unwrap();
+    assert!(yard["yard"]["batch"].is_string());
+    assert_eq!(yard["yard"]["dock"], json!({}));
+    assert_eq!(yard["yard"]["sponsored"]["metal"], 0);
+    let receipt = c.report("Delivered", flight.id).await;
+    assert_eq!(receipt["keel"]["returned"]["metal"], 5);
+    assert_eq!(receipt["keel"]["used"]["metal"], 40000);
+    assert_eq!(
+        sqlx::query_scalar::<_, i64>(
+            "SELECT count(*) FROM s001_keel_actions WHERE role='keel.sponsor'"
+        )
+        .fetch_one(&c.pool)
+        .await
+        .unwrap(),
+        1
+    );
 }

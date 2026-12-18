@@ -18,6 +18,8 @@ mod press_art;
 mod public_universe;
 mod ranking_snapshots;
 mod rankings_cli;
+mod recruitment;
+mod referendum;
 mod request_metrics;
 mod restart;
 mod rules_cli;
@@ -29,6 +31,7 @@ mod setup_cli;
 mod ship_appearances;
 mod universe_cli;
 mod universe_serving;
+mod warfare;
 mod worker_metrics;
 mod world_cli;
 #[cfg(feature = "test-support")]
@@ -82,8 +85,17 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     if args.get(1).is_some_and(|s| s == "keel") {
         return keel::command(&args[2..]).await;
     }
+    if args.get(1).is_some_and(|v| v == "warfare") {
+        return warfare::run(&args[2..]).await;
+    }
     if args.get(1).is_some_and(|s| s == "opening-bell") {
         return opening_bell::run(&args[2..]).await;
+    }
+    if args.get(1).is_some_and(|v| v == "recruitment") {
+        return recruitment::command(&args[2..]).await;
+    }
+    if args.get(1).is_some_and(|v| v == "referendum") {
+        return referendum::run(&args[2..]).await;
     }
     if args.get(1).is_some_and(|v| v == "opening-salvage") {
         return salvage::command(&args[2..]).await;

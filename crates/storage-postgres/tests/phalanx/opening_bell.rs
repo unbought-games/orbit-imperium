@@ -547,3 +547,6 @@ async fn missed_transport_stays_silent_and_a_visible_human_return_can_be_interce
     assert!(letters[0].contains(&eta));
     assert_eq!(f.messages().await.len(), 1);
 }
+
+#[path = "warfare.rs"]
+mod warfare;

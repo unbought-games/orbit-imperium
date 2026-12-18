@@ -10,6 +10,7 @@ import { useUniverseName } from './session-context'
 import { PlayerName } from '../features/player-name'
 import { Menu as AccountMenu } from '@base-ui/react/menu'
 import {
+  BookOpen,
   Orbit,
   Blocks,
   Radar,
@@ -26,7 +27,7 @@ import {
 import styles from './navigation.module.css'
 import { Button } from '../ui/button'
 import { Brand } from '../ui/brand'
-import { Link } from '../ui/link'
+import { Link, LinkAnchor } from '../ui/link'
 import {
   useEffect,
   useRef,
@@ -261,6 +262,15 @@ export function Navigation({
             {sidebarDestination('alliance')}
             {sidebarDestination('high-scores')}
             {sidebarDestination('combat-simulator')}
+            <LinkAnchor
+              href="/wiki/"
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Open player wiki in a new tab"
+            >
+              <BookOpen size={21} aria-hidden="true" />
+              <span>Player wiki</span>
+            </LinkAnchor>
             {morePages.length > 0 && (
               <Disclosure
                 className={styles.more}

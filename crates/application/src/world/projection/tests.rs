@@ -429,6 +429,17 @@ fn world_projection_preserves_bound_envelope_and_does_not_mutate_snapshot() {
     let wire = serde_json::to_value(view).unwrap();
     assert_eq!(wire["protocol"], 4);
     assert!(wire["missions"].is_object());
+    assert!(wire.get("salvage_open").is_none());
+    facts
+        .world
+        .as_mut()
+        .unwrap()
+        .world
+        .as_mut()
+        .unwrap()
+        .salvage = Some(orbit_engine::s001::SalvageSky { first_angle: 1 });
+    let opened = world_projection(&facts, player(1), context).unwrap();
+    assert_eq!(serde_json::to_value(opened).unwrap()["salvage_open"], true);
     assert!(wire["progression"]["production"].is_array());
 }
 

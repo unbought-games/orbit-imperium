@@ -715,3 +715,7 @@ async fn decode_and_finish_chart(c: &Captain, scout: Binding, bearing: Uuid) {
 
 #[path = "keel.rs"]
 mod keel;
+#[path = "recruitment.rs"]
+mod recruitment;
+#[path = "referendum.rs"]
+mod referendum;

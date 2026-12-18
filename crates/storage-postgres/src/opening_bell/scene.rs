@@ -268,7 +268,7 @@ impl PgStore {
         tx.commit().await?;
         Ok(())
     }
-    pub(super) async fn bell_report(
+    pub(crate) async fn bell_report(
         &self,
         tx: &mut Tx<'_>,
         b: Binding,

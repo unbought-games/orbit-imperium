@@ -1,0 +1,4198 @@
+[
+  {
+    "base": [
+      60,
+      15,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "MetalMine",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × (3 / 2)^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Mine output per hour",
+            "subject": null,
+            "value": "30 × level × (11 / 10)^level × 3 × (1 + 1% × completed Plasma level). Before production settings and energy shortages; excludes planet base income."
+          },
+          {
+            "label": "Energy demand at full output",
+            "subject": null,
+            "value": "10 × level × (11 / 10)^level. Production settings apply."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      48,
+      24,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "CrystalMine",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × (8 / 5)^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Mine output per hour",
+            "subject": null,
+            "value": "20 × level × (11 / 10)^level × 3 × (1 + 0.66% × completed Plasma level). Before production settings and energy shortages; excludes planet base income."
+          },
+          {
+            "label": "Energy demand at full output",
+            "subject": null,
+            "value": "10 × level × (11 / 10)^level. Production settings apply."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      225,
+      75,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "DeuteriumSynthesizer",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × (3 / 2)^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Mine output per hour",
+            "subject": null,
+            "value": "10 × level × (11 / 10)^level × 3 × ((144 / 100) + (-4 / 1000) × planet maximum temperature) × (1 + 0.33% × completed Plasma level). Before production settings and energy shortages; excludes planet base income."
+          },
+          {
+            "label": "Energy demand at full output",
+            "subject": null,
+            "value": "20 × level × (11 / 10)^level. Production settings apply."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      75,
+      30,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "SolarPlant",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × (3 / 2)^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Energy at full output",
+            "subject": null,
+            "value": "20 × level × (11 / 10)^level. Production settings apply; universe speed does not multiply energy."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      1000,
+      0,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "MetalStorage",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Storage",
+            "subject": null,
+            "value": "Production stops for this resource at capacity. Incoming deliveries can exceed capacity."
+          }
+        ],
+        "storage_capacities": [
+          "10000",
+          "20000",
+          "40000",
+          "75000",
+          "140000",
+          "255000",
+          "470000",
+          "865000",
+          "1590000",
+          "2920000",
+          "5355000",
+          "9820000",
+          "18005000",
+          "33005000",
+          "60510000",
+          "110925000",
+          "203350000",
+          "372785000",
+          "683385000",
+          "1252785000",
+          "2296600000",
+          "4210115000",
+          "7717970000",
+          "14148545000",
+          "25937050000",
+          "47547690000",
+          "87164210000",
+          "159789040000",
+          "292924545000",
+          "536987950000",
+          "984403885000",
+          "1804604750000",
+          "3308193270000",
+          "6064564940000"
+        ]
+      }
+    }
+  },
+  {
+    "base": [
+      1000,
+      500,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "CrystalStorage",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Storage",
+            "subject": null,
+            "value": "Production stops for this resource at capacity. Incoming deliveries can exceed capacity."
+          }
+        ],
+        "storage_capacities": [
+          "10000",
+          "20000",
+          "40000",
+          "75000",
+          "140000",
+          "255000",
+          "470000",
+          "865000",
+          "1590000",
+          "2920000",
+          "5355000",
+          "9820000",
+          "18005000",
+          "33005000",
+          "60510000",
+          "110925000",
+          "203350000",
+          "372785000",
+          "683385000",
+          "1252785000",
+          "2296600000",
+          "4210115000",
+          "7717970000",
+          "14148545000",
+          "25937050000",
+          "47547690000",
+          "87164210000",
+          "159789040000",
+          "292924545000",
+          "536987950000",
+          "984403885000",
+          "1804604750000",
+          "3308193270000",
+          "6064564940000"
+        ]
+      }
+    }
+  },
+  {
+    "base": [
+      1000,
+      1000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "DeuteriumTank",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Storage",
+            "subject": null,
+            "value": "Production stops for this resource at capacity. Incoming deliveries can exceed capacity."
+          }
+        ],
+        "storage_capacities": [
+          "10000",
+          "20000",
+          "40000",
+          "75000",
+          "140000",
+          "255000",
+          "470000",
+          "865000",
+          "1590000",
+          "2920000",
+          "5355000",
+          "9820000",
+          "18005000",
+          "33005000",
+          "60510000",
+          "110925000",
+          "203350000",
+          "372785000",
+          "683385000",
+          "1252785000",
+          "2296600000",
+          "4210115000",
+          "7717970000",
+          "14148545000",
+          "25937050000",
+          "47547690000",
+          "87164210000",
+          "159789040000",
+          "292924545000",
+          "536987950000",
+          "984403885000",
+          "1804604750000",
+          "3308193270000",
+          "6064564940000"
+        ]
+      }
+    }
+  },
+  {
+    "base": [
+      400,
+      120,
+      200
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "RoboticsFactory",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Construction time",
+            "subject": null,
+            "value": "The raw construction duration is divided by (1 + Robotics Factory level). Upgrades use the universe’s construction formula and rounding; this is not a fixed percentage reduction per level."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      200,
+      400,
+      200
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "ResearchLab",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Research time",
+            "subject": null,
+            "value": "Research duration is divided by (1 + the sum of contributing lab levels), rounded down to whole seconds with a one-second minimum. Each completed Intergalactic Research Network level links one additional eligible planet. Every lab must individually meet the research requirement. Lab upgrades and demolition anywhere in your empire cannot overlap research."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      400,
+      200,
+      100
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Shipyard",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "RoboticsFactory",
+          "level": 2,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Manufacturing time",
+            "subject": null,
+            "value": "Ship and defense duration per unit is divided by (1 + Shipyard level), rounded down to whole seconds with a one-second minimum."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      900,
+      360,
+      180
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "FusionReactor",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "DeuteriumSynthesizer",
+          "level": 5,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 3,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × (9 / 5)^(target level − 1), each resource rounded down to whole units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      1000000,
+      500000,
+      100000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "NaniteFactory",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "RoboticsFactory",
+          "level": 10,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 10,
+          "research": "ComputerTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Construction and manufacturing time",
+            "subject": null,
+            "value": "Raw duration is divided by 2^completed Nanite Factory level, in addition to Robotics or Shipyard acceleration. Building upgrades retain the universe’s construction adjustment; manufacturing rounds each unit down to whole seconds with a one-second minimum. Research is unaffected."
+          },
+          {
+            "label": "Industrial lock",
+            "subject": null,
+            "value": "Factory upgrades and demolition cannot overlap any unfinished manufacturing on this planet, including waiting ships, defenses and missiles. Self-upgrades use the old completed Nanite level."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      50000,
+      100000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Terraformer",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "NaniteFactory",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 12,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Planet fields",
+            "subject": null,
+            "value": "Adds 5 fields per completed level, with no even-level bonus. Each level occupies one field, leaving four additional free fields. One free field is required to start."
+          },
+          {
+            "label": "Construction energy",
+            "subject": null,
+            "value": "1000 × 2^(target level − 1) gross energy at saved production settings and current fuel availability. Checked before payment at construction start; energy is neither consumed nor reserved. Later power loss does not cancel construction."
+          },
+          {
+            "label": "Demolition",
+            "subject": null,
+            "value": "Terraformer cannot be demolished. Fields are added only on completion; canceling construction refunds its paid resources without adding capacity."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      20000,
+      20000,
+      1000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "MissileSilo",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Silo capacity",
+            "subject": null,
+            "value": "10 slots per completed level. Anti-Ballistic Missiles use 1 slot(s); Interplanetary Missiles use 2. Queued missiles reserve capacity immediately."
+          },
+          {
+            "label": "Interception",
+            "subject": null,
+            "value": "Interceptors defend automatically at impact. A planetary silo also supplies its future moon; moons cannot build silos."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      20000,
+      40000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "AllianceDepot",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Supply budget",
+            "subject": null,
+            "value": "10,000 deuterium per completed level per rolling real hour. Idle time does not accumulate additional budget."
+          },
+          {
+            "label": "Holding extension",
+            "subject": null,
+            "value": "Supplied fuel extends a visiting fleet’s departure using its surviving ships and committed launch consumption. Supply is immediate, cannot be refunded, and does not transfer cargo or ship control."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      20000,
+      40000,
+      20000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "LunarBase",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Moon field capacity",
+            "subject": null,
+            "value": "1 + 3 × completed Lunar Base level, with no diameter cap. Each building level, including the base itself, occupies one field."
+          },
+          {
+            "label": "Construction",
+            "subject": null,
+            "value": "An upgrade needs and reserves one free field. Additional capacity becomes available only on completion. Use resources delivered to the moon; moons have no passive resource production."
+          },
+          {
+            "label": "Demolition",
+            "subject": null,
+            "value": "Lunar Base cannot be demolished. Canceling construction refunds its paid resources without adding capacity."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      20000,
+      40000,
+      20000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "SensorPhalanx",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "LunarBase",
+          "level": 1,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      2000000,
+      4000000,
+      2000000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "JumpGate",
+        "kind": "Building"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "LunarBase",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 7,
+          "research": "HyperspaceTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Jump transfer",
+            "subject": null,
+            "value": "Instantly transfer stationed mobile ships between two of your moons with completed gates. Resources stay behind; no fuel or fleet slot is used."
+          },
+          {
+            "label": "Cooldown",
+            "subject": null,
+            "value": "Both gates cool for 1200 seconds after each transfer. Higher gate levels do not reduce this cooldown."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      400,
+      0,
+      600
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "CombustionDrive",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 1,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": "Replaced when Impulse Drive reaches level 5.",
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "SmallCargo",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "LightFighter",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Recycler",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "EspionageProbe",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "LargeCargo",
+              "kind": "Ship"
+            }
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Flight",
+            "subject": null,
+            "value": "Bonuses add to base speed. Actual travel time and fuel depend on the slowest ship, route, universe speed and speed setting."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      400,
+      600
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "ComputerTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 1,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Fleet slots",
+            "subject": null,
+            "value": "1 base slot + 1 per completed level. Outbound, holding and returning missions occupy slots."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      800,
+      400
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "EnergyTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 1,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Effect",
+            "subject": null,
+            "value": "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      200,
+      1000,
+      200
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "EspionageTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 3,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Report detail",
+            "subject": null,
+            "value": "Disclosure score = arriving probes + sign(level difference) × level difference². The difference is your completed espionage level minus the target’s. Higher scores reveal more categories."
+          },
+          {
+            "label": "Counterespionage",
+            "subject": null,
+            "value": "Higher espionage relative to the target reduces detection risk. Risk also depends on arriving probes, defending ships and a random multiplier; no fixed success percentage is guaranteed."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      800,
+      200,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "WeaponsTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 4,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": "Applies to ships and defenses; bonuses add to the base value, not to the previous level.",
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Attack",
+            "subject": null
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      200,
+      600,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "ShieldingTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 6,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 3,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": "Applies to ships and defenses; bonuses add to the base value, not to the previous level.",
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Shield strength",
+            "subject": null
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      1000,
+      0,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "ArmourTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 2,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": "Applies to ships and defenses; bonuses add to the base value, not to the previous level.",
+            "fraction": [
+              "1",
+              "10"
+            ],
+            "label": "Hull strength",
+            "subject": null
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      200,
+      100,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "LaserTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 2,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Effect",
+            "subject": null,
+            "value": "Prerequisite research. No additional per-level production, combat, cargo or construction bonus is implemented in this universe."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      1000,
+      300,
+      100
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "IonTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 4,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 5,
+          "research": "LaserTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Demolition cost",
+            "subject": null,
+            "value": "Each completed Ion level saves 4% of the normal resource cost. Demolition is free from level 25 and takes the usual time."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      2000,
+      4000,
+      1000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "PlasmaTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 8,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 10,
+          "research": "LaserTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 5,
+          "research": "IonTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": null,
+            "fraction": [
+              "100",
+              "10000"
+            ],
+            "label": "Metal output",
+            "subject": null
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "66",
+              "10000"
+            ],
+            "label": "Crystal output",
+            "subject": null
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "33",
+              "10000"
+            ],
+            "label": "Deuterium output",
+            "subject": null
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Applies to",
+            "subject": null,
+            "value": "Mines on every planet you own. Each level adds the same share of mine output. Base income is separate."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      4000,
+      2000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "HyperspaceTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 7,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 5,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 5,
+          "research": "ShieldingTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": "Applies to each ship with a cargo hold, including Recyclers. Each surviving ship keeps the capacity it had at launch.",
+            "fraction": [
+              "5",
+              "100"
+            ],
+            "label": "Base cargo capacity",
+            "subject": null
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      2000,
+      4000,
+      600
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "ImpulseDrive",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 2,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 1,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": "From Impulse Drive level 5; replacement base speed 10000. See the ship’s technical statistics for the full profile.",
+            "fraction": [
+              "1",
+              "5"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "SmallCargo",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "5"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "HeavyFighter",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "5"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Cruiser",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": "Replaced when Hyperspace Drive reaches level 8.",
+            "fraction": [
+              "1",
+              "5"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Bomber",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "1",
+              "5"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "ColonyShip",
+              "kind": "Ship"
+            }
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Flight",
+            "subject": null,
+            "value": "Bonuses add to base speed. Actual travel time and fuel depend on the slowest ship, route, universe speed and speed setting."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      10000,
+      20000,
+      6000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "HyperspaceDrive",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 7,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 3,
+          "research": "HyperspaceTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [
+          {
+            "condition": null,
+            "fraction": [
+              "3",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Battleship",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "3",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Battlecruiser",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": "From Hyperspace Drive level 8; replacement base speed 5000. See the ship’s technical statistics for the full profile.",
+            "fraction": [
+              "3",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Bomber",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "3",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Destroyer",
+              "kind": "Ship"
+            }
+          },
+          {
+            "condition": null,
+            "fraction": [
+              "3",
+              "10"
+            ],
+            "label": "Base speed",
+            "subject": {
+              "id": "Dreadnought",
+              "kind": "Ship"
+            }
+          }
+        ],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Flight",
+            "subject": null,
+            "value": "Bonuses add to base speed. Actual travel time and fuel depend on the slowest ship, route, universe speed and speed setting."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      4000,
+      8000,
+      4000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Astrophysics",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 3,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 4,
+          "research": "EspionageTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 3,
+          "research": "ImpulseDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × (7 / 4)^(target level − 1), each resource rounded to the nearest 100."
+          },
+          {
+            "label": "Planet capacity",
+            "subject": null,
+            "value": "1 homeworld + one colony at each odd completed level. Moons do not count; colony ships do not reserve a slot."
+          },
+          {
+            "label": "Colonization at level 1",
+            "subject": null,
+            "value": "Positions 4, 5, 6, 7, 8, 9, 10, 11, 12."
+          },
+          {
+            "label": "Colonization at level 4",
+            "subject": null,
+            "value": "Positions 3, 13."
+          },
+          {
+            "label": "Colonization at level 6",
+            "subject": null,
+            "value": "Positions 2, 14."
+          },
+          {
+            "label": "Colonization at level 8",
+            "subject": null,
+            "value": "Positions 1, 15."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      240000,
+      400000,
+      160000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "IntergalacticResearchNetwork",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 10,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 8,
+          "research": "ComputerTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 8,
+          "research": "HyperspaceTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Cost scaling",
+            "subject": null,
+            "value": "Base cost × 2^(target level − 1), each resource rounded down to whole units."
+          },
+          {
+            "label": "Linked laboratories",
+            "subject": null,
+            "value": "Each completed level allows one additional owned planet’s Research Lab to contribute. The initiating lab always participates; the highest eligible remote labs are selected automatically. Every lab must independently meet the technology’s lab requirement."
+          },
+          {
+            "label": "Research time",
+            "subject": null,
+            "value": "Contributing levels are summed, with one +1 in the duration denominator. Only the initiating planet pays. Labs and duration are fixed at the start; researching the network itself uses its previous completed level."
+          },
+          {
+            "label": "Lab locks",
+            "subject": null,
+            "value": "Research blocks all Research Lab upgrades and demolition in your empire. Active lab construction blocks research. Participating planets cannot be abandoned until research finishes or is cancelled."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      0,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "GravitonTechnology",
+        "kind": "Research"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "ResearchLab",
+          "level": 12,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Power requirement",
+            "subject": null,
+            "value": "Level 1 requires 300,000 gross energy on the initiating planet. The requirement triples each level. Mine demand and power on other planets do not affect eligibility."
+          },
+          {
+            "label": "Research time",
+            "subject": null,
+            "value": "Research takes one second and uses no materials. Power is checked only at the start. Losing satellites or running short of fusion fuel afterward does not interrupt the project."
+          },
+          {
+            "label": "Effect",
+            "subject": null,
+            "value": "Graviton Technology provides no per-level bonuses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      2000,
+      2000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "SmallCargo",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 2,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 2,
+          "research": "CombustionDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "500000",
+          "hull_ticks": "40000000",
+          "rapid_fire_against": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "3",
+              "unit": {
+                "id": "HeavyFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "3",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "250",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "1000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "2000",
+          "2000",
+          "0"
+        ],
+        "propulsion": {
+          "base_speed": "5000",
+          "cargo_capacity": "5000",
+          "cargo_percent_per_level": 5,
+          "drive": "CombustionDrive",
+          "drive_coefficient": [
+            "1",
+            "10"
+          ],
+          "fuel_consumption": "10",
+          "impulse_upgrade": {
+            "base_speed": "10000",
+            "drive_coefficient": [
+              "1",
+              "5"
+            ],
+            "fuel_consumption": "20",
+            "minimum_level": 5
+          }
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      3000,
+      1000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "LightFighter",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 1,
+          "research": "CombustionDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "5000000",
+          "hull_ticks": "40000000",
+          "rapid_fire_against": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "6",
+              "unit": {
+                "id": "Cruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "200",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "1000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "3000",
+          "1000",
+          "0"
+        ],
+        "propulsion": {
+          "base_speed": "12500",
+          "cargo_capacity": "50",
+          "cargo_percent_per_level": 5,
+          "drive": "CombustionDrive",
+          "drive_coefficient": [
+            "1",
+            "10"
+          ],
+          "fuel_consumption": "20",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      10000,
+      6000,
+      2000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Recycler",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 6,
+          "research": "CombustionDrive",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 2,
+          "research": "ShieldingTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "100000",
+          "hull_ticks": "160000000",
+          "rapid_fire_against": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "250",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "1000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "10000",
+          "6000",
+          "2000"
+        ],
+        "propulsion": {
+          "base_speed": "2000",
+          "cargo_capacity": "20000",
+          "cargo_percent_per_level": 5,
+          "drive": "CombustionDrive",
+          "drive_coefficient": [
+            "1",
+            "10"
+          ],
+          "fuel_consumption": "300",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      1000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "EspionageProbe",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 3,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 3,
+          "research": "CombustionDrive",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 2,
+          "research": "EspionageTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "1000",
+          "hull_ticks": "10000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SmallCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "LightFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Recycler",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "ColonyShip",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "HeavyFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Cruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "LargeCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Battleship",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Destroyer",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "1250",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "1000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "0",
+          "1000",
+          "0"
+        ],
+        "propulsion": {
+          "base_speed": "100000000",
+          "cargo_capacity": "0",
+          "cargo_percent_per_level": 5,
+          "drive": "CombustionDrive",
+          "drive_coefficient": [
+            "1",
+            "10"
+          ],
+          "fuel_consumption": "1",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      6000,
+      6000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "LargeCargo",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 6,
+          "research": "CombustionDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "500000",
+          "hull_ticks": "120000000",
+          "rapid_fire_against": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "3",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "250",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "2500000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "6000",
+          "6000",
+          "0"
+        ],
+        "propulsion": {
+          "base_speed": "7500",
+          "cargo_capacity": "25000",
+          "cargo_percent_per_level": 5,
+          "drive": "CombustionDrive",
+          "drive_coefficient": [
+            "1",
+            "10"
+          ],
+          "fuel_consumption": "50",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      6000,
+      4000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "HeavyFighter",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 3,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 2,
+          "research": "ArmourTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 2,
+          "research": "ImpulseDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "15000000",
+          "hull_ticks": "100000000",
+          "rapid_fire_against": [
+            {
+              "factor": "3",
+              "unit": {
+                "id": "SmallCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "4",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "100",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "2500000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "6000",
+          "4000",
+          "0"
+        ],
+        "propulsion": {
+          "base_speed": "10000",
+          "cargo_capacity": "100",
+          "cargo_percent_per_level": 5,
+          "drive": "ImpulseDrive",
+          "drive_coefficient": [
+            "1",
+            "5"
+          ],
+          "fuel_consumption": "75",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      20000,
+      7000,
+      2000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Cruiser",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 5,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 2,
+          "research": "IonTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 4,
+          "research": "ImpulseDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "40000000",
+          "hull_ticks": "270000000",
+          "rapid_fire_against": [
+            {
+              "factor": "6",
+              "unit": {
+                "id": "LightFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "10",
+              "unit": {
+                "id": "RocketLauncher",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "4",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "33",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "5000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "20000",
+          "7000",
+          "2000"
+        ],
+        "propulsion": {
+          "base_speed": "15000",
+          "cargo_capacity": "800",
+          "cargo_percent_per_level": 5,
+          "drive": "ImpulseDrive",
+          "drive_coefficient": [
+            "1",
+            "5"
+          ],
+          "fuel_consumption": "300",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      45000,
+      15000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Battleship",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 7,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 4,
+          "research": "HyperspaceDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "100000000",
+          "hull_ticks": "600000000",
+          "rapid_fire_against": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "7",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "30",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "20000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "45000",
+          "15000",
+          "0"
+        ],
+        "propulsion": {
+          "base_speed": "10000",
+          "cargo_capacity": "1500",
+          "cargo_percent_per_level": 5,
+          "drive": "HyperspaceDrive",
+          "drive_coefficient": [
+            "3",
+            "10"
+          ],
+          "fuel_consumption": "500",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      30000,
+      40000,
+      15000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Battlecruiser",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 8,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 12,
+          "research": "LaserTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 5,
+          "research": "HyperspaceTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 5,
+          "research": "HyperspaceDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "70000000",
+          "hull_ticks": "700000000",
+          "rapid_fire_against": [
+            {
+              "factor": "3",
+              "unit": {
+                "id": "SmallCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "3",
+              "unit": {
+                "id": "LargeCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "4",
+              "unit": {
+                "id": "HeavyFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "4",
+              "unit": {
+                "id": "Cruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "7",
+              "unit": {
+                "id": "Battleship",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "2",
+              "unit": {
+                "id": "Destroyer",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "15",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "40000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "30000",
+          "40000",
+          "15000"
+        ],
+        "propulsion": {
+          "base_speed": "10000",
+          "cargo_capacity": "750",
+          "cargo_percent_per_level": 5,
+          "drive": "HyperspaceDrive",
+          "drive_coefficient": [
+            "3",
+            "10"
+          ],
+          "fuel_consumption": "250",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      50000,
+      25000,
+      15000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Bomber",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 8,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 5,
+          "research": "PlasmaTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 6,
+          "research": "ImpulseDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "100000000",
+          "hull_ticks": "750000000",
+          "rapid_fire_against": [
+            {
+              "factor": "20",
+              "unit": {
+                "id": "RocketLauncher",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "20",
+              "unit": {
+                "id": "LightLaser",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "10",
+              "unit": {
+                "id": "HeavyLaser",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "10",
+              "unit": {
+                "id": "IonCannon",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "25",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "50000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "50000",
+          "25000",
+          "15000"
+        ],
+        "propulsion": {
+          "base_speed": "4000",
+          "cargo_capacity": "500",
+          "cargo_percent_per_level": 5,
+          "drive": "ImpulseDrive",
+          "drive_coefficient": [
+            "1",
+            "5"
+          ],
+          "fuel_consumption": "1000",
+          "hyperspace_upgrade": {
+            "base_speed": "5000",
+            "drive_coefficient": [
+              "3",
+              "10"
+            ],
+            "fuel_consumption": "1000",
+            "minimum_level": 8
+          },
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      60000,
+      50000,
+      15000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Destroyer",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 9,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 5,
+          "research": "HyperspaceTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 6,
+          "research": "HyperspaceDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "200000000",
+          "hull_ticks": "1100000000",
+          "rapid_fire_against": [
+            {
+              "factor": "10",
+              "unit": {
+                "id": "LightLaser",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "2",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "50000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "60000",
+          "50000",
+          "15000"
+        ],
+        "propulsion": {
+          "base_speed": "5000",
+          "cargo_capacity": "2000",
+          "cargo_percent_per_level": 5,
+          "drive": "HyperspaceDrive",
+          "drive_coefficient": [
+            "3",
+            "10"
+          ],
+          "fuel_consumption": "1000",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      5000000,
+      4000000,
+      1000000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "Dreadnought",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 12,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 6,
+          "research": "HyperspaceTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 7,
+          "research": "HyperspaceDrive",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 1,
+          "research": "GravitonTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "20000000000",
+          "hull_ticks": "90000000000",
+          "rapid_fire_against": [
+            {
+              "factor": "1250",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "250",
+              "unit": {
+                "id": "SmallCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "250",
+              "unit": {
+                "id": "LargeCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "250",
+              "unit": {
+                "id": "ColonyShip",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "250",
+              "unit": {
+                "id": "Recycler",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "200",
+              "unit": {
+                "id": "LightFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "100",
+              "unit": {
+                "id": "HeavyFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "33",
+              "unit": {
+                "id": "Cruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "30",
+              "unit": {
+                "id": "Battleship",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "15",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "25",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Destroyer",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "200",
+              "unit": {
+                "id": "RocketLauncher",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "200",
+              "unit": {
+                "id": "LightLaser",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "100",
+              "unit": {
+                "id": "HeavyLaser",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "100",
+              "unit": {
+                "id": "IonCannon",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "50",
+              "unit": {
+                "id": "GaussCannon",
+                "kind": "Defense"
+              }
+            },
+            {
+              "factor": "1250",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [],
+          "shield_ticks": "5000000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "5000000",
+          "4000000",
+          "1000000"
+        ],
+        "propulsion": {
+          "base_speed": "100",
+          "cargo_capacity": "1000000",
+          "cargo_percent_per_level": 5,
+          "drive": "HyperspaceDrive",
+          "drive_coefficient": [
+            "3",
+            "10"
+          ],
+          "fuel_consumption": "1",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      10000,
+      20000,
+      10000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "ColonyShip",
+        "kind": "Ship"
+      },
+      "mobile": true,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 3,
+          "research": "ImpulseDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "5000000",
+          "hull_ticks": "300000000",
+          "rapid_fire_against": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "EspionageProbe",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SolarSatellite",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "rapid_fire_from": [
+            {
+              "factor": "250",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "10000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "10000",
+          "20000",
+          "10000"
+        ],
+        "propulsion": {
+          "base_speed": "2500",
+          "cargo_capacity": "7500",
+          "cargo_percent_per_level": 5,
+          "drive": "ImpulseDrive",
+          "drive_coefficient": [
+            "1",
+            "5"
+          ],
+          "fuel_consumption": "1000",
+          "impulse_upgrade": null
+        }
+      }
+    }
+  },
+  {
+    "base": [
+      0,
+      2000,
+      500
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "SolarSatellite",
+        "kind": "Ship"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        }
+      ],
+      "ship_statistics": {
+        "combat": {
+          "attack_ticks": "100000",
+          "hull_ticks": "20000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "5",
+              "unit": {
+                "id": "SmallCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "LargeCargo",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "LightFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "HeavyFighter",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Cruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "ColonyShip",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Recycler",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Battleship",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Battlecruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "5",
+              "unit": {
+                "id": "Destroyer",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "1250",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "100000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "0",
+          "2000",
+          "500"
+        ],
+        "propulsion": null
+      },
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Energy per satellite",
+            "subject": null,
+            "value": "floor((planet maximum temperature + 140) / 6). Total energy is multiplied by completed satellite count and the production setting; economy speed does not multiply energy."
+          },
+          {
+            "label": "Lunar energy",
+            "subject": null,
+            "value": "Solar Satellites produce exactly zero energy on moons, regardless of temperature or count."
+          },
+          {
+            "label": "Stationary ship",
+            "subject": null,
+            "value": "Cannot fly or carry cargo. Uses no fuel or building fields. Defends its planet or moon and can be destroyed; destroyed satellites do not recover."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      2000,
+      0,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "RocketLauncher",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "8000000",
+          "hull_ticks": "20000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "10",
+              "unit": {
+                "id": "Cruiser",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "20",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "200",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "2000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "2000",
+          "0",
+          "0"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      10000,
+      10000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "SmallShieldDome",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 2,
+          "research": "ShieldingTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "100000",
+          "hull_ticks": "200000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [],
+          "shield_ticks": "200000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "10000",
+          "10000",
+          "0"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          },
+          {
+            "label": "Body limit",
+            "subject": null,
+            "value": "One completed or queued dome of this type per planet or moon. Its shield protects itself, not other units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      1500,
+      500,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "LightLaser",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 2,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 1,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 3,
+          "research": "LaserTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "10000000",
+          "hull_ticks": "20000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "20",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "10",
+              "unit": {
+                "id": "Destroyer",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "200",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "2500000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "1500",
+          "500",
+          "0"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      6000,
+      2000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "HeavyLaser",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 3,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 6,
+          "research": "LaserTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "25000000",
+          "hull_ticks": "80000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "10",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "100",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "10000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "6000",
+          "2000",
+          "0"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      20000,
+      15000,
+      2000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "GaussCannon",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 6,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 6,
+          "research": "EnergyTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 3,
+          "research": "WeaponsTechnology",
+          "type": "PlayerResearch"
+        },
+        {
+          "level": 1,
+          "research": "ShieldingTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "110000000",
+          "hull_ticks": "350000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "50",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "20000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "20000",
+          "15000",
+          "2000"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      2000,
+      6000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "IonCannon",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 4,
+          "research": "IonTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "15000000",
+          "hull_ticks": "80000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [
+            {
+              "factor": "10",
+              "unit": {
+                "id": "Bomber",
+                "kind": "Ship"
+              }
+            },
+            {
+              "factor": "100",
+              "unit": {
+                "id": "Dreadnought",
+                "kind": "Ship"
+              }
+            }
+          ],
+          "shield_ticks": "50000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "2000",
+          "6000",
+          "0"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      50000,
+      50000,
+      30000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "PlasmaTurret",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 8,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 7,
+          "research": "PlasmaTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "300000000",
+          "hull_ticks": "1000000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [],
+          "shield_ticks": "30000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "50000",
+          "50000",
+          "30000"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      50000,
+      50000,
+      0
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet",
+        "Moon"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "LargeShieldDome",
+        "kind": "Defense"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 6,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 6,
+          "research": "ShieldingTechnology",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": {
+          "attack_ticks": "100000",
+          "hull_ticks": "1000000000",
+          "rapid_fire_against": [],
+          "rapid_fire_from": [],
+          "shield_ticks": "1000000000",
+          "technology_bonus": [
+            "1",
+            "10"
+          ]
+        },
+        "cost": [
+          "50000",
+          "50000",
+          "0"
+        ],
+        "facts": [
+          {
+            "label": "Recovery after combat",
+            "subject": null,
+            "value": "7 / 10 chance for each destroyed defense to recover independently; not a guaranteed fraction of losses."
+          },
+          {
+            "label": "Body limit",
+            "subject": null,
+            "value": "One completed or queued dome of this type per planet or moon. Its shield protects itself, not other units."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      8000,
+      0,
+      2000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "AntiBallisticMissile",
+        "kind": "Missile"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "building": "MissileSilo",
+          "level": 2,
+          "type": "BodyBuilding"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Silo slots",
+            "subject": null,
+            "value": "1"
+          },
+          {
+            "label": "Interception",
+            "subject": null,
+            "value": "Each interceptor automatically stops one incoming missile at impact. Completed interceptors defend immediately."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  },
+  {
+    "base": [
+      12500,
+      2500,
+      10000
+    ],
+    "entry": {
+      "body_kinds": [
+        "Planet"
+      ],
+      "enabled": true,
+      "key": {
+        "id": "InterplanetaryMissile",
+        "kind": "Missile"
+      },
+      "mobile": false,
+      "requirements": [
+        {
+          "building": "Shipyard",
+          "level": 1,
+          "type": "BodyBuilding"
+        },
+        {
+          "building": "MissileSilo",
+          "level": 4,
+          "type": "BodyBuilding"
+        },
+        {
+          "level": 1,
+          "research": "ImpulseDrive",
+          "type": "PlayerResearch"
+        }
+      ],
+      "technical_data": {
+        "bonuses": [],
+        "combat": null,
+        "facts": [
+          {
+            "label": "Silo slots",
+            "subject": null,
+            "value": "2"
+          },
+          {
+            "label": "Range",
+            "subject": null,
+            "value": "5 × completed Impulse Drive level -1 systems in the same galaxy."
+          },
+          {
+            "label": "Travel",
+            "subject": null,
+            "value": "(30 + 60 × system distance) seconds / universe speed, rounded up to milliseconds. Fixed at launch; no recall."
+          },
+          {
+            "label": "Damage",
+            "subject": null,
+            "value": "12000 base attack, +10% per Weapons Technology level at launch. Target Armour applies at impact; shields are bypassed. Defense losses are permanent."
+          }
+        ],
+        "storage_capacities": null
+      }
+    }
+  }
+]

@@ -1,3 +1,4 @@
+import { WarfareReport } from './warfare/report'
 import { combatForceGroups } from './combat-force-groups'
 import type { components } from '../contracts'
 import { MoonDestructionOutcome } from './moon-destruction'
@@ -298,6 +299,13 @@ export function CombatReport({
           <p className={styles.note}>
             Combat followed detection during espionage. No loot is taken.
           </p>
+        )}
+        {!shared && payload.warfare != null && (
+          <WarfareReport
+            impact={payload.at}
+            note={payload.warfare}
+            className={styles.note}
+          />
         )}
       </header>
       {payload.moon_destruction || payload.mission === 'DestroyMoon' ? (

@@ -7,7 +7,7 @@ import {
   tutorialMorePages,
 } from './tutorial/model'
 import { Disclosure } from '../ui/disclosure'
-import { ChevronRight, ExternalLink, LogOut } from 'lucide-react'
+import { BookOpen, ChevronRight, ExternalLink, LogOut } from 'lucide-react'
 import { useStore } from 'zustand'
 import { hasUnreadMail, unreadInboxCount } from '../client-model/inbox-unread'
 import { pageIcons } from '../shell/navigation-icons'
@@ -105,7 +105,7 @@ export function MenuScreen() {
             )
           })
           return (
-            destinations.length > 0 && (
+            (destinations.length > 0 || title === 'Guidance') && (
               <section key={title} aria-label={title}>
                 {title === 'More' ? (
                   <Disclosure summary="More">
@@ -115,6 +115,22 @@ export function MenuScreen() {
                   <>
                     <h2>{title}</h2>
                     {links}
+                    {title === 'Guidance' && (
+                      <ButtonLinkAnchor
+                        variant="ghost"
+                        className={styles.row}
+                        href="/wiki/"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <BookOpen size={16} aria-hidden="true" />
+                        <span className={styles.rowLabel}>Player wiki</span>
+                        <ExternalLink
+                          size={16}
+                          aria-label="Opens in a new tab"
+                        />
+                      </ButtonLinkAnchor>
+                    )}
                     {title === 'Account' && accountUrl && (
                       <ButtonLinkAnchor
                         variant="ghost"

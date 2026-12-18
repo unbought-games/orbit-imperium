@@ -1321,3 +1321,80 @@ async fn lasting_links_upgrade_preserves_active_disclosures_without_republishing
             .unwrap();
     assert_eq!(retained, vec![active]);
 }
+
+#[tokio::test]
+async fn recruitment_upgrade_preserves_the_installed_salvage_gate_and_stays_off() {
+    let (store, pool) = fresh().await;
+    let all = sqlx::migrate!("./migrations");
+    let sunday = sqlx::migrate::Migrator {
+        migrations: all
+            .migrations
+            .iter()
+            .filter(|m| m.version <= 85)
+            .cloned()
+            .collect::<Vec<_>>()
+            .into(),
+        ..sqlx::migrate::Migrator::DEFAULT
+    };
+    store.migrate_with_for_test(&sunday).await.unwrap();
+    let u = orbit_engine::UniverseId(uuid::Uuid::new_v4());
+    store
+        .create_universe(&orbit_application::UniverseCreate {
+            universe: u,
+            immutable: Default::default(),
+            policy: Default::default(),
+        })
+        .await
+        .unwrap();
+    let epoch: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO s001_opening(universe,epoch,signal_ms,dawn_ms,vigil_ms,salvage_ms)
+        SELECT id,epoch,1,2,3,4 FROM universes WHERE id=$1 RETURNING epoch",
+    )
+    .bind(u.0)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    sqlx::query("INSERT INTO s001_salvage(universe,epoch,installed_at) VALUES($1,$2,4)")
+        .bind(u.0)
+        .bind(epoch)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let monday = sqlx::migrate::Migrator {
+        migrations: all
+            .migrations
+            .iter()
+            .filter(|m| m.version <= 86)
+            .cloned()
+            .collect::<Vec<_>>()
+            .into(),
+        ..sqlx::migrate::Migrator::DEFAULT
+    };
+    store.migrate_with_for_test(&monday).await.unwrap();
+
+    let result: (String, bool, i64) = sqlx::query_as(
+        "SELECT s001_opening_beat(universe,epoch),s001_recruiting(universe,epoch),installed_at
+        FROM s001_salvage WHERE (universe,epoch)=($1,$2)",
+    )
+    .bind(u.0)
+    .bind(epoch)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(result, ("salvage".into(), false, 4));
+    sqlx::query("INSERT INTO s001_recruitment(universe,epoch,start_ms,second_ms,opened_at) VALUES($1,$2,5,86400005,6)")
+        .bind(u.0).bind(epoch).execute(&pool).await.unwrap();
+    store.migrate().await.unwrap();
+    store.migrate().await.unwrap();
+    let integrated: (String, bool, i64, bool, i64) = sqlx::query_as(
+        "SELECT s001_opening_beat(universe,epoch),s001_recruiting(universe,epoch),opened_at,
+         s001_warfare_active(universe,epoch),(SELECT count(*) FROM s001_warfare)
+         FROM s001_recruitment WHERE (universe,epoch)=($1,$2)",
+    )
+    .bind(u.0)
+    .bind(epoch)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(integrated, ("salvage".into(), true, 6, false, 0));
+}

@@ -1,0 +1,21 @@
+---
+import { Columns2 } from 'lucide-react'
+import { comparisons, comparisonHref } from './comparison-model.mjs'
+const { section, id } = Astro.props
+---
+
+{comparisons[section] && (
+  <a href={comparisonHref(section, id)} class="compare-link">
+    <Columns2 size={16} aria-hidden="true" />
+    {comparisons[section].title}
+  </a>
+)}
+<style>
+  .compare-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 550;
+    min-height: 44px;
+  }
+</style>

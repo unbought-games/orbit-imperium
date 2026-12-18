@@ -2648,3 +2648,42 @@ first repair. It pauses the browser clock, remounts with the caption visible
 and checks that the remount clears it before virtual time advances. A second confirmed loss still checks that the remounted
 HUD retains the commander's humor cooldown. The caption engine unit test
 checks the last visible millisecond and exact expiry using its controlled clock.
+
+## December 13, 2026 — S001 salvage rehearsal
+
+First repair for `opening_salvage::relief_harvest_return_probe_and_hunt_are_playable_once_per_source`.
+Run `49158010126`, attempt 1, PostgreSQL world job `151220271073` at
+`540a592e` aborted with SIGABRT on the Linux test thread after 2.248 s.
+Fourteen cases had passed, including the three new recruitment scenarios.
+No assertion failed. Seven later cases were cancelled.
+
+The shared flight helper gained another nested future in this change. The
+long Sunday test kept setup, arrival, combat, inventory and survey work in a
+single debug poll frame. Pin its phases separately and pin the nested launch,
+submission and drain futures at the shared helper boundary. Keep the scheduler,
+payment, retry and recipient checks and the default runner stack. The focused
+PostgreSQL run covers all five users of the Sunday harness.
+
+The initial local recruitment fixture omitted the planet selector for inventory
+grants (run `f6fae047`). Its one repair specifies all planets on the two
+single-planet test empires. Run `e77d6292` then exposed a product issue with
+the operator's flight deadline serialized as a string. Reading the deadline as
+a bigint corrected that response without changing the test. Both paid missions
+passed locally in `c5fc60ee` and on Linux in the job above.
+
+## December 16, 2026 — retention fixture statistics
+
+At 9d5448d0, CI 49907467546 attempt 1, job 153811341128, the resumed
+maintenance pass in `interrupted_batches_converge_under_new_load_and_keep_claims`
+returned `Unavailable` at retention.rs:429. The driver cause was unavailable.
+The unchanged case passed locally. A disposable PostgreSQL 16.10 rehearsal
+of the 2,048-row backlog exposed a planner dependency on automatic statistics.
+The command query estimated one eligible row and rejected 1,048,064 join pairs.
+The event query repeated a bitmap scan for the 512 candidates. With explicit
+statistics the same rollback-only queries took 6.2 and 1.5 ms, down from 76.6
+and 66.6 ms on this machine. These are local samples, not CI timings.
+
+First fixture repair for this failure. Analyze the two loaded tables once per
+initial backlog in all three cases sharing the loader. Keep the 16-row arrivals,
+the real interrupted connection, all 19 passes, protected rows, batch counts,
+and production lock and statement limits unchanged.
