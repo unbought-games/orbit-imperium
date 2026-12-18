@@ -33106,6 +33106,88 @@
           },
           "referendum": {
             "$ref": "#/components/schemas/S001Referendum"
+          },
+          "lighthouse": {
+            "type": "object",
+            "required": [
+              "ends",
+              "reserve",
+              "depart",
+              "arrive",
+              "base",
+              "firstHull",
+              "worlds"
+            ],
+            "properties": {
+              "ends": {
+                "type": "integer"
+              },
+              "reserve": {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              "depart": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "arrive": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "base": {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              "firstHull": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "player",
+                      "yard",
+                      "coordinates",
+                      "at"
+                    ],
+                    "properties": {
+                      "player": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "yard": {
+                        "type": "string"
+                      },
+                      "coordinates": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      },
+                      "at": {
+                        "type": "integer"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "worlds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S001ArrayWorld"
+                }
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -33273,6 +33355,47 @@
                 "enum": [
                   "freight",
                   "escorts"
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "planet",
+              "previous",
+              "order"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Lighthouse"
+                ]
+              },
+              "planet": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "previous": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order": {
+                "type": "string",
+                "enum": [
+                  "volunteer",
+                  "withdraw",
+                  "distress"
                 ]
               }
             },
@@ -33685,6 +33808,234 @@
           },
           "urgent": {
             "type": "boolean"
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001ArrayWorld": {
+        "type": "object",
+        "required": [
+          "planet",
+          "name",
+          "player",
+          "coordinates",
+          "impactAt",
+          "mine",
+          "published",
+          "cover"
+        ],
+        "properties": {
+          "planet": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "player": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coordinates": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "impactAt": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lab": {
+            "type": "boolean"
+          },
+          "earned": {
+            "type": "boolean"
+          },
+          "sons": {
+            "type": "boolean"
+          },
+          "distress": {
+            "type": "boolean"
+          },
+          "yard": {
+            "type": "integer"
+          },
+          "contact": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incomingProbe": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "type": "object",
+            "required": [
+              "gross",
+              "missing",
+              "satellites",
+              "queued",
+              "ready"
+            ],
+            "properties": {
+              "gross": {
+                "type": "integer"
+              },
+              "missing": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "satellites": {
+                "type": "integer"
+              },
+              "queued": {
+                "type": "integer"
+              },
+              "ready": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "supply": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "release",
+                  "delivered"
+                ],
+                "properties": {
+                  "release": {
+                    "type": "integer"
+                  },
+                  "delivered": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "at",
+                  "outcome",
+                  "lost",
+                  "defenders",
+                  "satellites",
+                  "gross"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "integer"
+                  },
+                  "outcome": {
+                    "type": "string"
+                  },
+                  "lost": {
+                    "type": "integer"
+                  },
+                  "defenders": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "satellites": {
+                    "type": "integer"
+                  },
+                  "gross": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false

@@ -10760,6 +10760,21 @@ export interface components {
             };
             recruitment?: components["schemas"]["S001Recruitment"];
             referendum?: components["schemas"]["S001Referendum"];
+            lighthouse?: {
+                ends: number;
+                reserve: components["schemas"]["Coordinates"];
+                depart: number | null;
+                arrive: number | null;
+                base: components["schemas"]["Coordinates"];
+                firstHull: {
+                    /** Format: uuid */
+                    player: string;
+                    yard: string;
+                    coordinates: components["schemas"]["Coordinates"];
+                    at: number;
+                } | null;
+                worlds: components["schemas"]["S001ArrayWorld"][];
+            };
         };
         S001SalvageAction: {
             /** @enum {string} */
@@ -10799,6 +10814,14 @@ export interface components {
             round: "resolution" | "claim";
             /** @enum {string} */
             choice: "freight" | "escorts";
+        } | {
+            /** @enum {string} */
+            type: "Lighthouse";
+            /** Format: uuid */
+            planet: string;
+            previous: string | null;
+            /** @enum {string} */
+            order: "volunteer" | "withdraw" | "distress";
         };
         S001Recruitment: {
             /** Format: uuid */
@@ -10867,6 +10890,46 @@ export interface components {
                 coordinates: string | null;
             } | null;
             urgent: boolean;
+        };
+        S001ArrayWorld: {
+            /** Format: uuid */
+            planet: string;
+            name: string;
+            /** Format: uuid */
+            player: string;
+            coordinates: components["schemas"]["Coordinates"];
+            impactAt: number | null;
+            mine: boolean;
+            published: boolean;
+            cover: number | null;
+            previous?: string | null;
+            lab?: boolean;
+            earned?: boolean;
+            sons?: boolean;
+            distress?: boolean;
+            yard?: number;
+            contact?: number | null;
+            incomingProbe?: number | null;
+            power?: {
+                gross: number;
+                missing: number | null;
+                satellites: number;
+                queued: number;
+                ready: number | null;
+            };
+            supply?: {
+                release: number;
+                delivered: number | null;
+            } | null;
+            last?: {
+                at: number;
+                outcome: string;
+                lost: number;
+                defenders: string[];
+                satellites: number;
+                gross: number;
+            } | null;
+            report?: string | null;
         };
     };
     responses: never;

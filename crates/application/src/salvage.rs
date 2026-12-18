@@ -5,6 +5,11 @@ use uuid::Uuid;
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SalvageAction {
     Briefing,
+    Lighthouse {
+        planet: Uuid,
+        previous: Option<Uuid>,
+        order: ArrayOrder,
+    },
     Referendum {
         round: ReserveRound,
         choice: ReserveChoice,
@@ -29,6 +34,13 @@ pub struct SalvageRequest {
     pub action: SalvageAction,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ArrayOrder {
+    Volunteer,
+    Distress,
+    Withdraw,
+}
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ReserveChoice {
