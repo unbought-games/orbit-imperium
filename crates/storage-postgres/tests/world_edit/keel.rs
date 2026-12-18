@@ -429,3 +429,46 @@ async fn defense_sponsorship_buys_one_batch_and_never_fills_the_hull() {
         1
     );
 }
+
+#[tokio::test]
+async fn one_failed_site_does_not_starve_a_later_universe() {
+    let c = opening_wave().await;
+    c.drain().await;
+    let (u, e) = (c.b.universe, c.b.epoch);
+    let other = UniverseId(Uuid::new_v4());
+    c.store
+        .apply_world_scenario(
+            other,
+            &document(json!([
+                {"op":"add-player","user":"other","password":"fixture","planet":"1:41:8"}
+            ])),
+            ScenarioMode::Create,
+            Uuid::new_v4(),
+        )
+        .await
+        .unwrap();
+    let other_epoch = Epoch(sqlx::query_scalar("INSERT INTO s001_opening SELECT id,epoch,1,2,3,4,$2 FROM universes WHERE id=$1 RETURNING epoch")
+        .bind(other.0).bind(START).fetch_one(&c.pool).await.unwrap());
+    c.store.salvage_install(other, other_epoch).await.unwrap();
+    // Force an actor collision in the earlier job. The failed site must roll back.
+    sqlx::query(
+        "INSERT INTO s001_opening_actors(universe,epoch,role,player) VALUES($1,$2,'civilian',$3)",
+    )
+    .bind(u.0)
+    .bind(e.0)
+    .bind(c.b.player.0)
+    .execute(&c.pool)
+    .await
+    .unwrap();
+    c.store.keel_schedule(u, e, START - 1).await.unwrap();
+    c.store
+        .keel_schedule(other, other_epoch, START)
+        .await
+        .unwrap();
+    assert!(c.store.keel_work().await.is_err());
+    assert!(c.store.keel_status(u, e).await.unwrap()["yard"].is_null());
+    assert_eq!(
+        c.store.keel_status(other, other_epoch).await.unwrap()["yard"]["visible"],
+        true
+    );
+}

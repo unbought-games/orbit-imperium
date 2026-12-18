@@ -57,12 +57,14 @@ impl PgStore {
     }
     pub async fn keel_work(&self) -> Result<()> {
         let jobs:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT s.universe,s.epoch FROM s001_keel_schedule s JOIN s001_opening o USING(universe,epoch)
-            JOIN universes u ON (u.id,u.epoch)=(s.universe,s.epoch) WHERE s001_opening_now(o.rehearsal_ms)>=s.preview_at")
+            JOIN universes u ON (u.id,u.epoch)=(s.universe,s.epoch) WHERE s001_opening_now(o.rehearsal_ms)>=s.preview_at ORDER BY s.preview_at,s.universe")
             .fetch_all(&self.pool).await?;
+        // Run every due universe, retaining the first failure for the worker log.
+        let mut result = Ok(());
         for (u, e) in jobs {
-            self.keel_advance(UniverseId(u), Epoch(e)).await?
+            result = result.and(self.keel_advance(UniverseId(u), Epoch(e)).await);
         }
-        Ok(())
+        result
     }
     pub async fn keel_advance(&self, u: UniverseId, e: Epoch) -> Result<()> {
         self.keel_shifts(u, e, i64::MAX).await?;
