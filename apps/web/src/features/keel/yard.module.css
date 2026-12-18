@@ -97,8 +97,10 @@
   color: var(--text);
   user-select: all;
 }
-.weld {
-  animation: welding 3s ease-in-out infinite;
+@media (prefers-reduced-motion: no-preference) {
+  .weld {
+    animation: welding 3s ease-in-out infinite !important;
+  }
 }
 @keyframes welding {
   0%,
@@ -110,11 +112,6 @@
   14%,
   66% {
     opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .weld {
-    animation: none;
   }
 }
 @container (max-width:755px) {

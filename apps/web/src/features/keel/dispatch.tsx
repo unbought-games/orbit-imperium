@@ -126,6 +126,7 @@ export function KeelDispatch({
     )
   if (read.loading) return <span role="status">Checking the dock…</span>
   if (!y) return null
+  const { hull, extra } = yardPlan(y)
   if (hold !== undefined)
     return (
       <div className={styles.plan}>
@@ -199,8 +200,22 @@ export function KeelDispatch({
             <span>
               {y.ark && (
                 <>
-                  Hull first <Amounts value={yardPlan(y).hull} /> · Extra shield
-                  and fuel banks <Amounts value={yardPlan(y).extra} />.{' '}
+                  {has(hull) ? (
+                    <>
+                      Hull first <Amounts value={hull} />
+                    </>
+                  ) : (
+                    'Hull supplied'
+                  )}{' '}
+                  ·{' '}
+                  {has(extra) ? (
+                    <>
+                      Extra shield and fuel banks <Amounts value={extra} />
+                    </>
+                  ) : (
+                    'All banks supplied'
+                  )}
+                  .{' '}
                 </>
               )}
               Supplies must wait at least three hours on the dock. Crews install
