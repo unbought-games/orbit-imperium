@@ -24,6 +24,23 @@ pub(crate) async fn add_member(
     e: &WorldEdit,
     dedicated: bool,
 ) -> Result<Value> {
+    add_with_identity(
+        tx,
+        i,
+        r,
+        e,
+        dedicated.then(|| vigil_recruiter(i.universe, i.epoch)),
+    )
+    .await
+}
+pub(crate) async fn add_with_identity(
+    tx: &mut Tx<'_>,
+    i: &OrderedInput,
+    r: &Ruleset,
+    e: &WorldEdit,
+    identity: Option<PlayerId>,
+) -> Result<Value> {
+    let dedicated = identity.is_some();
     let name = e
         .user
         .as_deref()
@@ -152,11 +169,7 @@ pub(crate) async fn add_member(
     let member = Member {
         name: name.clone(),
         account,
-        player: if dedicated {
-            vigil_recruiter(i.universe, i.epoch).0
-        } else {
-            Uuid::new_v4()
-        },
+        player: identity.map_or_else(Uuid::new_v4, |id| id.0),
         body: Uuid::new_v4(),
         homeworld: home,
     };

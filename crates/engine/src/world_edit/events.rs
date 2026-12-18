@@ -76,6 +76,7 @@ pub(super) fn mission(
         canonical_map(&e.ships, r.artifact.ships.keys().copied())?
     };
     let intent = FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,

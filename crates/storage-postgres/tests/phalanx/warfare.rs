@@ -112,23 +112,15 @@ async fn befriend(f: &Rehearsal, host: Binding, guard: Binding) {
 async fn paid_dock_and_home_scans_leave_a_real_hold_time_to_save_the_convoy() {
     let f = Rehearsal::new(false).await;
     let b = f.arms().await;
-    let yard = binding(&f.db, "west", f.u).await;
     let guard = binding(&f.db, "east", f.u).await;
     let home = f.body(50, 8).await;
-    let port = f.body(1, 8).await;
-    // Stand in only for 0089's public gate and the accepted unload receipt.
-    sqlx::raw_sql("ALTER VIEW IF EXISTS s001_keel_gate RENAME TO original_keel_gate;
-      ALTER TABLE IF EXISTS s001_keel_deliveries RENAME TO original_keel_deliveries;
-      CREATE TABLE s001_keel_gate(universe uuid,epoch uuid,planet uuid,civilian uuid,freight_open boolean);
-      CREATE TABLE s001_keel_deliveries(universe uuid,epoch uuid,planet uuid,player uuid,fleet uuid,at_ms bigint,accepted jsonb)").execute(&f.pool).await.unwrap();
-    sqlx::query("INSERT INTO s001_keel_gate VALUES($1,$2,$3,$4,true)")
-        .bind(f.u.0)
-        .bind(f.epoch.0)
-        .bind(port.0)
-        .bind(yard.player.0)
-        .execute(&f.pool)
-        .await
-        .unwrap();
+    let (u, e) = (f.u, f.epoch);
+    f.db.keel_schedule(u, e, START).await.unwrap();
+    f.controller.keel_work().await.unwrap();
+    let port = f.body(48, 7).await;
+    f.db.keel_bill(u, e, Resources::all(600_000)).await.unwrap();
+    crate::keel_fixture::publish(&f.pool).await;
+    f.db.keel_freight(u, e, START).await.unwrap();
     let edit=serde_json::from_value(json!({"version":1,"edits":[
         {"op":"give","user":"middle","planet":"1:50:8","ships":{"LargeCargo":4},"resources":{"crystal":40000},"research":{"CombustionDrive":1,"ArmourTechnology":24}},
         {"op":"give","user":"east","planet":"1:100:8","ships":{"Battleship":80},"resources":{"deuterium":2000000},"research":{"HyperspaceDrive":8}}
@@ -141,7 +133,7 @@ async fn paid_dock_and_home_scans_leave_a_real_hold_time_to_save_the_convoy() {
         b,
         home,
         port,
-        yard.player,
+        s001::civilian(u, e),
         BodyKind::Planet,
         Mission::Transport,
         ShipType::LargeCargo,
@@ -176,19 +168,11 @@ async fn paid_dock_and_home_scans_leave_a_real_hold_time_to_save_the_convoy() {
     f.at(dock).await;
     let return_at = deadline().await.unwrap();
     assert!(return_at > dock);
-    f.war().await;
+    assert_eq!(
+        f.log(b).await["keel"]["latest"]["accepted"]["crystal"],
+        40000
+    );
     assert_eq!(f.status().await["fuel_micro"], 240000 * SCALE);
-    sqlx::query("INSERT INTO s001_keel_deliveries VALUES($1,$2,$3,$4,$5,$6,$7)")
-        .bind(f.u.0)
-        .bind(f.epoch.0)
-        .bind(port.0)
-        .bind(b.player.0)
-        .bind(fleet)
-        .bind(dock)
-        .bind(json!({"crystal":40000}))
-        .execute(&f.pool)
-        .await
-        .unwrap();
     for _ in 0..4 {
         f.war().await
     }

@@ -223,6 +223,7 @@ fn flight(
         speed_percent: 100,
         hold_hours: None,
         attack_group: None,
+        keel_defenses: false,
         cargo_fill: None,
     }
 }
@@ -487,6 +488,7 @@ async fn missed_transport_stays_silent_and_a_visible_human_return_can_be_interce
             count: 1,
         }],
         cargo: Resources::default(),
+        keel_defenses: false,
         cargo_fill: None,
         speed_percent: 100,
         attack_group: None,

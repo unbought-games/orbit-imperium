@@ -29,6 +29,7 @@ export type DispatchReviewInput = {
   position: string
   targetKind: LocationKind
   mission: S['Mission4']
+  keelDefenses?: boolean
   holdHours: NonNullable<S['FleetIntent4']['hold_hours']>
   speed: number
   types: S['FleetIntent4']['ships'][number]['ship_type'][]
@@ -222,6 +223,9 @@ export class DispatchRequests {
         ...(draft?.attackGroup ? { attack_group: draft.attackGroup } : {}),
         destination,
         mission,
+        ...(mission === 'Transport' && input.keelDefenses
+          ? { keel_defenses: true }
+          : {}),
         ...(mission === 'Hold' ? { hold_hours: holdHours } : {}),
         ships: dispatchShips(types, ships, player),
         cargo: cargoAmounts(fillCargo ? [] : cargo),

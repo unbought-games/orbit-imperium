@@ -233,6 +233,13 @@ export function orbReportGlance(
         CornerDownLeft,
       )
     case 'Delivered':
+      if (p.keel_returned)
+        return glance(
+          'No cargo unloaded',
+          withPrefix('At', endpoint(p.target, p.target_kind, p.target_name)),
+          Truck,
+          'neutral',
+        )
       return glance(
         'Cargo delivered',
         withPrefix('To', endpoint(p.target, p.target_kind, p.target_name)),

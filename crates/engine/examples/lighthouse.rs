@@ -119,6 +119,7 @@ fn timeline() -> Result<(), Box<dyn std::error::Error>> {
     tech.levels.insert(ResearchId::GravitonTechnology, 1);
     let ship = ShipType::Dreadnought;
     let intent = FleetIntent {
+        keel_defenses: false,
         origin: world.id,
         destination: MissionDestination::Body {
             id: BodyId(Uuid::from_u128(2)),

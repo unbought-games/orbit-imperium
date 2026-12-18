@@ -323,6 +323,7 @@ impl ScopedOrderStore for PgStore {
     }
 
     async fn load_scoped(&self, claim: &ScopedClaim) -> Result<ClaimSnapshot, StoreError> {
+        Box::pin(self.before_keel_event(&claim.input)).await?;
         let _facts =
             crate::worker_observation::Timer::start(crate::worker_observation::Phase::FactLoad);
         let mut tx = crate::snapshots::begin(self, self.worker_pool()?).await?;

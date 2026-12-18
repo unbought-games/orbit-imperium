@@ -126,7 +126,7 @@ export function reportMailItems(
       header: r,
       id: r.id,
       title: glance.title,
-      label: reportKindLabel(r.kind),
+      label: reportKindLabel(r.kind, r.preview),
       preview: [glance.player && names?.[glance.player], glance.location]
         .filter(Boolean)
         .join(' · '),

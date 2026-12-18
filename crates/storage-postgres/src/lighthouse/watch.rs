@@ -20,6 +20,7 @@ impl Watch {
             vec![(EspionageProbe, 1)]
         };
         FleetIntent {
+            keel_defenses: false,
             origin: self.base,
             destination: MissionDestination::Body {
                 id: self.planet,

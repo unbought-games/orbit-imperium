@@ -13351,6 +13351,9 @@
           },
           "cargo_fill": {
             "$ref": "#/components/schemas/FleetCargoFill4"
+          },
+          "keel_defenses": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -16443,6 +16446,9 @@
               "Moon",
               null
             ]
+          },
+          "keel": {
+            "$ref": "#/components/schemas/S001KeelReceipt"
           }
         },
         "required": [
@@ -18522,6 +18528,9 @@
             "properties": {
               "kind": {
                 "const": "Delivered"
+              },
+              "keel_returned": {
+                "type": "boolean"
               },
               "origin": {
                 "$ref": "#/components/schemas/Coordinates"
@@ -33107,6 +33116,9 @@
           "referendum": {
             "$ref": "#/components/schemas/S001Referendum"
           },
+          "keel": {
+            "$ref": "#/components/schemas/S001Keel"
+          },
           "lighthouse": {
             "type": "object",
             "required": [
@@ -33810,6 +33822,314 @@
             "type": "boolean"
           }
         },
+        "additionalProperties": false
+      },
+      "S001KeelResources": {
+        "type": "object",
+        "properties": {
+          "metal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "crystal": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "deuterium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "S001KeelReceipt": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "enum": [
+              "ark",
+              "defenses"
+            ]
+          },
+          "accepted": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "returned": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "shift": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "used": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          }
+        },
+        "required": [
+          "purpose",
+          "accepted",
+          "returned",
+          "shift"
+        ],
+        "additionalProperties": false
+      },
+      "S001Keel": {
+        "type": "object",
+        "properties": {
+          "planet": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "civilian": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "coordinates": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "freight_at": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bill": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/S001KeelResources"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dock": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "installed": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "next_shift": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "battery": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "duration": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "sponsored": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "finishes_at": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "friend": {
+            "type": "boolean"
+          },
+          "latest": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "purpose": {
+                    "enum": [
+                      "ark",
+                      "defenses"
+                    ]
+                  },
+                  "accepted": {
+                    "$ref": "#/components/schemas/S001KeelResources"
+                  },
+                  "returned": {
+                    "$ref": "#/components/schemas/S001KeelResources"
+                  },
+                  "shift": {
+                    "oneOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "report": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "waiting": {
+                    "$ref": "#/components/schemas/S001KeelResources"
+                  },
+                  "used": {
+                    "$ref": "#/components/schemas/S001KeelResources"
+                  }
+                },
+                "required": [
+                  "purpose",
+                  "accepted",
+                  "returned",
+                  "shift",
+                  "at",
+                  "report",
+                  "waiting",
+                  "used"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "battle": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "lost": {
+                    "$ref": "#/components/schemas/S001KeelResources"
+                  },
+                  "leader": {
+                    "type": "object",
+                    "properties": {
+                      "player": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "player",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "guards": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "player": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "player",
+                        "name"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "at",
+                  "lost",
+                  "leader",
+                  "guards"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "planet",
+          "civilian",
+          "name",
+          "coordinates",
+          "open",
+          "paused",
+          "freight_at",
+          "bill",
+          "dock",
+          "installed",
+          "next_shift",
+          "battery",
+          "quantity",
+          "duration",
+          "sponsored",
+          "finishes_at",
+          "friend",
+          "latest",
+          "battle"
+        ],
         "additionalProperties": false
       },
       "S001ArrayWorld": {

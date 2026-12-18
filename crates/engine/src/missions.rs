@@ -330,6 +330,7 @@ fn quote_inner(
         return Err(GameError::NotOwned.into());
     }
     let w = world_facts(s)?;
+    s001::validate_transport(w, owner, intent, at)?;
     validate_completed_assets(s)?;
     if !s.coverage.inventory_owners.contains(&(b.id, owner))
         || !s.coverage.research_players.contains(&owner)
@@ -815,6 +816,7 @@ pub(crate) fn resolve(
     let historical_prices = format != TransitionFormat::Current;
     let facts = world_facts(s)?;
     validate_completed_assets(s)?;
+    s001::validate_batch(facts, i, r, s)?;
     let mut w = facts.records.clone();
     let mut c = ChangeSet::new(s, i, r);
     let mut audits = vec![];
@@ -1333,12 +1335,16 @@ pub(crate) fn resolve(
                                 else {
                                     return Err(invariant("transport target"));
                                 };
-                                let cargo = f.cargo;
+                                let (cargo, receipt) = s001::unload(facts, &f, id, i.at);
+                                f.cargo = resources(f.cargo, cargo, false)?;
                                 audits.push(json!({"kind":"TransportDeliveryEvidence","input":i.id,"at":i.at,"sequence":i.sequence,"sender":f.owner,"recipient":target_owner,"fleet":f.id,"origin":f.intent.origin,"target":id,"cargo":wire_resources(cargo),"sender_score_value_micro":value_completed_assets(&w.lots,f.owner)?.to_string(),"recipient_score_value_micro":value_completed_assets(&w.lots,expected_recipient(&f.intent.destination)?)?.to_string(),"policy_hash":r.hash}));
                                 credit(&mut c, s, id, cargo, i.at, r)?;
                                 let mut payloads = std::collections::BTreeMap::new();
                                 for owner in [Some(f.owner), target_owner].into_iter().flatten() {
                                     let mut payload = json!({"kind":"Delivered","at":i.at,"sender":f.owner,"recipient":target_owner,"origin":f.origin_coordinates,"target":f.destination_coordinates,"cargo":wire_resources(cargo)});
+                                    if let Some(ref receipt) = receipt {
+                                        payload["keel"] = receipt.clone();
+                                    }
                                     // Snapshot available names without making delivery depend on
                                     // the origin still existing. Coordinates always remain useful.
                                     for (key, body_id) in
@@ -1356,7 +1362,6 @@ pub(crate) fn resolve(
                                     payloads.insert(owner, payload);
                                 }
                                 mission_report(&mut w, i, &f, "Delivered", payloads);
-                                f.cargo = Resources::default();
                             }
                             Mission::Harvest => {
                                 let MissionDestination::Debris { field_identity, .. } =

@@ -101,6 +101,7 @@ fn setup() -> (GameState, Ruleset, PlayerId, BodyId, BodyId) {
 }
 fn colony(p: PlayerId, b: BodyId, position: u32, ships: i64) -> FleetIntent {
     FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,
