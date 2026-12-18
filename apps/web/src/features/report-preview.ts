@@ -225,12 +225,14 @@ export function reportAge(observedAt: number, now: number): string {
   return minutes < 1 ? 'Just now' : `${formatDuration(minutes * 60000)} ago`
 }
 
-export const reportKindLabel = (kind: string) =>
-  kind === 'Returned'
-    ? 'Fleet Returned'
-    : kind === 'SiteEncounter'
-      ? 'NPC encounter'
-      : label(kind)
+export const reportKindLabel = (kind: string, preview?: Preview) =>
+  preview?.kind === 'Delivered' && preview.keel_returned
+    ? 'Transport'
+    : kind === 'Returned'
+      ? 'Fleet Returned'
+      : kind === 'SiteEncounter'
+        ? 'NPC encounter'
+        : label(kind)
 
 export function reportListTitle(report: S['ReportHeader4'], viewer?: string) {
   const preview = report.preview
@@ -240,7 +242,11 @@ export function reportListTitle(report: S['ReportHeader4'], viewer?: string) {
     const { side } = combatPerspective(preview.participants, viewer)
     return combatOutcome(preview.outcome, side)
   }
-  return { title: reportKindLabel(report.kind), symbol: '', tone: 'neutral' }
+  return {
+    title: reportKindLabel(report.kind, preview),
+    symbol: '',
+    tone: 'neutral',
+  }
 }
 
 /** Names resolve only IDs already exposed by this recipient's historical preview. */

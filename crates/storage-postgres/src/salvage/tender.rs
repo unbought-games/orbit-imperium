@@ -57,6 +57,7 @@ impl PgStore {
             cargo: Resources::from_values([1000 * SCALE, 800 * SCALE, 1200 * SCALE]),
             speed_percent: 100,
             hold_hours: None,
+            keel_defenses: false,
             cargo_fill: None,
             attack_group: None,
         };

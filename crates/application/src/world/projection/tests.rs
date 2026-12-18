@@ -8,6 +8,7 @@ fn player(n: u128) -> PlayerId {
 
 fn fleet(n: u128, owner: PlayerId, target: PlayerId, leg: MissionLeg) -> MissionFleet {
     let intent = FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,
@@ -310,6 +311,7 @@ fn snapshot() -> ViewerSnapshot {
     coverage.research_slot_players.insert(research.owner);
     let state = GameState {
         world: Some(WorldFacts {
+            keel: None,
             salvage: None,
             covered_gate_bodies: Default::default(),
             machine_players: Default::default(),

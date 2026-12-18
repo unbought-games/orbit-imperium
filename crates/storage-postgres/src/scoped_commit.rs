@@ -8,7 +8,6 @@ impl ScopedGameStore for PgStore {
         claim: &ScopedClaim,
         result: TransitionResult,
     ) -> Result<CommitOutcome, StoreError> {
-        self.commit_transition(crate::commit::CommitClaim::Scoped(claim), result)
-            .await
+        Box::pin(self.commit_transition(crate::commit::CommitClaim::Scoped(claim), result)).await
     }
 }

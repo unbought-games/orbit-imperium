@@ -199,6 +199,7 @@ impl PgStore {
                     speed_percent: 100,
                     attack_group: None,
                     hold_hours: None,
+                    keel_defenses: false,
                     cargo_fill: None,
                 },
             }

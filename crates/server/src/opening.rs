@@ -54,10 +54,16 @@ pub async fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
 }
 
 pub async fn worker(store: PgStore, mut drain: watch::Receiver<bool>) {
+    let controller = store.opening_controller().ok();
     let mut ticks = tokio::time::interval(Duration::from_secs(5));
     ticks.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
     while !*drain.borrow() {
         tokio::select! {_ = drain.changed()=>return,_=ticks.tick()=>{}}
+        if let Some(db) = &controller
+            && let Err(error) = Box::pin(db.keel_work()).await
+        {
+            orbit_application::orbit_log!(WARN,event="keel_work_failed",error_code=%error);
+        }
         match store.pending_openings().await {
             Ok(scopes) => {
                 for (u, e) in scopes {

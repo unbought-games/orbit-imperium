@@ -37,6 +37,7 @@ impl Post {
             speed_percent: 100,
             cargo: Resources::default(),
             attack_group: None,
+            keel_defenses: false,
             hold_hours: None,
             cargo_fill: None,
         }

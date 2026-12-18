@@ -53,6 +53,17 @@ impl PgStore {
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
+        if let Some(keel) = sqlx::query_scalar::<_, Value>(include_str!("../keel/briefing.sql"))
+            .bind(b.universe.0)
+            .bind(b.epoch.0)
+            .bind(b.player.0)
+            .bind(s001::BATTERY)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(db_error)?
+        {
+            data["keel"] = keel;
+        }
         crate::warfare::briefing(&mut tx, b, &mut data).await?;
         if let Some(story) = crate::recruitment::story(&mut tx, b).await? {
             data["recruitment"] = story;

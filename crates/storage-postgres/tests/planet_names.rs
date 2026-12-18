@@ -182,6 +182,7 @@ async fn planet_names_survive_restart_publish_to_other_players_and_retry_once() 
 
     pool.close().await;
     let intent = FleetIntent {
+        keel_defenses: false,
         cargo_fill: None,
         attack_group: None,
         hold_hours: None,

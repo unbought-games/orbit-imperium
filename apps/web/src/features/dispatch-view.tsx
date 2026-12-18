@@ -1,3 +1,4 @@
+import { KeelDispatch, KeelReview } from './keel/dispatch'
 import { DispatchLoot } from './dispatch-loot'
 import { quotedCargoSpace } from '../client-model/dispatch-cargo'
 import {
@@ -231,7 +232,7 @@ export function DispatchView({
         <Form
           onSubmit={(e) => {
             e.preventDefault()
-            if (hasShips) void review()
+            if (hasShips && !dispatch.yardBlocked) void review()
           }}
         >
           <fieldset
@@ -391,6 +392,18 @@ export function DispatchView({
               </Text>
             )}
           </fieldset>
+          {!quote && (
+            <KeelDispatch
+              read={dispatch.yardRead}
+              defenses={dispatch.keelDefenses}
+              change={(v) => {
+                dispatch.setDefenses(v)
+                clear()
+              }}
+              at={timing ? now + timing.duration_ms : undefined}
+              hold={mission === 'Hold' ? holdHours : undefined}
+            />
+          )}
           <DispatchShips
             key={body.id}
             view={view}
@@ -484,7 +497,13 @@ export function DispatchView({
           {feedback}
           <Button
             ref={reviewButtonRef}
-            disabled={busy || !coordinatesValid || !!targetProblem || !hasShips}
+            disabled={
+              dispatch.yardBlocked ||
+              busy ||
+              !coordinatesValid ||
+              !!targetProblem ||
+              !hasShips
+            }
           >
             {busy ? 'Reviewing…' : 'Review fleet'}
           </Button>
@@ -504,6 +523,20 @@ export function DispatchView({
             position: Number(position),
           }}
           now={now}
+          donation={
+            dispatch.yardBlocked ? (
+              <KeelDispatch
+                read={dispatch.yardRead}
+                defenses={!!quote.intent.keel_defenses}
+              />
+            ) : dispatch.donation ? (
+              <KeelReview
+                yard={dispatch.donation}
+                intent={quote.intent}
+                at={now + quote.duration_ms}
+              />
+            ) : undefined
+          }
           raidPlanning={
             mission === 'Attack' && !siteId ? (
               <DispatchLoot

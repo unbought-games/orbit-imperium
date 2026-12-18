@@ -40,6 +40,7 @@ export function DispatchReview({
   playerNames,
   coordinates,
   now,
+  donation,
   raidPlanning,
   colonyWarning,
   disabled,
@@ -57,6 +58,7 @@ export function DispatchReview({
   playerNames?: S['PublicPlayerNames4']
   coordinates: S['Coordinates']
   now: number
+  donation?: ReactNode
   raidPlanning?: ReactNode
   colonyWarning?: string | null
   disabled: boolean
@@ -309,6 +311,7 @@ export function DispatchReview({
           </Text>
         </section>
       </div>
+      {donation}
       {raidPlanning}
       {mission === 'Colonize' && colonyWarning && (
         <Text role="status">{colonyWarning}</Text>

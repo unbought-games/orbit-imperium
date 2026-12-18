@@ -67,6 +67,8 @@ pub struct FleetCargoFill {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FleetIntent {
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keel_defenses: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cargo_fill: Option<FleetCargoFill>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -370,6 +372,8 @@ pub struct WorldRecords {
 }
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WorldFacts {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keel: Option<crate::s001::Yard>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub salvage: Option<crate::s001::SalvageSky>,
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]

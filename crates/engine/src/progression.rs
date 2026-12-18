@@ -132,6 +132,13 @@ pub fn settle_production(
         return settle_economy(b, at, r);
     }
     validate_body(s, b.id, r)?;
+    // Keel has no local output. Its entire stock belongs to the exposed dock.
+    if b.owner == s001::civilian(s.universe, s.epoch) && at >= b.checkpoint.at {
+        return Ok(ResourceCheckpoint {
+            at,
+            ..b.checkpoint.clone()
+        });
+    }
     if let Some(start) = crate::vacation::vacation_start(s, b)?
         && at >= start
     {
