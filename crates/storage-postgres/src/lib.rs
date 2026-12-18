@@ -47,6 +47,7 @@ mod retention;
 pub mod worker_observation;
 pub use activity::with_activity_collection;
 mod identity;
+mod mobilization;
 mod native_sessions;
 mod oidc;
 mod oidc_wait;

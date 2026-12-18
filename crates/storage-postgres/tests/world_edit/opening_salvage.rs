@@ -712,6 +712,8 @@ async fn decode_and_finish_chart(c: &Captain, scout: Binding, bearing: Uuid) {
     );
 }
 
+#[path = "mobilization.rs"]
+mod mobilization;
 #[path = "recruitment.rs"]
 mod recruitment;
 #[path = "referendum.rs"]
