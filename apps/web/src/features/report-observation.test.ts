@@ -48,7 +48,7 @@ it('shows both stored missile quantities inside revealed defenses only', () => {
     },
   })
   expect(hidden).not.toContain('Missile')
-  expect(hidden).not.toContain('Unknown')
+  expect(hidden).toContain('Unknown')
 })
 
 it('distinguishes observed zero resources, an empty fleet and unrevealed defenses', () => {
@@ -63,11 +63,36 @@ it('distinguishes observed zero resources, an empty fleet and unrevealed defense
   })
   expect(text).toContain('Resources01200Stationed ships')
   expect(text).toContain('No stationed ships')
-  expect(text).not.toContain('Defenses')
+  expect(text).toContain(
+    'No stationed shipsUnknownThe target may still be defended.DefensesBuildingsResearch',
+  )
   expect(text).not.toContain('No defenses')
 })
 
-it('omits unreadable sections and keeps valid quantities from partially readable scans', () => {
+it('groups only missing categories once, after the findings and before contact details', () => {
+  const unknown = { visibility: 'Unknown' }
+  const limited = render({
+    ...expandedEspionage,
+    fleet: unknown,
+    defenses: unknown,
+    buildings: unknown,
+    research: unknown,
+  })
+  expect(limited).toContain(
+    'Resources18,76310,441560UnknownThe target may still be defended.ShipsDefensesBuildingsResearchActivity before contact',
+  )
+  expect(limited.match(/Unknown/g)).toHaveLength(1)
+  expect(limited).not.toMatch(
+    /No stationed ships|No defenses|No buildings|No research/,
+  )
+  const research = render({ ...expandedEspionage, research: unknown })
+  expect(research).toContain('UnknownResearchActivity before contact')
+  expect(research).not.toContain('may still be defended')
+  expect(research).toContain('No defenses')
+  expect(render(expandedEspionage)).not.toContain('Unknown')
+})
+
+it('flags unreadable sections and keeps valid quantities from partially readable scans', () => {
   const fleet = {
     visibility: 'Known',
     value: [{ item: { id: 'Cruiser' }, count: 'invalid' }],
@@ -77,9 +102,10 @@ it('omits unreadable sections and keeps valid quantities from partially readable
     value: { metal: null, crystal: 'invalid' },
   }
   const empty = render({ kind: 'Espionage', fleet, resources })
-  expect(empty).not.toMatch(
-    /Stationed ships|No stationed ships|Resources|Cruiser/,
+  expect(empty).toContain(
+    'UnknownThe target may still be defended.ResourcesShipsDefensesBuildingsResearch',
   )
+  expect(empty).not.toMatch(/No stationed ships|Cruiser/)
   const partial = render({
     kind: 'Espionage',
     fleet: {
@@ -172,7 +198,7 @@ it('keeps hidden buildings distinct from an observed empty section', () => {
     kind: 'Espionage',
     buildings: { visibility: 'Unknown', value: { MetalMine: 30 } },
   })
-  expect(hidden).not.toContain('Buildings')
+  expect(hidden).toContain('BuildingsResearch')
   expect(hidden).not.toContain('Mines')
   expect(hidden).not.toContain('Metal Mine')
   expect(
@@ -183,12 +209,12 @@ it('keeps hidden buildings distinct from an observed empty section', () => {
   ).toContain('BuildingsNo buildings')
 })
 
-it('omits a section when every returned level is missing', () => {
+it('flags buildings as unknown when every returned level is missing', () => {
   const text = render({
     kind: 'Espionage',
     buildings: { visibility: 'Known', value: { ResearchLab: null } },
   })
-  expect(text).not.toContain('Buildings')
+  expect(text).toContain('BuildingsResearch')
   expect(text).not.toContain('Research Lab')
 })
 it('renders observed research in report groups without inventing missing levels', () => {
@@ -221,7 +247,7 @@ it.each([
   'never renders research groups for unrevealed intelligence (%j)',
   (research) => {
     const text = render({ kind: 'Espionage', research })
-    expect(text).not.toContain('Research')
+    expect(text).toContain('BuildingsResearch')
     expect(text).not.toContain('Combat and espionage')
     expect(text).not.toContain('Weapons Technology')
     expect(text).not.toContain('No research')
@@ -355,25 +381,36 @@ it.each(['Delivered', 'Returned', 'Deployed', 'Colonized', 'ContactLost'])(
 )
 
 it.each([
-  ['fleet', [], 'No stationed ships'],
-  ['defenses', [], 'No defenses'],
-  ['buildings', {}, 'No buildings'],
-  ['research', {}, 'No research'],
+  [
+    'fleet',
+    [],
+    'No stationed ships',
+    'UnknownThe target may still be defended.Ships',
+  ],
+  [
+    'defenses',
+    [],
+    'No defenses',
+    'UnknownThe target may still be defended.Defenses',
+  ],
+  ['buildings', {}, 'No buildings', 'UnknownBuildings'],
+  ['research', {}, 'No research', 'UnknownResearch'],
 ])(
   'describes an empty %s section plainly without confusing it with unrevealed intelligence',
-  (section, value, message) => {
+  (section, value, message, warning) => {
     const revealed = render({
-      kind: 'Espionage',
+      ...expandedEspionage,
       [section as string]: { visibility: 'Known', value },
     })
     expect(revealed).toContain(message)
     expect(revealed).not.toContain('Known empty')
+    expect(revealed).not.toContain('Unknown')
     const hidden = render({
-      kind: 'Espionage',
+      ...expandedEspionage,
       [section as string]: { visibility: 'Unknown' },
     })
     expect(hidden).not.toContain(message)
-    expect(hidden).not.toContain('Unknown')
+    expect(hidden).toContain(warning)
   },
 )
 
@@ -502,5 +539,6 @@ it('pairs expanded planet levels with their recorded groups in publication order
       'Advanced researchComputer TechnologyLevel 0AstrophysicsLevel 0',
     ].join(''),
   )
+  expect(text).not.toContain('Unknown')
   expect(text).not.toMatch(/Observed level|Lunar Base|Sensor Phalanx|Jump Gate/)
 })

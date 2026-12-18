@@ -158,36 +158,104 @@ function TitledLevels({
   )
 }
 function knownLevels(value: unknown) {
-  const observation = record(value)
-  const entries = Object.entries(record(observation.value))
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const entries = Object.entries(value)
   const levels = entries.filter(
     ([, level]) => reportLevel(level).state !== 'unknown',
   )
-  if (entries.length && !levels.length) return undefined
-  return {
-    ...observation,
-    value: observation.value == null ? undefined : Object.fromEntries(levels),
-  }
+  return entries.length && !levels.length ? null : Object.fromEntries(levels)
 }
-function KnownSection({
-  title,
-  value,
-  children,
-}: {
-  title: string
-  value: unknown
-  children: (known: unknown) => ReactNode
-}) {
+
+function observedValue(value: unknown) {
   const observation = record(value)
-  if (observation.visibility !== 'Known' || observation.value == null)
-    return null
-  const content = children(observation.value)
-  if (content == null) return null
+  return observation.visibility === 'Known' ? observation.value : undefined
+}
+
+function espionageSections(payload: RecordValue) {
+  const buildings = knownLevels(observedValue(payload.buildings))
+  const research = knownLevels(observedValue(payload.research))
+  return [
+    {
+      key: 'resources',
+      silhouette: 'metal-storage',
+      title: 'Resources',
+      content: renderResources(observedValue(payload.resources)),
+    },
+    {
+      key: 'fleet',
+      silhouette: 'battlecruiser',
+      title: 'Stationed ships',
+      content: renderUnits(observedValue(payload.fleet), 'No stationed ships'),
+    },
+    {
+      key: 'defenses',
+      silhouette: 'plasma-turret',
+      title: 'Defenses',
+      content: renderUnits(observedValue(payload.defenses), 'No defenses'),
+    },
+    {
+      key: 'buildings',
+      silhouette: 'metal-mine',
+      title: 'Buildings',
+      content: buildings && (
+        <TitledLevels
+          rows={groupReportBuildings(buildings, record(payload.target).kind)}
+          emptyLabel="No buildings"
+        />
+      ),
+    },
+    {
+      key: 'research',
+      silhouette: 'energy-technology',
+      title: 'Research',
+      content: research && (
+        <TitledLevels
+          rows={groupReportResearch(research)}
+          emptyLabel="No research"
+        />
+      ),
+    },
+  ]
+}
+
+function EspionageFindings({ payload }: { payload: RecordValue }) {
+  const sections = espionageSections(payload)
+  const missing = sections.filter(({ content }) => !content)
+  const risk = missing.some(({ key }) => key === 'fleet' || key === 'defenses')
   return (
-    <Section>
-      <Heading level={3}>{title}</Heading>
-      {content}
-    </Section>
+    <>
+      {sections.map(
+        ({ key, title, content }) =>
+          content && (
+            <Section key={key} className={styles.finding}>
+              <Heading level={3}>{title}</Heading>
+              {content}
+            </Section>
+          ),
+      )}
+      {missing.length > 0 && (
+        <Section className={styles.finding}>
+          <div className={styles.unknownHeading}>
+            <Heading level={3}>Unknown</Heading>
+            {risk && <span>The target may still be defended.</span>}
+          </div>
+          <ul className={styles.signals}>
+            {missing.map(({ key, title, silhouette }) => (
+              <li key={key}>
+                <span aria-hidden="true" className={styles.echo}>
+                  <span
+                    style={{
+                      maskImage: `url(/art/atlas/objects/${silhouette}-96.webp)`,
+                    }}
+                  />
+                </span>
+                {key === 'fleet' ? 'Ships' : title}
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+    </>
   )
 }
 function Risk({ value }: { value: unknown }) {
@@ -477,34 +545,7 @@ function ReportObservationContent({
             </div>
           </div>
         )}
-        <KnownSection title="Resources" value={payload.resources}>
-          {renderResources}
-        </KnownSection>
-        <KnownSection title="Stationed ships" value={payload.fleet}>
-          {(v) => renderUnits(v, 'No stationed ships')}
-        </KnownSection>
-        <KnownSection title="Defenses" value={payload.defenses}>
-          {(v) => renderUnits(v, 'No defenses')}
-        </KnownSection>
-        <KnownSection title="Buildings" value={knownLevels(payload.buildings)}>
-          {(v) => (
-            <TitledLevels
-              rows={groupReportBuildings(
-                record(v),
-                record(payload.target).kind,
-              )}
-              emptyLabel="No buildings"
-            />
-          )}
-        </KnownSection>
-        <KnownSection title="Research" value={knownLevels(payload.research)}>
-          {(v) => (
-            <TitledLevels
-              rows={groupReportResearch(record(v))}
-              emptyLabel="No research"
-            />
-          )}
-        </KnownSection>
+        <EspionageFindings payload={payload} />
         <footer className={styles.footnotes}>
           {typeof activity.type === 'string' &&
             activity.type !== 'Unknown' &&
