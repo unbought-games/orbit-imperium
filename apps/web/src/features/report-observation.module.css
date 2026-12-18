@@ -242,10 +242,117 @@
   font-size: 0.8125rem;
   padding-inline: 12px;
 }
+.finding {
+  margin-bottom: 0;
+}
+.unknownHeading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  flex-wrap: wrap;
+  color: var(--warning);
+  font-size: var(--font-size-sm);
+}
+.observation .unknownHeading h3 {
+  margin: 0;
+}
+.signals {
+  display: flex;
+  flex-wrap: wrap;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  gap: var(--space-2) clamp(4px, 2cqi, 24px);
+  list-style: none;
+}
+@container (max-width: 34rem) {
+  .signals:has(li:nth-child(5)) {
+    max-width: 75cqi;
+  }
+  .footnotes {
+    padding-inline-end: 6rem;
+  }
+}
+.signals li {
+  width: clamp(66px, 23cqi, 100px);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-sm);
+  color: var(--ice);
+}
+.echo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: clamp(60px, 19cqi, 84px);
+  background: radial-gradient(ellipse, #4085bd38, transparent 70%);
+}
+.echo span {
+  position: absolute;
+  inset: 0;
+  mask: center / contain no-repeat;
+  background:
+    repeating-linear-gradient(transparent 0 1px, #07162080 1px 3px),
+    linear-gradient(#77c8ef, #225378);
+}
+.echo::after {
+  content: '?';
+  color: var(--ice-light);
+  text-shadow:
+    0 1px 4px #03121f,
+    0 0 12px #70d2ff;
+  font: 700 2rem/1 var(--font-editorial);
+  position: relative;
+}
+/* Leave the floating command orb a clear lane on short phones. */
+@media (max-height: 760px) and (max-width: 767px) {
+  :global([data-has-command-hud]) .unknownHeading,
+  :global([data-has-command-hud]) .signals {
+    padding-inline-end: 6rem;
+  }
+  :global([data-has-command-hud]) .signals {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    max-width: none;
+  }
+  .signals li {
+    display: flex;
+    align-items: center;
+    width: auto;
+    font-size: var(--font-size-xs);
+  }
+  .echo {
+    width: 36px;
+    height: 40px;
+    flex-shrink: 0;
+  }
+  .echo::after {
+    font-size: 1.375rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .echo span {
+    animation: scan 2.8s linear !important;
+  }
+}
+@keyframes scan {
+  from {
+    background-position:
+      0 -24px,
+      0 0;
+  }
+  to {
+    background-position:
+      0 0,
+      0 0;
+  }
+}
 .footnotes {
   padding-top: 12px;
 }
 .footnotes p {
+  text-wrap: balance;
   font-size: 0.75rem;
   margin: 4px 0;
 }

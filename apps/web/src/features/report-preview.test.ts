@@ -18,7 +18,7 @@ it('counts stored missiles separately from combat defenses in espionage previews
   expect(
     reportPreview({ kind: 'Espionage', defenses: { visibility: 'Unknown' } })
       .facts,
-  ).toEqual([])
+  ).toEqual([{ unknown: 'Defenses' }])
   expect(
     reportPreview({
       kind: 'Espionage',
@@ -104,6 +104,7 @@ it('distinguishes hidden espionage facts from known zero resources and empty def
         deuterium: '1000000',
       },
     },
+    { unknown: 'Ships' },
     '0 defenses',
   ])
   expect(
@@ -122,7 +123,11 @@ it('distinguishes hidden espionage facts from known zero resources and empty def
       },
       defenses: { visibility: 'Unknown' },
     }).facts,
-  ).toEqual(['9,007,199,254,740,995 ships'])
+  ).toEqual([
+    { unknown: 'Resources' },
+    '9,007,199,254,740,995 ships',
+    { unknown: 'Defenses' },
+  ])
 })
 it('gives a neutral battle outcome and observed loot without inventing missing historical facts', () => {
   expect(

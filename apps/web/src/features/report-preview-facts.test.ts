@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
-import { reportPreview } from './report-preview'
+import { reportListPreview, reportPreview } from './report-preview'
 import { ReportPreviewFacts } from './report-preview-facts'
 import type { components } from '../contracts'
 
@@ -62,4 +62,23 @@ it('renders no empty preview container and separates recorded facts accessibly',
   )
   expect(markup.replace(/<[^>]+>/g, '')).toBe('One Recycler·Resources unknown')
   expect(markup).toContain('aria-hidden="true">·</span>')
+})
+
+it('labels unknown strength in the inbox beside confirmed zero counts', () => {
+  const { strength } = reportListPreview({
+    id: 'scan',
+    kind: 'Espionage',
+    observed_at: 1,
+    read: true,
+    hidden: false,
+    preview: {
+      kind: 'Espionage',
+      fleet: { visibility: 'Known', value: [] },
+      defenses: { visibility: 'Unknown' },
+    },
+  })
+  const markup = renderToStaticMarkup(
+    createElement(ReportPreviewFacts, { facts: strength }),
+  )
+  expect(markup.replace(/<[^>]+>/g, '')).toBe('0 ships·Defenses unknown')
 })
