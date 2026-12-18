@@ -16,6 +16,7 @@ type S = components['schemas']
 type Preview = S['ReportPreview4']
 export type ReportFact =
   | string
+  | { unknown: string }
   | { resources: S['Resources']; label?: string; debris?: boolean }
 function unitCount(
   observation: Extract<Preview, { kind: 'Espionage' }>['fleet'],
@@ -55,9 +56,9 @@ function projectReportPreview(preview: Preview | undefined): {
   coordinates?: S['Coordinates']
   targetKind?: 'moon'
   facts: ReportFact[]
-  strength: string[]
+  strength: ReportFact[]
 } {
-  const strength: string[] = []
+  const strength: ReportFact[] = []
   if (!preview) return { location: '', facts: [], strength }
   const facts: ReportFact[] = []
   let at: S['Coordinates'] | undefined
@@ -116,10 +117,16 @@ function projectReportPreview(preview: Preview | undefined): {
       identity = bodyIdentityLabel(preview.target?.name, preview.target?.kind)
       if (preview.resources?.visibility === 'Known')
         facts.push({ resources: preview.resources.value })
+      else if (preview.resources?.visibility === 'Unknown')
+        facts.push({ unknown: 'Resources' })
       const ships = unitCount(preview.fleet, 'Ship')
       const defenses = unitCount(preview.defenses, 'Defense')
       if (ships !== null) strength.push(countLabel(ships, 'ship'))
+      else if (preview.fleet?.visibility === 'Unknown')
+        strength.push({ unknown: 'Ships' })
       if (defenses !== null) strength.push(countLabel(defenses, 'defense'))
+      else if (preview.defenses?.visibility === 'Unknown')
+        strength.push({ unknown: 'Defenses' })
       break
     }
     case 'Returned':
