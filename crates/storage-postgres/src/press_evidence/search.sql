@@ -1,5 +1,6 @@
 SELECT id,kind,source,observed_at,facts FROM press_observations
-WHERE universe=$1 AND epoch=$2 AND observed_at <= $3 AND recorded_at <= $3
+WHERE universe=$1 AND epoch=$2 AND observed_at <= $3 AND recorded_at <= $3 AND position <= $16
+    AND (facts->>'game_at' IS NULL OR (facts->>'game_at')::bigint <= $3)
     AND ($4::text[] IS NULL OR kind=ANY($4))
     AND ($5::uuid IS NULL OR id=$5)
     AND ($6::uuid IS NULL OR facts->>'player'=$6::text)

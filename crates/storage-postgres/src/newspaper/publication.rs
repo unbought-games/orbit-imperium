@@ -77,7 +77,7 @@ pub(crate) async fn print_edition(
     }
     let edition = PrintedEdition {
         summary: EditionSummary {
-            rehearsal: sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_production WHERE universe=$1 AND epoch=$2 AND deadline=$3 AND rehearsal)")
+            rehearsal: sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_production WHERE NOT superseded AND universe=$1 AND epoch=$2 AND deadline=$3 AND rehearsal)")
                 .bind(u.0).bind(e.0).bind(closes_at).fetch_one(&mut **tx).await.map_err(db_error)?,
             id,
             number,
@@ -98,7 +98,7 @@ pub(crate) async fn print_edition(
         "INSERT INTO press_illustrations(edition,inside_edition,clipping)
         SELECT CASE WHEN printed.position=1 THEN $1::uuid END,
                CASE WHEN printed.position>1 THEN $1::uuid END,printed.id FROM unnest($2::uuid[]) WITH ORDINALITY AS printed(id,position)
-        LEFT JOIN press_production p ON (p.universe,p.epoch,p.deadline)=($3,$4,$5)
+        LEFT JOIN press_production p ON NOT p.superseded AND (p.universe,p.epoch,p.deadline)=($3,$4,$5)
         WHERE CASE WHEN p.art_selection IS NULL THEN printed.position=1
                    ELSE p.selection[printed.position::int]=ANY(p.art_selection) END",
     )

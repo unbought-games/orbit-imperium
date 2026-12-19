@@ -1,111 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
-import { Archive, Inbox, Send } from 'lucide-react'
+import { Archive, Inbox } from 'lucide-react'
 import { Button, ButtonLink } from '../../ui/button'
 import { LoadingRegion } from '../../ui/loading-region'
-import { Timestamp } from '../../ui/timestamp'
+import { conversationTitle } from './correspondence'
+import { Conversation, ConversationHeading } from './conversation'
 import { useGameScreen } from '../../shell/screen-context'
 import { routeTarget } from '../../shell/route-target'
 import { MailLetter, ReaderBack, ReaderHeading } from '../social/mail-letter'
 import { MailProblem, mailCondition } from '../social/mail-problem'
 import { useNoticeCommand } from '../social/use-notice-command'
-import { useMailSession } from '../social/social-session'
-import { usePressAction, useRead } from './data'
-import { PressProblem } from './controls'
+import { useRead } from './data'
 import type { Notice } from './model'
 import styles from '../social/mail-reader.module.css'
-import compose from '../social/social.module.css'
-import newspaper from './newspaper.module.css'
-
-function InterviewReply({
-  notice,
-  refresh,
-}: {
-  notice: Extract<Notice, { type: 'Interview' }>
-  refresh: () => void
-}) {
-  const { drafts } = useMailSession()
-  const key = 'press/' + notice.id
-  const text = drafts.get(key)
-  const action = usePressAction()
-  const [sent, setSent] = useState(false)
-  return (
-    <>
-      <p className={styles.notice}>
-        Filing deadline ·{' '}
-        <Timestamp value={notice.deadline} defaultView="local" />
-      </p>
-      {notice.replies.map((reply) => (
-        <MailLetter
-          key={reply.id}
-          author="You"
-          sender="You"
-          own
-          recipient={notice.byline}
-          at={reply.sent_at}
-          body={reply.body}
-          label="Your reply"
-        />
-      ))}
-      <form
-        className={compose.composer}
-        onSubmit={async (event) => {
-          event.preventDefault()
-          if (
-            text.trim() &&
-            (await action.send({
-              type: 'Reply',
-              interview: notice.interview,
-              body: text,
-            }))
-          ) {
-            drafts.set(key, '')
-            setSent(true)
-            refresh()
-          }
-        }}
-      >
-        <label htmlFor="press-interview-reply">Reply on the record</label>
-        <textarea
-          id="press-interview-reply"
-          rows={3}
-          maxLength={4000}
-          aria-describedby="press-interview-terms"
-          disabled={action.busy}
-          value={text}
-          onChange={(event) => {
-            drafts.set(key, event.target.value)
-            setSent(false)
-          }}
-        />
-        <div
-          className={[compose.composerFooter, newspaper.interviewFooter].join(
-            ' ',
-          )}
-        >
-          <small id="press-interview-terms">
-            The paper may quote your reply. Late replies can inform a follow-up.
-          </small>
-          <Button
-            type="submit"
-            size="small"
-            disabled={action.busy || !text.trim()}
-          >
-            <Send aria-hidden="true" size={16} /> Send reply
-          </Button>
-        </div>
-      </form>
-      {sent && <p role="status">Reply delivered to {notice.byline}.</p>}
-      {action.error ? (
-        <PressProblem
-          operation="Send interview reply"
-          error={action.error}
-          message="The newsroom hasn’t confirmed your reply. Try sending it again."
-        />
-      ) : null}
-    </>
-  )
-}
 
 function NoticeLetter({
   notice,
@@ -113,15 +20,17 @@ function NoticeLetter({
   back,
   backLabel,
   refresh,
+  refreshing,
 }: {
   notice: Notice
   archived: boolean
   back: () => void
   backLabel: string
   refresh: () => void
+  refreshing: boolean
 }) {
   const { model, universeName, body } = useGameScreen()
-  const attempted = useRef(false)
+  const attempted = useRef<number | null>(null)
   const { send: markRead, error: readError } = useNoticeCommand(
     model,
     'ReadPressNotice',
@@ -133,10 +42,11 @@ function NoticeLetter({
     notice.id,
   )
   const read = useCallback(() => {
-    if (document.hidden || notice.read || attempted.current) return
-    attempted.current = true
+    if (document.hidden || notice.read || attempted.current === notice.sequence)
+      return
+    attempted.current = notice.sequence
     void markRead()
-  }, [markRead, notice.read])
+  }, [markRead, notice.read, notice.sequence])
   useEffect(() => {
     read()
     document.addEventListener('visibilitychange', read)
@@ -146,16 +56,21 @@ function NoticeLetter({
     if (await move.send()) back()
   }
   const interview = notice.type === 'Interview'
-  const sender = interview ? notice.byline : 'The newsroom'
   const label = interview
-    ? 'Interview'
+    ? conversationTitle(notice)
     : notice.type === 'Clipping'
       ? 'Newspaper clipping'
       : 'Newspaper edition'
   return (
     <section className={styles.reader} aria-label={label}>
       <ReaderHeading
-        title={interview ? 'Request for comment' : label}
+        title={
+          interview ? (
+            <ConversationHeading notice={notice} label={label} />
+          ) : (
+            label
+          )
+        }
         back={<ReaderBack onClick={back} label={backLabel} />}
         actions={
           <Button
@@ -178,7 +93,7 @@ function NoticeLetter({
           operation="Mark opened newspaper notice as read"
           condition={readError}
           retry={() => {
-            attempted.current = false
+            attempted.current = null
             void read()
           }}
         />
@@ -194,35 +109,41 @@ function NoticeLetter({
           retry={() => void moveAndReturn()}
         />
       )}
-      <MailLetter
-        own={false}
-        author={sender}
-        sender={sender}
-        recipient="you"
-        at={notice.created_at}
-        body={interview ? notice.question : notice.headline}
-        label={label + ' from ' + sender}
-      />
       {interview ? (
-        <InterviewReply notice={notice} refresh={refresh} />
+        <Conversation
+          notice={notice}
+          refresh={refresh}
+          refreshing={refreshing}
+        />
       ) : (
-        <ButtonLink
-          {...routeTarget(universeName, 'newspaper', body?.id)}
-          search={
-            notice.type === 'Clipping'
-              ? {
-                  section: 'article',
-                  clipping: notice.clipping,
-                  edition: notice.edition,
-                }
-              : { edition: notice.edition }
-          }
-          variant="secondary"
-          size="small"
-          className={styles.reply}
-        >
-          {notice.type === 'Clipping' ? 'Read clipping' : 'Read edition'}
-        </ButtonLink>
+        <>
+          <MailLetter
+            own={false}
+            author="The newsroom"
+            sender="The newsroom"
+            recipient="you"
+            at={notice.created_at}
+            body={notice.headline}
+            label={label + ' from The newsroom'}
+          />
+          <ButtonLink
+            {...routeTarget(universeName, 'newspaper', body?.id)}
+            search={
+              notice.type === 'Clipping'
+                ? {
+                    section: 'article',
+                    clipping: notice.clipping,
+                    edition: notice.edition,
+                  }
+                : { edition: notice.edition }
+            }
+            variant="secondary"
+            size="small"
+            className={styles.reply}
+          >
+            {notice.type === 'Clipping' ? 'Read clipping' : 'Read edition'}
+          </ButtonLink>
+        </>
       )}
     </section>
   )
@@ -299,6 +220,7 @@ export function InboxNotice({
           }}
           backLabel={backLabel}
           refresh={afterReply}
+          refreshing={request.loading}
         />
       ) : request.value === null && !request.error ? (
         <p>This message is unavailable.</p>

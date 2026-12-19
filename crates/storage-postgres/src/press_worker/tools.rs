@@ -3,6 +3,48 @@ use orbit_application::newspaper::ArticleDraft;
 use sha2::{Digest, Sha256};
 
 pub fn permitted(purpose: &str, name: &str) -> bool {
+    if matches!(
+        purpose,
+        "discover"
+            | "research"
+            | "pitch"
+            | "hear"
+            | "assign"
+            | "investigate"
+            | "contacts"
+            | "write"
+            | "first_read"
+            | "proof"
+            | "revise"
+            | "mail"
+    ) {
+        return match name {
+            "handoff" => true,
+            "dispatch" => purpose == "discover",
+            "review_contacts" | "select_contact" => purpose == "contacts",
+            "propose_contact" => matches!(purpose, "investigate" | "mail"),
+            "private_mail" => matches!(purpose, "investigate" | "write" | "mail"),
+            "open_story" => purpose == "investigate",
+            "commission" => purpose == "assign",
+            "list_copy"
+            | "return_copy"
+            | "select_for_edition"
+            | "manage_art"
+            | "review_reader_letters"
+            | "retire_guidance" => purpose == "proof",
+            "file_story" => purpose == "write",
+            "edit_copy" => purpose == "revise",
+            "list_staff" | "read_reader_response" | "read_guidance_history" => {
+                matches!(purpose, "assign" | "proof" | "discover" | "investigate")
+            }
+            "query_history"
+            | "search_observations"
+            | "read_field_guide"
+            | "search_newsroom"
+            | "read_record" => !matches!(purpose, "first_read" | "hear" | "contacts"),
+            _ => false,
+        };
+    }
     let editorial = matches!(purpose, "brief" | "feedback" | "edit");
     if !editorial && !matches!(purpose, "report" | "followup") {
         return false;
@@ -123,8 +165,12 @@ impl PgStore {
         let active:Option<Uuid>=sqlx::query_scalar("SELECT t.id FROM press_turns t JOIN press_staff s ON t.staff=s.id
           JOIN press_production p ON p.id=t.production JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
           WHERE t.lease_token=$1 AND t.id=$2 AND t.lease_until>clock_timestamp() AND NOT t.finished
-          AND NOT p.published AND NOT p.missed AND s.dismissed_at IS NULL FOR UPDATE OF t FOR SHARE OF s")
-            .bind(turn.token).bind(turn.id).fetch_optional(&mut *tx).await.map_err(db_error)?;
+          AND NOT p.published AND NOT p.missed AND NOT p.superseded AND s.dismissed_at IS NULL
+          AND t.purpose=$3 AND t.staff=$4 AND t.production=$5 AND p.generation IS NOT DISTINCT FROM $6
+          AND (p.generation IS NULL OR EXISTS(SELECT FROM press_activation a WHERE (a.universe,a.epoch,a.generation)=(p.universe,p.epoch,p.generation)
+              AND a.enabled AND a.paused IS NULL AND a.first_deadline<=p.deadline FOR SHARE))
+          FOR UPDATE OF t FOR SHARE OF s")
+            .bind(turn.token).bind(turn.id).bind(&turn.purpose).bind(turn.staff).bind(turn.production).bind(turn.generation).fetch_optional(&mut *tx).await.map_err(db_error)?;
         if active.is_none() {
             return Err(StoreError::StaleClaim);
         }
@@ -149,6 +195,18 @@ impl PgStore {
             )));
         }
         let result = match name {
+            "propose_contact" | "review_contacts" | "select_contact" | "private_mail" => {
+                crate::newspaper::contact_tool(&mut tx, turn, now, name, args).await
+            }
+            "dispatch" | "handoff" | "return_copy" => {
+                edition::action(&mut tx, turn, name, args, now).await
+            }
+            "commission" if turn.generation.is_some() => {
+                edition::action(&mut tx, turn, name, args, now).await
+            }
+            "manage_art" if turn.generation.is_some() && args.get("articles").is_none() => {
+                Err(StoreError::Conflict)
+            }
             "await_comment" => Err(StoreError::PressFiling(
                 "Interview replies arrive automatically in the newsroom inbox.".into(),
             )),
@@ -178,8 +236,8 @@ impl PgStore {
             "select_for_edition" => publishing::select(&mut tx, turn, args, now).await,
             "file_story" => file_copy(&mut tx, turn, args, now).await,
             "edit_copy" => edit_copy(&mut tx, turn, args, now).await,
-            "look_up_universe" | "search_observations" => {
-                self.worker_evidence(turn, name, args, now).await
+            "query_history" | "look_up_universe" | "search_observations" => {
+                self.worker_evidence(&mut tx, turn, name, args, now).await
             }
             _ => {
                 self.worker_desk(&mut tx, turn, command_id(turn.id, call), name, args, now)
@@ -400,7 +458,7 @@ async fn edit_copy(
          JOIN press_production p ON p.id=writer.production
          JOIN press_turns editor ON editor.production=p.id
          JOIN press_staff s ON s.id=editor.staff
-         WHERE editor.id=$1 AND s.desk='editor'
+         WHERE editor.id=$1 AND ((p.generation IS NULL AND s.desk='editor') OR (editor.purpose='revise' AND editor.staff=writer.staff AND editor.parent=writer.id))
          AND c.id=$2 AND NOT p.published FOR UPDATE OF p,c",
     )
     .bind(turn.id)
@@ -448,6 +506,12 @@ async fn edit_copy(
     .fetch_one(&mut **tx)
     .await
     .map_err(db_error)?;
+    sqlx::query("UPDATE press_production SET approval=NULL WHERE id=$1 AND $2=ANY(selection)")
+        .bind(turn.production)
+        .bind(id)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
     Ok(json!({"id": id, "revision": revision}))
 }
 
@@ -485,7 +549,7 @@ async fn commission(
         sqlx::query_scalar(
             "INSERT INTO press_production(universe,epoch,deadline,rehearsal)
             SELECT universe,epoch,$2,rehearsal FROM press_production WHERE id=$1
-            ON CONFLICT (universe,epoch,deadline) DO UPDATE SET deadline=excluded.deadline
+            ON CONFLICT (universe,epoch,deadline) WHERE NOT superseded DO UPDATE SET deadline=excluded.deadline
             WHERE NOT press_production.published AND NOT press_production.missed RETURNING id",
         )
         .bind(t.production)

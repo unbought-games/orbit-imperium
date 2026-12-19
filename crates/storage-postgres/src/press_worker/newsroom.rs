@@ -28,6 +28,7 @@ impl PgStore {
                 .transpose()?;
             let mut records:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',r.id,'kind',r.kind,'at',r.at_ms,'revision',r.revision,'data',r.data)
                 FROM press_records r WHERE r.universe=$1 AND r.epoch=$2 AND ($3::text IS NULL OR r.kind=$3)
+                AND (NOT $9 OR r.kind IN ('Tip','Dispute','Reply','Ad','Clipping'))
                 AND ($4::text IS NULL OR strpos(lower(r.data::text),lower($4))>0)
                 AND ($5::bigint IS NULL OR r.at_ms>=$5) AND r.at_ms<$6
                 AND ($7::uuid IS NULL OR (r.at_ms,r.id)<(SELECT c.at_ms,c.id FROM press_records c
@@ -35,7 +36,7 @@ impl PgStore {
                 ORDER BY r.at_ms DESC,r.id DESC LIMIT $8")
                 .bind(t.universe).bind(t.epoch).bind(q.kind.map(|k|k.as_str())).bind(q.text).bind(q.since)
                 .bind(q.until.unwrap_or(i64::MAX).min(now.min(t.deadline).saturating_add(1)))
-                .bind(before).bind(limit+1).fetch_all(&mut **tx).await.map_err(db_error)?;
+                .bind(before).bind(limit+1).bind(t.generation.is_some()).fetch_all(&mut **tx).await.map_err(db_error)?;
             let more = records.len() > limit as usize;
             records.truncate(limit as usize);
             let next = if more {
@@ -47,6 +48,11 @@ impl PgStore {
         }
         if name == "read_record" {
             let kind: DeskKind = arguments("kind", &args["kind"])?;
+            if t.generation.is_some()
+                && matches!(kind, DeskKind::Story | DeskKind::Note | DeskKind::Interview)
+            {
+                return Err(StoreError::NotFound);
+            }
             let record = self.press_record(u, e, kind, uuid(args, "id")?).await?;
             if record.at > now.min(t.deadline) {
                 return Err(StoreError::NotFound);
@@ -99,6 +105,12 @@ impl PgStore {
     /// A bounded digest starts a fresh context. Only the public newsroom record
     /// projection is included; source-account mappings stay outside this boundary.
     pub async fn press_handoff(&self, t: &Turn, known_at: i64) -> Result<Value, StoreError> {
+        if t.generation.is_some() {
+            let mut tx = self.pool.begin().await.map_err(db_error)?;
+            let result = edition::packet(&mut tx, t, known_at).await?;
+            tx.commit().await.map_err(db_error)?;
+            return Ok(result);
+        }
         // Include structured source material. Additional pages and any cited
         // record can be retrieved by ID, without truncating its evidence.
         let records:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('id',id,'kind',kind,'at',at_ms,'revision',revision,'data',data)

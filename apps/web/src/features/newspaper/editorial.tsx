@@ -43,7 +43,7 @@ export function Masthead({
             </span>
           </>
         ) : (
-          <span>Daily newspaper · 12:00 UTC</span>
+          <span>Tue, Thu &amp; Sat · 12:00 UTC</span>
         )}
       </div>
       {advanced && (
