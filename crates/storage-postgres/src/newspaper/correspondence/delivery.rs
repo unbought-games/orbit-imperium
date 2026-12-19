@@ -100,14 +100,23 @@ pub(crate) async fn contact_tool(
     }
     match tool {
         "review_contacts" => {
-            let rows:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('proposal',c.id,'byline',s.byline,
+            let after: Option<Uuid> = parse(args.get("after").unwrap_or(&Value::Null))?;
+            let mut rows:Vec<Value>=sqlx::query_scalar("SELECT jsonb_build_object('proposal',c.id,'byline',s.byline,
                 'player',c.player,'story',c.story,'clipping',c.clipping,'interview',c.interview,'personal',c.personal,
                 'body',c.body) FROM press_contact_proposals c JOIN press_staff s ON c.staff=s.id
                 WHERE c.production=$1 AND c.generation=$2 AND c.decision IS NULL AND c.proposed_at<=$3 AND s.dismissed_at IS NULL
-                ORDER BY c.proposed_at,c.id LIMIT 25")
-                .bind(t.production).bind(generation).bind(at)
+                AND ($4::uuid IS NULL OR (c.proposed_at,c.id)>(SELECT proposed_at,id FROM press_contact_proposals WHERE production=$1 AND id=$4))
+                ORDER BY c.proposed_at,c.id LIMIT 26")
+                .bind(t.production).bind(generation).bind(at).bind(after)
                 .fetch_all(&mut **tx).await.map_err(db_error)?;
-            Ok(json!({"proposals":rows}))
+            let more = rows.len() > 25;
+            rows.truncate(25);
+            let next = if more {
+                rows.last().map(|row| &row["proposal"])
+            } else {
+                None
+            };
+            Ok(json!({"proposals":rows,"next_after":next}))
         }
         "select_contact" => {
             select(
@@ -148,10 +157,14 @@ async fn propose(
         }
     }
     let (id,decision):(Uuid,Option<Value>)=sqlx::query_as(
-        "INSERT INTO press_contact_proposals(production,generation,staff,player,proposed_at,story,clipping,interview,personal,body)
+        "INSERT INTO press_contact_proposals AS old(production,generation,staff,player,proposed_at,story,clipping,interview,personal,body)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
-        ON CONFLICT(production,staff,player,body) DO UPDATE SET body=excluded.body
-        RETURNING id,decision")
+        ON CONFLICT(production,staff,player,body) DO UPDATE SET decision=CASE
+          WHEN (old.story,old.clipping,old.interview,old.personal) IS DISTINCT FROM
+               (excluded.story,excluded.clipping,excluded.interview,excluded.personal)
+          THEN coalesce(old.decision,jsonb_build_object('suppressed','changed_intent')) ELSE old.decision END
+        RETURNING id,CASE WHEN (story,clipping,interview,personal) IS DISTINCT FROM ($6,$7,$8,$9)
+          THEN jsonb_build_object('suppressed','changed_intent') ELSE decision END")
         .bind(t.production).bind(generation).bind(t.staff).bind(c.player).bind(at).bind(c.story)
         .bind(c.clipping).bind(c.interview).bind(c.personal).bind(&c.body)
         .fetch_one(&mut **tx).await.map_err(db_error)?;

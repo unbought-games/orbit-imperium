@@ -92,8 +92,8 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "review_contacts",
-        "Read the current proposals before choosing any. Silence is fine.",
-        object(json!({}), &[]),
+        "Read proposals before choosing any. Pass next_after as after to see the next page. Silence is fine.",
+        object(json!({"after":uuid}), &[]),
     );
     add(
         "select_contact",
