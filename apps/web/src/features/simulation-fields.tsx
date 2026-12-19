@@ -59,11 +59,26 @@ function FieldGroup({
         <>
           {' '}
           <span className={styles.groupSummary}>
-            {formatWholeNumber(summary.total)}{' '}
-            {summary.total === 1n ? 'unit' : 'units'}
-            {summary.unknown > 0 && (
-              <span> · {summary.unknown} not observed; assumed zero</span>
+            {!(
+              fields[0].source === 'Battle' &&
+              summary.unknown &&
+              !summary.total
+            ) && (
+              <>
+                {formatWholeNumber(summary.total)}{' '}
+                {summary.total === 1n ? 'unit' : 'units'}
+              </>
             )}
+            {summary.unknown > 0 &&
+              (fields[0].source === 'Battle' ? (
+                <span>
+                  {' '}
+                  {summary.total ? '· ' : ''}
+                  {summary.unknown} unknown
+                </span>
+              ) : (
+                <span> · {summary.unknown} not observed; assumed zero</span>
+              ))}
             {summary.invalid > 0 && (
               <strong role="alert">
                 {' '}
@@ -147,6 +162,25 @@ function FieldGroup({
   )
 }
 
+function fieldSource(field: SimulationField, value: string) {
+  if (field.source === 'Battle') {
+    if (!value) return 'Unknown'
+    if (field.value === null) return 'Estimate'
+    if (value !== field.value) return `Was ${field.value}`
+    return field.available === undefined ? 'Battle report' : ''
+  }
+  const changed = value !== (field.value ?? '0')
+  if (field.source === 'Report') {
+    if (changed)
+      return `Differs from report${field.value !== null ? ` · was ${field.value}` : ''}`
+    return field.value === null ? 'Not observed' : 'Report'
+  }
+  if (field.source === 'Imported plan') return 'Imported'
+  if (field.source === 'Your research')
+    return changed ? 'Changed' : 'Your research'
+  return ''
+}
+
 function SimulationFieldInput({
   field,
   edits,
@@ -160,26 +194,12 @@ function SimulationFieldInput({
           remaining: 0,
         })
       : null
-  const value = edits[field.key] ?? field.value ?? '0'
+  const battle = field.source === 'Battle'
+  const value = edits[field.key] ?? field.value ?? (battle ? '' : '0')
   const invalid =
     !/^(0|[1-9][0-9]*)$/.test(value || '0') ||
     Number(value) > (field.item ? simulationUnitLimit : 100)
-  const changed =
-    edits[field.key] !== undefined && value !== (field.value ?? '0')
-  const source =
-    field.source === 'Report'
-      ? changed
-        ? `Differs from report${field.value !== null ? ` · was ${field.value}` : ''}`
-        : field.value === null
-          ? 'Not observed'
-          : 'Report'
-      : field.source === 'Imported plan'
-        ? 'Imported'
-        : field.source === 'Your research'
-          ? changed
-            ? 'Changed'
-            : 'Your research'
-          : ''
+  const source = fieldSource(field, value)
   const available = field.available
   const fillAvailable = () => {
     if (available !== undefined) edit({ [field.key]: available })
@@ -190,7 +210,7 @@ function SimulationFieldInput({
       aria-label={`${field.side === 'attacker' ? 'Attacker' : 'Defender'} ${label(field.label)}`}
       aria-invalid={invalid || undefined}
       value={value}
-      placeholder="0"
+      placeholder={battle ? '?' : '0'}
       onChange={(event) => edit({ [field.key]: event.target.value })}
     />
   )
@@ -202,6 +222,7 @@ function SimulationFieldInput({
         <label htmlFor={`simulation-${field.key}`} title={source}>
           {label(field.label)}
         </label>
+        {source && available !== undefined && <small>{source}</small>}
         {available !== undefined ? (
           <Button
             type="button"

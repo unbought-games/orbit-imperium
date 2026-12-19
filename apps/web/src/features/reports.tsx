@@ -9,6 +9,7 @@ import { siteContext } from './tutorial/model'
 import { SiteEncounterReport } from './tutorial/site-report'
 import { ReportAttackButton } from './report-attack-button'
 import { ReportStarButton } from './report-star-button'
+import { canSimulateBattle } from './battle-simulation'
 import { ReportSimulation } from './combat-simulation'
 import { ReportShareControl } from './report-share-control'
 import { useProfileSource } from '../shell/player-profiles-context'
@@ -140,7 +141,12 @@ export function Reports({
               <ReportReaderActions
                 key={detail.header.id}
                 simulation={
-                  detail.payload.kind === 'Espionage' && (
+                  (detail.payload.kind === 'Espionage' ||
+                    (detail.payload.kind === 'Combat' &&
+                      canSimulateBattle(
+                        detail.payload,
+                        model.binding?.player,
+                      ))) && (
                     <ReportSimulation
                       key={detail.header.id}
                       model={model}

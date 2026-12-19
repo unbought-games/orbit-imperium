@@ -1,4 +1,11 @@
-import { installReportReadReceipt, fixtureReportContext, fixtureReportPath } from './fixtures/game'
+import { catalog } from './fixtures/simulation-observation-catalog'
+import {
+  body,
+  matchesFixtureContext,
+  installReportReadReceipt,
+  fixtureReportContext,
+  fixtureReportPath,
+} from './fixtures/game'
 import { mkdirSync } from 'node:fs'
 import { diagnosticScreenshot } from './fixtures/diagnostic-screenshot'
 import { smallCombatObservation } from './fixtures/small-combat-observation'
@@ -201,4 +208,110 @@ test('combat small report preserves layout and contextual navigation', async ({
   await expect(page).toHaveURL(
     /galaxy\?galaxy=2&system=24&position=5&target=moon/,
   )
+})
+
+test('personal combat report opens an editable follow-up and returns to the same reader', async ({
+  page,
+}) => {
+  await installGameFixture(page, {
+    ...combatGame,
+    homeworldId: id(6),
+    bodies: [
+      {
+        ...body,
+        id: id(6),
+        name: 'Home',
+        coordinates: { galaxy: 1, system: 371, position: 11 },
+        inventories: [],
+      },
+      body,
+    ],
+    catalog: [
+      ...catalog,
+      { ...catalog[1], key: { kind: 'Ship', id: 'SmallCargo' } },
+    ],
+  })
+  const endpoint = `/v1/universes/${binding.universe}/combat-simulation`
+  const runs: unknown[] = []
+  await page.route(
+    (url) => url.pathname === endpoint,
+    (route) => {
+      if (route.request().method() !== 'POST') return route.fallback()
+      const { context, inputs } = route.request().postDataJSON()
+      if (!matchesFixtureContext(context)) return route.fallback()
+      runs.push(inputs)
+      return route.fulfill({
+        json: {
+          ...context,
+          profile_hash: 'a'.repeat(64),
+          loot_rules_enabled: true,
+          samples: Array.from({ length: 10 }, () => ({
+            outcome: 'AttackerVictory',
+            rounds: 2,
+            attacker: [
+              { item: { kind: 'Ship', id: 'LightFighter' }, count: 8 },
+            ],
+            defender: [],
+            debris: { metal: '0', crystal: '0', deuterium: '0' },
+            surviving_cargo_capacity: '400000000',
+            estimated_loot: null,
+          })),
+        },
+      })
+    },
+  )
+  await openCombat(page, smallCombatObservation, true)
+  const trigger = page.getByRole('button', {
+    name: 'Simulate combat',
+    exact: true,
+  })
+  await expect(trigger).toBeVisible()
+  await trigger.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Combat simulation' })
+  await expect(dialog).toContainText('Nova Roma [1:372:10]')
+  await expect(dialog).toContainText('Planet [1:371:12]')
+  await expect(
+    dialog.getByRole('button', { name: 'Use all 2 available Small Cargo' }),
+  ).toBeVisible()
+  const fighters = dialog.getByLabel('Attacker Light Fighter', { exact: true })
+  await expect(fighters).toHaveValue('9')
+  await expect(
+    dialog.getByLabel('Defender Rocket Launcher', { exact: true }),
+  ).toHaveValue('4')
+  await fighters.fill('14')
+  expect(runs).toHaveLength(0)
+  await withFixtureResponse(
+    page,
+    (r) =>
+      new URL(r.url()).pathname === endpoint && r.request().method() === 'POST',
+    () => dialog.getByRole('button', { name: 'Simulate', exact: true }).click(),
+  )
+  await expect(
+    dialog.getByRole('region', { name: 'Simulation results' }),
+  ).toContainText('10 Attacker wins')
+  await expect(
+    dialog.getByRole('region', { name: 'Simulation results' }),
+  ).toBeInViewport()
+  expect(runs).toEqual([
+    {
+      attacker: {
+        technology: [0, 0, 0],
+        units: [
+          { item: { kind: 'Ship', id: 'LightFighter' }, count: 14 },
+          { item: { kind: 'Ship', id: 'SmallCargo' }, count: 1 },
+        ],
+      },
+      defender: {
+        technology: [3, 2, 3],
+        units: [{ item: { kind: 'Defense', id: 'RocketLauncher' }, count: 4 }],
+      },
+    },
+  ])
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(trigger).toBeFocused()
+  await expect(page).toHaveURL(reportPath(id(62)))
+  await expect(
+    page.getByRole('button', { name: 'Prepare harvest' }),
+  ).toBeVisible()
 })
