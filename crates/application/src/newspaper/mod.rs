@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 mod copy;
-pub use copy::{PressMention, press_names, press_text};
+pub use copy::{PressMention, press_inline_text, press_names, press_text};
 mod authors;
 pub use authors::*;
 mod attachment;

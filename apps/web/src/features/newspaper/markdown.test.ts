@@ -35,7 +35,7 @@ it('links and marks the first resolved mention only, even across blocks', () => 
   expect(html).toContain(' and Unlisted.')
   expect(html).toMatch(/<blockquote><p><span [^>]+>Red Star<\/span>’s/)
   expect(html).toContain('’s <em>first</em> <strong>win</strong>')
-  expect(printedText(body)).toBe(
+  expect(printedText(body, 'body')).toBe(
     'Red Star vs. Red Star and Unlisted. Red Star’s first win.',
   )
   const plain = renderToStaticMarkup(createElement(ArticleCopy, { body }))
@@ -98,3 +98,13 @@ it('keeps single line breaks and a quoted name adjacent to its punctuation', () 
   expect(html).toContain('First line.<br/>(')
   expect(html.replace(/<[^>]+>/g, '')).toBe('First line.(Red Star) returned.')
 })
+
+it.each(['10. ', '- ', '# '])(
+  'preserves the inline headline prefix %s in titles and quotations',
+  (prefix) => {
+    const headline = prefix + '**Ships** from `Red Star`'
+    const title = prefix + 'Ships from Red Star'
+    expect(printedText(headline)).toBe(title)
+    expect(printedText(headline, 'body')).toBe('Ships from Red Star')
+  },
+)
