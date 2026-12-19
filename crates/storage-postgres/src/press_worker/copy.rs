@@ -31,6 +31,8 @@ pub(super) async fn check_observed_times(
     turn: &Turn,
     draft: &ArticleDraft,
 ) -> Result<(), StoreError> {
+    crate::press_evidence::release::validate(tx, turn.production, std::slice::from_ref(draft))
+        .await?;
     let mut numbers = BTreeSet::new();
     for field in [&draft.headline, &draft.dek, &draft.body] {
         collect_millis(field, &draft.quotes, true, &mut numbers)?;
@@ -51,10 +53,17 @@ pub(super) async fn check_observed_times(
         .filter(|s| s.kind == "Observation")
         .map(|s| s.id)
         .collect();
+    let history: Vec<_> = draft
+        .sources
+        .iter()
+        .filter(|s| s.kind == "History")
+        .map(|s| s.id)
+        .collect();
     let rows: Vec<(i64, Value)> = sqlx::query_as(
-        "SELECT observed_at, facts FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=ANY($3)",
+        "SELECT observed_at, facts FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=ANY($3)
+        UNION ALL SELECT at_ms, facts FROM press_history WHERE universe=$1 AND epoch=$2 AND id=ANY($4)",
     )
-    .bind(turn.universe).bind(turn.epoch).bind(observations)
+    .bind(turn.universe).bind(turn.epoch).bind(observations).bind(history)
     .fetch_all(&mut **tx).await.map_err(db_error)?;
     for (observed_at, facts) in rows {
         reject_time(&numbers, observed_at)?;
@@ -165,6 +174,7 @@ fn citation(text: &str) -> Option<(usize, Vec<SourceRef>)> {
             "Clipping",
             "Ad",
             "Observation",
+            "History",
             "Lookup",
             "ReaderLetter",
         ]

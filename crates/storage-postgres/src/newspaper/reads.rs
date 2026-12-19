@@ -16,6 +16,11 @@ impl PgStore {
         match q.query {
             PressQuery::ArticleFeedback { clipping } => {
                 view.vote = feedback::vote(&mut tx, b, clipping).await?;
+                view.can_message_author = Some(
+                    correspondence::active_author(&mut tx, b, clipping, at)
+                        .await?
+                        .is_some(),
+                );
             }
             PressQuery::Desk {} => {
                 view.placement = player::placement(&mut tx, b, closes_at).await?;
@@ -60,7 +65,7 @@ impl PgStore {
                 if !(1..=50).contains(&limit) || before.is_some_and(|n| n <= 0) {
                     return Err(StoreError::InvalidCursor);
                 }
-                let rows=sqlx::query("SELECT e.id,e.number,e.closes_at,e.edition->>'masthead' AS masthead,e.edition->>'headline' AS headline,coalesce(p.rehearsal,false) AS rehearsal FROM press_editions e LEFT JOIN press_production p ON (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at) JOIN universes u ON u.id=e.universe AND u.epoch=e.epoch WHERE u.id=$1 AND ($2::bigint IS NULL OR number<$2) ORDER BY number DESC LIMIT $3")
+                let rows=sqlx::query("SELECT e.id,e.number,e.closes_at,e.edition->>'masthead' AS masthead,e.edition->>'headline' AS headline,coalesce(p.rehearsal,false) AS rehearsal FROM press_editions e LEFT JOIN press_production p ON NOT p.superseded AND (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at) JOIN universes u ON u.id=e.universe AND u.epoch=e.epoch WHERE u.id=$1 AND ($2::bigint IS NULL OR number<$2) ORDER BY number DESC LIMIT $3")
                     .bind(u.0).bind(before).bind(i64::from(limit)+1).fetch_all(pool).await.map_err(db_error)?;
                 let more = rows.len() > limit as usize;
                 let editions: Vec<_> = rows
@@ -84,7 +89,7 @@ impl PgStore {
             PublicPressQuery::Edition(id) => {
                 let v: Value = sqlx::query_scalar(
                     "SELECT CASE WHEN p.rehearsal THEN e.edition || '{\"rehearsal\":true}'::jsonb ELSE e.edition END
-                      FROM press_editions e LEFT JOIN press_production p ON (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at)
+                      FROM press_editions e LEFT JOIN press_production p ON NOT p.superseded AND (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at)
                       WHERE e.universe=$1 AND e.id=$2",
                 )
                 .bind(u.0)
@@ -174,13 +179,17 @@ async fn inbox(
     if before.is_some_and(|x| x <= 0) {
         return Err(StoreError::InvalidCursor);
     }
-    let rows=sqlx::query("SELECT n.id,n.sequence,n.at_ms,n.read_at IS NOT NULL AS read,
-        CASE n.kind WHEN 'Edition' THEN jsonb_build_object('type','Edition','edition',n.subject,'headline',e.edition->'headline')
-        WHEN 'Clipping' THEN jsonb_build_object('type','Clipping','clipping',n.subject,'edition',r.data->'article'->'edition','headline',r.data->'article'->'headline')
-        WHEN 'Interview' THEN jsonb_build_object('type','Interview','interview',n.subject,'byline',r.data->'byline','question',r.data->'question','deadline',r.data->'deadline','replies',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',s.id,'sent_at',s.at_ms,'body',s.data->'body') ORDER BY s.at_ms,s.id) FROM press_records s WHERE s.universe=n.universe AND s.epoch=n.epoch AND s.kind='Reply' AND s.data->>'interview'=n.subject::text),'[]'::jsonb)) END AS content
-        FROM press_notices n LEFT JOIN press_editions e ON n.kind='Edition' AND e.id=n.subject LEFT JOIN press_records r ON n.kind<>'Edition' AND r.id=n.subject
-        WHERE n.universe=$1 AND n.epoch=$2 AND n.player=$3 AND ($4::bigint IS NULL OR n.sequence<$4) AND (n.archived_at IS NOT NULL)=$5 AND (NOT $6 OR n.read_at IS NULL) ORDER BY n.sequence DESC LIMIT $7")
-        .bind(b.universe.0).bind(b.epoch.0).bind(b.player.0).bind(before).bind(archived).bind(unread_only).bind(i64::from(limit)+1).fetch_all(&mut **tx).await.map_err(db_error)?;
+    let rows = sqlx::query(include_str!("inbox.sql"))
+        .bind(b.universe.0)
+        .bind(b.epoch.0)
+        .bind(b.player.0)
+        .bind(before)
+        .bind(archived)
+        .bind(unread_only)
+        .bind(i64::from(limit) + 1)
+        .fetch_all(&mut **tx)
+        .await
+        .map_err(db_error)?;
     let more = rows.len() > limit as usize;
     let notices = rows
         .into_iter()

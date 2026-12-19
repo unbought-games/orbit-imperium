@@ -1,5 +1,7 @@
 #[path = "newspaper/authors.rs"]
 mod authors;
+#[path = "newspaper/correspondence.rs"]
+mod correspondence;
 #[path = "newspaper/feedback.rs"]
 mod feedback;
 #[path = "newspaper/press_mail.rs"]

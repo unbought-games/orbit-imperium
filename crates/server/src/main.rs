@@ -296,7 +296,7 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
 fn command(args: &[String]) -> Result<&str, Box<dyn Error>> {
     let name = args.get(1).map(String::as_str).unwrap_or("serve");
     match name {
-        "newspaper" => { newspaper_cli::parse(&args[2..])?; Ok(name) },
+        "newspaper" => { if newspaper_cli::operator(&args[2..])?.is_none(){newspaper_cli::parse(&args[2..])?;} Ok(name) },
         "bots" => { bots_cli::parse(args)?; Ok(name) },
         "universe" | "setup" => Ok(name),
         "runtime" => { runtime_cli::parse(args)?; Ok(name) },

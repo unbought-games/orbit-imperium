@@ -38,7 +38,7 @@ fn assignment(brief: &PressArtBrief, model: &str, jpeg: &[u8]) -> Value {
         }
         _ => "Let this specific reporter's biography and habits shape the final line.",
     };
-    json!({"model":model,"store":false,"instructions":format!("{COPY_DESK}\n{beat}"),
+    json!({"model":model,"store":false,"reasoning":{"effort":"high"},"max_output_tokens":4096,"instructions":format!("{COPY_DESK}\n{beat}"),
         "input":[{"role":"user","content":[{"type":"input_text","text":json!({"author":author,"clipping":story}).to_string()},
           {"type":"input_image","image_url":format!("data:image/jpeg;base64,{}",STANDARD.encode(jpeg)),"detail":"auto"}]}],
         "text":{"format":{"type":"json_schema","name":"newspaper_photo_caption","strict":true,"schema":{
@@ -195,6 +195,7 @@ pub(super) async fn write(
     config: &PressConfig,
     brief: &PressArtBrief,
     webp: Vec<u8>,
+    meter: super::Meter<'_>,
 ) -> Result<PhotoCopy, ArtError> {
     let endpoint =
         crate::newsroom::responses_endpoint().map_err(|_| ArtError("press_caption_endpoint"))?;
@@ -211,6 +212,7 @@ pub(super) async fn write(
         "local-press-test"
     };
     send(
+        Some(meter),
         client,
         &endpoint,
         key,
@@ -219,12 +221,13 @@ pub(super) async fn write(
     .await
 }
 async fn send(
+    meter: Option<super::Meter<'_>>,
     client: &ImageClient,
     endpoint: &str,
     key: &str,
     mut payload: Value,
 ) -> Result<PhotoCopy, ArtError> {
-    let first = request_copy(client, endpoint, key, &payload).await;
+    let first = metered_copy(meter, client, endpoint, key, &payload).await;
     let (prior, caption, alt) = match first {
         Ok(copy) => {
             let caption = caption_issue(&copy.caption);
@@ -259,7 +262,7 @@ async fn send(
         .as_array_mut()
         .ok_or(ArtError("press_caption_request_shape"))?
         .push(json!({"role":"user","content":revision.to_string()}));
-    let mut result = request_copy(client, endpoint, key, &payload).await?;
+    let mut result = metered_copy(meter, client, endpoint, key, &payload).await?;
     if let Some(prior) = prior {
         if caption.is_none() {
             result.caption = prior.caption
@@ -274,12 +277,40 @@ async fn send(
     Ok(result)
 }
 
-async fn request_copy(
+async fn metered_copy(
+    meter: Option<super::Meter<'_>>,
     client: &ImageClient,
     endpoint: &str,
     key: &str,
     payload: &Value,
 ) -> Result<PhotoCopy, ArtError> {
+    let reserved = if let Some(m) = meter {
+        Some((
+            m,
+            m.begin(
+                payload["model"]
+                    .as_str()
+                    .ok_or(ArtError("press_caption_model"))?,
+                "caption",
+            )
+            .await?,
+        ))
+    } else {
+        None
+    };
+    let result = request_copy(client, endpoint, key, payload).await;
+    if let Some((m, id)) = reserved {
+        m.finish(id, &result).await?
+    }
+    decode(&result?.0)
+}
+
+async fn request_copy(
+    client: &ImageClient,
+    endpoint: &str,
+    key: &str,
+    payload: &Value,
+) -> Result<(Vec<u8>, Value), ArtError> {
     let mut res = client
         .http
         .post(endpoint)
@@ -303,7 +334,9 @@ async fn request_copy(
         }
         bytes.extend_from_slice(&chunk);
     }
-    decode(&bytes)
+    let mut response: Value =
+        serde_json::from_slice(&bytes).map_err(|_| ArtError("press_caption_output_schema"))?;
+    Ok((bytes, response["usage"].take()))
 }
 
 #[cfg(test)]
@@ -385,6 +418,7 @@ mod tests {
         let server = tokio::spawn(async move { axum::serve(socket, router).await.unwrap() });
         let client = ImageClient::local(&endpoint).unwrap();
         let copy = send(
+            None,
             &client,
             &endpoint,
             "local-press-test",
@@ -454,6 +488,7 @@ mod tests {
         });
         let client = ImageClient::local(&endpoint).unwrap();
         let cass = send(
+            None,
             &client,
             &endpoint,
             "local-press-test",
@@ -466,6 +501,7 @@ mod tests {
         .await
         .unwrap();
         let vera = send(
+            None,
             &client,
             &endpoint,
             "local-press-test",

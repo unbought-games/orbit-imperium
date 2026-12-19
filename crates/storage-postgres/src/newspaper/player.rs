@@ -246,18 +246,18 @@ async fn apply(
             Ok(ad.id)
         }
         PressAction::Reply { interview, body } => {
-            text(&body, 4000)?;
-            let original = record(tx, u, e, DeskKind::Interview, interview).await?;
-            if original.data["player"] != json!(b.player) {
-                return Err(StoreError::NotFound);
-            }
-            let at = at.max(original.at);
-            let author_name = player_name(tx, u, b.player).await?;
-            let id=insert(tx,u,e,DeskKind::Reply,at,json!({"interview":interview,"story":original.data["story"],"staff":original.data["staff"],"player":b.player,"author_name":author_name,"body":body})).await?;
-            sqlx::query("UPDATE press_notices SET read_at=COALESCE(read_at,$2) WHERE kind='Interview' AND subject=$1 AND player=$3")
-                .bind(interview).bind(at).bind(b.player.0).execute(&mut **tx).await.map_err(db_error)?;
-            Ok(id)
+            correspondence::respond(tx, b, interview, at, body, None).await
         }
+        PressAction::Respond {
+            interview,
+            body,
+            on_record,
+        } => correspondence::respond(tx, b, interview, at, body, Some(on_record)).await,
+        PressAction::WriteToAuthor { clipping, body } => {
+            correspondence::write_to_author(tx, b, clipping, at, body).await
+        }
+        PressAction::Decline { interview } => correspondence::decline(tx, b, interview, at).await,
+        PressAction::MutePress { muted } => correspondence::mute(tx, b, muted).await,
         PressAction::ReadNotice { notice } => {
             mark_notice_read(tx, b, notice, at).await?;
             Ok(notice)
@@ -288,7 +288,23 @@ impl PgStore {
             });
         }
         crate::command_window::check(&mut tx, q.command_id).await?;
-        if !matches!(q.action, PressAction::ReadNotice { .. }) {
+        if !matches!(
+            q.action,
+            PressAction::ReadNotice { .. }
+                | PressAction::Decline { .. }
+                | PressAction::MutePress { .. }
+        ) {
+            let intake: Option<bool> = sqlx::query_scalar(
+                "SELECT intake FROM press_activation WHERE universe=$1 AND epoch=$2 FOR SHARE",
+            )
+            .bind(b.universe.0)
+            .bind(b.epoch.0)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(db_error)?;
+            if intake == Some(false) {
+                return Err(StoreError::Conflict);
+            }
             crate::binding::require_gameplay(&mut tx, b.universe, b.player).await?;
         }
         crate::bots::charge(&mut tx, b, "social", q.command_id, true).await?;

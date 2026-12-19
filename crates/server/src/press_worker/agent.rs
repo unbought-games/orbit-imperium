@@ -1,4 +1,8 @@
-use super::{PressConfig, mcp};
+use super::{
+    PressConfig,
+    harness::{self, Assignment, Harness, Session},
+    mcp,
+};
 use orbit_application::UniverseId;
 use orbit_storage_postgres::{PgStore, press_worker::Turn};
 use serde_json::{Value, json};
@@ -50,21 +54,9 @@ impl Runtime {
         universe: UniverseId,
         now: i64,
     ) -> Result<(bool, Option<Turn>), String> {
-        self.store
-            .press_schedule(universe, now)
-            .await
-            .map_err(|e| e.to_string())?;
-        if self
-            .store
-            .press_close_due(universe, now)
-            .await
-            .map_err(|e| e.to_string())?
-        {
-            return Ok((true, None));
-        }
         let turn = self
             .store
-            .press_claim(universe, now)
+            .newsroom_tick(universe, now)
             .await
             .map_err(|e| e.to_string())?;
         Ok((false, turn))
@@ -97,7 +89,16 @@ impl Runtime {
                 .press_handoff(t, now.min(t.deadline))
                 .await
                 .map_err(|e| e.to_string())?;
-            t.history = json!([{"press_at":now,"controlled_clock":controlled,"handoff":orbit_storage_postgres::press_worker::newsroom_view(handoff)}]);
+            let packet = orbit_storage_postgres::press_worker::newsroom_view(handoff);
+            t.history = match self
+                .store
+                .newsroom_continuation(t)
+                .await
+                .map_err(|e| e.to_string())?
+            {
+                Some(prior) => harness::resume(prior, packet),
+                None => json!([{"press_at":now,"controlled_clock":controlled,"handoff":packet}]),
+            };
         }
         // Live MCP calls sample the server clock at execution. In a rehearsal,
         // the operator advances the clock at each invocation, including retries.
@@ -110,7 +111,52 @@ impl Runtime {
                 &self.config.writer_model
             };
             let context = super::prompts::round_context(t, now);
-            let (output, usage, request_id) = self.respond(t, model, &tools, &context).await?;
+            let assignment = Assignment {
+                turn: t,
+                model,
+                tools: &tools,
+                context: &context,
+            };
+            let receipt = if t.generation.is_some() {
+                Some(
+                    self.store
+                        .reserve_round(t, model, &model_request(t, model, &tools, &context)?)
+                        .await
+                        .map_err(|e| e.to_string())?,
+                )
+            } else {
+                None
+            };
+            let response = {
+                let pending = Session.step(&assignment, self);
+                tokio::pin!(pending);
+                loop {
+                    tokio::select! {
+                        result=&mut pending=>break result,
+                        _=tokio::time::sleep(Duration::from_secs(45)),if receipt.is_some()=>{
+                            if self.store.renew_round(t.token).await.is_err(){break Err("press_cancelled".to_owned())}
+                        }
+                    }
+                }
+            };
+            let harness::Response {
+                output,
+                usage,
+                request_id,
+            } = match response {
+                Ok(v) => v,
+                Err(code) => {
+                    if let Some(id) = receipt {
+                        let outcome = harness::outcome(&code);
+                        self.store
+                            .settle_round(id, &json!({"outcome":outcome}))
+                            .await
+                            .map_err(|e| e.to_string())?;
+                        return Err(format!("press_provider_{outcome}"));
+                    }
+                    return Err(code);
+                }
+            };
             t.history[0]["pending_context"] = json!(context);
             let rounds = t.history[0]["provider_requests"].as_u64().unwrap_or(0) + 1;
             t.history[0]["provider_requests"] = json!(rounds);
@@ -132,6 +178,9 @@ impl Runtime {
                 }
             }
             tracing::info!(event="press_model_response",turn=%t.id,desk=%t.desk,request_id,model=%model,round=rounds,input_tokens=usage["input_tokens"].as_u64(),output_tokens=usage["output_tokens"].as_u64(),cached_tokens=details["cached_tokens"].as_u64(),cache_write_tokens=details["cache_write_tokens"].as_u64());
+            if let Some(id) = receipt {
+                self.store.settle_round(id,&json!({"outcome":"complete","output":output,"history":t.history,"usage":usage,"request_id":request_id})).await.map_err(|e|e.to_string())?;
+            }
             t.pending = Some(output);
         }
         self.store
@@ -158,7 +207,10 @@ impl Runtime {
             tool_error |= error;
             results.push(json!({"type":"function_call_output","call_id":call,"output":result}));
         }
-        let finished = results.is_empty();
+        let finished = results.is_empty()
+            || (t.generation.is_some()
+                && !tool_error
+                && output.iter().any(|v| v["name"] == "handoff"));
         let mut entry = json!({"output":output,"tool_results":results,"tool_error":tool_error});
         // A reclaimed response keeps the context of its original provider request.
         if let Some(context) = t.history[0]
@@ -182,7 +234,7 @@ impl Runtime {
         Ok(())
     }
 
-    async fn respond(
+    pub(super) async fn respond(
         &self,
         t: &Turn,
         model: &str,
@@ -199,7 +251,7 @@ impl Runtime {
             .http
             .post(&self.responses)
             .bearer_auth(key)
-            .timeout(Duration::from_secs(110))
+            .timeout(Duration::from_secs(300))
             .json(&request)
             .send()
             .await
@@ -273,6 +325,8 @@ fn provider_failure_detail(body: &Value, key: &str) -> String {
 fn model_request(t: &Turn, model: &str, tools: &[Value], context: &str) -> Result<Value, String> {
     Ok(json!({
         "model": model,
+        "reasoning":{"effort":"high"},
+        "max_output_tokens":16384,
         "prompt_cache_key": t.staff.to_string(),
         "input": inputs(&t.history, &super::prompts::instructions(t), context)?,
         "store": false,
@@ -284,7 +338,7 @@ fn model_request(t: &Turn, model: &str, tools: &[Value], context: &str) -> Resul
     }))
 }
 
-fn has_action_or_message(output: &Value) -> bool {
+pub(super) fn has_action_or_message(output: &Value) -> bool {
     output.as_array().is_some_and(|items| {
         let actionable = items
             .iter()
@@ -333,7 +387,7 @@ fn inputs(history: &Value, instructions: &str, context: &str) -> Result<Vec<Valu
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
 
     #[test]
@@ -358,10 +412,9 @@ mod tests {
         assert!(!has_action_or_message(&json!([{"type":"reasoning"}])));
     }
 
-    #[test]
-    fn next_request_extends_the_entire_previous_input_after_the_clock_and_lineup_change() {
+    pub(in crate::newsroom) fn editor_turn() -> Turn {
         let id = uuid::Uuid::nil();
-        let mut turn = Turn {
+        Turn {
             id,
             production: id,
             universe: id,
@@ -372,6 +425,9 @@ mod tests {
             byline: "Vell".into(),
             persona: "Editor".into(),
             purpose: "edit".into(),
+            generation: None,
+            stage: "writing".into(),
+            instructions: None,
             assignment: String::new(),
             brief: None,
             history: json!([{"handoff":{"assignment":"Edit"}}]),
@@ -379,7 +435,28 @@ mod tests {
             last_failure: None,
             running_order: vec![],
             token: id,
-        };
+        }
+    }
+
+    #[test]
+    fn editor_and_reporters_receive_the_correspondence_brief_before_player_material() {
+        let mut turn = editor_turn();
+        let brief = include_str!("correspondence.md").trim();
+        assert!(!brief.is_empty());
+        for (desk, purpose) in [("editor", "edit"), ("community", "report")] {
+            turn.desk = desk.into();
+            turn.purpose = purpose.into();
+            let request = model_request(&turn, "test", &[], "now").unwrap();
+            let instruction = &request["input"][0];
+            assert_eq!(instruction["role"], "developer");
+            assert!(instruction["content"].as_str().unwrap().contains(brief));
+        }
+    }
+
+    #[test]
+    fn next_request_extends_the_entire_previous_input_after_the_clock_and_lineup_change() {
+        let mut turn = editor_turn();
+        let id = turn.id;
         let tools = super::super::catalog::tools("edit");
         let context = super::super::prompts::round_context(&turn, 1000);
         let first = model_request(&turn, "editor", &tools, &context).unwrap();
