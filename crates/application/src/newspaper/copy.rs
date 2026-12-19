@@ -46,7 +46,19 @@ pub fn press_text(copy: &str) -> String {
 /// Headlines and decks are inline Markdown, even when starting with "10. "
 /// or "# ". Start a paragraph before the copy so block markers stay literal.
 pub fn press_inline_text(copy: &str) -> String {
-    let line = copy.replace(['\r', '\n'], " ");
-    let visible = press_text(&format!(". {line}"));
+    // Keep the original Markdown break until parsing (including a trailing
+    // backslash). Indented continuation lines cannot start a list or heading
+    // inside this paragraph. Whitespace is normalized by press_text.
+    let mut paragraph = String::from(". ");
+    for line in copy.replace("\r\n", "\n").replace('\r', "\n").lines() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        if paragraph.len() > 2 {
+            paragraph.push_str("\n    ");
+        }
+        paragraph.push_str(line);
+    }
+    let visible = press_text(&paragraph);
     visible.strip_prefix(". ").unwrap_or_default().to_owned()
 }
