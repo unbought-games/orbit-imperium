@@ -295,3 +295,88 @@ async fn publishing_a_reader_letter_checks_permission_scope_and_exact_words_and_
     assert!(was_notified(p.inbox(b).await));
     assert!(!was_notified(p.inbox(p.other).await));
 }
+
+#[tokio::test]
+async fn printed_names_follow_edition_time_visibility_and_letters_quote_visible_text() {
+    let p = Press::new().await;
+    let b = p.b;
+    for (account, at, name) in [
+        (b.account, AT, "Pilot"),
+        (b.account, NOON + 1, "Renamed"),
+        (p.other.account, NOON + 2, "Pilot"),
+    ] {
+        sqlx::query("INSERT INTO orbit_name_history(account,observed_at,name) VALUES($1,$2,$3)")
+            .bind(account.0)
+            .bind(at)
+            .bind(name)
+            .execute(&p.pool)
+            .await
+            .unwrap();
+    }
+    let mut story = article("**Cargo**", None);
+    story.body = "The `Pilot` returned *empty*. `Renamed` did not fly.".into();
+    let edition = p
+        .store
+        .publish_press_edition(
+            b.universe,
+            b.epoch,
+            NOON,
+            EditionDraft {
+                masthead: "The Record".into(),
+                figures: vec![],
+                articles: vec![story],
+            },
+        )
+        .await
+        .unwrap();
+    let clipping = edition.articles[0].id;
+    let public = || async {
+        let PublicPressView::Clipping(article) = p
+            .store
+            .press_public(b.universe, PublicPressQuery::Clipping(clipping))
+            .await
+            .unwrap()
+        else {
+            panic!()
+        };
+        article.mentions
+    };
+    assert!(public().await.is_empty());
+    let read = p
+        .store
+        .press_query(PressQueryRequest {
+            context: context(p.other),
+            query: PressQuery::ArticleFeedback { clipping },
+        })
+        .await
+        .unwrap();
+    assert_eq!(read.mentions.len(), 1);
+    assert_eq!(read.mentions[0].player, b.player);
+    assert_eq!(read.mentions[0].name, "Pilot");
+    sqlx::query("UPDATE empire_profiles SET public=true WHERE player=$1")
+        .bind(b.player.0)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    assert_eq!(public().await[0].player, b.player);
+    sqlx::query("INSERT INTO orbit_name_history(account,observed_at,name) VALUES($1,$2,'Pilot')")
+        .bind(p.other.account.0)
+        .bind(AT)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    assert!(public().await.is_empty());
+    p.command(
+        b,
+        AT,
+        PressAction::WriteToEditor {
+            clipping,
+            anonymous: true,
+            passage: Some("The Pilot returned empty.".into()),
+            may_print: false,
+            body: "I noticed this.".into(),
+        },
+    )
+    .await
+    .unwrap();
+}

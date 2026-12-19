@@ -1,3 +1,4 @@
+import { printedText } from './printed-text'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import {
   useCallback,
@@ -19,15 +20,13 @@ import styles from './newspaper.module.css'
 
 type Vote = Extract<Action, { type: 'SetArticleVote' }>['vote']
 
-function useArticleFeedback(clipping: string) {
+export function useArticleFeedback(clipping?: string) {
   const { api } = usePress()!
-  return useRead(
-    useCallback(
-      () => api.query({ type: 'ArticleFeedback', clipping }),
-      [api, clipping],
-    ),
-    true,
+  const read = useCallback(
+    () => api.query({ type: 'ArticleFeedback', clipping: clipping! }),
+    [api, clipping],
   )
+  return useRead(clipping ? read : null, true)
 }
 function ArticleVotes({
   clipping,
@@ -106,10 +105,10 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
     !article.contains(selection.getRangeAt(0).commonAncestorContainer)
   )
     return null
-  const value = selection.toString().trim()
+  const value = selection.toString().replace(/\s+/g, ' ').trim()
   if (!value || Array.from(value).length > 1000) return null
   return [story.headline, story.dek, story.body].some((field) =>
-    field?.includes(value),
+    printedText(field).includes(value),
   )
     ? value
     : null
@@ -117,16 +116,17 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
 
 export function ReaderFeedback({
   ref,
+  read: feedback,
   story,
   universe,
   children,
 }: {
+  read: ReturnType<typeof useArticleFeedback>
   ref: RefObject<HTMLElement | null>
   story: Clipping
   universe: string
   children: ReactNode
 }) {
-  const feedback = useArticleFeedback(story.id)
   const [panel, setPanel] = useState<'editor' | 'writer' | null>(null)
   const open = panel === 'editor'
   const personal = panel === 'writer'

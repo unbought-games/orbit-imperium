@@ -117,3 +117,33 @@ export function PlayerName({
     </>
   )
 }
+
+/** Printed names stay as published, even when the linked empire changes
+ * its name, affiliation or supporter status. Also works outside a session. */
+export function PrintedPlayerName({
+  player,
+  name,
+  insignia,
+  className,
+}: {
+  player: string
+  name: string
+  insignia?: import('../adapters/insignias').InsigniaAppearance
+  className: string
+}) {
+  return (
+    <a
+      className={className}
+      href={`/profiles/empire/${encodeURIComponent(player)}`}
+    >
+      {insignia ? (
+        <SupporterIdentity
+          name={name}
+          mark={<EmpireInsignia appearance={insignia} size="inline" />}
+        />
+      ) : (
+        name
+      )}
+    </a>
+  )
+}

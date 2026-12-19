@@ -183,6 +183,7 @@ async fn print_article(
     let recipients = prepare_print_article(tx, u, e, at, &mut a).await?;
     let credit = authors::resolve_credit(tx, u, e, at, &a).await?;
     let article = Clipping {
+        mentions: Vec::new(),
         author_id: credit.staff.or(credit.house),
         id: Uuid::new_v4(),
         edition,

@@ -1,3 +1,4 @@
+import { InlineCopy } from './markdown'
 import { useCallback } from 'react'
 import { readCorrections } from '../../adapters/newspaper'
 import { PressLink, PressProblem } from './controls'
@@ -45,10 +46,12 @@ export function PublishedCorrections({
         {corrections.value.map(({ id, headline }) => (
           <li key={id}>
             {publicReader ? (
-              <a href={clippingPath(universe, id)}>{headline}</a>
+              <a href={clippingPath(universe, id)}>
+                <InlineCopy>{headline}</InlineCopy>
+              </a>
             ) : (
               <PressLink search={{ section: 'article', clipping: id }}>
-                {headline}
+                <InlineCopy>{headline}</InlineCopy>
               </PressLink>
             )}
           </li>

@@ -1,3 +1,4 @@
+import { printedText } from './printed-text'
 import { useCallback, useEffect } from 'react'
 import { readClipping, readEdition } from '../../adapters/newspaper'
 import { LoadingRegion } from '../../ui/loading-region'
@@ -21,7 +22,10 @@ export function PublicClipping({
   initial?: PrintedClipping
 }) {
   const story = useRead(
-    useCallback(() => readClipping(universe, id), [universe, id]),
+    useCallback(
+      () => readClipping(universe, id, { publicMentions: true }),
+      [universe, id],
+    ),
     true,
     initial?.story,
   )
@@ -34,7 +38,8 @@ export function PublicClipping({
   )
   useEffect(() => {
     if (story.value && edition.value)
-      document.title = story.value.headline + ' · ' + edition.value.masthead
+      document.title =
+        printedText(story.value.headline) + ' · ' + edition.value.masthead
   }, [story.value, edition.value])
   return (
     <main className={styles.publicPage}>
