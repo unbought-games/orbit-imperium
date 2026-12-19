@@ -263,6 +263,12 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
             drain_rx.clone(),
         )))
     });
+    let _mobilization = serve.role.runs_worker().then(|| {
+        BackgroundTask(tokio::spawn(crate::mobilization::worker(
+            store.clone(),
+            drain_rx.clone(),
+        )))
+    });
     let _referendum = serve.role.runs_worker().then(|| {
         BackgroundTask(tokio::spawn(crate::referendum::worker(
             store.clone(),

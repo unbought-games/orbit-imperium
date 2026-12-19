@@ -5,6 +5,10 @@ use uuid::Uuid;
 #[serde(tag = "type", deny_unknown_fields)]
 pub enum SalvageAction {
     Briefing,
+    Mobilize {
+        planet: Uuid,
+        quote: Uuid,
+    },
     Referendum {
         round: ReserveRound,
         choice: ReserveChoice,
