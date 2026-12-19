@@ -163,6 +163,15 @@ fn article_body(
 mod tests {
     use super::*;
     #[test]
+    fn inline_breaks_keep_markers_and_only_literal_backslashes() {
+        assert_eq!(
+            press_inline_text("10. **Ships**\\\r\n- from `Pilot`"),
+            "10. Ships - from Pilot"
+        );
+        assert_eq!(press_inline_text("First\\\\\n# Next"), "First\\ # Next");
+        assert_eq!(press_inline_text("`A\\\nB`"), "A\\ B");
+    }
+    #[test]
     fn shared_document_contains_the_complete_printed_article_before_javascript_runs() {
         let u = Uuid::new_v4();
         let clipping = Clipping {

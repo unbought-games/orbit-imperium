@@ -473,7 +473,7 @@ async fn every_named_pilot_is_linkable_and_numbered_headlines_can_be_quoted() {
     SELECT gen_random_uuid(), p.id,$3,$4,'Test',n.name,$2,true FROM profiles p JOIN names n USING(account)")
         .bind(b.universe.0.to_string()).bind(AT).bind(b.universe.0).bind(b.epoch.0)
         .execute(&p.pool).await.unwrap();
-    let mut story = article("10. **Ships** from `Pilot 1`", None);
+    let mut story = article("10. **Ships**\\\nfrom `Pilot 1`", None);
     story.body = (1..=51)
         .map(|i| format!("`Pilot {i}`"))
         .collect::<Vec<_>>()
