@@ -1,3 +1,4 @@
+import { staffPortrait } from '../newspaper/staff-portrait'
 import { useGameScreen } from '../../shell/screen-context'
 import { routeTarget } from '../../shell/route-target'
 import { Link } from '../../ui/link'
@@ -31,6 +32,8 @@ export function MailRow({
 }) {
   const { model, universeName, body } = useGameScreen()
   const exactTime = new Date(item.at).toLocaleString()
+  const portrait =
+    item.kind === 'notice' && item.byline ? staffPortrait(item.byline) : null
   const Icon = item.icon
   const scan = item.kind === 'report' && item.header.kind === 'Espionage'
   const subject =
@@ -72,12 +75,15 @@ export function MailRow({
           />
         </label>
       ) : (
-        <span aria-hidden="true" className={styles.mark} data-tone={item.tone}>
-          {item.kind === 'conversation' ? (
-            Array.from(item.title.trim())[0]?.toLocaleUpperCase()
-          ) : (
-            <Icon size={16} />
-          )}
+        <span
+          aria-hidden="true"
+          className={styles.mark}
+          data-tone={item.tone}
+          data-portrait={portrait ? true : undefined}
+        >
+          {item.kind === 'conversation'
+            ? Array.from(item.title.trim())[0]?.toLocaleUpperCase()
+            : (portrait ?? <Icon size={16} />)}
         </span>
       )}
       <div className={styles.rowBody}>

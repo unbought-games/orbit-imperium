@@ -435,6 +435,13 @@
   .row .typeLabel {
     display: none;
   }
+  .row .mark[data-portrait] {
+    display: grid;
+    position: absolute;
+    inset-inline-end: max(10px, env(safe-area-inset-right));
+    inset-block-start: 26px;
+    border-radius: 50%;
+  }
   .row[data-unread='true']::before {
     left: 5px;
     top: 21px;

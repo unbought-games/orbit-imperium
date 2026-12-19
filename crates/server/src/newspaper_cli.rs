@@ -3,7 +3,9 @@ use chrono::DateTime;
 use orbit_application::UniverseId;
 use orbit_storage_postgres::PgStore;
 
-pub const HELP: &str = "orbit newspaper run --universe UUID --at RFC3339 [--step]
+pub const HELP: &str = "orbit newspaper status UUID
+orbit newspaper configure UUID < activation.json
+orbit newspaper run --universe UUID --at RFC3339 [--step]
 
 Give each due newsroom session one model round in a development universe at the specified time.
 Run before the deadline to report and save the lineup. At 12:00 UTC the press closes the edition.
@@ -17,13 +19,24 @@ pub fn configured(get: impl Fn(&str) -> Option<String>) -> Option<PressConfig> {
     };
     let mut config = PressConfig::new(
         read("ORBIT_PRESS_OPENAI_API_KEY")?,
-        read("ORBIT_PRESS_EDITOR_MODEL").unwrap_or_else(|| "gpt-6.1-terra".into()),
-        read("ORBIT_PRESS_WRITER_MODEL").unwrap_or_else(|| "gpt-6-luna".into()),
+        read("ORBIT_PRESS_EDITOR_MODEL").unwrap_or_else(|| "gpt-6.3-astra".into()),
+        read("ORBIT_PRESS_WRITER_MODEL").unwrap_or_else(|| "gpt-6.3-astra".into()),
     );
     if let Some(model) = read("ORBIT_PRESS_IMAGE_MODEL") {
         config.image_model = model
     }
     Some(config)
+}
+
+pub fn operator(args: &[String]) -> Result<Option<UniverseId>, String> {
+    match args {
+        [verb, id] if matches!(verb.as_str(), "status" | "configure") => id
+            .parse()
+            .map(UniverseId)
+            .map(Some)
+            .map_err(|_| HELP.into()),
+        _ => Ok(None),
+    }
 }
 
 pub fn parse(args: &[String]) -> Result<(UniverseId, i64, bool), String> {
@@ -44,6 +57,24 @@ pub fn parse(args: &[String]) -> Result<(UniverseId, i64, bool), String> {
 }
 
 pub async fn run(store: PgStore, args: &[String]) -> Result<(), String> {
+    if let Some(u) = operator(args)? {
+        if args[0] == "configure" {
+            let settings = serde_json::from_reader(std::io::stdin().lock())
+                .map_err(|_| "Invalid newsroom settings")?;
+            store
+                .configure_newsroom(u, settings, chrono::Utc::now().timestamp_millis())
+                .await
+                .map_err(|_| "Newsroom configuration rejected")?;
+        }
+        println!(
+            "{}",
+            store
+                .newsroom_status(u)
+                .await
+                .map_err(|_| "Newsroom status unavailable")?
+        );
+        return Ok(());
+    }
     let (universe, at, single_step) = parse(args)?;
     let config = configured(|name| std::env::var(name).ok())
         .ok_or("Set ORBIT_PRESS_OPENAI_API_KEY to run the newsroom.")?;
@@ -62,6 +93,31 @@ pub async fn run(store: PgStore, args: &[String]) -> Result<(), String> {
         return Err("The controlled press clock requires a development universe. Use ./orbit newspaper in your local playground.".into());
     }
     let store = store.with_newspaper_enabled(true);
+    let status = store
+        .newsroom_status(universe)
+        .await
+        .map_err(|e| e.to_string())?;
+    if !status["activation"].is_null() {
+        if !local
+            || !store
+                .press_development_universe(universe)
+                .await
+                .map_err(|e| e.to_string())?
+            || status["activation"]["delivery"] != false
+            || status["activation"]["art"] != false
+        {
+            return Err("Activated issue rehearsal requires an isolated local development universe with delivery and art disabled.".into());
+        }
+        newsroom::local_issue(store.clone(), config, universe, at).await?;
+        println!(
+            "{}",
+            store
+                .newsroom_status(universe)
+                .await
+                .map_err(|e| e.to_string())?
+        );
+        return Ok(());
+    }
     let run = newsroom::run_at(store.clone(), config, universe, at, single_step).await?;
     let deadline = DateTime::from_timestamp_millis(run.deadline)
         .ok_or("Invalid newsroom deadline")?

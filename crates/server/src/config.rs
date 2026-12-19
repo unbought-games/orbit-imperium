@@ -164,7 +164,8 @@ mod universe_config_tests {
     fn separate_art_worker_uses_the_installed_catalog_and_public_profile_client() {
         let config = ServeConfig::parse(|key| match key {
             "ORBIT_ROLE" => Some("worker".into()),
-            "ORBIT_PRESS_OPENAI_API_KEY" => Some("test-newsroom".into()),
+            "ORBIT_NEWSROOM_KEY" => Some("test-newsroom".into()),
+            "ORBIT_NEWSROOM_READ" => Some("1".into()),
             "ORBIT_COSMETIC_ACCESS" => Some("supporter".into()),
             "ORBIT_OIDC_ISSUER" => Some("https://accounts.unbought.games/api/auth".into()),
             "ORBIT_ACCOUNTS_PROFILE_CREDENTIAL" => Some("profile-secret".into()),
@@ -233,6 +234,7 @@ impl RuntimeRole {
 pub struct ServeConfig {
     pub mcp_enabled: bool,
     pub newspaper: Option<crate::newsroom::PressConfig>,
+    pub newspaper_read: bool,
     pub media_limits: orbit_application::AllianceMediaLimits,
     pub asset_store: Option<orbit_storage_assets::AssetConfig>,
     pub cosmetic_catalog: Option<String>,
@@ -402,7 +404,15 @@ impl ServeConfig {
         {
             return Err("Official Orbit requires the Unbought issuer".into());
         }
-        let newspaper = crate::newspaper_cli::configured(get);
+        let newspaper_read = get("ORBIT_NEWSROOM_READ").as_deref() == Some("1");
+        let newspaper = if role.runs_worker() && newspaper_read {
+            crate::newspaper_cli::configured(|key| match key {
+                "ORBIT_PRESS_OPENAI_API_KEY" => get("ORBIT_NEWSROOM_KEY"),
+                _ => get(key),
+            })
+        } else {
+            None
+        };
         let needs_art = api || newspaper.is_some();
         let profiles = if needs_art {
             match get("ORBIT_ACCOUNTS_PROFILE_CREDENTIAL") {
@@ -488,6 +498,7 @@ impl ServeConfig {
                 _ => return Err("ORBIT_MCP_ENABLED must be true or false".into()),
             },
             newspaper,
+            newspaper_read,
             media_limits,
             asset_store,
             cosmetic_catalog,

@@ -82,6 +82,21 @@ pub enum PressAction {
         interview: Uuid,
         body: String,
     },
+    Respond {
+        interview: Uuid,
+        body: String,
+        on_record: bool,
+    },
+    Decline {
+        interview: Uuid,
+    },
+    MutePress {
+        muted: bool,
+    },
+    WriteToAuthor {
+        clipping: Uuid,
+        body: String,
+    },
     ReadNotice {
         notice: Uuid,
     },
@@ -103,6 +118,8 @@ pub struct PressReceipt {
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PressView {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub can_message_author: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vote: Option<ArticleVote>,
     pub closes_at: i64,
@@ -135,6 +152,18 @@ pub enum NoticeContent {
         question: String,
         deadline: i64,
         replies: Vec<PressReply>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        author_id: Option<Uuid>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        clipping: Option<Uuid>,
+        #[serde(default)]
+        personal: bool,
+        #[serde(default)]
+        from_player: bool,
+        #[serde(default)]
+        declined: bool,
+        #[serde(default)]
+        muted: bool,
     },
     Edition {
         edition: Uuid,
@@ -148,6 +177,10 @@ pub enum NoticeContent {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PressReply {
+    #[serde(default)]
+    pub personal: bool,
+    #[serde(default)]
+    pub from_writer: bool,
     pub id: Uuid,
     pub sent_at: i64,
     pub body: String,
@@ -215,9 +248,13 @@ pub struct PressFigure {
 }
 pub const PRESS_DAY_MS: i64 = 86_400_000;
 pub fn next_press_time(at: i64) -> i64 {
-    (at - PRESS_DAY_MS / 2).div_euclid(PRESS_DAY_MS) * PRESS_DAY_MS
-        + PRESS_DAY_MS
-        + PRESS_DAY_MS / 2
+    // Unix day zero was Thursday. The cutoff belongs to the issue closing
+    // at noon, while the next placement after close belongs to a later slot.
+    let mut day = (at - PRESS_DAY_MS / 2).div_euclid(PRESS_DAY_MS) + 1;
+    while !matches!(day.rem_euclid(7), 0 | 2 | 5) {
+        day += 1;
+    }
+    day * PRESS_DAY_MS + PRESS_DAY_MS / 2
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

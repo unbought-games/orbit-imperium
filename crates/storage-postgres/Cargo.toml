@@ -26,6 +26,7 @@ hex.workspace = true
 thiserror.workspace = true
 sqlx.workspace = true
 tokio.workspace = true
+rusqlite = { version = "=0.32.1", features = ["bundled", "hooks", "limits", "extra_check"] }
 
 [dev-dependencies]
 orbit-storage-assets.workspace = true

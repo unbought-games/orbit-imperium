@@ -1,3 +1,4 @@
+import { conversationSummary } from '../newspaper/correspondence'
 import { compareReportValues, reportMetric, reportTie } from '../report-triage'
 import type { ReportListOptions } from '../report-list-options'
 import type { MailScope } from './mail-folders'
@@ -63,21 +64,21 @@ export function mailItems(
   const newspaper = (mailbox?.pressNotices ?? []).map((notice) => ({
     kind: 'notice' as const,
     id: notice.id,
-    title:
-      notice.type === 'Interview' ? 'Request for comment' : notice.headline,
-    label:
-      notice.type === 'Interview'
-        ? 'Interview'
-        : notice.type === 'Edition'
-          ? 'Newspaper edition'
-          : 'Newspaper clipping',
-    preview:
-      notice.type === 'Interview'
-        ? notice.byline + ' · ' + notice.question
-        : notice.type === 'Edition'
-          ? 'A new edition is in print.'
-          : 'A clipping from the newsroom.',
-    at: notice.created_at,
+    byline: notice.type === 'Interview' ? notice.byline : undefined,
+    ...(notice.type === 'Interview'
+      ? conversationSummary(notice)
+      : {
+          title: notice.headline,
+          label:
+            notice.type === 'Edition'
+              ? 'Newspaper edition'
+              : 'Newspaper clipping',
+          preview:
+            notice.type === 'Edition'
+              ? 'A new edition is in print.'
+              : 'A clipping from the newsroom.',
+          at: notice.created_at,
+        }),
     unread: !notice.read,
     icon: Newspaper,
     tone: 'newspaper',

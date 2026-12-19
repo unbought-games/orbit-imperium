@@ -6,6 +6,7 @@ import { ErrorDetails } from '../../ui/error-details'
 import { Button } from '../../ui/button'
 import { mailCondition } from '../social/mail-problem'
 import type { PressSearch } from './model'
+import { revealComposer } from './composer-focus'
 import styles from './newspaper.module.css'
 export function PressLink({
   search = {},
@@ -44,6 +45,7 @@ export function PressProblem({
         </Button>
       )}
       <ErrorDetails
+        onOpen={revealComposer}
         report={[
           'PRESS_' + operation.toUpperCase().replaceAll(' ', '_'),
           'Operation: ' + operation,
