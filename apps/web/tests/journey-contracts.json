@@ -470,7 +470,7 @@
     "titlePath": [
       "one-click espionage stays in Galaxy, reserves one departure and tracks the outbound and return legs"
     ],
-    "risk": "One Spy activation on the map must reserve one departure, publish its HUD feedback and reconcile outbound, returning and completed legs without leaving the system."
+    "risk": "Dismissing a Galaxy menu over Spy must leave Spy available. One intentional Spy activation on the map must reserve one departure, publish its HUD feedback and reconcile outbound, returning and completed legs without leaving the system."
   },
   {
     "file": "galaxy-cards.spec.ts",

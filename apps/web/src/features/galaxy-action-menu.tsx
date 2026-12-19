@@ -124,6 +124,8 @@ export function GalaxyActionMenu({
           }
         />
         <Menu.Portal>
+          {/* Consume outside presses without locking the page or firing Spy. */}
+          <Menu.Backdrop className={styles.menuBackdrop} />
           <Menu.Positioner
             sideOffset={4}
             align={triggerElement ? 'start' : 'end'}
