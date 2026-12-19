@@ -229,6 +229,17 @@ async fn historical_leads_never_fan_out_and_all_desks_share_two_deliveries_acros
     d.delivery(true).await;
     assert_eq!(d.select(&expired).await["suppressed"], "activation_changed");
 
+    let text = "An update from the convoy.";
+    let pending = d.note(&d.pip, one, text, None).await;
+    d.review().await;
+    assert_eq!(d.note(&d.pip, one, text, None).await, pending);
+    assert_eq!(
+        d.note(&d.pip, one, text, Some(old)).await["suppressed"],
+        "changed_intent"
+    );
+    assert_eq!(d.select(&pending).await["suppressed"], "changed_intent");
+    assert_eq!(d.counts().await, (0, 0, 0));
+
     let prior = d.note(&d.pip, legacy, note, None).await;
     let opt_out = d.note(&d.pip, muted, note, None).await;
     let (first, collision, second, third) = tokio::join!(
@@ -237,7 +248,20 @@ async fn historical_leads_never_fan_out_and_all_desks_share_two_deliveries_acros
         d.note(&d.pip, two, note, None),
         d.note(&d.vera, three, note, None)
     );
-    d.review().await;
+    sqlx::query("INSERT INTO press_contact_proposals(production,generation,staff,player,proposed_at,personal,body)
+         SELECT p.id,p.generation,$2,gen_random_uuid(),$3,true,'A different lead' FROM press_production p CROSS JOIN generate_series(1,25)
+         WHERE p.id=$1").bind(d.editor.production).bind(p.pip).bind(LIVE-1).execute(&p.pool).await.unwrap();
+    let page = d.call(&d.editor, "review_contacts", json!({})).await;
+    assert_eq!(page["proposals"].as_array().unwrap().len(), 25);
+    let more = d
+        .call(
+            &d.editor,
+            "review_contacts",
+            json!({"after":page["next_after"]}),
+        )
+        .await;
+    assert_eq!(more["proposals"].as_array().unwrap().len(), 6);
+    assert!(more["next_after"].is_null());
     assert_eq!(d.select(&prior).await["suppressed"], "already_contacted");
     assert_eq!(d.select(&opt_out).await["suppressed"], "muted");
     assert_eq!(d.counts().await, (0, 0, 0));
