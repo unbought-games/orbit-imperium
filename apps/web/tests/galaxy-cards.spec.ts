@@ -427,6 +427,17 @@ test('one-click espionage stays in Galaxy, reserves one departure and tracks the
   const spy = target.getByRole('button', {
     name: /^(Spy on|Probe requested for) /,
   })
+  // Dismissing a Galaxy menu over Spy must not spend a probe. The held
+  // quote keeps Spy disabled if the outside press reaches the button.
+  await expect(spy).toBeEnabled()
+  await actions(page, 2).press('Enter')
+  const menu = page.getByRole('menu', { name: 'Missions to [1:371:2]' })
+  await expect(menu).toBeVisible()
+  const box = (await spy.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(menu).toBeHidden()
+  await expect(spy).toBeEnabled()
+
   await spy.evaluate((button) => {
     ;(button as HTMLButtonElement).click()
     ;(button as HTMLButtonElement).click()
