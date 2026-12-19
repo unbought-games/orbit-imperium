@@ -49,6 +49,11 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  .deadline {
+    display: grid;
+    justify-items: start;
+  }
+  .context,
   .muted {
     margin-right: 6rem;
   }

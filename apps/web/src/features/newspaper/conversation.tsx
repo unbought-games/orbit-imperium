@@ -21,7 +21,12 @@ export function ConversationHeading({
   notice: Correspondence
   label: string
 }) {
-  if (!notice.from_player || !notice.author_id) return label
+  if (
+    !notice.from_player ||
+    !notice.author_id ||
+    notice.replies.some((item) => item.from_writer)
+  )
+    return label
   return (
     <PressLink
       className={styles.contact}
@@ -66,7 +71,11 @@ function History({ notice }: Pick<Props, 'notice'>) {
           own={!message.from_writer}
           recipient={
             message.from_writer
-              ? 'you'
+              ? message.id === notice.id
+                ? 'you'
+                : message.personal
+                  ? 'you · Personal note'
+                  : 'you · Request for comment'
               : byline + (message.personal ? ' · Personal' : ' · On the record')
           }
           at={message.sent_at}
@@ -80,8 +89,8 @@ function History({ notice }: Pick<Props, 'notice'>) {
             Read related clipping
           </PressLink>
         )}
-        <span>
-          Press time · <Timestamp value={notice.deadline} defaultView="local" />
+        <span className={styles.deadline}>
+          Press time <Timestamp value={notice.deadline} defaultView="local" />
         </span>
         <span>Late replies can inform a follow-up.</span>
       </div>
