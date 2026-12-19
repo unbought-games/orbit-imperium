@@ -7,9 +7,9 @@ SELECT n.id,n.sequence,n.at_ms,n.read_at IS NOT NULL AS read,
         'author_id',coalesce(t.staff,(r.data->>'staff')::uuid),
         'byline',coalesce(a.byline,r.data->>'byline'),
         'question',coalesce(t.body,r.data->>'question'),
-        'deadline',coalesce(t.deadline,(r.data->>'deadline')::bigint),
+        'deadline',coalesce(follow.deadline,t.deadline,(r.data->>'deadline')::bigint),
         'personal',t.id IS NOT NULL,'from_player',coalesce(t.from_player,false),
-        'clipping',coalesce(t.clipping,(r.data->>'clipping')::uuid),
+        'clipping',coalesce(follow.clipping,t.clipping,(r.data->>'clipping')::uuid),
         'declined',n.declined_at IS NOT NULL,
         'muted',EXISTS(SELECT FROM press_mutes WHERE universe=$1 AND epoch=$2 AND player=$3),
         'replies',COALESCE((SELECT jsonb_agg(jsonb_build_object('id',h.id,'sent_at',h.at_ms,
@@ -31,6 +31,12 @@ LEFT JOIN press_records r ON n.kind<>'Edition' AND r.id=n.subject AND r.universe
 LEFT JOIN press_personal_threads t ON n.kind='Interview' AND t.id=n.subject
     AND t.universe=$1 AND t.epoch=$2 AND t.player=$3
 LEFT JOIN press_staff a ON a.id=t.staff
+LEFT JOIN LATERAL (
+    SELECT p.deadline,c.clipping FROM press_contact_proposals c JOIN press_production p ON p.id=c.production
+    WHERE n.kind='Interview' AND c.thread=n.subject AND c.interview=n.subject
+      AND c.player=n.player AND c.sent_at IS NOT NULL AND p.universe=n.universe AND p.epoch=n.epoch
+    ORDER BY c.sent_at DESC,c.id DESC LIMIT 1
+) follow ON true
 WHERE n.universe=$1 AND n.epoch=$2 AND n.player=$3 AND ($4::bigint IS NULL OR n.sequence<$4)
   AND (n.archived_at IS NOT NULL)=$5 AND (NOT $6 OR n.read_at IS NULL)
 ORDER BY n.sequence DESC LIMIT $7

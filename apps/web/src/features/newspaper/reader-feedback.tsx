@@ -195,7 +195,9 @@ export function ReaderFeedback({
               Write to the editor
             </Button>
             {story.author_id &&
-              (feedback.value?.can_message_author || personal) && (
+              (feedback.value?.can_message_author ||
+                personal ||
+                !!note.trim()) && (
                 <Button
                   ref={writer}
                   type="button"
@@ -229,7 +231,7 @@ export function ReaderFeedback({
           className={styles.letterForm}
           onSubmit={async (e) => {
             e.preventDefault()
-            if (!note.trim()) return
+            if (!note.trim() || !feedback.value?.can_message_author) return
             if (
               await noteAction.send({
                 type: 'WriteToAuthor',
@@ -268,7 +270,11 @@ export function ReaderFeedback({
             <PressProblem
               operation="Send personal note"
               error={noteAction.error}
-              message="Delivery wasn’t confirmed. Check that the author is still on staff before retrying."
+              message={
+                feedback.value?.can_message_author
+                  ? 'Delivery wasn’t confirmed. Your note is here to retry.'
+                  : 'Delivery wasn’t confirmed. You can copy your draft.'
+              }
             />
           ) : null}
           <Button

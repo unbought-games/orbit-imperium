@@ -519,4 +519,21 @@ async fn only_a_substantive_answer_permits_one_follow_up_and_only_explicit_conse
             .await
             .unwrap();
     assert!(retired);
+    // The current delivery owns the deadline and related story even if the
+    // player started the conversation in an earlier issue.
+    sqlx::query("UPDATE press_personal_threads SET deadline=$2,clipping=NULL WHERE id=$1")
+        .bind(thread)
+        .bind(CLOSE)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO press_contact_proposals(production,generation,staff,player,proposed_at,clipping,interview,personal,body,decision,sent_at,thread)
+        SELECT id,generation,$2,$3,$4,$5,$6,false,'I am reporting on the convoy. What happened?', '{\"delivered\":true}', $4,$6 FROM press_production WHERE id=$1")
+        .bind(fresh.production).bind(p.vera).bind(b.player.0).bind(at+4).bind(clipping).bind(thread)
+        .execute(&p.pool).await.unwrap();
+    let inbox = p.inbox(b).await;
+    let updated=inbox.notices.iter().find(|item|matches!(item.content,NoticeContent::Interview{interview,..} if interview==thread)).unwrap();
+    assert!(
+        matches!(updated.content,NoticeContent::Interview{deadline,clipping:Some(story),..} if deadline==next_press_time(CLOSE) && story==clipping)
+    );
 }
