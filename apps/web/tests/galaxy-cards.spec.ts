@@ -529,6 +529,29 @@ function harvestTerms(intent: components['schemas']['FleetIntent4']) {
   return { intent, profile_hash: 'a'.repeat(64), terms_hash: 'b'.repeat(64), distance: 1000, speeds: [['Recycler', '2000']], duration_ms: 120000, fuel: '1000000', capacity: '60000000000', maximum_payload: '60000000000', slot_limit: '3' }
 }
 
+test('Dispatch scrolls after dismissing Harvest and choosing Attack in Galaxy', async ({
+  page,
+}) => {
+  await setupHarvest(page)
+  const sheet = await openHarvest(page)
+  await sheet.getByRole('button', { name: 'Dismiss sheet' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(actions(page, 2)).toBeFocused()
+
+  await actions(page, 2).press('Enter')
+  const attack = page.getByRole('menuitem', { name: 'Attack', exact: true })
+  await withGalaxyResponse(page, () => attack.click())
+  await expect(page.getByRole('radio', { checked: true })).toHaveValue('Attack')
+
+  // Programmatic scrolling can reach controls even with a leaked document lock.
+  const review = page.getByRole('button', { name: 'Review fleet' })
+  await expect(review).toBeVisible()
+  await expect(review).not.toBeInViewport()
+  await page.mouse.move(195, 400)
+  await page.mouse.wheel(0, 3000)
+  await expect(review).toBeInViewport({ ratio: 1 })
+})
+
 test('mobile harvest quotes and sends one departure, stays in Galaxy and reserves ships and slots', async ({ page }) => {
   await setupHarvest(page)
   const observations = await captureDispatchObservations(page)

@@ -476,6 +476,14 @@
     "file": "galaxy-cards.spec.ts",
     "project": "",
     "titlePath": [
+      "Dispatch scrolls after dismissing Harvest and choosing Attack in Galaxy"
+    ],
+    "risk": "A Galaxy menu handing off to the Harvest sheet must release page scrolling so players can reach Review fleet after choosing Attack without reloading Dispatch."
+  },
+  {
+    "file": "galaxy-cards.spec.ts",
+    "project": "",
+    "titlePath": [
       "mobile harvest quotes and sends one departure, stays in Galaxy and reserves ships and slots"
     ],
     "risk": "Mobile Harvest from the actual Galaxy row must stay in the rendered system while the committed launch reserves the selected recyclers and one slot."
