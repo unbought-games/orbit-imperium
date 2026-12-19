@@ -104,7 +104,10 @@ export function GalaxyActionMenu({
     actions.some((action) => !action.reason)
   return (
     <>
+      {/* Only the action sheet should lock scrolling. A modal menu releases
+          its lock after the sheet has already saved the locked styles. */}
       <Menu.Root
+        modal={false}
         onOpenChange={(open) => {
           if (open) handingOff.current = false
         }}
