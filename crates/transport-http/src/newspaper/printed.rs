@@ -11,11 +11,11 @@ pub(super) fn render(
     issue: &EditionSummary,
     corrections: &[ClippingCorrection],
 ) -> Result<String, ServiceError> {
-    let title = escape(&press_text(&story.headline));
+    let title = escape(&press_inline_text(&story.headline));
     let desc = escape(&if story.dek.is_empty() {
         press_text(&story.body).chars().take(200).collect()
     } else {
-        press_text(&story.dek)
+        press_inline_text(&story.dek)
     });
     let author = escape(&story.byline);
     let url = escape(&format!("{origin}/newspaper/{u}/clippings/{}", story.id));
@@ -72,7 +72,10 @@ fn photograph(image: &PressImage) -> String {
     let caption = if caption.is_empty() || credit {
         String::new()
     } else {
-        format!("<figcaption>{}</figcaption>", escape(&press_text(caption)))
+        format!(
+            "<figcaption>{}</figcaption>",
+            escape(&press_inline_text(caption))
+        )
     };
     format!(
         r#"<figure class="photograph"{landscape}><div><img src="{src}" alt="{alt}"></div>{caption}</figure>"#
@@ -94,7 +97,7 @@ fn correction_links(base: &str, corrections: &[ClippingCorrection]) -> String {
             format!(
                 r#"<li><a href="{base}/clippings/{}">{}</a></li>"#,
                 c.id,
-                escape(&press_text(&c.headline))
+                escape(&press_inline_text(&c.headline))
             )
         })
         .collect();
@@ -136,12 +139,15 @@ fn article_body(
         },
         section = escape(section),
         section_query = utf8_percent_encode(section, NON_ALPHANUMERIC),
-        headline = escape(&press_text(&story.headline)),
+        headline = escape(&press_inline_text(&story.headline)),
         author = author,
         dek = if story.dek.is_empty() {
             String::new()
         } else {
-            format!(r#"<p class="dek">{}</p>"#, escape(&press_text(&story.dek)))
+            format!(
+                r#"<p class="dek">{}</p>"#,
+                escape(&press_inline_text(&story.dek))
+            )
         },
         corrections = correction_links(&base, corrections),
         photo = photo.map(photograph).unwrap_or_default(),
@@ -157,6 +163,15 @@ fn article_body(
 mod tests {
     use super::*;
     #[test]
+    fn inline_breaks_keep_markers_and_only_literal_backslashes() {
+        assert_eq!(
+            press_inline_text("10. **Ships**\\\r\n- from `Pilot`"),
+            "10. Ships - from Pilot"
+        );
+        assert_eq!(press_inline_text("First\\\\\n# Next"), "First\\ # Next");
+        assert_eq!(press_inline_text("`A\\\nB`"), "A\\ B");
+    }
+    #[test]
     fn shared_document_contains_the_complete_printed_article_before_javascript_runs() {
         let u = Uuid::new_v4();
         let clipping = Clipping {
@@ -167,7 +182,7 @@ mod tests {
             byline: "Vera".into(),
             section: "News & trade".into(),
             headline: "<Fuel> & salvage".into(),
-            dek: "A short dispatch".into(),
+            dek: "10. **Ships** from `Red Star`".into(),
             body: format!(
                 "{}**Delivered.**\n\nThe final </script> & paragraph.",
                 "Cargo arrives. ".repeat(30)
@@ -212,7 +227,8 @@ mod tests {
             .unwrap();
         let body = content.split_once("<body>").unwrap().1;
         assert!(body.contains("<h1>&lt;Fuel&gt; &amp; salvage</h1>"));
-        assert!(body.contains("A short dispatch</p>"));
+        assert!(body.contains("10. Ships from Red Star</p>"));
+        assert!(content.contains(r#"name="description" content="10. Ships from Red Star""#));
         assert!(body.contains("Edition No. 12 · <time"));
         assert!(body.contains("Wednesday, December 2, 2026 UTC</time>"));
         assert!(body.contains(&format!(

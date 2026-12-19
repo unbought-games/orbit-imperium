@@ -311,7 +311,7 @@ async fn edition_html<S: GameStore>(
         return Err(ServiceError::InvariantFailure.into());
     };
     let masthead = escape(&edition.summary.masthead);
-    let headline = escape(&press_text(&edition.summary.headline));
+    let headline = escape(&press_inline_text(&edition.summary.headline));
     let number = edition.summary.number;
     let origin = escape(s.config.origin.trim_end_matches('/'));
     let metadata = format!(

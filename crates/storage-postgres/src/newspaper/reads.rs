@@ -245,7 +245,7 @@ async fn mentions<'a>(
         )
         SELECT name, player FROM candidates
         WHERE matches=1 AND NOT removed AND (public OR NOT $4)
-        ORDER BY name LIMIT 50"
+        ORDER BY name"
     ).bind(universe.0).bind(article.id).bind(names).bind(public_only)
         .fetch_all(connection).await.map_err(db_error)?;
     Ok(rows
