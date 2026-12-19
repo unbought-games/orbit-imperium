@@ -229,7 +229,7 @@ async fn mentions<'a>(
         "WITH clipping AS (
             SELECT c.epoch, coalesce((c.data->>'name_cutoff')::bigint,
                 CASE WHEN NOT EXISTS (
-                    SELECT 1 FROM press_production p WHERE p.rehearsal
+                    SELECT 1 FROM press_production p WHERE p.rehearsal AND NOT p.superseded
                     AND (p.universe,p.epoch,p.deadline)=(c.universe,c.epoch,c.at_ms)
                 ) THEN c.at_ms END) AS cutoff
             FROM press_records c WHERE c.universe=$1 AND c.id=$2 AND c.kind='Clipping'

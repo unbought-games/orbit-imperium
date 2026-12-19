@@ -21,12 +21,12 @@ import styles from './newspaper.module.css'
 type Vote = Extract<Action, { type: 'SetArticleVote' }>['vote']
 
 export function useArticleFeedback(clipping: string) {
-  const { api } = usePress()!
+  const { api, scope } = usePress()!
   const read = useCallback(
     () => api.query({ type: 'ArticleFeedback', clipping }),
     [api, clipping],
   )
-  return useRead(read, true)
+  return useRead(read, true, undefined, scope + ':' + clipping)
 }
 function ArticleVotes({
   clipping,
