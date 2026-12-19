@@ -127,6 +127,8 @@ impl PgStore {
             .await
             .map_err(db_error)?;
             if let Some((id, d)) = due {
+                // Noon is a print slot, not the start of a backlog. A restart
+                // outside its minute must never send delayed notices.
                 if publication && now - d < MINUTE {
                     publishing::close_authorized(&mut tx, u, id).await?;
                 } else {
@@ -198,8 +200,11 @@ async fn advance(
             CROSS JOIN LATERAL (SELECT max(at_ms) at_ms FROM (
              SELECT at_ms FROM press_records WHERE universe=p.universe AND epoch=p.epoch AND kind='Reply' AND data->>'staff'=s.id::text
              UNION ALL SELECT at_ms FROM press_private_mail WHERE universe=p.universe AND epoch=p.epoch AND staff=s.id) m
-             WHERE at_ms BETWEEN p.opened_at AND $2) last
-            WHERE p.id=$1 AND last.at_ms IS NOT NULL AND NOT EXISTS(SELECT FROM press_turns w WHERE w.production=p.id AND w.staff=s.id AND w.purpose='mail' AND NOT finished)
+             WHERE at_ms>coalesce((SELECT max(old.deadline) FROM press_production old
+                WHERE old.universe=p.universe AND old.epoch=p.epoch AND old.generation=p.generation AND old.deadline<p.deadline),p.opened_at-1)
+                AND at_ms<=$2) last
+            WHERE p.id=$1 AND last.at_ms IS NOT NULL AND NOT EXISTS(SELECT FROM press_turns w WHERE w.production=p.id AND w.staff=s.id AND w.purpose='mail' AND NOT w.finished AND w.failures<3 AND NOT EXISTS(
+                SELECT FROM press_rounds r WHERE r.turn_id=w.id AND (r.outcome='uncertain' OR (r.outcome='pending' AND coalesce(w.lease_until<clock_timestamp(),true)))))
             ON CONFLICT DO NOTHING").bind(id).bind(now).execute(&mut **tx).await.map_err(db_error)?;
     }
     if matches!(phase, "contacts" | "write" | "done") {
@@ -211,7 +216,7 @@ async fn advance(
             AND c.proposed_at>(SELECT max(available_at) FROM press_turns WHERE production=p.id AND purpose='contacts')
             GROUP BY p.id,s.id ON CONFLICT DO NOTHING").bind(id).bind(now).execute(&mut **tx).await.map_err(db_error)?;
     }
-    let busy:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM press_turns WHERE production=$1 AND NOT finished AND failures<3 AND NOT EXISTS(SELECT FROM press_rounds r WHERE r.turn_id=press_turns.id AND (r.outcome='uncertain' OR (r.outcome='pending' AND lease_until<clock_timestamp()))))")
+    let busy:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM press_turns WHERE production=$1 AND NOT finished AND failures<3 AND NOT EXISTS(SELECT FROM press_rounds r WHERE r.turn_id=press_turns.id AND (r.outcome='uncertain' OR (r.outcome='pending' AND coalesce(lease_until<clock_timestamp(),true)))))")
         .bind(id).fetch_one(&mut **tx).await.map_err(db_error)?;
     if busy {
         return Ok(());

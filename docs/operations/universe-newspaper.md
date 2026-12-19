@@ -102,7 +102,7 @@ The live clock starts four hours before press time. Each desk can dispatch
 a separate researcher. Pitches precede commissions. A fresh editor reads
 clean copy before seeing reporting, returns edits to the original writer
 and approves the exact revisions in reading order. A change invalidates
-approval. Missed deadlines never produce backlog editions.
+approval. The printer may close during the noon UTC minute. A restart after that minute records a miss even if copy was approved. Missed deadlines never produce backlog editions.
 
 Ordinary evidence closes 48 hours before print. The read-only analysis tool
 uses a bounded SQLite slice of the private historical index. Signed combat

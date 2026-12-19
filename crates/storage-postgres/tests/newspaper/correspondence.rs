@@ -423,4 +423,64 @@ async fn only_a_substantive_answer_permits_one_follow_up_and_only_explicit_conse
             .await
             .is_err()
     );
+
+    // Between issues the note waits for its owner, not a wake of every desk.
+    sqlx::query("UPDATE press_production SET published=true WHERE id=$1")
+        .bind(d.editor.production)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    let at = next_press_time(CLOSE) - 145 * 60_000 - 10 * 60_000;
+    p.store.set_test_time(at).await.unwrap();
+    let opening = p
+        .store
+        .newsroom_tick(b.universe, at)
+        .await
+        .unwrap()
+        .unwrap();
+    sqlx::query("UPDATE press_production SET phase='contacts' WHERE id=$1")
+        .bind(opening.production)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE press_turns SET finished=true,lease_token=NULL,lease_until=NULL WHERE production=$1")
+        .bind(opening.production).execute(&p.pool).await.unwrap();
+    let turn = p
+        .store
+        .newsroom_tick(b.universe, at + 1)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!((turn.staff, turn.purpose.as_str()), (p.vera, "mail"));
+    assert!(
+        p.store
+            .newsroom_tick(b.universe, at + 2)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    sqlx::query("UPDATE press_turns SET failures=3,lease_token=NULL,lease_until=NULL WHERE id=$1")
+        .bind(turn.id)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    p.store.set_test_time(at + 3).await.unwrap();
+    p.command(
+        b,
+        at + 3,
+        PressAction::WriteToAuthor {
+            clipping,
+            body: "One more correction.".into(),
+        },
+    )
+    .await
+    .unwrap();
+    let fresh = p
+        .store
+        .newsroom_tick(b.universe, at + 4)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!((fresh.staff, fresh.purpose.as_str()), (p.vera, "mail"));
+    assert_ne!(fresh.id, turn.id);
 }

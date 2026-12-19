@@ -34,7 +34,9 @@ ALTER TABLE press_turns
     ADD COLUMN summary text,
     ADD COLUMN evidence text,
     ADD COLUMN notebook text,
-    ADD COLUMN parent uuid REFERENCES press_turns ON DELETE CASCADE,
+    -- Lineage is not ownership. A production owns all its turns. Resolve
+    -- prior contexts only within this production and byline.
+    ADD COLUMN parent uuid,
     ADD COLUMN failures integer NOT NULL DEFAULT 0;
 ALTER TABLE press_staff ADD COLUMN notebook text NOT NULL DEFAULT '';
 CREATE TABLE press_rounds (

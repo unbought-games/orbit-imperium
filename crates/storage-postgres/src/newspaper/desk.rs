@@ -22,7 +22,9 @@ pub(super) async fn references(
             let found:bool=sqlx::query_scalar("SELECT EXISTS(
                 SELECT FROM press_history h JOIN press_production p ON p.universe=h.universe AND p.epoch=h.epoch
                 JOIN press_evidence_releases r ON r.production=p.id
+                JOIN press_activation a ON (a.universe,a.epoch,a.generation)=(p.universe,p.epoch,p.generation)
                 WHERE h.universe=$1 AND h.epoch=$2 AND h.id=$3 AND r.captured_at<=$4 AND p.deadline>=$4
+                AND NOT (p.superseded OR p.missed OR p.rehearsal) AND p.deadline>=a.first_deadline
                 AND ((h.position<=r.history_head AND h.available_at<=r.cutoff)
                     OR EXISTS(SELECT FROM press_evidence_grants g JOIN press_records tip
                         ON tip.id=g.tip AND tip.revision=g.revision AND tip.universe=p.universe
