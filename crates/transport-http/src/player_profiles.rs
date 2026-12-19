@@ -24,7 +24,7 @@ pub struct PlayerDisplay {
     pub(super) kind: PlayerKind,
     #[serde(skip_serializing_if = "Option::is_none")]
     alliance: Option<AllianceIdentity>,
-    player: PlayerId,
+    pub(super) player: PlayerId,
     pub(super) username: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(super) supporter_tier: Option<u8>,

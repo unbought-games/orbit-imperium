@@ -1,3 +1,4 @@
+import { printedText } from '../newspaper/printed-text'
 import { conversationSummary } from '../newspaper/correspondence'
 import { compareReportValues, reportMetric } from '../report-triage'
 import type { ReportListOptions } from '../report-list-options'
@@ -68,7 +69,7 @@ export function mailItems(
     ...(notice.type === 'Interview'
       ? conversationSummary(notice)
       : {
-          title: notice.headline,
+          title: printedText(notice.headline),
           label:
             notice.type === 'Edition'
               ? 'Newspaper edition'
