@@ -424,6 +424,12 @@ async fn only_a_substantive_answer_permits_one_follow_up_and_only_explicit_conse
             .is_err()
     );
 
+    sqlx::query("UPDATE press_private_mail SET at_ms=$2 WHERE id=$1")
+        .bind(thread)
+        .bind(CLOSE)
+        .execute(&p.pool)
+        .await
+        .unwrap();
     // Between issues the note waits for its owner, not a wake of every desk.
     sqlx::query("UPDATE press_production SET published=true WHERE id=$1")
         .bind(d.editor.production)
@@ -459,11 +465,16 @@ async fn only_a_substantive_answer_permits_one_follow_up_and_only_explicit_conse
             .unwrap()
             .is_none()
     );
-    sqlx::query("UPDATE press_turns SET failures=3,lease_token=NULL,lease_until=NULL WHERE id=$1")
-        .bind(turn.id)
-        .execute(&p.pool)
-        .await
-        .unwrap();
+    let pending:Uuid=sqlx::query_scalar("INSERT INTO press_rounds(production,turn_id,role,stage,provider,model,effort,checkpoint,reserved_micros)
+        VALUES ($1,$2,'salvage','reporting','fake','test','high','{}',100) RETURNING id")
+        .bind(turn.production).bind(turn.id).fetch_one(&p.pool).await.unwrap();
+    sqlx::query(
+        "UPDATE press_turns SET lease_until=clock_timestamp()-interval '1 second' WHERE id=$1",
+    )
+    .bind(turn.id)
+    .execute(&p.pool)
+    .await
+    .unwrap();
     p.store.set_test_time(at + 3).await.unwrap();
     p.command(
         b,
@@ -483,4 +494,29 @@ async fn only_a_substantive_answer_permits_one_follow_up_and_only_explicit_conse
         .unwrap();
     assert_eq!((fresh.staff, fresh.purpose.as_str()), (p.vera, "mail"));
     assert_ne!(fresh.id, turn.id);
+    p.store
+        .settle_round(
+            pending,
+            &json!({"outcome":"complete","history":[],"output":[{"type":"message"}]}),
+        )
+        .await
+        .unwrap();
+    p.store
+        .press_checkpoint(fresh.token, &json!([]), None, true)
+        .await
+        .unwrap();
+    assert!(
+        p.store
+            .newsroom_tick(b.universe, at + 5)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let retired: bool =
+        sqlx::query_scalar("SELECT failures=3 AND pending IS NULL FROM press_turns WHERE id=$1")
+            .bind(turn.id)
+            .fetch_one(&p.pool)
+            .await
+            .unwrap();
+    assert!(retired);
 }

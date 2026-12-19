@@ -52,7 +52,7 @@ SELECT CASE
             SELECT * FROM replies WHERE thread=h.subject ORDER BY at_ms DESC LIMIT 1
         ) r ON true
         CROSS JOIN boundary b WHERE h.subject=$4 AND h.staff=$5 AND h.declined_at IS NULL AND h.archived_at IS NULL
-            AND r.at_ms<=$10 AND (r.at_ms >= $8::bigint-150*60000 OR (h.from_player AND r.at_ms>b.last_print))
+            AND r.at_ms<=$10 AND (r.at_ms >= $8::bigint-150*60000 OR (h.from_player AND r.at_ms>=b.last_print))
             AND (h.from_player OR EXISTS(SELECT FROM press_contact_proposals c
                 WHERE c.production=$6 AND c.thread=h.subject AND c.interview IS NULL AND c.sent_at<r.at_ms))
             AND length(btrim(r.body))>=12

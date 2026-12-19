@@ -123,7 +123,7 @@ impl PgStore {
         // Save the normalized result and continuation atomically with the bill.
         // No model effect is executed here. The next claimant replays receipts.
         if outcome == "complete" && result["history"].is_array() {
-            sqlx::query("UPDATE press_turns t SET history=$2,pending=$3 FROM press_rounds r WHERE r.id=$1 AND r.turn_id=t.id AND NOT t.finished")
+            sqlx::query("UPDATE press_turns t SET history=$2,pending=$3 FROM press_rounds r WHERE r.id=$1 AND r.turn_id=t.id AND NOT t.finished AND t.failures<3")
                 .bind(id).bind(&result["history"]).bind(&result["output"]).execute(&mut *tx).await.map_err(db_error)?;
         }
         tx.commit().await.map_err(db_error)
