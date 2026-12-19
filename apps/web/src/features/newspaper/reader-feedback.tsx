@@ -116,9 +116,9 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
     .forEach((block) => block.after(' '))
   const value = fragment.textContent.replace(/\s+/g, ' ').trim()
   if (!value || Array.from(value).length > 1000) return null
-  return [story.headline, story.dek, story.body].some((field) =>
-    printedText(field).includes(value),
-  )
+  return printedText(story.headline).includes(value) ||
+    printedText(story.dek).includes(value) ||
+    printedText(story.body, 'body').includes(value)
     ? value
     : null
 }

@@ -18,20 +18,26 @@ pub(super) async fn decorate<S: IdentityStore>(
     if equipped.is_empty() {
         return;
     }
-    let mut displays = Vec::new();
+    let mut displays = std::collections::BTreeMap::new();
     if let Some(profiles) = &s.profiles
         && let Ok(identities) = s
             .updates
             .player_identities(universe, equipped.keys().copied().collect())
             .await
     {
-        displays = profiles.display(identities).await;
+        displays.extend(
+            profiles
+                .display(identities)
+                .await
+                .into_iter()
+                .map(|d| (d.player, d)),
+        );
     }
     for mention in mentions {
         let Some((recipe, grants)) = equipped.get(&mention.player) else {
             continue;
         };
-        let display = displays.iter().find(|d| d.player == mention.player);
+        let display = displays.get(&mention.player);
         let mut catalog = c.catalog.clone();
         catalog.account_observation = display.and_then(|d| d.account_cosmetics.clone());
         let effective = effective_insignia(

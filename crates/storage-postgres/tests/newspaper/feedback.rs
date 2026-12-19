@@ -454,3 +454,65 @@ async fn archived_clipping_uses_only_the_active_production_to_identify_a_rehears
     .unwrap();
     assert_eq!(read().await[0].player, b.player);
 }
+
+#[tokio::test]
+async fn every_named_pilot_is_linkable_and_numbered_headlines_can_be_quoted() {
+    let p = Press::new().await;
+    let b = p.b;
+    sqlx::query("WITH pilots AS (
+        INSERT INTO accounts(id,name,password_hash)
+        SELECT gen_random_uuid(), $1::text || i::text, 'unused' FROM generate_series(1,51) i
+        RETURNING id, name
+    ), profiles AS (
+        INSERT INTO orbit_profiles(account) SELECT id FROM pilots RETURNING id, account
+    ), names AS (
+        INSERT INTO orbit_name_history(account,observed_at,name)
+        SELECT id,$2,'Pilot ' || substr(name,37) FROM pilots RETURNING account,name
+    )
+    INSERT INTO empire_profiles(player,profile,universe,epoch,universe_name,recorded_name,joined_at,public)
+    SELECT gen_random_uuid(), p.id,$3,$4,'Test',n.name,$2,true FROM profiles p JOIN names n USING(account)")
+        .bind(b.universe.0.to_string()).bind(AT).bind(b.universe.0).bind(b.epoch.0)
+        .execute(&p.pool).await.unwrap();
+    let mut story = article("10. **Ships** from `Pilot 1`", None);
+    story.body = (1..=51)
+        .map(|i| format!("`Pilot {i}`"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let printed = p
+        .store
+        .publish_press_edition(
+            b.universe,
+            b.epoch,
+            NOON,
+            EditionDraft {
+                masthead: "The Record".into(),
+                figures: vec![],
+                articles: vec![story],
+            },
+        )
+        .await
+        .unwrap();
+    let clipping = printed.articles[0].id;
+    let PublicPressView::Clipping(clip) = p
+        .store
+        .press_public(b.universe, PublicPressQuery::Clipping(clipping))
+        .await
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(clip.mentions.len(), 51);
+    p.command(
+        b,
+        AT,
+        PressAction::WriteToEditor {
+            clipping,
+            anonymous: true,
+            may_print: false,
+            passage: Some("10. Ships from Pilot 1".into()),
+            body: "Follow up".into(),
+        },
+    )
+    .await
+    .unwrap();
+}

@@ -42,3 +42,11 @@ pub fn press_text(copy: &str) -> String {
     }
     text.split_whitespace().collect::<Vec<_>>().join(" ")
 }
+
+/// Headlines and decks are inline Markdown, even when starting with "10. "
+/// or "# ". Start a paragraph before the copy so block markers stay literal.
+pub fn press_inline_text(copy: &str) -> String {
+    let line = copy.replace(['\r', '\n'], " ");
+    let visible = press_text(&format!(". {line}"));
+    visible.strip_prefix(". ").unwrap_or_default().to_owned()
+}
