@@ -1,3 +1,4 @@
+import { Lighthouse } from '../lighthouse/scene'
 import { KeelScene } from '../keel/scene'
 import { Referendum } from '../referendum/referendum'
 import { Warfare } from '../warfare/scene'
@@ -307,6 +308,7 @@ function BriefingContents(props: {
   return (
     <>
       <MissionStory>
+        <Lighthouse {...props} />
         <KeelScene {...props} />
         <Referendum {...props} />
         <Warfare {...props} />

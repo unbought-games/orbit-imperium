@@ -48,6 +48,7 @@ pub mod worker_observation;
 pub use activity::with_activity_collection;
 mod identity;
 mod keel;
+mod lighthouse;
 mod native_sessions;
 mod oidc;
 mod oidc_wait;

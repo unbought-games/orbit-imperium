@@ -995,6 +995,12 @@ pub(crate) async fn save(
         {
             crate::salvage::chart::launch(tx, i, f, angle).await?;
         }
+        if !old.fleets.contains_key(x)
+            && f.owner == vigil_recruiter(i.universe, i.epoch)
+            && f.intent.mission == Mission::Attack
+        {
+            crate::lighthouse::record_launch(tx, i, f).await?;
+        }
         if old.fleets.get(x) != Some(f) {
             if old
                 .fleets
@@ -1040,6 +1046,7 @@ pub(crate) async fn save(
         .await?;
         crate::empire_history::capture_report(tx, s, c, report).await?;
         crate::salvage::capture(tx, i, world, c, report).await?;
+        Box::pin(crate::lighthouse::capture(tx, i, c, report)).await?;
         Box::pin(crate::keel::capture(tx, i, world, c, report)).await?;
         crate::warfare::capture(tx, i, c, report).await?;
         for recipient in report.payloads.keys() {
@@ -1142,6 +1149,7 @@ impl PgStore {
                 Box::pin(crate::keel::crew::authorize(&mut tx, b)).await?;
             }
             crate::opening_bell::check_intercept(&mut tx, b, source).await?;
+            Box::pin(crate::lighthouse::authorize(&mut tx, b, source)).await?;
             crate::warfare::authorize(&mut tx, b, source).await?;
         }
         let rules = crate::facts::rules(&mut tx, b.universe).await?;
@@ -1319,6 +1327,9 @@ impl PgStore {
         .await?;
         let pi = InputId(uuid::Uuid::new_v4());
         let gi = InputId(uuid::Uuid::new_v4());
+        if let Some(("recruiter", source)) = opening_role {
+            sqlx::query("UPDATE s001_lighthouse_orders SET admitted=$2 WHERE source=$1 AND admitted IS NULL").bind(source).bind(gi.0).execute(&mut *tx).await.map_err(db_error)?;
+        }
         let body = if let Command::World {
             action: WorldAction::RecordForegroundPresence { body, .. },
         } = &p
