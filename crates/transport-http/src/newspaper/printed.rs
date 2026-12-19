@@ -11,11 +11,11 @@ pub(super) fn render(
     issue: &EditionSummary,
     corrections: &[ClippingCorrection],
 ) -> Result<String, ServiceError> {
-    let title = escape(&story.headline);
+    let title = escape(&press_text(&story.headline));
     let desc = escape(&if story.dek.is_empty() {
-        story.body.chars().take(200).collect()
+        press_text(&story.body).chars().take(200).collect()
     } else {
-        story.dek.clone()
+        press_text(&story.dek)
     });
     let author = escape(&story.byline);
     let url = escape(&format!("{origin}/newspaper/{u}/clippings/{}", story.id));
@@ -72,7 +72,7 @@ fn photograph(image: &PressImage) -> String {
     let caption = if caption.is_empty() || credit {
         String::new()
     } else {
-        format!("<figcaption>{}</figcaption>", escape(caption))
+        format!("<figcaption>{}</figcaption>", escape(&press_text(caption)))
     };
     format!(
         r#"<figure class="photograph"{landscape}><div><img src="{src}" alt="{alt}"></div>{caption}</figure>"#
@@ -94,7 +94,7 @@ fn correction_links(base: &str, corrections: &[ClippingCorrection]) -> String {
             format!(
                 r#"<li><a href="{base}/clippings/{}">{}</a></li>"#,
                 c.id,
-                escape(&c.headline)
+                escape(&press_text(&c.headline))
             )
         })
         .collect();
@@ -136,21 +136,16 @@ fn article_body(
         },
         section = escape(section),
         section_query = utf8_percent_encode(section, NON_ALPHANUMERIC),
-        headline = escape(&story.headline),
+        headline = escape(&press_text(&story.headline)),
         author = author,
         dek = if story.dek.is_empty() {
             String::new()
         } else {
-            format!(r#"<p class="dek">{}</p>"#, escape(&story.dek))
+            format!(r#"<p class="dek">{}</p>"#, escape(&press_text(&story.dek)))
         },
         corrections = correction_links(&base, corrections),
         photo = photo.map(photograph).unwrap_or_default(),
-        paragraphs = story
-            .body
-            .lines()
-            .filter(|p| !p.is_empty())
-            .map(|p| format!("<p>{}</p>", escape(p)))
-            .collect::<String>(),
+        paragraphs = markdown::body(&story.body),
         original = story
             .corrects
             .map(|id| format!(r#"<a href="{base}/clippings/{id}">Read the original clipping</a>"#))
@@ -165,6 +160,7 @@ mod tests {
     fn shared_document_contains_the_complete_printed_article_before_javascript_runs() {
         let u = Uuid::new_v4();
         let clipping = Clipping {
+            mentions: Vec::new(),
             author_id: Some(Uuid::new_v4()),
             id: Uuid::new_v4(),
             edition: Uuid::new_v4(),
@@ -173,7 +169,7 @@ mod tests {
             headline: "<Fuel> & salvage".into(),
             dek: "A short dispatch".into(),
             body: format!(
-                "{}\n\nThe final </script> & paragraph.",
+                "{}**Delivered.**\n\nThe final </script> & paragraph.",
                 "Cargo arrives. ".repeat(30)
             ),
             image: Some(PressImage {
@@ -225,7 +221,7 @@ mod tests {
         )));
         assert!(body.contains("sections?name=News%20%26%20trade\">News &amp; trade</a>"));
         assert!(body.contains(&format!(
-            r#"<div class="copy"><p>{}</p><p>The final &lt;/script&gt; &amp; paragraph.</p></div>"#,
+            r#"<div class="copy"><p>{}<strong>Delivered.</strong></p><p>The final &lt;/script&gt; &amp; paragraph.</p></div>"#,
             "Cargo arrives. ".repeat(30)
         )));
         assert!(

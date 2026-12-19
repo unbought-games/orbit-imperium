@@ -12,3 +12,14 @@
   font-size: var(--font-size-xs);
   font-weight: 600;
 }
+
+.printedName {
+  font-weight: 600;
+}
+/* Keep the mark attached without inserting whitespace into selected copy. */
+.initial {
+  white-space: nowrap;
+}
+.initial > :first-child {
+  margin-inline-end: 0.25em;
+}

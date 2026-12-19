@@ -1,3 +1,4 @@
+import { printedText } from './printed-text'
 import { ThumbsDown, ThumbsUp } from 'lucide-react'
 import {
   useCallback,
@@ -19,15 +20,13 @@ import styles from './newspaper.module.css'
 
 type Vote = Extract<Action, { type: 'SetArticleVote' }>['vote']
 
-function useArticleFeedback(clipping: string) {
-  const { api } = usePress()!
-  return useRead(
-    useCallback(
-      () => api.query({ type: 'ArticleFeedback', clipping }),
-      [api, clipping],
-    ),
-    true,
+export function useArticleFeedback(clipping: string) {
+  const { api, scope } = usePress()!
+  const read = useCallback(
+    () => api.query({ type: 'ArticleFeedback', clipping }),
+    [api, clipping],
   )
+  return useRead(read, true, undefined, scope + ':' + clipping)
 }
 function ArticleVotes({
   clipping,
@@ -106,10 +105,19 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
     !article.contains(selection.getRangeAt(0).commonAncestorContainer)
   )
     return null
-  const value = selection.toString().trim()
+  // Browser selection text inserts line breaks around some emblem layers.
+  // Read just the selected prose, preserving its own block boundaries.
+  const fragment = selection.getRangeAt(0).cloneContents()
+  fragment
+    .querySelectorAll('[aria-hidden="true"]')
+    .forEach((mark) => mark.remove())
+  fragment
+    .querySelectorAll('br, hr, p, li, h1, h2, h3, pre, blockquote')
+    .forEach((block) => block.after(' '))
+  const value = fragment.textContent.replace(/\s+/g, ' ').trim()
   if (!value || Array.from(value).length > 1000) return null
   return [story.headline, story.dek, story.body].some((field) =>
-    field?.includes(value),
+    printedText(field).includes(value),
   )
     ? value
     : null
@@ -117,16 +125,17 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
 
 export function ReaderFeedback({
   ref,
+  read: feedback,
   story,
   universe,
   children,
 }: {
+  read: ReturnType<typeof useArticleFeedback>
   ref: RefObject<HTMLElement | null>
   story: Clipping
   universe: string
   children: ReactNode
 }) {
-  const feedback = useArticleFeedback(story.id)
   const [panel, setPanel] = useState<'editor' | 'writer' | null>(null)
   const open = panel === 'editor'
   const personal = panel === 'writer'

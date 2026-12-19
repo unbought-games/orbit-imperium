@@ -3,7 +3,7 @@ import {
   createContext,
   useContext,
   useEffect,
-  useState,
+  useMemo,
   type ReactNode,
 } from 'react'
 import { useStore } from 'zustand'
@@ -26,8 +26,9 @@ export function CommunityRewardsProvider({
   changed: () => void
   children: ReactNode
 }) {
-  const [controller] = useState(
+  const controller = useMemo(
     () => new CommunityRewardsController(communityRewardsApi(csrf), changed),
+    [csrf, changed],
   )
   useEffect(() => {
     void controller.load()

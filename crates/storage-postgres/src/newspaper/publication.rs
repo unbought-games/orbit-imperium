@@ -183,6 +183,7 @@ async fn print_article(
     let recipients = prepare_print_article(tx, u, e, at, &mut a).await?;
     let credit = authors::resolve_credit(tx, u, e, at, &a).await?;
     let article = Clipping {
+        mentions: Vec::new(),
         author_id: credit.staff.or(credit.house),
         id: Uuid::new_v4(),
         edition,
@@ -194,9 +195,12 @@ async fn print_article(
         image: a.image,
         corrects: a.corrects,
     };
+    // A controlled press clock can be ahead of the account history clock.
+    // Never attach a player who acquires this name after we go to print.
+    let name_cutoff = at.min(now(tx).await?);
     // Source links and original quotes stay on the desk; only the article is public.
     sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data,credited_staff,credited_house) VALUES($1,$2,$3,'Clipping',$4,$5,$6,$7)")
-        .bind(article.id).bind(u.0).bind(e.0).bind(at).bind(json!({"article":article,"sources":a.sources,"quotes":a.quotes})).bind(credit.staff).bind(credit.house).execute(&mut **tx).await.map_err(db_error)?;
+        .bind(article.id).bind(u.0).bind(e.0).bind(at).bind(json!({"article":article,"sources":a.sources,"quotes":a.quotes,"name_cutoff":name_cutoff})).bind(credit.staff).bind(credit.house).execute(&mut **tx).await.map_err(db_error)?;
     for p in recipients {
         let member: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM universe_memberships WHERE universe=$1 AND player=$2)",

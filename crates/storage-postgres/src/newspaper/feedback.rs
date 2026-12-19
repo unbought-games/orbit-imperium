@@ -1,12 +1,12 @@
 use super::*;
 
-pub(super) async fn vote(
+pub(super) async fn article_feedback(
     tx: &mut Tx<'_>,
     binding: Binding,
     clipping: Uuid,
-) -> Result<Option<ArticleVote>, StoreError> {
-    let selected: Option<sqlx::types::Json<ArticleVote>> = sqlx::query_scalar(
-        "SELECT to_jsonb(v.vote) FROM press_records c
+) -> Result<(Option<ArticleVote>, Clipping), StoreError> {
+    let (selected, article): (Option<sqlx::types::Json<ArticleVote>>, Value) = sqlx::query_as(
+        "SELECT to_jsonb(v.vote), c.data->'article' FROM press_records c
          LEFT JOIN press_article_votes v ON v.clipping=c.id AND v.player=$4
          WHERE c.universe=$1 AND c.epoch=$2 AND c.id=$3 AND c.kind='Clipping'",
     )
@@ -18,7 +18,7 @@ pub(super) async fn vote(
     .await
     .map_err(db_error)?
     .ok_or(StoreError::NotFound)?;
-    Ok(selected.map(|v| v.0))
+    Ok((selected.map(|v| v.0), decode(article)?))
 }
 
 pub(super) async fn set_vote(
@@ -82,7 +82,7 @@ pub(super) async fn submit_letter(
         if !["headline", "dek", "body"]
             .iter()
             .filter_map(|key| article[*key].as_str())
-            .any(|part| part.contains(passage))
+            .any(|part| part.contains(passage) || press_text(part).contains(passage))
         {
             return Err(StoreError::Conflict);
         }
