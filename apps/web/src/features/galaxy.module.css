@@ -321,6 +321,11 @@
 .actionTrigger {
   color: #b1bdc5;
 }
+.menuBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99;
+}
 .menuPositioner {
   z-index: 100;
 }

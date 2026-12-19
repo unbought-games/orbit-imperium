@@ -421,6 +421,17 @@ test('one-click espionage stays in Galaxy, reserves one departure and tracks the
   const spy = target.getByRole('button', {
     name: /^(Spy on|Probe requested for) /,
   })
+  // Dismissing a Galaxy menu over Spy must not spend a probe. The held
+  // quote keeps Spy disabled if the outside press reaches the button.
+  await expect(spy).toBeEnabled()
+  await actions(page, 2).press('Enter')
+  const menu = page.getByRole('menu', { name: 'Missions to [1:371:2]' })
+  await expect(menu).toBeVisible()
+  const box = (await spy.boundingBox())!
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(menu).toBeHidden()
+  await expect(spy).toBeEnabled()
+
   await spy.evaluate((button) => {
     ;(button as HTMLButtonElement).click()
     ;(button as HTMLButtonElement).click()
@@ -528,6 +539,29 @@ async function openHarvest(page: Page) {
 function harvestTerms(intent: components['schemas']['FleetIntent4']) {
   return { intent, profile_hash: 'a'.repeat(64), terms_hash: 'b'.repeat(64), distance: 1000, speeds: [['Recycler', '2000']], duration_ms: 120000, fuel: '1000000', capacity: '60000000000', maximum_payload: '60000000000', slot_limit: '3' }
 }
+
+test('Dispatch scrolls after dismissing Harvest and choosing Attack in Galaxy', async ({
+  page,
+}) => {
+  await setupHarvest(page)
+  const sheet = await openHarvest(page)
+  await sheet.getByRole('button', { name: 'Dismiss sheet' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(actions(page, 2)).toBeFocused()
+
+  await actions(page, 2).press('Enter')
+  const attack = page.getByRole('menuitem', { name: 'Attack', exact: true })
+  await withGalaxyResponse(page, () => attack.click())
+  await expect(page.getByRole('radio', { checked: true })).toHaveValue('Attack')
+
+  // Programmatic scrolling can reach controls even with a leaked document lock.
+  const review = page.getByRole('button', { name: 'Review fleet' })
+  await expect(review).toBeVisible()
+  await expect(review).not.toBeInViewport()
+  await page.mouse.move(195, 400)
+  await page.mouse.wheel(0, 3000)
+  await expect(review).toBeInViewport({ ratio: 1 })
+})
 
 test('mobile harvest quotes and sends one departure, stays in Galaxy and reserves ships and slots', async ({ page }) => {
   await setupHarvest(page)
