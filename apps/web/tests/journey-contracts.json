@@ -169,6 +169,14 @@
     "risk": "Opening the small combat report must render its force and round observations and let its contextual coordinate action reach the correct Galaxy position."
   },
   {
+    "file": "combat-reports.spec.ts",
+    "project": "",
+    "titlePath": [
+      "personal combat report opens an editable follow-up and returns to the same reader"
+    ],
+    "risk": "A personal report must open a simulation with the selected origin, survivors and repaired defenses, submit only edited simulation inputs and restore focus in the same reader."
+  },
+  {
     "file": "command-hud.spec.ts",
     "project": "",
     "titlePath": [
