@@ -89,3 +89,12 @@ it('counts introductions by player, including players without emblems, and reset
   expect(html).toContain('>Star</span> stays.')
   expect(print()).toBe(html)
 })
+
+it('keeps single line breaks and a quoted name adjacent to its punctuation', () => {
+  const body = 'First line.\n(`Red Star`) returned.'
+  const html = renderToStaticMarkup(
+    createElement(ArticleCopy, { body, mentions }),
+  )
+  expect(html).toContain('First line.<br/>(')
+  expect(html.replace(/<[^>]+>/g, '')).toBe('First line.(Red Star) returned.')
+})

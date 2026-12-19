@@ -73,9 +73,10 @@ function renderCopy(tokens: Token[], mentions: Mentions, links: boolean) {
           nodes.push(
             render(token.children ?? [], linkable && type === 'inline'),
           )
-        } else if (type === 'softbreak') nodes.push(' ')
-        else if (type === 'hardbreak') nodes.push(<br key={key} />)
-        else if (type === 'hr') nodes.push(<hr key={key} />)
+        } else if (type === 'softbreak' || type === 'hardbreak') {
+          // Earlier editions used a single newline between lines of copy.
+          nodes.push(<br key={key} />)
+        } else if (type === 'hr') nodes.push(<hr key={key} />)
         else if (type === 'code_block' || type === 'fence')
           nodes.push(
             <pre key={key}>

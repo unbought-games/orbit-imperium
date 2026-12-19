@@ -302,8 +302,9 @@ async fn printed_names_follow_edition_time_visibility_and_letters_quote_visible_
     let b = p.b;
     for (account, at, name) in [
         (b.account, AT, "Pilot"),
-        (b.account, NOON + 1, "Renamed"),
-        (p.other.account, NOON + 2, "Pilot"),
+        // The simulated deadline is still a second away when the issue prints.
+        (b.account, AT + 1, "Renamed"),
+        (p.other.account, AT + 2, "Pilot"),
     ] {
         sqlx::query("INSERT INTO orbit_name_history(account,observed_at,name) VALUES($1,$2,$3)")
             .bind(account.0)

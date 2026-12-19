@@ -20,13 +20,13 @@ import styles from './newspaper.module.css'
 
 type Vote = Extract<Action, { type: 'SetArticleVote' }>['vote']
 
-export function useArticleFeedback(clipping?: string) {
+export function useArticleFeedback(clipping: string) {
   const { api } = usePress()!
   const read = useCallback(
-    () => api.query({ type: 'ArticleFeedback', clipping: clipping! }),
+    () => api.query({ type: 'ArticleFeedback', clipping }),
     [api, clipping],
   )
-  return useRead(clipping ? read : null, true)
+  return useRead(read, true)
 }
 function ArticleVotes({
   clipping,
@@ -105,7 +105,16 @@ function selectedPassage(article: HTMLElement | null, story: Clipping) {
     !article.contains(selection.getRangeAt(0).commonAncestorContainer)
   )
     return null
-  const value = selection.toString().replace(/\s+/g, ' ').trim()
+  // Browser selection text inserts line breaks around some emblem layers.
+  // Read just the selected prose, preserving its own block boundaries.
+  const fragment = selection.getRangeAt(0).cloneContents()
+  fragment
+    .querySelectorAll('[aria-hidden="true"]')
+    .forEach((mark) => mark.remove())
+  fragment
+    .querySelectorAll('br, hr, p, li, h1, h2, h3, pre, blockquote')
+    .forEach((block) => block.after(' '))
+  const value = fragment.textContent.replace(/\s+/g, ' ').trim()
   if (!value || Array.from(value).length > 1000) return null
   return [story.headline, story.dek, story.body].some((field) =>
     printedText(field).includes(value),

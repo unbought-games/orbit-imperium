@@ -3,6 +3,7 @@ import { EmpireInsignia } from './empire-insignia'
 import { PlayerProfile } from './player-profile'
 import { createContext, useContext, type Ref } from 'react'
 import { usePlayerDisplay } from '../shell/player-profiles-context'
+import { identityTextParts } from './identity-text'
 import { SupporterIdentity } from './supporter-identity'
 import { playerLabel, type PlayerNames } from './player-label'
 import styles from './player-name.module.css'
@@ -131,16 +132,21 @@ export function PrintedPlayerName({
   insignia?: import('../adapters/insignias').InsigniaAppearance
   className: string
 }) {
+  const { first, middle, last } = identityTextParts(name)
   return (
     <a
       className={className}
       href={`/profiles/empire/${encodeURIComponent(player)}`}
     >
       {insignia ? (
-        <SupporterIdentity
-          name={name}
-          mark={<EmpireInsignia appearance={insignia} size="inline" />}
-        />
+        <span className={styles.printedName}>
+          <span className={styles.initial}>
+            <EmpireInsignia appearance={insignia} size="inline" />
+            {first || last}
+          </span>
+          {middle}
+          {first && last}
+        </span>
       ) : (
         name
       )}

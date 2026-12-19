@@ -27,9 +27,11 @@ export function useRead<T>(
     value?: T
     error?: unknown
     loading: boolean
+    settled: boolean
   }>({
     read: initialValue === undefined ? null : read,
     value: initialValue,
+    settled: initialValue !== undefined,
     loading: false,
   })
   useEffect(() => {
@@ -44,14 +46,16 @@ export function useRead<T>(
     setResult((old) => ({
       read,
       value: old.read === read ? old.value : undefined,
+      settled: old.read === read && old.settled,
       loading: true,
     }))
     void read().then(
       (value) => {
-        if (live) setResult({ read, value, loading: false })
+        if (live) setResult({ read, value, settled: true, loading: false })
       },
       (error) => {
-        if (live) setResult((old) => ({ ...old, error, loading: false }))
+        if (live)
+          setResult((old) => ({ ...old, error, settled: true, loading: false }))
       },
     )
     return () => {
@@ -82,7 +86,12 @@ export function useRead<T>(
   return {
     ...(result.read === read
       ? result
-      : { loading: !!read, value: undefined, error: undefined }),
+      : {
+          loading: !!read,
+          settled: false,
+          value: undefined,
+          error: undefined,
+        }),
     refresh,
   }
 }

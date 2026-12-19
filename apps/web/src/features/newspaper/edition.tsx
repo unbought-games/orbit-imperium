@@ -272,8 +272,11 @@ export function ArticleReader({ id }: { id: string }) {
   const eid = story.value?.edition
   const load = useCallback(() => readEdition(u, eid!), [u, eid])
   const issue = useRead(eid ? load : null, true)
-  const feedbackRead = useArticleFeedback(story.value?.id)
-  const clip = story.value
+  // Start both reads together. Don't replace selectable names with links
+  // halfway through a reader's first selection. Errors still leave copy readable.
+  const feedbackRead = useArticleFeedback(id)
+  const awaitingNames = story.value?.body.includes('`') && !feedbackRead.settled
+  const clip = awaitingNames ? undefined : story.value
   return (
     <GamePaper issue={issue.value} section="article" reading>
       {issue.error ? (
@@ -285,7 +288,7 @@ export function ArticleReader({ id }: { id: string }) {
         />
       ) : null}
       <LoadingRegion
-        loading={story.loading && !clip}
+        loading={(story.loading || !!awaitingNames) && !clip}
         label="Opening clipping"
         initialFocusRef={openFeedback ? feedback : undefined}
         initialFocusScroll="center"

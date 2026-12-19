@@ -44,8 +44,7 @@ pub(super) fn body(copy: &str) -> String {
             Event::End(TagEnd::Item) => "</li>",
             Event::Start(Tag::CodeBlock(_)) => "<pre><code>",
             Event::End(TagEnd::CodeBlock) => "</code></pre>",
-            Event::SoftBreak => " ",
-            Event::HardBreak => "<br>",
+            Event::SoftBreak | Event::HardBreak => "<br>",
             Event::Rule => "<hr>",
             _ => continue,
         });
@@ -55,6 +54,7 @@ pub(super) fn body(copy: &str) -> String {
 
 #[test]
 fn printed_copy_formats_prose_without_loading_author_media_or_executing_markup() {
+    assert_eq!(body("First.\nSecond."), "<p>First.<br>Second.</p>");
     let html = body(
         "**News** from `Pilot`\n\n> *Wait!*\n\n<img onerror=bad>\n\n![alt](https://bad.test/x) [unsafe](javascript:alert) [source](https://example.org)",
     );

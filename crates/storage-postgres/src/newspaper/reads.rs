@@ -15,11 +15,9 @@ impl PgStore {
         };
         match q.query {
             PressQuery::ArticleFeedback { clipping } => {
-                let (vote, printed_at, article) =
-                    feedback::article_feedback(&mut tx, b, clipping).await?;
+                let (vote, article) = feedback::article_feedback(&mut tx, b, clipping).await?;
                 view.vote = vote;
-                view.mentions =
-                    mentions(&mut *tx, b.universe, b.epoch.0, printed_at, &article, false).await?;
+                view.mentions = mentions(&mut *tx, b.universe, &article, false).await?;
                 view.can_message_author = Some(
                     correspondence::active_author(&mut tx, b, clipping, at)
                         .await?
@@ -129,10 +127,10 @@ impl PgStore {
                 Ok(PublicPressView::Corrections(decode(items)?))
             }
             PublicPressQuery::Clipping(id) => {
-                let (v, epoch, at): (Value, Uuid, i64)=sqlx::query_as("SELECT data->'article', epoch, at_ms FROM press_records WHERE universe=$1 AND id=$2 AND kind='Clipping'")
+                let v:Value=sqlx::query_scalar("SELECT data->'article' FROM press_records WHERE universe=$1 AND id=$2 AND kind='Clipping'")
                     .bind(u.0).bind(id).fetch_optional(pool).await.map_err(db_error)?.ok_or(StoreError::NotFound)?;
                 let mut article: Clipping = decode(v)?;
-                article.mentions = mentions(pool, u, epoch, at, &article, true).await?;
+                article.mentions = mentions(pool, u, &article, true).await?;
                 authors::enrich(pool, u, std::slice::from_mut(&mut article)).await?;
                 Ok(PublicPressView::Clipping(article))
             }
@@ -218,8 +216,6 @@ async fn inbox(
 async fn mentions<'a>(
     connection: impl sqlx::Executor<'a, Database = sqlx::Postgres>,
     universe: UniverseId,
-    epoch: Uuid,
-    at: i64,
     article: &Clipping,
     public_only: bool,
 ) -> Result<Vec<PressMention>, StoreError> {
@@ -227,20 +223,30 @@ async fn mentions<'a>(
     if names.is_empty() {
         return Ok(vec![]);
     }
+    // Old rehearsals have no observed print time. Leave their names plain
+    // rather than interpreting a simulated deadline as historical evidence.
     let rows: Vec<(String, Uuid)> = sqlx::query_as(
-        "WITH candidates AS (
+        "WITH clipping AS (
+            SELECT c.epoch, coalesce((c.data->>'name_cutoff')::bigint,
+                CASE WHEN NOT EXISTS (
+                    SELECT 1 FROM press_production p WHERE p.rehearsal
+                    AND (p.universe,p.epoch,p.deadline)=(c.universe,c.epoch,c.at_ms)
+                ) THEN c.at_ms END) AS cutoff
+            FROM press_records c WHERE c.universe=$1 AND c.id=$2 AND c.kind='Clipping'
+        ), candidates AS (
             SELECT n.name, e.player, e.public, e.removed, count(*) OVER (PARTITION BY n.name) AS matches
-            FROM empire_profiles e JOIN orbit_profiles o ON o.id=e.profile
+            FROM clipping c JOIN empire_profiles e ON e.universe=$1 AND e.epoch=c.epoch
+            JOIN orbit_profiles o ON o.id=e.profile
             CROSS JOIN LATERAL (
-                SELECT name FROM orbit_name_history WHERE account=o.account AND observed_at <= $3
+                SELECT name FROM orbit_name_history WHERE account=o.account AND observed_at <= c.cutoff
                 ORDER BY observed_at DESC LIMIT 1
             ) n
-            WHERE e.universe=$1 AND e.epoch=$2 AND e.joined_at <= $3 AND n.name=ANY($4)
+            WHERE e.joined_at <= c.cutoff AND n.name=ANY($3)
         )
         SELECT name, player FROM candidates
-        WHERE matches=1 AND NOT removed AND (public OR NOT $5)
+        WHERE matches=1 AND NOT removed AND (public OR NOT $4)
         ORDER BY name LIMIT 50"
-    ).bind(universe.0).bind(epoch).bind(at).bind(names).bind(public_only)
+    ).bind(universe.0).bind(article.id).bind(names).bind(public_only)
         .fetch_all(connection).await.map_err(db_error)?;
     Ok(rows
         .into_iter()
