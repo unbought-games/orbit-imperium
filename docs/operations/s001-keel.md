@@ -18,7 +18,7 @@ orbit keel bill "$U" "$E" "${METAL:?}" "${CRYSTAL:?}" "${DEUTERIUM:?}"
 orbit keel status "$U" "$E"
 ```
 
-**Hold freight for the draw release.** This binary cannot publish a draw. Require its durable secret, public odds, commitment and verification procedure in the game first. Publication must bind the installed site and exact bill in the same epoch. After verifying the publication and approval for the freight instant, use the combined release.
+**Hold freight until [Ark publication and verification](s001-ark.md).** Require its durable secret, public odds, commitment and verification procedure in the game first. Publication must bind the installed site and exact bill in the same epoch. After verifying the publication and approval for the freight instant, use the combined release.
 
 ```sh
 orbit keel freight "$U" "$E" "${FREIGHT_AT:?approved freight instant}"

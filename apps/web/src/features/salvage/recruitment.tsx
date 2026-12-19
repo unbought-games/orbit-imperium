@@ -99,7 +99,7 @@ function PrivateOrders({ story, busy }: { story: Story; busy: boolean }) {
   )
 }
 
-function Evidence({ story }: { story: Story }) {
+export function Evidence({ story }: { story: Story }) {
   return (
     <Disclosure summary="The story so far">
       <p>
@@ -156,7 +156,19 @@ export function Recruitment({
     search: { alliance: story.alliance },
   }
   return (
-    <MissionScene priority={30} title={title}>
+    <MissionScene
+      priority={30}
+      title={title}
+      summary={
+        member
+          ? 'Support the Sons at Vigil'
+          : invited
+            ? 'Review the Sons’ invitation'
+            : declined
+              ? 'Send a survey probe'
+              : 'Find the Sons’ station'
+      }
+    >
       <div className={styles.recruitment}>
         {member ? (
           <PrivateOrders story={story} busy={busy} />
@@ -278,7 +290,6 @@ export function Recruitment({
             joined [{story.tag}].
           </p>
         )}
-        <Evidence story={story} />
       </div>
     </MissionScene>
   )

@@ -1307,6 +1307,3 @@ async fn enabled_scenario_fresh_create_export_and_replace_preserve_rules_and_ass
 
 #[path = "phalanx/opening_bell.rs"]
 mod opening_bell;
-
-#[path = "support/keel_fixture.rs"]
-mod keel_fixture;

@@ -281,6 +281,13 @@ export function Referendum({
   return (
     <MissionScene
       title={title}
+      summary={
+        vote && !v.stopped
+          ? 'Vote closes ' + deadline(v.phase === 'mandate' ? v.close : v.end)
+          : canDecide
+            ? 'Claim your share'
+            : undefined
+      }
       priority={
         submitted === v.phase
           ? Math.max(priority, v.urgent ? 90 : 50)

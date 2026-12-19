@@ -26,7 +26,7 @@ export function Amounts({
 export function Deadlines() {
   return (
     <div className={styles.dates}>
-      January 3 UTC · Last delivery&nbsp;15:00 · Final shift&nbsp;18:00 ·
+      Jan 3, 2027 UTC · Dock by 15:00 · Last shift&nbsp;18:00 ·
       Launch&nbsp;20:00
     </div>
   )
