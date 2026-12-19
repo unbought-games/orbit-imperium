@@ -1,3 +1,4 @@
+import { printedText } from './printed-text'
 import { useCallback, useEffect, useRef } from 'react'
 import { useStore } from 'zustand'
 import { Archive, Inbox } from 'lucide-react'
@@ -123,7 +124,7 @@ function NoticeLetter({
             sender="The newsroom"
             recipient="you"
             at={notice.created_at}
-            body={notice.headline}
+            body={printedText(notice.headline)}
             label={label + ' from The newsroom'}
           />
           <ButtonLink

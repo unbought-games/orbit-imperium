@@ -5,6 +5,8 @@ use super::{
 use axum::extract::Query;
 use uuid::Uuid;
 
+mod markdown;
+mod mentions;
 mod printed;
 
 pub(super) fn routes<S>() -> Router<Arc<HttpState<S>>>
@@ -128,7 +130,13 @@ async fn query<S: GameStore + IdentityStore>(
         permissions::press_query::classify(&q.query),
     )
     .await?;
-    Ok(no_store_json(s.game.press_query(p, q).await?))
+    let mut view = s.game.press_query(p, q).await?;
+    if h.get("x-orbit-press-mentions").is_some_and(|v| v == "1") {
+        mentions::decorate(&s, UniverseId(id), &mut view.mentions).await;
+    } else {
+        view.mentions.clear();
+    }
+    Ok(no_store_json(view))
 }
 async fn command<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -303,7 +311,7 @@ async fn edition_html<S: GameStore>(
         return Err(ServiceError::InvariantFailure.into());
     };
     let masthead = escape(&edition.summary.masthead);
-    let headline = escape(&edition.summary.headline);
+    let headline = escape(&press_text(&edition.summary.headline));
     let number = edition.summary.number;
     let origin = escape(s.config.origin.trim_end_matches('/'));
     let metadata = format!(
@@ -372,16 +380,25 @@ async fn edition<S: GameStore>(
             .await?,
     ))
 }
-async fn clipping<S: GameStore>(
+async fn clipping<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
+    h: HeaderMap,
     Path((u, id)): Path<(Uuid, Uuid)>,
 ) -> Result<Response, Problem> {
     enabled(&s)?;
-    Ok(no_store_json(
-        s.game
-            .press_public(UniverseId(u), PublicPressQuery::Clipping(id))
-            .await?,
-    ))
+    let PublicPressView::Clipping(mut article) = s
+        .game
+        .press_public(UniverseId(u), PublicPressQuery::Clipping(id))
+        .await?
+    else {
+        return Err(ServiceError::InvariantFailure.into());
+    };
+    if h.get("x-orbit-press-mentions").is_some_and(|v| v == "1") {
+        mentions::decorate(&s, UniverseId(u), &mut article.mentions).await;
+    } else {
+        article.mentions.clear();
+    }
+    Ok(no_store_json(article))
 }
 async fn corrections<S: GameStore>(
     State(s): State<Arc<HttpState<S>>>,
@@ -397,12 +414,12 @@ async fn corrections<S: GameStore>(
             .await?,
     ))
 }
-async fn clipping_html<S: GameStore>(
+async fn clipping_html<S: GameStore + IdentityStore>(
     State(s): State<Arc<HttpState<S>>>,
     Path((u, id)): Path<(Uuid, Uuid)>,
 ) -> Result<Response, Problem> {
     enabled(&s)?;
-    let PublicPressView::Clipping(article) = s
+    let PublicPressView::Clipping(mut article) = s
         .game
         .press_public(UniverseId(u), PublicPressQuery::Clipping(id))
         .await?
@@ -420,6 +437,7 @@ async fn clipping_html<S: GameStore>(
     else {
         return Err(ServiceError::InvariantFailure.into());
     };
+    mentions::decorate(&s, UniverseId(u), &mut article.mentions).await;
     let html = printed::render(
         &page_template(&s.config.assets).await?,
         s.config.origin.trim_end_matches('/'),

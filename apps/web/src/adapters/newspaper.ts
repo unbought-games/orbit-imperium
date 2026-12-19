@@ -13,6 +13,7 @@ import type {
   PressQuery,
 } from '../features/newspaper/model'
 
+const mentionHeaders = { 'X-Orbit-Press-Mentions': '1' }
 const publicBase = (universe: string) =>
   '/v1/public/universes/' + encodeURIComponent(universe) + '/newspaper'
 // Compare the publication timestamp with the serving clock. A reader's device may be on the wrong date.
@@ -92,9 +93,19 @@ export async function listSectionArticles(
     value,
   )
 }
-export function readClipping(universe: string, id: string) {
+// In-game readers receive their scoped mentions with article feedback.
+export function readClipping(
+  universe: string,
+  id: string,
+  options?: { publicMentions: boolean },
+) {
   return request(
     publicBase(universe) + '/clippings/' + encodeURIComponent(id),
+    'GET',
+    undefined,
+    undefined,
+    10000,
+    options?.publicMentions ? mentionHeaders : undefined,
   ).then((value) => decodeResponse<Clipping>('Clipping', value))
 }
 export function readCorrections(universe: string, clipping: string) {
@@ -124,6 +135,8 @@ export function newspaperApi(binding: Binding, csrf: string) {
         'POST',
         { context: context(), query },
         csrf,
+        10000,
+        mentionHeaders,
       ).then((value) => decodeResponse<Desk>('PressView', value)),
     command: (action: Action, id: string) =>
       request(

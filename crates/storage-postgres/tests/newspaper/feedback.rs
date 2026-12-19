@@ -295,3 +295,162 @@ async fn publishing_a_reader_letter_checks_permission_scope_and_exact_words_and_
     assert!(was_notified(p.inbox(b).await));
     assert!(!was_notified(p.inbox(p.other).await));
 }
+
+#[tokio::test]
+async fn printed_names_follow_edition_time_visibility_and_letters_quote_visible_text() {
+    let p = Press::new().await;
+    let b = p.b;
+    for (account, at, name) in [
+        (b.account, AT, "Pilot"),
+        // The simulated deadline is still a second away when the issue prints.
+        (b.account, AT + 1, "Renamed"),
+        (p.other.account, AT + 2, "Pilot"),
+    ] {
+        sqlx::query("INSERT INTO orbit_name_history(account,observed_at,name) VALUES($1,$2,$3)")
+            .bind(account.0)
+            .bind(at)
+            .bind(name)
+            .execute(&p.pool)
+            .await
+            .unwrap();
+    }
+    let mut story = article("**Cargo**", None);
+    story.body = "The `Pilot` returned *empty*. `Renamed` did not fly.".into();
+    let edition = p
+        .store
+        .publish_press_edition(
+            b.universe,
+            b.epoch,
+            NOON,
+            EditionDraft {
+                masthead: "The Record".into(),
+                figures: vec![],
+                articles: vec![story],
+            },
+        )
+        .await
+        .unwrap();
+    let clipping = edition.articles[0].id;
+    let public = || async {
+        let PublicPressView::Clipping(article) = p
+            .store
+            .press_public(b.universe, PublicPressQuery::Clipping(clipping))
+            .await
+            .unwrap()
+        else {
+            panic!()
+        };
+        article.mentions
+    };
+    assert!(public().await.is_empty());
+    let read = p
+        .store
+        .press_query(PressQueryRequest {
+            context: context(p.other),
+            query: PressQuery::ArticleFeedback { clipping },
+        })
+        .await
+        .unwrap();
+    assert_eq!(read.mentions.len(), 1);
+    assert_eq!(read.mentions[0].player, b.player);
+    assert_eq!(read.mentions[0].name, "Pilot");
+    sqlx::query("UPDATE empire_profiles SET public=true WHERE player=$1")
+        .bind(b.player.0)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    assert_eq!(public().await[0].player, b.player);
+    sqlx::query("INSERT INTO orbit_name_history(account,observed_at,name) VALUES($1,$2,'Pilot')")
+        .bind(p.other.account.0)
+        .bind(AT)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    assert!(public().await.is_empty());
+    p.command(
+        b,
+        AT,
+        PressAction::WriteToEditor {
+            clipping,
+            anonymous: true,
+            passage: Some("The Pilot returned empty.".into()),
+            may_print: false,
+            body: "I noticed this.".into(),
+        },
+    )
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn archived_clipping_uses_only_the_active_production_to_identify_a_rehearsal() {
+    let p = Press::new().await;
+    let b = p.b;
+    let mut story = article("A printed dispatch", None);
+    story.body = "`Pilot` returned.".into();
+    let edition = p
+        .store
+        .publish_press_edition(
+            b.universe,
+            b.epoch,
+            NOON,
+            EditionDraft {
+                masthead: "The Record".into(),
+                figures: vec![],
+                articles: vec![story],
+            },
+        )
+        .await
+        .unwrap();
+    let clipping = edition.articles[0].id;
+    // Simulate a legacy clipping with no observed print time.
+    sqlx::query("UPDATE press_records SET data=data-'name_cutoff' WHERE id=$1")
+        .bind(clipping)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO orbit_name_history(account,observed_at,name) VALUES($1,$2,'Pilot')")
+        .bind(b.account.0)
+        .bind(AT)
+        .execute(&p.pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO press_production(universe,epoch,deadline,rehearsal) VALUES($1,$2,$3,true)",
+    )
+    .bind(b.universe.0)
+    .bind(b.epoch.0)
+    .bind(NOON)
+    .execute(&p.pool)
+    .await
+    .unwrap();
+    let read = || async {
+        p.store
+            .press_query(PressQueryRequest {
+                context: context(p.other),
+                query: PressQuery::ArticleFeedback { clipping },
+            })
+            .await
+            .unwrap()
+            .mentions
+    };
+    assert!(read().await.is_empty());
+    sqlx::query(
+        "UPDATE press_production SET missed=true,superseded=true WHERE universe=$1 AND deadline=$2",
+    )
+    .bind(b.universe.0)
+    .bind(NOON)
+    .execute(&p.pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO press_production(universe,epoch,deadline,published) VALUES($1,$2,$3,true)",
+    )
+    .bind(b.universe.0)
+    .bind(b.epoch.0)
+    .bind(NOON)
+    .execute(&p.pool)
+    .await
+    .unwrap();
+    assert_eq!(read().await[0].player, b.player);
+}

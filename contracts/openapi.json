@@ -31719,9 +31719,35 @@
         ],
         "additionalProperties": false
       },
+      "PressMention": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "player": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insignia": {
+            "$ref": "#/components/schemas/InsigniaAppearance"
+          }
+        },
+        "required": [
+          "name",
+          "player"
+        ]
+      },
       "Clipping": {
         "type": "object",
         "properties": {
+          "mentions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressMention"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -31900,6 +31926,12 @@
       "PressView": {
         "type": "object",
         "properties": {
+          "mentions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressMention"
+            }
+          },
           "can_message_author": {
             "type": "boolean",
             "description": "Whether this clipping has an active writer who can receive a personal note."

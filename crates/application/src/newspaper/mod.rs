@@ -7,6 +7,8 @@ use crate::*;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+mod copy;
+pub use copy::{PressMention, press_names, press_text};
 mod authors;
 pub use authors::*;
 mod attachment;
@@ -118,6 +120,8 @@ pub struct PressReceipt {
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct PressView {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mentions: Vec<PressMention>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub can_message_author: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -221,6 +225,8 @@ pub struct PrintedEdition {
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Clipping {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mentions: Vec<PressMention>,
     pub id: Uuid,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub author_id: Option<Uuid>,
