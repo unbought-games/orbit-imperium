@@ -6,12 +6,15 @@ use serde_json::{Value, json};
 use sqlx::{FromRow, Postgres, Transaction};
 use uuid::Uuid;
 
+mod activation;
 mod copy;
+mod edition;
 mod evidence;
 mod feedback;
 mod field_guide;
 mod newsroom;
 mod publishing;
+mod rounds;
 mod tools;
 
 pub const DAY_MS: i64 = 86_400_000;
@@ -33,6 +36,9 @@ pub struct Turn {
     pub byline: String,
     pub persona: String,
     pub purpose: String,
+    pub generation: Option<Uuid>,
+    pub stage: String,
+    pub instructions: Option<String>,
     pub assignment: String,
     pub brief: Option<String>,
     pub history: Value,
@@ -106,7 +112,7 @@ impl PgStore {
         // full news cycle to receive replies. A cold start can still file today.
         let printed: bool = sqlx::query_scalar(
             "SELECT EXISTS(SELECT 1 FROM press_production
-            WHERE universe=$1 AND epoch=$2 AND deadline=$3 AND (published OR missed))",
+            WHERE NOT superseded AND universe=$1 AND epoch=$2 AND deadline=$3 AND (published OR missed))",
         )
         .bind(universe.0)
         .bind(epoch)
@@ -116,10 +122,10 @@ impl PgStore {
         .map_err(db_error)?;
         let deadline = if printed { today + DAY_MS } else { today };
         sqlx::query("INSERT INTO press_production(universe,epoch,deadline,rehearsal) VALUES ($1,$2,$3,$4)
-            ON CONFLICT (universe,epoch,deadline) DO UPDATE SET rehearsal=true
+            ON CONFLICT (universe,epoch,deadline) WHERE NOT superseded DO UPDATE SET rehearsal=true
             WHERE excluded.rehearsal AND NOT press_production.rehearsal AND NOT press_production.published")
             .bind(universe.0).bind(epoch).bind(deadline).bind(rehearsal).execute(&mut *tx).await.map_err(db_error)?;
-        let production: Uuid = sqlx::query_scalar("SELECT id FROM press_production WHERE universe=$1 AND epoch=$2 AND deadline=$3 FOR UPDATE")
+        let production: Uuid = sqlx::query_scalar("SELECT id FROM press_production WHERE NOT superseded AND universe=$1 AND epoch=$2 AND deadline=$3 FOR UPDATE")
             .bind(universe.0).bind(epoch).bind(deadline).fetch_one(&mut *tx).await.map_err(db_error)?;
         if now < deadline {
             // The press clock and the desks are independent. A reporter can
@@ -192,7 +198,9 @@ impl PgStore {
         let candidate: Option<(Uuid,Uuid)> = sqlx::query_as("SELECT t.id,s.id
             FROM press_turns t JOIN press_production p ON p.id=t.production
             JOIN press_staff s ON s.id=t.staff JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
-            WHERE p.universe=$1 AND p.deadline>$2 AND ($3::bigint IS NULL OR p.deadline=$3)
+            WHERE p.universe=$1 AND p.deadline>$2 AND NOT p.superseded
+              AND (p.generation IS NULL OR EXISTS(SELECT FROM press_activation a WHERE a.universe=p.universe AND a.epoch=p.epoch AND a.enabled AND a.paused IS NULL AND a.generation=p.generation AND a.first_deadline<=p.deadline))
+              AND t.failures<3 AND NOT EXISTS(SELECT FROM press_rounds r WHERE r.turn_id=t.id AND r.outcome IN ('pending','uncertain')) AND ($3::bigint IS NULL OR p.deadline=$3)
               AND ($4::uuid[] IS NULL OR t.id=ANY($4))
               AND NOT p.published AND NOT p.missed AND NOT t.finished AND t.purpose<>'publish'
               AND s.dismissed_at IS NULL AND t.available_at<=$2
@@ -223,7 +231,11 @@ impl PgStore {
     }
     pub async fn press_turn(&self, token: Uuid) -> Result<Turn, StoreError> {
         sqlx::query_as("SELECT t.id,t.production,p.universe,p.epoch,p.deadline,t.staff,s.desk,s.byline,s.persona,
-             t.purpose,t.assignment,p.brief,t.history,t.pending,t.last_failure,coalesce(p.selection,'{}'::uuid[]) AS running_order,t.lease_token AS token
+             t.purpose,t.stage,p.generation,
+             CASE WHEN t.purpose='research' THEN p.controls->>'research'
+                  WHEN t.purpose IN ('first_read','hear') THEN ''
+                  ELSE concat_ws(E'\n',p.controls->>'charter',p.controls->>s.desk) END instructions,
+             t.assignment,p.brief,t.history,t.pending,t.last_failure,coalesce(p.selection,'{}'::uuid[]) AS running_order,t.lease_token AS token
              FROM press_turns t JOIN press_production p ON p.id=t.production
              JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
              JOIN press_staff s ON s.id=t.staff WHERE t.lease_token=$1 AND t.lease_until>clock_timestamp()
@@ -258,7 +270,7 @@ impl PgStore {
     /// A model round is a scheduling quantum, not a limit on the session.
     pub async fn press_yield(&self, token: Uuid, history: &Value) -> Result<(), StoreError> {
         let result=sqlx::query("UPDATE press_turns SET history=$2,pending=NULL,lease_token=NULL,lease_until=NULL,
-             retry_after=NULL,last_failure=NULL WHERE lease_token=$1 AND lease_until>clock_timestamp() AND NOT finished")
+             retry_after=NULL,last_failure=NULL,failures=0 WHERE lease_token=$1 AND lease_until>clock_timestamp() AND NOT finished")
             .bind(token).bind(history).execute(&self.pool).await.map_err(db_error)?;
         if result.rows_affected() != 1 {
             return Err(StoreError::StaleClaim);
@@ -266,7 +278,7 @@ impl PgStore {
         Ok(())
     }
     pub async fn press_release(&self, token: Uuid, reason: &str) -> Result<(), StoreError> {
-        sqlx::query("UPDATE press_turns SET lease_token=NULL,lease_until=NULL,last_failure=$2,
+        sqlx::query("UPDATE press_turns SET lease_token=NULL,lease_until=NULL,last_failure=$2,failures=failures+1,
            retry_after=clock_timestamp() + make_interval(secs=>LEAST(300::bigint,5::bigint*attempts)::double precision) WHERE lease_token=$1")
           .bind(token).bind(reason).execute(&self.pool).await.map_err(db_error)?;
         Ok(())
@@ -312,7 +324,7 @@ pub use tools::permitted;
 impl PgStore {
     pub async fn press_printed_today(&self, u: UniverseId, at: i64) -> Result<bool, StoreError> {
         sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_production p JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
-            WHERE p.universe=$1 AND p.deadline=$2 AND p.published)")
+            WHERE NOT p.superseded AND p.universe=$1 AND p.deadline=$2 AND p.published)")
             .bind(u.0).bind(edition_noon(at)).fetch_one(&self.pool).await.map_err(db_error)
     }
 }
@@ -320,7 +332,7 @@ impl PgStore {
 impl PgStore {
     pub async fn press_closed_today(&self, u: UniverseId, at: i64) -> Result<bool, StoreError> {
         sqlx::query_scalar("SELECT EXISTS(SELECT FROM press_production p JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
-            WHERE p.universe=$1 AND p.deadline=$2 AND (p.published OR p.missed))")
+            WHERE NOT p.superseded AND p.universe=$1 AND p.deadline=$2 AND (p.published OR p.missed))")
             .bind(u.0).bind(edition_noon(at)).fetch_one(&self.pool).await.map_err(db_error)
     }
 }

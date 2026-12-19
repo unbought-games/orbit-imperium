@@ -1,6 +1,6 @@
 # Universe newspaper
 
-The press closes each universe’s running edition at 12:00 UTC. A saved lineup becomes a numbered edition. An empty lineup records a missed deadline.
+The press closes on Tuesday, Thursday and Saturday at 12:00 UTC. A saved lineup becomes a numbered edition. An empty lineup records a missed deadline.
 Players can send signed or anonymous tips, respond to interview requests, and
 place one free advertisement per edition. Published articles have public
 clipping links. Printed editions retain their original copy when a later
@@ -8,19 +8,58 @@ edition runs a correction.
 
 ## Enable a newsroom
 
-Set `ORBIT_PRESS_OPENAI_API_KEY` in the server environment. In a split-role
-installation, supply it to both API and worker processes, then restart them.
-The API advertises the Newspaper destination and enables its routes. The worker
-operates the desks and publishes the paper. An empty or missing key leaves the
-press disabled. The browser receives only the capability. Provider credentials
-and the private MCP endpoint belong to the server.
+Set `ORBIT_NEWSROOM_READ=1` on both roles to keep the archive, evidence
+collection and player desk available. Only the worker needs
+`ORBIT_NEWSROOM_KEY`. A key by itself cannot start an edition. The former
+`ORBIT_PRESS_OPENAI_API_KEY` is reserved for the local rehearsal CLI.
+Provider credentials and the private MCP endpoint belong to the server.
+Editorial and caption requests default to `gpt-6.3-astra` with high reasoning.
+Startup alone never authorizes publication, delivery or art.
 
-The editor defaults to `gpt-6.1-terra`, and the writers default to `gpt-6-luna`.
-Override these with `ORBIT_PRESS_EDITOR_MODEL` and `ORBIT_PRESS_WRITER_MODEL`.
-Use an API project with access to both models and funded generation quota.
-Enabling the worker sends newsroom material to the configured model provider.
-Anonymous source identities are retained separately by Orbit and excluded from
-the tools provided to staff.
+Read `orbit newspaper status UUID` for the current epoch. Keep one private
+operator JSON file per universe outside the checkout. Use a new UUID for
+`generation` on cutover. Use a future Tuesday, Thursday or Saturday noon UTC
+in Unix milliseconds for `first_deadline`. Supply all six reviewed Markdown
+strings in `controls`. Each desk receives its own voice, writing and
+investigation instructions. Keep player identities, credentials, director
+notes and old drafts out of these controls.
+
+```json
+{
+  "epoch": "<current epoch UUID>",
+  "generation": "<new UUID>",
+  "first_deadline": 1893499200000,
+  "intake": true,
+  "enabled": false,
+  "delivery": false,
+  "publication": false,
+  "art": false,
+  "contact_limit": 2,
+  "uncapped_first": false,
+  "controls": {
+    "charter": "Shared editorial standards",
+    "research": "Independent research instructions",
+    "editor": "Editor brief",
+    "community": "Community brief",
+    "salvage": "Salvage brief",
+    "diplomacy": "Diplomacy brief"
+  }
+}
+```
+
+Apply with `orbit newspaper configure UUID < settings.json`. Check the returned
+epoch, flags, prior deadline and placement collisions. Reuse the generation
+and first deadline for subsequent changes. The transition fences legacy
+leases and preserves their original records. A generation change supersedes
+unprinted work. Resolve any ad collisions before enabling publication.
+
+Set `enabled` for reporting, `delivery` for reviewed personal outreach,
+`publication` for printing and `art` for newly printed illustrations and
+captions. Disable all four and reapply to stop. Keep intake enabled for
+submissions or disable it separately. Recheck status, receipts and actual
+notice counts before resuming. An explicit configure clears the provider
+pause. Inspect any pending or uncertain charges first. Never restore a
+credential to a worker from before this upgrade.
 
 ## Local development
 
@@ -30,8 +69,8 @@ precedence. Use a private file outside the checkout.
 
 ```dotenv
 ORBIT_PRESS_OPENAI_API_KEY=
-ORBIT_PRESS_EDITOR_MODEL=gpt-6.1-terra
-ORBIT_PRESS_WRITER_MODEL=gpt-6-luna
+ORBIT_PRESS_EDITOR_MODEL=gpt-6.3-astra
+ORBIT_PRESS_WRITER_MODEL=gpt-6.3-astra
 ORBIT_PRESS_IMAGE_MODEL=gpt-image-2.6-flare
 ```
 
@@ -54,24 +93,31 @@ dates the edition by its UTC deadline and the archive labels rehearsals.
 
 ## Staff memory and evidence
 
-Staff can follow leads, interview players, file several stories in one session,
-schedule their own return, and finish a session with an ordinary response.
-Interview replies appear in the newsroom inbox and wake the desks automatically. The wire and incoming tips can also wake every desk. Each desk’s saved tool calls
-and results allow an interrupted session to resume. New searches use the time
-of the search. Story files, notes, filed copy, the archive and the game’s field
-guide are available to later sessions.
+Without an activation record the local CLI retains the older daily fixture
+clock. With an activation it advances one assignment round at a time in a
+local development database with personal delivery and art disabled. Always
+use a disposable database. The simulated print creates local notices there.
 
-The editor sees filings as they arrive and maintains the running edition.
-Vell can file original reporting, select a masthead and running order, edit a
-story and its sourcing, commission work, and hire or replace staff. The paper
-keeps the original filing and byline when a draft is edited. Staff work records
-let Vell see how each writer handled previous commissions.
+The live clock starts four hours before press time. Each desk can dispatch
+a separate researcher. Pitches precede commissions. A fresh editor reads
+clean copy before seeing reporting, returns edits to the original writer
+and approves the exact revisions in reading order. A change invalidates
+approval. Missed deadlines never produce backlog editions.
 
-Universe lookup reads public game information. Observations preserve what
-the press could establish at a particular time. Tips, interviews and staff
-notes carry their own provenance. A reporter can draw the wrong conclusion
-from these sources. The editor can commission a correction and replace the
-reporter, preserving the original byline.
+Ordinary evidence closes 48 hours before print. The read-only analysis tool
+uses a bounded SQLite slice of the private historical index. Signed combat
+attachments can release related events after an unambiguous match. Tips,
+replies and ads remain open until the deadline. Private replies stay outside
+the citation index. A reporter proposes one message. The editor can send at
+most two across the entire issue, including replies. Delivery opens 150
+minutes before noon and new interview questions close 120 minutes before
+noon. A decline, mute or silence stops further questions.
+
+The private `press_rounds` ledger retains inputs, notes, evidence versions,
+outputs and usage. Restrict exports to operators. To inspect a decision,
+copy its checkpoint and the corresponding released evidence to an isolated
+workspace. Replay only against that copy without credentials or delivery tools.
+Never edit the live ledger or feed a historical answer into a new assignment.
 
 The editor chooses which stories to illustrate. The lead receives a landscape illustration by default.
 While the art desk works, the edition and its clippings are already readable.
@@ -80,12 +126,11 @@ Reports submitted by players contribute only their shared projection. Visible
 fleet composition, debris amounts, planet appearance, and insignias help
 establish the illustration. The credited writer sees the finished image and
 files an in-universe caption in their own voice. The accessible image description
-describes the scene. A caption retry reuses the stored image. The editor can revise a caption and resume a failed art assignment.
+describes the scene. A caption retry reuses the stored image. An uncertain charge blocks automatic resubmission.
 The resulting WebP lives in the configured asset store. In split-role
 installations, point the API and worker roles to the same persistent asset
 store. Image generation uses the newspaper's API key and incurs a separate
-image-generation charge. An upgrade of an existing universe illustrates its
-current front page, and each subsequent edition gets its own assignment.
+image-generation charge. Only newly approved editions are eligible.
 
 Campaign authors can call `PgStore::record_public_campaign_reveal` in the
 transaction that releases a development to the whole universe. Supply the
@@ -111,3 +156,23 @@ The worker preserves the conversation prefix for prompt caching, appending the l
 Provider diagnostics include the turn and desk, and the provider request ID
 and reason when supplied. Operators can distinguish `published` and `missed`
 in `press_production`. The archive contains editions that actually went to print.
+
+
+## Usage and recovery
+
+Each request reserves an allowance under the activation lock and records
+the returned usage. Costs are estimates in millionths of a US dollar.
+An absent price or missing usage retains the reservation. Compare separately
+with the provider project bill. Defaults are $40 per issue with $8 reserved
+for final review, and $350 per 30-day interval from the first deadline.
+`uncapped_first` explicitly exempts only the first deadline from these
+admission limits. Its charges still count toward subsequent decisions.
+The worker does not change billing settings. Confirm the project has enough
+credit and review the active tariff before enabling it.
+
+Check `newspaper status` for the current provider pause, failed assignments,
+uncertain requests, delivery count and estimates. A quota or credential
+failure pauses new calls until an operator reconciles the provider account.
+Use the recorded request IDs. Keep unconfirmed attempts on hold. A provider
+pause does not discard approved text. Disable publication separately if the
+integrity of an edition is in doubt.

@@ -10358,6 +10358,28 @@ export interface components {
             anonymous: boolean;
             passage?: string | null;
             may_print?: boolean;
+        } | {
+            /** @constant */
+            type: "Respond";
+            /** Format: uuid */
+            interview: string;
+            body: string;
+            on_record: boolean;
+        } | {
+            /** @constant */
+            type: "Decline";
+            /** Format: uuid */
+            interview: string;
+        } | {
+            /** @constant */
+            type: "MutePress";
+            muted: boolean;
+        } | {
+            /** @constant */
+            type: "WriteToAuthor";
+            /** Format: uuid */
+            clipping: string;
+            body: string;
         };
         PressQuery: {
             /** @constant */
@@ -10408,6 +10430,14 @@ export interface components {
             question: string;
             deadline: number;
             replies: components["schemas"]["PressReply"][];
+            /** Format: uuid */
+            author_id?: string;
+            /** Format: uuid */
+            clipping?: string;
+            personal?: boolean;
+            from_player?: boolean;
+            declined?: boolean;
+            muted?: boolean;
         } | {
             /** @constant */
             type: "Edition";
@@ -10494,6 +10524,8 @@ export interface components {
             rehearsal?: boolean;
         };
         PressView: {
+            /** @description Whether this clipping has an active writer who can receive a personal note. */
+            can_message_author?: boolean;
             closes_at: number;
             placement: components["schemas"]["PrintedAd"] | null;
             notices: components["schemas"]["PressNotice"][];
@@ -10507,6 +10539,8 @@ export interface components {
             id: string;
             sent_at: number;
             body: string;
+            personal?: boolean;
+            from_writer?: boolean;
         };
         PressFigure: {
             label: string;

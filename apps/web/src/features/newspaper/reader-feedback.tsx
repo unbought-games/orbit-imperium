@@ -11,6 +11,7 @@ import {
 import { Button } from '../../ui/button'
 import { Field, Form, Select, Textarea } from '../../ui/form'
 import { ArticleActions } from './editorial'
+import { focusComposer } from './composer-focus'
 import { PressProblem } from './controls'
 import { usePress, usePressAction, useRead } from './data'
 import type { Action, Clipping } from './model'
@@ -18,16 +19,24 @@ import styles from './newspaper.module.css'
 
 type Vote = Extract<Action, { type: 'SetArticleVote' }>['vote']
 
-function ArticleVotes({ clipping }: { clipping: string }) {
+function useArticleFeedback(clipping: string) {
   const { api } = usePress()!
-  const action = usePressAction()
-  const read = useRead(
+  return useRead(
     useCallback(
       () => api.query({ type: 'ArticleFeedback', clipping }),
       [api, clipping],
     ),
     true,
   )
+}
+function ArticleVotes({
+  clipping,
+  read,
+}: {
+  clipping: string
+  read: ReturnType<typeof useArticleFeedback>
+}) {
+  const action = usePressAction()
   const lastAttempt = useRef<Vote>(null)
   const selected = read.value?.vote ?? null
   async function save(vote: Vote) {
@@ -71,9 +80,9 @@ function ArticleVotes({ clipping }: { clipping: string }) {
       </div>
       {read.error ? (
         <PressProblem
-          operation="Read article vote"
+          operation="Read article vote and writer availability"
           error={read.error}
-          message="Your vote couldn’t load."
+          message="We couldn’t load your vote or check whether you can message the writer. Try again."
           retry={read.refresh}
         />
       ) : null}
@@ -117,7 +126,15 @@ export function ReaderFeedback({
   universe: string
   children: ReactNode
 }) {
-  const [open, setOpen] = useState(false)
+  const feedback = useArticleFeedback(story.id)
+  const [panel, setPanel] = useState<'editor' | 'writer' | null>(null)
+  const open = panel === 'editor'
+  const personal = panel === 'writer'
+  const [note, setNote] = useState('')
+  const [noteSent, setNoteSent] = useState(false)
+  const noteInput = useRef<HTMLTextAreaElement>(null)
+  const writer = useRef<HTMLButtonElement>(null)
+  const noteAction = usePressAction()
   const [sent, setSent] = useState(false)
   const [body, setBody] = useState('')
   const [anonymous, setAnonymous] = useState(false)
@@ -129,9 +146,11 @@ export function ReaderFeedback({
   const toggle = useRef<HTMLButtonElement>(null)
   const action = usePressAction()
   useEffect(() => {
-    if (open) letter.current?.focus()
+    if (open) focusComposer(letter.current)
+    else if (personal) focusComposer(noteInput.current)
     else if (sent) toggle.current?.focus()
-  }, [open, sent])
+    else if (noteSent) writer.current?.focus()
+  }, [open, personal, sent, noteSent])
   return (
     <section
       className={styles.readerFeedback}
@@ -145,7 +164,7 @@ export function ReaderFeedback({
         id={story.id}
         leadingActions={
           <>
-            <ArticleVotes clipping={story.id} />
+            <ArticleVotes clipping={story.id} read={feedback} />
             <Button
               ref={toggle}
               type="button"
@@ -153,7 +172,7 @@ export function ReaderFeedback({
               className={styles.articleAction}
               aria-expanded={open}
               aria-controls={open ? panelId : undefined}
-              disabled={action.busy}
+              disabled={action.busy || noteAction.busy}
               onPointerDown={(e) => {
                 pendingSelection.current = selectedPassage(
                   e.currentTarget.closest('article'),
@@ -169,16 +188,102 @@ export function ReaderFeedback({
                   setSent(false)
                 }
                 pendingSelection.current = null
-                setOpen(!open)
+                setNoteSent(false)
+                setPanel(open ? null : 'editor')
               }}
             >
               Write to the editor
             </Button>
+            {story.author_id &&
+              (feedback.value?.can_message_author || personal) && (
+                <Button
+                  ref={writer}
+                  type="button"
+                  variant="ghost"
+                  className={styles.articleAction}
+                  aria-expanded={personal}
+                  aria-controls={personal ? panelId : undefined}
+                  disabled={action.busy || noteAction.busy}
+                  onClick={() => {
+                    setNoteSent(false)
+                    setSent(false)
+                    setPanel(personal ? null : 'writer')
+                  }}
+                >
+                  Message {story.byline}
+                </Button>
+              )}
           </>
         }
       >
         {children}
       </ArticleActions>
+      {noteSent && (
+        <span className={styles.letterStatus} role="status">
+          Personal note sent. Follow the conversation in your inbox.
+        </span>
+      )}
+      {personal && (
+        <Form
+          id={panelId}
+          className={styles.letterForm}
+          onSubmit={async (e) => {
+            e.preventDefault()
+            if (!note.trim()) return
+            if (
+              await noteAction.send({
+                type: 'WriteToAuthor',
+                clipping: story.id,
+                body: note.trim(),
+              })
+            ) {
+              setNote('')
+              setPanel(null)
+              setNoteSent(true)
+            }
+          }}
+        >
+          <Field>
+            Personal note to {story.byline}
+            <Textarea
+              ref={noteInput}
+              required
+              maxLength={4000}
+              rows={3}
+              disabled={noteAction.busy}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+          <small>
+            {story.byline} will see your name and this clipping. Your note stays
+            out of print.
+          </small>
+          {feedback.value?.can_message_author === false && (
+            <p role="status">
+              This writer has left the paper. You can still write to the editor.
+            </p>
+          )}
+          {noteAction.error ? (
+            <PressProblem
+              operation="Send personal note"
+              error={noteAction.error}
+              message="Delivery wasn’t confirmed. Check that the author is still on staff before retrying."
+            />
+          ) : null}
+          <Button
+            type="submit"
+            size="small"
+            disabled={
+              !note.trim() ||
+              noteAction.busy ||
+              !feedback.value?.can_message_author
+            }
+          >
+            Send personal note
+          </Button>
+        </Form>
+      )}
       {sent && (
         <span className={styles.letterStatus} role="status">
           Letter sent.
@@ -201,7 +306,7 @@ export function ReaderFeedback({
                 passage,
               })
             ) {
-              setOpen(false)
+              setPanel(null)
               setBody('')
               setPassage(null)
               setAnonymous(false)

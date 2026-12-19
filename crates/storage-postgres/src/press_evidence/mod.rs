@@ -1,6 +1,8 @@
 //! Private newsroom reads. The caller supplies the authenticated universe and epoch.
-//! Both tools use the same filter object. Results carry only public projections.
+//! Public observation tools and the separate, issue-scoped private release.
+mod analysis;
 mod campaign;
+pub(crate) mod release;
 pub use campaign::PublicCampaignReveal;
 mod capture;
 mod lookups;

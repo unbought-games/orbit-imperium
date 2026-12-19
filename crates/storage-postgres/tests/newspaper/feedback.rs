@@ -30,9 +30,18 @@ async fn votes_are_personal_replaceable_and_idempotent_and_letters_keep_their_re
         .await
         .unwrap();
     let clipping = edition.articles[0].id;
+    let feedback = p
+        .store
+        .press_query(PressQueryRequest {
+            context: context(b),
+            query: PressQuery::ArticleFeedback { clipping },
+        })
+        .await
+        .unwrap();
+    assert_eq!(feedback.can_message_author, Some(false));
     let ballot = |vote| PressAction::SetArticleVote { clipping, vote };
     let up = request(b, AT, ballot(Some(ArticleVote::Up)));
-    assert_eq!(vote(&p, b, clipping).await.unwrap(), None);
+    assert_eq!(feedback.vote, None);
     let (first, retry) = tokio::join!(
         p.store.press_command(up.clone()),
         p.store.press_command(up.clone())

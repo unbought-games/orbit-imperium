@@ -12,6 +12,12 @@ pub struct PressArtJob {
 
 impl PgStore {
     pub async fn claim_press_art(&self) -> Result<Option<PressArtJob>, StoreError> {
+        self.claim_art(false).await
+    }
+    pub async fn claim_newsroom_art(&self) -> Result<Option<PressArtJob>, StoreError> {
+        self.claim_art(true).await
+    }
+    async fn claim_art(&self, live: bool) -> Result<Option<PressArtJob>, StoreError> {
         if !self.newspaper_enabled {
             return Ok(None);
         }
@@ -22,13 +28,18 @@ impl PgStore {
                 JOIN press_editions e ON e.id=j.publication
                 JOIN universes u ON u.id=e.universe AND u.epoch=e.epoch
                 WHERE j.asset_key IS NULL AND j.available_at <= now()
+                AND (NOT $2 OR (j.attempts<3 AND EXISTS(SELECT FROM press_activation a JOIN press_production p
+                    ON (p.universe,p.epoch,p.generation)=(a.universe,a.epoch,a.generation)
+                    WHERE a.art AND a.paused IS NULL AND p.published AND NOT p.rehearsal AND p.deadline>=a.first_deadline
+                    AND (p.universe,p.epoch,p.deadline)=(e.universe,e.epoch,e.closes_at))
+                    AND NOT EXISTS(SELECT FROM press_rounds r WHERE r.clipping=j.clipping AND r.outcome IN ('pending','uncertain'))))
                 ORDER BY j.available_at,j.publication LIMIT 1 FOR UPDATE OF j SKIP LOCKED
             ) UPDATE press_illustrations j
             SET lease_token=$1, available_at=now()+interval '15 minutes', attempts=attempts+1
             FROM candidate c WHERE c.clipping=j.clipping
             RETURNING c.universe,j.publication,j.clipping,j.image_key",
         )
-        .bind(token)
+        .bind(token).bind(live)
         .fetch_optional(self.worker_pool()?)
         .await
         .map_err(db_error)?;

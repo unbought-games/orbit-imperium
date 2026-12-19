@@ -18,7 +18,24 @@ pub(super) async fn references(
                 &format!("sources[{index}] ({} {}): {reason}", source.kind, source.id),
             )
         };
-        if source.kind == "Observation" {
+        if source.kind == "History" {
+            let found:bool=sqlx::query_scalar("SELECT EXISTS(
+                SELECT FROM press_history h JOIN press_production p ON p.universe=h.universe AND p.epoch=h.epoch
+                JOIN press_evidence_releases r ON r.production=p.id
+                WHERE h.universe=$1 AND h.epoch=$2 AND h.id=$3 AND r.captured_at<=$4 AND p.deadline>=$4
+                AND ((h.position<=r.history_head AND h.available_at<=r.cutoff)
+                    OR EXISTS(SELECT FROM press_evidence_grants g JOIN press_records tip
+                        ON tip.id=g.tip AND tip.revision=g.revision AND tip.universe=p.universe
+                        AND tip.epoch=p.epoch AND tip.data->>'attribution'='Signed'
+                        WHERE g.release=r.id AND g.event=h.id AND g.unlocked_at<=$4)))")
+                .bind(u.0).bind(e.0).bind(source.id).bind(at).fetch_one(&mut **tx).await.map_err(db_error)?;
+            if !found {
+                return Err(problem(
+                    StoreError::NotFound,
+                    "History unavailable in this release.",
+                ));
+            }
+        } else if source.kind == "Observation" {
             let found:bool=sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM press_observations WHERE universe=$1 AND epoch=$2 AND id=$3 AND observed_at<=$4 AND recorded_at<=$4)")
                 .bind(u.0).bind(e.0).bind(source.id).bind(at).fetch_one(&mut **tx).await.map_err(db_error)?;
             if !found {
@@ -226,6 +243,24 @@ pub(crate) async fn mutate(
             question,
             deadline,
         } => {
+            // Legacy tool receipts above remain replayable. The old send path
+            // is available only to isolated development fixtures without a live desk.
+            let fixture: bool = sqlx::query_scalar(
+                "SELECT development AND NOT EXISTS(
+                SELECT FROM press_activation WHERE universe=$1 AND epoch=$2
+            ) FROM universes WHERE id=$1",
+            )
+            .bind(u.0)
+            .bind(e.0)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(db_error)?;
+            if !cfg!(feature = "test-support") || !fixture {
+                return Err(diagnose(
+                    StoreError::Conflict,
+                    "Legacy delivery is disabled. Submit one proposal for editorial review.",
+                ));
+            }
             if !orbit_application::readable_public_text(&question) {
                 return Err(diagnose(
                     StoreError::Conflict,
