@@ -46,7 +46,7 @@
 .station img {
   display: block;
   width: 100%;
-  filter: grayscale(0.7) brightness(0.76);
+  filter: drop-shadow(0 0 22px #40aff530);
 }
 .station[data-active='true'] img {
   filter: drop-shadow(0 0 22px #40aff577);
@@ -156,8 +156,8 @@
     transform: none;
     grid-row: 1;
     justify-self: end;
-    width: 85px;
-    margin-bottom: -85px;
+    width: 90px;
+    margin-bottom: -90px;
   }
   .body > div:first-child:not(.station) {
     padding-right: 88px;
@@ -184,5 +184,24 @@
   .planets button {
     padding-inline: 6px;
     flex-basis: 125px;
+  }
+}
+.busy {
+  border-left: 2px solid var(--champagne);
+  padding-left: var(--space-3);
+}
+.busy strong {
+  display: block;
+}
+.scene .time strong {
+  font-size: var(--font-size-lg);
+}
+
+.review {
+  margin-block: var(--space-1) var(--space-3);
+}
+@container (max-width:475px) {
+  .review {
+    width: 100%;
   }
 }

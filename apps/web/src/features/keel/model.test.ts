@@ -1,5 +1,7 @@
 import { it, expect } from 'vitest'
 import {
+  cargoProgress,
+  stationLog,
   guardHours,
   shift,
   forecast,
@@ -88,4 +90,31 @@ it('prepares enough time on Hold to stay past the shift, including an exact boun
       observed_at: Date.UTC(2026, 11, 18, 16, 10),
     } as Yard),
   ).toBe(2)
+})
+
+it('separates installed hull from exposed cargo and excludes optional banks', () => {
+  const y = {
+    bill: { metal: 100, crystal: 100, deuterium: 100 },
+    installed: { metal: 10, crystal: 110 },
+    dock: { metal: 20, deuterium: 105 },
+  } as Yard
+  expect(cargoProgress(y)).toEqual([
+    { resource: 'metal', goal: 100, installed: 10, waiting: 20, needed: 70 },
+    { resource: 'crystal', goal: 100, installed: 100, waiting: 0, needed: 0 },
+    { resource: 'deuterium', goal: 100, installed: 0, waiting: 100, needed: 0 },
+  ])
+})
+it('places personal flights and deliveries alongside station events by actual time', () => {
+  const yard = {
+    watch: [{ at: 1, report: null, role: 'keel.launch.hold' }],
+    history: [{ at: 3, report: 'private' }],
+    shifts: [{ at: 4 }],
+    ark: { events: [{ at: 2, kind: 'bell' }] },
+  } as Yard
+  expect(stationLog(yard).map((e) => e.type)).toEqual([
+    'shift',
+    'load',
+    'event',
+    'flight',
+  ])
 })

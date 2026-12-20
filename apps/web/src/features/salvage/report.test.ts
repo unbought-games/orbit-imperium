@@ -23,7 +23,7 @@ function report(fixes: number[], completed = true, tile: string | null = null) {
 it('explains the reading, contribution and next decision instead of reporting an empty cargo hold', () => {
   const html = report([3])
   expect(html).toContain('You mapped angle 3')
-  expect(html).toContain('17:23:50 UTC')
+  expect(html).toContain('2026-12-13T17:23:50.000Z')
   expect(html).toContain('2.5 percentage points')
   expect(html).toContain('shared chart')
   expect(html).not.toContain('Delivered resources')
@@ -40,6 +40,6 @@ it('credits both angles only when the tile actually mapped them', () => {
 it('avoids claiming an observation or credit on recall', () => {
   const html = report([], false)
   expect(html).toContain('Probe recalled')
-  expect(html).not.toContain('17:23:50 UTC')
+  expect(html).not.toContain('2026-12-13T17:23:50.000Z')
   expect(html).not.toContain('You added')
 })

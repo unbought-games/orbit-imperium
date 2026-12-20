@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest'
 import {
-  clock,
   duration,
   orderPage,
   restriction,
@@ -41,14 +40,13 @@ it('offers the last free field and distinguishes paid work from an unavailable o
     fields: 0,
     until: Date.UTC(2026, 11, 19, 20, 2, 1),
   }
-  expect(restriction(m, busy)).toContain('Dec 19, 20:02:01 UTC')
+  expect(restriction(m, busy)).toEqual({ until: busy.until })
   expect(restriction(m, { ...busy, until: null })).toContain('No free field')
   expect(restriction({ ...m, closed: true }, busy)).toContain('closed')
   expect(restriction({ ...m, stopped: true }, yard)).toContain('standing by')
   expect(restriction({ ...m, restricted: true }, yard)).toContain(
     'Resume gameplay',
   )
-  expect(clock(m.end)).toBe('Jan 3, 20:00:00 UTC')
 })
 it('keeps the seconds on long orders and routes starter work to the appropriate catalog', () => {
   expect(duration(196273000)).toBe('54h 31m 13s')

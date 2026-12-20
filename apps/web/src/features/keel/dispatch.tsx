@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import { useContext, useEffect, useState } from 'react'
 import type { components } from '../../contracts'
 import { AuthContext } from '../../shell/auth-context'
@@ -17,7 +18,6 @@ import {
   difference,
   needs,
   shift,
-  utc,
   has,
   forecast,
   type Yard,
@@ -136,7 +136,8 @@ export function KeelDispatch({
           'Choose at least one hour to defend the dock.'
         ) : y.next_shift && at ? (
           <>
-            Guard the dock until {utc(y.next_shift)}.{' '}
+            Guard the dock until{' '}
+            <Timestamp value={y.next_shift} defaultView="local" />.{' '}
             {at > y.next_shift
               ? 'This fleet arrives after the shift.'
               : at + hold * 3600000 <= y.next_shift
@@ -173,54 +174,55 @@ export function KeelDispatch({
               Station defenses
             </Button>
           </div>
-          <strong>
-            {defenses ? y.quantity + ' Rocket Launchers' : 'Ark supplies'} ·{' '}
-            {has(needs(y, defenses)) ? (
-              <>
-                Still needed <Amounts value={needs(y, defenses)} />
-              </>
-            ) : (
-              'Fully supplied'
-            )}
-          </strong>
+          {defenses && (
+            <strong>
+              {y.quantity} Rocket Launchers ·{' '}
+              {has(needs(y, true)) ? (
+                <Amounts value={needs(y, true)} />
+              ) : (
+                'Fully supplied'
+              )}
+            </strong>
+          )}
           {defenses ? (
             <span>
-              {y.finishes_at
-                ? 'Final unit due ' + utc(y.finishes_at) + '.'
-                : 'If fully funded, the crew can finish the batch ' +
-                  (at
-                    ? 'around ' + utc(at + y.duration)
-                    : 'in about ' +
-                      Math.ceil(y.duration / 60000) +
-                      ' minutes') +
-                  '.'}{' '}
+              {y.finishes_at ? (
+                <>
+                  Final unit due <Timestamp value={y.finishes_at} />.
+                </>
+              ) : (
+                <>
+                  If fully funded, the crew can finish{' '}
+                  {at ? (
+                    <>
+                      around{' '}
+                      <Timestamp value={at + y.duration} defaultView="local" />
+                    </>
+                  ) : (
+                    'in about ' + Math.ceil(y.duration / 60000) + ' minutes'
+                  )}
+                  .
+                </>
+              )}{' '}
               This pays for defenses only.
             </span>
           ) : (
-            <span>
+            <div className={styles.manifest}>
+              <div>
+                <strong>Hull first</strong>
+                {has(hull) ? <Amounts value={hull} /> : 'Fully supplied'}
+              </div>
               {y.ark && (
-                <>
-                  {has(hull) ? (
-                    <>
-                      Hull first <Amounts value={hull} />
-                    </>
-                  ) : (
-                    'Hull supplied'
-                  )}{' '}
-                  ·{' '}
-                  {has(extra) ? (
-                    <>
-                      Extra shield and fuel banks <Amounts value={extra} />
-                    </>
-                  ) : (
-                    'All banks supplied'
-                  )}
-                  .{' '}
-                </>
+                <div>
+                  <strong>Optional shields & fuel</strong>
+                  {has(extra) ? <Amounts value={extra} /> : 'Fully supplied'}
+                </div>
               )}
-              Supplies must wait at least three hours on the dock. Crews install
-              them at 00:00, 06:00, 12:00 and 18:00 UTC.
-            </span>
+              <span>
+                Raiders can steal cargo on the dock. Crews work every six hours
+                and only install cargo that has waited at least three.
+              </span>
+            </div>
           )}
           {at && <Arrival at={at} defenses={defenses} />}
         </>
@@ -238,14 +240,18 @@ function Arrival({ at, defenses }: { at: number; defenses: boolean }) {
   const safe = shift(at)
   return (
     <span>
-      Docking {utc(at, true)}.{' '}
+      Docking <Timestamp value={at} defaultView="local" />.{' '}
       {safe === null ? (
         'Too late for the final shift. All cargo will return.'
       ) : defenses ? (
         'Donations are exposed until the crew pays for the order.'
       ) : (
         <>
-          Guard the shipment until <strong>{utc(safe)}</strong>.
+          Guard the shipment until{' '}
+          <strong>
+            <Timestamp value={safe} defaultView="local" />
+          </strong>
+          .
         </>
       )}
     </span>
@@ -293,7 +299,8 @@ export function KeelReview({
           ) : intent.keel_defenses ? (
             <div>
               This would fund all {yard.quantity} Rocket Launchers. Final unit
-              expected around {utc(at + yard.duration)}.
+              expected around{' '}
+              <Timestamp value={at + yard.duration} defaultView="local" />.
             </div>
           ) : (
             <div>
@@ -348,9 +355,15 @@ export function DockReceipt({
         </div>
       ) : (
         <span>
-          {at > cutoff
-            ? 'Your ships arrived after the January 3 cutoff at 15:00 UTC. The cargo stayed aboard.'
-            : 'The crew already had enough of these supplies. The cargo stayed aboard.'}
+          {at > cutoff ? (
+            <>
+              Your ships missed the last docking time{' '}
+              <Timestamp value={cutoff} defaultView="local" />. The cargo stayed
+              aboard.
+            </>
+          ) : (
+            'The crew already had enough of these supplies. The cargo stayed aboard.'
+          )}
         </span>
       )}
       {has(r.returned) && (
@@ -374,7 +387,8 @@ export function DockReceipt({
         )}
       {r.shift ? (
         <span>
-          First eligible shift · {utc(r.shift)}.{' '}
+          First eligible shift ·{' '}
+          <Timestamp value={r.shift} defaultView="local" />.{' '}
           {r.waiting && has(r.waiting)
             ? 'Guard the dock until the crew installs your supplies.'
             : 'Only supplies that survive the shift can go into the hull.'}

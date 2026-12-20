@@ -15,7 +15,7 @@ orbit ark verify "$U" "$E"
 orbit keel status "$U" "$E" | jq '.yard | {planet,bill,odds,commitment,visible,freight_open}'
 ```
 
-Stop here. Save the public prefix, commitment and terms in the release record. Verify them independently against Galaxy → Mission Log → Crossing odds & draw → Check the draw. Check the current chance and finished projection in hundredths of a percent against the display. Require freight closed. Confirm the database backup covers the private draw table, with restricted operator access. Never export that row, turn on SQL data logging or hand a database snapshot to players. Generation stays inside PostgreSQL and only the public proof leaves it before resolution.
+Stop here. Save the public prefix, commitment and terms in the release record. Verify them independently against Galaxy → Mission Log → Crossing chances → Save launch record. Compare the exact prefix, odds, bill, planet and commitment in the public JSON. Check the current chance and finished projection in hundredths of a percent against the display. Keep the launch record for comparison with the final record using the settlement instructions below. Require freight closed. Confirm the database backup covers the private draw table, with restricted operator access. Never export that row, turn on SQL data logging or hand a database snapshot to players. Generation stays inside PostgreSQL and only the public proof leaves it before resolution.
 
 ## Open separately
 

@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import { useContext } from 'react'
 import { ScreenContext } from '../../shell/screen-context'
 import { SessionContext } from '../../shell/session-context'
@@ -15,7 +16,7 @@ function Observation({
   route: NonNullable<Outcome['route_observation']>
 }) {
   const [first, second] = route.fixes
-  const time = new Date(route.observed_at).toISOString().slice(11, 19)
+
   return (
     <>
       {!route.completed ? (
@@ -30,9 +31,10 @@ function Observation({
         <>
           <strong>Angle {route.angle} was already mapped</strong>
           <p>
-            Your probe observed the wormhole at {time} UTC. Another reading was
-            already on the shared chart when it returned. Only the first reading
-            from each angle improves the crossing odds.
+            Your probe observed the wormhole at{' '}
+            <Timestamp value={route.observed_at} defaultView="local" />. Another
+            reading was already on the shared chart when it returned. Only the
+            first reading from each angle improves the crossing odds.
           </p>
         </>
       ) : (
@@ -46,7 +48,7 @@ function Observation({
             Your probe returned with{' '}
             {second ? 'two of the four readings' : 'one of the four readings'}{' '}
             needed to map the wormhole. You added {second ? '5' : '2.5'}{' '}
-            percentage points to every captain’s chance of crossing.
+            percentage points to the finished ark’s chance of crossing.
           </p>
           <p>Open the shared chart to see which angles still need a probe.</p>
         </>
@@ -87,8 +89,7 @@ export function SalvageReport({
           {route.completed && route.fixes.length > 0 && (
             <>
               Observed at{' '}
-              {new Date(route.observed_at).toISOString().slice(11, 19)} UTC
-              ·{' '}
+              <Timestamp value={route.observed_at} defaultView="local" />·{' '}
             </>
           )}
           Probe returned

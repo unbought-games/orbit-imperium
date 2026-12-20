@@ -143,8 +143,10 @@ export function RouteChart({
         ) : null}
         {recorded === 4 && (
           <p>
-            No more probes needed. You can still recover artifacts and hunt the
-            Sons.
+            No more survey probes needed.{' '}
+            {data.recruitment?.membership === 'sons'
+              ? 'Guard the depots or watch Keel Station.'
+              : 'Recover supplies for the ark or guard the dock.'}
           </p>
         )}
         {inFlight.length > 0 && (

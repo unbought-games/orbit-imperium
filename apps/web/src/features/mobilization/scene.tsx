@@ -1,3 +1,5 @@
+import { Timestamp } from '../../ui/timestamp'
+import { Factory, Hammer, Rocket } from 'lucide-react'
 import { useState, useRef, useLayoutEffect, type ReactNode } from 'react'
 import { Button, ButtonLink } from '../../ui/button'
 import { Link } from '../../ui/link'
@@ -8,7 +10,6 @@ import { catalogSlug } from '../../shell/catalog-routes'
 import { MissionScene } from '../salvage/mission-story'
 import type { Action, Briefing } from '../salvage/actions'
 import {
-  clock,
   duration,
   itemName,
   hasStock,
@@ -53,22 +54,30 @@ function Supplies({ m, universe }: { m: MobilizationData; universe: string }) {
           <div>
             {hasStock(s.cargo) ? (
               <>
-                Unloaded <Materials stock={s.cargo} /> at {clock(s.at)}. Stock
-                can be raided until you spend it.
+                Unloaded <Materials stock={s.cargo} />{' '}
+                <Timestamp value={s.at} defaultView="local" />. Stock can be
+                raided until you spend it.
               </>
             ) : (
-              <>No materials needed at {clock(s.at)}.</>
+              <>
+                No materials needed{' '}
+                <Timestamp value={s.at} defaultView="local" />.
+              </>
             )}
           </div>
         ) : (
           <div>
-            {!y
-              ? 'Delivery blocked.'
-              : m.closed
-                ? 'Delivery window closed.'
-                : m.stopped || m.restricted
-                  ? 'Delivery on hold.'
-                  : 'Satellite inputs due ' + clock(s.due) + '.'}{' '}
+            {!y ? (
+              'Delivery blocked.'
+            ) : m.closed ? (
+              'Delivery window closed.'
+            ) : m.stopped || m.restricted ? (
+              'Delivery on hold.'
+            ) : (
+              <>
+                Supplies due <Timestamp value={s.due} />.
+              </>
+            )}{' '}
             Crews cover missing inputs for up to {s.kits.toLocaleString()}{' '}
             satellites.
           </div>
@@ -127,6 +136,7 @@ function Orders({
   }
   return (
     <div>
+      {children}
       <div className={styles.caption}>
         {installed ? 'At installation' : 'Build time'} · before → after
       </div>
@@ -143,7 +153,6 @@ function Orders({
         </div>
       )}
       <div className={styles.buttons}>
-        {children}
         {installed && !needsField && (
           <ButtonLink
             variant={secondary ? 'secondary' : 'primary'}
@@ -154,6 +163,7 @@ function Orders({
               first.item,
             )}
           >
+            <Rocket size={16} aria-hidden />
             Review {itemName(first.item)} order
           </ButtonLink>
         )}
@@ -193,6 +203,7 @@ export function Mobilization(props: Props) {
 }
 
 function Foundry({
+  data,
   m,
   origin,
   universe,
@@ -241,15 +252,20 @@ function Foundry({
         : 'Satellite reserve'
       : receipt
         ? 'Factory installed'
-        : 'Wake the shipyards'
+        : 'Build ships faster'
   if (m.closed && !receipt)
     return (
-      <MissionScene title="Shipyard shift ended" priority={20}>
+      <MissionScene
+        art="nanite-factory"
+        title="Shipyard shift ended"
+        priority={20}
+      >
         <div className={styles.body}>
           <Supplies m={m} universe={universe} />
           <div>
-            The civilian crew closed the free installation line at{' '}
-            {clock(m.end)}. Your own yards still take orders.
+            The civilian crew closed the free installation line{' '}
+            <Timestamp value={m.end} defaultView="local" />. Your own yards
+            still take orders.
           </div>
           <Link {...routeTarget(universe, 'shipyard', y.planet)}>
             Visit {y.name} [{y.coordinates}]
@@ -260,6 +276,14 @@ function Foundry({
   return (
     <MissionScene
       title={heading}
+      art="nanite-factory"
+      summary={
+        receipt
+          ? 'View your factory and orders'
+          : m.stopped
+            ? 'Crews on standby'
+            : 'One free Nanite Factory level'
+      }
       priority={arrivedWithReceipt || m.closed || m.stopped ? 45 : 65}
     >
       <div className={styles.scene}>
@@ -268,12 +292,18 @@ function Foundry({
           {!receipt && (
             <>
               <div>
-                The crossing needs freighters. Civilian crews offer{' '}
-                <strong>one free Nanite Factory level</strong> on one planet.
-                Sons included.
+                Before launch, take{' '}
+                <strong>one free Nanite Factory level</strong> on one planet.{' '}
+                {data.keel?.sons
+                  ? 'Build raiders faster.'
+                  : 'Build freighters faster.'}
               </div>
-              <div>Claim before {clock(m.end)}.</div>
-              {!reviewing && (
+              {!data.keel && (
+                <div>
+                  Offer ends <Timestamp value={m.end} variant="subtle" />.
+                </div>
+              )}
+              {!reviewing && m.yards.length > 1 && (
                 <div
                   className={styles.planets}
                   role="group"
@@ -318,7 +348,7 @@ function Foundry({
             </strong>
             {receipt ? (
               <div role="status">
-                Installed {clock(receipt.at)}.
+                Installed <Timestamp value={receipt.at} defaultView="local" />.
                 {live
                   ? ' Current level ' + live.level + '.'
                   : ' You no longer own this planet.'}
@@ -326,19 +356,34 @@ function Foundry({
             ) : (
               <div>
                 {y.fields} free {y.fields === 1 ? 'field' : 'fields'} ·{' '}
-                {y.freight.toLocaleString()} cargo space in port before fuel
+                {y.freight
+                  ? y.freight.toLocaleString() + ' cargo space before fuel'
+                  : 'No freighters in port'}
               </div>
             )}
             {(receipt || !reason) && hasStock(y.aid) && (
               <div>
-                {receipt ? 'Crew delivered' : 'Starter aid up to'}{' '}
+                {receipt ? 'Crew delivered' : 'Starter supplies up to'}{' '}
                 <Materials stock={y.aid} /> {receipt ? 'with the factory.' : ''}
               </div>
             )}
             {receipt && hasStock(y.aid) && (
               <div>Spend it before raiders take it.</div>
             )}
-            {!receipt && reason && <strong>{reason}</strong>}
+            {!receipt &&
+              reason &&
+              (typeof reason === 'string' ? (
+                <strong>{reason}</strong>
+              ) : (
+                <div className={styles.busy}>
+                  <strong>
+                    Paid work runs until{' '}
+                    <Timestamp value={reason.until} defaultView="local" />.
+                  </strong>{' '}
+                  Wait for construction and shipbuilding to finish or choose
+                  another planet.
+                </div>
+              ))}
             {(!receipt || live) && (
               <Orders
                 yard={y}
@@ -354,7 +399,12 @@ function Foundry({
                         The yard changed. Check the new terms.
                       </span>
                     )}
-                    <Button disabled={busy} onClick={() => setReview(y.quote)}>
+                    <Button
+                      className={styles.review}
+                      disabled={busy}
+                      onClick={() => setReview(y.quote)}
+                    >
+                      <Hammer size={16} aria-hidden />
                       Review installation
                     </Button>
                   </>
@@ -382,10 +432,9 @@ function Foundry({
                 ) : reviewing ? (
                   <>
                     <div>
-                      This costs one field on {y.name} [{y.coordinates}]. No
-                      materials or prerequisites needed. Only new local
-                      construction and manufacturing speed up. Paid jobs,
-                      research and technology stay unchanged.
+                      Spend one field on {y.name}. The crew supplies the factory
+                      for free. Only new ships and buildings here finish faster.
+                      Paid jobs and research stay unchanged.
                     </div>
                     <strong>
                       This is your only free level. You can’t transfer it.
@@ -401,6 +450,7 @@ function Foundry({
                           })
                         }
                       >
+                        <Factory size={16} aria-hidden />
                         {installing
                           ? 'Installing…'
                           : 'Install level ' + (y.level + 1) + ' here'}

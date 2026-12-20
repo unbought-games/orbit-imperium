@@ -9,15 +9,6 @@ export const cutoff = Date.UTC(2027, 0, 3, 15)
 export function shift(at: number) {
   return at > cutoff ? null : Math.ceil((at + 3 * hour) / (6 * hour)) * 6 * hour
 }
-export function utc(at: number, seconds = false) {
-  const date = new Date(at)
-  const day = date.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  })
-  return day + ' at ' + date.toISOString().slice(11, seconds ? 19 : 16) + ' UTC'
-}
 export function has(s: Stock) {
   return resourceNames.some((k) => (s[k] ?? 0) > 0)
 }
@@ -101,4 +92,44 @@ export function guardHours(y: Yard) {
   if (!y.next_shift || !y.observed_at) return 4
   const wait = y.next_shift - y.observed_at
   return ([1, 2, 4, 8, 16, 32] as const).find((h) => h * hour > wait) ?? 32
+}
+
+export function cargoProgress(y: Yard) {
+  return resourceNames.map((resource) => {
+    const goal = y.bill?.[resource] ?? 0
+    const installed = Math.min(goal, y.installed[resource] ?? 0)
+    const waiting = Math.min(goal - installed, y.dock[resource] ?? 0)
+    return {
+      resource,
+      goal,
+      installed,
+      waiting,
+      needed: goal - installed - waiting,
+    }
+  })
+}
+
+export function stationLog(y: Yard) {
+  return [
+    ...(y.history ?? []).map((load) => ({
+      type: 'load' as const,
+      at: load.at,
+      load,
+    })),
+    ...(y.shifts ?? []).map((shift) => ({
+      type: 'shift' as const,
+      at: shift.at,
+      shift,
+    })),
+    ...(y.watch ?? []).map((flight) => ({
+      type: 'flight' as const,
+      at: flight.at,
+      flight,
+    })),
+    ...(y.ark?.events ?? []).map((event) => ({
+      type: 'event' as const,
+      at: event.at,
+      event,
+    })),
+  ].sort((a, b) => b.at - a.at)
 }

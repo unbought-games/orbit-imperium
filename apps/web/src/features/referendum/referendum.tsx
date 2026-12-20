@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import { Check } from 'lucide-react'
 import { ErrorDetails } from '../../ui/error-details'
 import { useState } from 'react'
@@ -163,8 +164,9 @@ function Shipyard({ v }: { v: Reserve }) {
         </div>
         {v.phase === 'mandate' && (
           <div>
-            If Council wins, the second vote closes {deadline(v.end)}. A tie or
-            no votes in that round gives everyone {choiceLabel(v, 'freight')}.
+            If Council wins, the second vote closes{' '}
+            <Timestamp value={v.end} defaultView="local" />. A tie or no votes
+            in that round gives everyone {choiceLabel(v, 'freight')}.
           </div>
         )}
         {(v.phase === 'resolution' || v.phase === 'release') && (
@@ -281,9 +283,13 @@ export function Referendum({
   return (
     <MissionScene
       title={title}
+      art="cruiser"
+      when={vote && !v.stopped ? deadline(v) : undefined}
       summary={
         vote && !v.stopped
-          ? 'Vote closes ' + deadline(v.phase === 'mandate' ? v.close : v.end)
+          ? canDecide
+            ? 'Cast your vote'
+            : 'Voting closes'
           : canDecide
             ? 'Claim your share'
             : undefined
@@ -299,7 +305,9 @@ export function Referendum({
         {vote && !v.stopped && (
           <div>
             Voting closes{' '}
-            <strong>{deadline(v.phase === 'mandate' ? v.close : v.end)}</strong>
+            <strong>
+              <Timestamp value={deadline(v)} />
+            </strong>
             .
           </div>
         )}

@@ -1,3 +1,5 @@
+import { Timestamp } from '../../ui/timestamp'
+import { Campaign } from './campaign'
 import { KeelScene } from '../keel/scene'
 import { Mobilization } from '../mobilization/scene'
 import { Referendum } from '../referendum/referendum'
@@ -314,6 +316,7 @@ function BriefingContents(props: {
   const { data, busy, act, universe, origin, chart, blocker } = props
   return (
     <>
+      <Campaign data={data} />
       <MissionStory>
         <KeelScene {...props} />
         <Referendum {...props} />
@@ -326,7 +329,7 @@ function BriefingContents(props: {
       </MissionStory>
       {data.recruitment && (
         <div className={styles.catchup}>
-          <Evidence story={data.recruitment} />
+          <Evidence data={data} />
         </div>
       )}
       <nav className={styles.jump} aria-label="Mission objectives">
@@ -454,12 +457,7 @@ function BriefingContents(props: {
               <Text key={lead.arrival + lead.player}>
                 <SupporterIdentity name={lead.player} /> decoded a delivery to{' '}
                 <CoordinateLink at={lead.coordinates} inline /> · Scheduled
-                arrival{' '}
-                {new Date(lead.arrival)
-                  .toISOString()
-                  .slice(0, 19)
-                  .replace('T', ' ')}{' '}
-                UTC
+                arrival <Timestamp value={lead.arrival} />
               </Text>
             ))}
           </section>
