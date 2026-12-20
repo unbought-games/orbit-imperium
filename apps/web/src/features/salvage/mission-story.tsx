@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Disclosure } from '../../ui/disclosure'
+import { ChevronRight } from 'lucide-react'
 import { Heading } from '../../ui/typography'
 import styles from './briefing.module.css'
 
@@ -53,27 +53,54 @@ export function MissionStory({ children }: { children: ReactNode }) {
 
 export function MissionScene({
   priority,
+  summary,
   title,
   children,
 }: {
   priority: number
+  summary?: string
   title: string
   children: ReactNode
 }) {
   const id = useId()
   const { register, leader } = useContext(Story)!
   useLayoutEffect(() => register(id, priority), [register, id, priority])
-  if (leader !== id)
-    return (
-      <Disclosure className={styles.chapter} summary={title}>
-        {children}
-      </Disclosure>
-    )
+  // The chapter stays mounted even when a higher-priority alert takes over.
+  // Keep work the captain touched open, including when focus enters a dialog.
+  const [expanded, setExpanded] = useState(false)
+  const lead = leader === id
+  const open = lead || expanded
   return (
-    <header className={styles.hero}>
-      <div className={styles.kicker}>System 101 · Mission log</div>
-      <Heading level={2}>{title}</Heading>
-      {children}
-    </header>
+    <section
+      className={lead ? styles.hero : styles.chapter}
+      style={{ order: -priority }}
+    >
+      <header hidden={!lead}>
+        <div className={styles.kicker}>Andromeda · Mission log</div>
+        <Heading level={2}>{title}</Heading>
+      </header>
+      <button
+        type="button"
+        hidden={lead}
+        className={styles.chapterLink}
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setExpanded(!expanded)}
+      >
+        <ChevronRight size={16} aria-hidden />
+        <span>
+          {title}
+          {summary && <span>{summary}</span>}
+        </span>
+      </button>
+      <div
+        id={id}
+        hidden={!open}
+        onFocusCapture={() => setExpanded(true)}
+        onPointerDownCapture={() => setExpanded(true)}
+      >
+        {children}
+      </div>
+    </section>
   )
 }

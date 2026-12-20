@@ -119,8 +119,9 @@ async fn paid_dock_and_home_scans_leave_a_real_hold_time_to_save_the_convoy() {
     f.controller.keel_work().await.unwrap();
     let port = f.body(48, 7).await;
     f.db.keel_bill(u, e, Resources::all(600_000)).await.unwrap();
-    crate::keel_fixture::publish(&f.pool).await;
-    f.db.keel_freight(u, e, START).await.unwrap();
+    f.db.ark_publish(u, e).await.unwrap();
+    // arms() advances the clock 100 ms before publication. Freight cannot be backdated.
+    f.db.keel_freight(u, e, START + 100).await.unwrap();
     let edit=serde_json::from_value(json!({"version":1,"edits":[
         {"op":"give","user":"middle","planet":"1:50:8","ships":{"LargeCargo":4},"resources":{"crystal":40000},"research":{"CombustionDrive":1,"ArmourTechnology":24}},
         {"op":"give","user":"east","planet":"1:100:8","ships":{"Battleship":80},"resources":{"deuterium":2000000},"research":{"HyperspaceDrive":8}}

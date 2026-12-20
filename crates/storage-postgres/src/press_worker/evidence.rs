@@ -81,18 +81,43 @@ fn present(value: &mut Value, report: bool) {
 impl PgStore {
     pub(super) async fn worker_evidence(
         &self,
+        tx: &mut Tx<'_>,
         t: &Turn,
         name: &str,
         args: &Value,
         now: i64,
     ) -> Result<Value, StoreError> {
+        let now = now.min(t.deadline).min(crate::ordering::now(tx).await?);
+        if name == "query_history" {
+            if t.generation.is_none() {
+                return Err(StoreError::NotFound);
+            }
+            return crate::press_evidence::release::query(tx, t.production, now, args).await;
+        }
+        let (bound, wire_head) = if t.generation.is_some() {
+            sqlx::query_as::<_, (i64, i64)>(
+                "SELECT cutoff,wire_head FROM press_evidence_releases
+                WHERE production=$1 AND captured_at<=$2",
+            )
+            .bind(t.production)
+            .bind(now)
+            .fetch_optional(&mut **tx)
+            .await
+            .map_err(db_error)?
+            .ok_or(StoreError::StaleClaim)?
+        } else {
+            (now, i64::MAX)
+        };
         let mut q: PressEvidenceQuery = tools::arguments(name, args)?;
         q.limit = Some(q.limit.unwrap_or(20).clamp(1, 100));
         let u = UniverseId(t.universe);
         let e = Epoch(t.epoch);
         let controlled = t.history.pointer("/0/controlled_clock") == Some(&Value::Bool(true));
         let mut historical = false;
-        let page = if name == "look_up_universe" {
+        let page = if name == "look_up_universe" && t.generation.is_some() {
+            // An upgraded assignment has no access to the live Galaxy.
+            return Err(StoreError::NotFound);
+        } else if name == "look_up_universe" {
             // A live lookup samples current state. For a historical playback we
             // can return only previously observed facts, never backdate a live sample.
             let bound = if controlled {
@@ -110,8 +135,7 @@ impl PgStore {
                 current
             }
         } else {
-            self.search_observations_as_of(u, e, &q, Some(now.min(t.deadline)))
-                .await?
+            Self::search_observations_as_of(tx, u, e, &q, bound, wire_head).await?
         };
         let mut result = render_page(page)?;
         if historical {
@@ -122,7 +146,7 @@ impl PgStore {
         if name == "search_observations" && result["results"].as_array().is_some_and(Vec::is_empty)
         {
             result["search_help"] = json!(
-                "Public observations cover standings, debris changes, moons, building and ship milestones, daily combat totals and public campaign events. Search newsroom tips or interviews for an individual battle or a named collector."
+                "Public observations cover standings, debris changes, moons, building and ship milestones, daily combat totals and public campaign events. Use query_history for individual battles or salvage receipts, and search_newsroom for tips."
             );
         }
         Ok(result)

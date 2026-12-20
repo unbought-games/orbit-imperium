@@ -69,8 +69,8 @@ const TOPICS: &[Topic] = &[
             "salvaging",
             "wreckage",
         ],
-        mechanic: "Destroyed ships contribute a configured share of their build costs to debris. Cargo, mission fuel and destroyed defenses do not enter that pool. Recyclers compete for what is left and can take only what they can carry.",
-        stakes: "Measure the gap between the field appearing and disappearing. A short gap can suggest prepared recyclers; the Galaxy marker does not identify a collector. A shared harvest report can add that missing detail.",
+        mechanic: "Destroyed ships contribute a configured share of their build costs to debris. Cargo, mission fuel and destroyed defenses do not enter that pool. A Harvest launch requires a debris marker at its chosen coordinates. Galaxy hides a field below 300 units, but its marker can persist until Monday cleanup and while a fleet still references it. Recyclers collect only what remains there at arrival, up to their free capacity.",
+        stakes: "Measure the gap between the field appearing and disappearing. A short gap can suggest prepared recyclers; the Galaxy marker does not identify a collector. Check the actual Harvested event for collection. A launch proves intent only.",
         source: "crates/engine/src/debris.rs",
     },
     Topic {

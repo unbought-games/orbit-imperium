@@ -81,10 +81,7 @@ export function App() {
           }}
         >
           <Provider>
-            <PlayerProfilesProvider
-              key={runtime.session.csrf}
-              csrf={runtime.session.csrf}
-            >
+            <PlayerProfilesProvider csrf={runtime.session.csrf}>
               <DispatchSessionProvider>
                 <Outlet />
               </DispatchSessionProvider>

@@ -7,7 +7,7 @@ import {
   createContext,
   useContext,
   useEffect,
-  useState,
+  useMemo,
   type ReactNode,
 } from 'react'
 import { useStore } from 'zustand'
@@ -32,13 +32,16 @@ export function PlayerProfilesProvider({
   children: ReactNode
 }) {
   const { view } = useGameSession()
-  const [controller] = useState(
-    () =>
-      new PlayerProfilesController(
-        playerProfilesApi(view.binding, csrf),
-        playerProfileCache(view.binding),
-      ),
-  )
+  const { account, player, universe, epoch } = view.binding
+  // Refresh credential-bound clients without remounting an open reader draft.
+  // SessionContext still resets the subtree on an actual binding change.
+  const controller = useMemo(() => {
+    const binding = { account, player, universe, epoch }
+    return new PlayerProfilesController(
+      playerProfilesApi(binding, csrf),
+      playerProfileCache(binding),
+    )
+  }, [account, player, universe, epoch, csrf])
   useEffect(() => {
     const stop = controller.start()
     const release = controller.watch({ type: 'SelfAccount' })

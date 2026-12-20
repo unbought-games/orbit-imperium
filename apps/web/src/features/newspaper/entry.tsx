@@ -1,3 +1,4 @@
+import { InlineCopy } from './markdown'
 import { isRehearsalEdition } from './model'
 import { useSearch } from '@tanstack/react-router'
 import { ArrowRight, Newspaper, Send } from 'lucide-react'
@@ -18,7 +19,9 @@ export function NewspaperLead() {
           {lead.masthead} · No. {lead.number}
           {isRehearsalEdition(lead) ? ' · Time-advanced edition' : ''}
         </small>
-        <strong>{lead.headline}</strong>
+        <strong>
+          <InlineCopy>{lead.headline}</InlineCopy>
+        </strong>
       </span>
       <ArrowRight size={18} aria-hidden="true" />
     </PressLink>

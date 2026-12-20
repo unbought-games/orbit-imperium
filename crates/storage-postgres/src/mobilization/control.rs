@@ -16,8 +16,8 @@ impl PgStore {
         }
         match (verb, start, kits) {
             ("schedule", Some(ms), Some(n)) => {
-                if !dev && !(1_797_638_400_000..1_797_724_800_000).contains(&ms) {
-                    return Err("expected December 19 UTC".into());
+                if !dev && !(1_797_638_400_000..END).contains(&ms) {
+                    return Err("start must be on or after December 19, 2026 00:00 UTC and before January 3, 2027 20:00 UTC".into());
                 }
                 let result=sqlx::query("INSERT INTO s001_mobilization(universe,epoch,start_ms,kits)
                     SELECT universe,epoch,$3,$4 FROM s001_opening JOIN s001_salvage USING(universe,epoch)

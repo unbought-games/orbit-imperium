@@ -1,4 +1,4 @@
-import { createContext, useState, type ReactNode } from 'react'
+import { createContext, useMemo, type ReactNode } from 'react'
 import { InsigniaController } from '../client-model/insignias'
 import { insigniasApi } from '../adapters/insignias'
 import type { components } from '../contracts'
@@ -14,8 +14,14 @@ export function InsigniaProvider({
   changed: () => void
   children: ReactNode
 }) {
-  const [controller] = useState(
-    () => new InsigniaController(insigniasApi(binding, csrf), changed),
+  const { account, player, universe, epoch } = binding
+  const controller = useMemo(
+    () =>
+      new InsigniaController(
+        insigniasApi({ account, player, universe, epoch }, csrf),
+        changed,
+      ),
+    [account, player, universe, epoch, csrf, changed],
   )
   return (
     <InsigniaContext.Provider value={controller}>

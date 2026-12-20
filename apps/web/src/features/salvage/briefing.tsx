@@ -2,7 +2,7 @@ import { KeelScene } from '../keel/scene'
 import { Mobilization } from '../mobilization/scene'
 import { Referendum } from '../referendum/referendum'
 import { Warfare } from '../warfare/scene'
-import { Recruitment } from './recruitment'
+import { Evidence, Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -324,6 +324,11 @@ function BriefingContents(props: {
         />
         <Mobilization {...props} />
       </MissionStory>
+      {data.recruitment && (
+        <div className={styles.catchup}>
+          <Evidence story={data.recruitment} />
+        </div>
+      )}
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button
           variant="ghost"

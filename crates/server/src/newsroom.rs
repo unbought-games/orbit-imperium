@@ -4,6 +4,8 @@
 mod agent;
 #[path = "press_worker/catalog.rs"]
 mod catalog;
+#[path = "press_worker/harness.rs"]
+mod harness;
 #[path = "press_worker/mcp.rs"]
 mod mcp;
 #[path = "press_worker/prompts.rs"]
@@ -86,6 +88,25 @@ pub async fn run(store: PgStore, config: PressConfig, mut drain: watch::Receiver
             }
         }
     }
+}
+
+/// Run one claim on the same clock as the deployed worker, inside a disposable
+/// development database. The CLI checks isolation before entering this path.
+pub async fn local_issue(
+    store: PgStore,
+    config: PressConfig,
+    universe: UniverseId,
+    at: i64,
+) -> Result<(), String> {
+    let runtime = agent::Runtime::new(store.clone(), config).await?;
+    if let Some(turn) = store
+        .newsroom_tick(universe, at)
+        .await
+        .map_err(|e| e.to_string())?
+    {
+        runtime.work(turn, at, true).await?;
+    }
+    Ok(())
 }
 
 pub struct RehearsalRun {

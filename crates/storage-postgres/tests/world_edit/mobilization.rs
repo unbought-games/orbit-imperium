@@ -97,6 +97,33 @@ async fn mobilization_human_son_gets_one_first_level_and_one_starter_order() {
             .await
             .unwrap()
     );
+    // The aid makes a paid order possible. The crew never orders a ship.
+    assert_eq!(yard["jobs"][0]["item"], "SmallCargo");
+    assert_eq!(after["yards"][0]["freight"], 0);
+    let snap = c.store.bound_world(c.b).await.unwrap().facts.0;
+    let item = ManufacturedItem::Ship(ShipType::SmallCargo);
+    let paid = quote(
+        &snap.state,
+        Actor::Player(c.b.player),
+        &QuoteRequest::Manufacture {
+            body: c.home,
+            item,
+            quantity: 1,
+        },
+        snap.at,
+        &snap.rules,
+    )
+    .unwrap();
+    assert_eq!(yard["jobs"][0]["after"], paid.duration);
+    c.submit(Command::StartManufacture {
+        body: c.home,
+        item,
+        quantity: 1,
+        expected_terms_hash: paid.terms_hash,
+    })
+    .await;
+    c.at(snap.at + paid.duration).await;
+    assert_eq!(log(&c).await["yards"][0]["freight"], 5000);
 }
 
 #[tokio::test]
@@ -237,4 +264,67 @@ async fn mobilization_requotes_an_existing_factory_and_never_overfills_the_last_
     let y = log(&c).await["yards"][0].clone();
     assert_eq!(y["level"], 2);
     assert_eq!(y["fields"], 0);
+}
+
+#[tokio::test]
+async fn mobilization_production_window_preserves_earlier_starts_and_holds() {
+    let (store, pool) = fresh().await;
+    // Use the designated universe on the disposable database to take the real scope guard.
+    let u = Uuid::from_u128(0xd0cc49155e594b1ba223df1e2048ef18);
+    store
+        .create_universe(&UniverseCreate {
+            universe: UniverseId(u),
+            immutable: UniverseImmutable {
+                galaxies: 1,
+                systems_per_galaxy: 100,
+                ..Default::default()
+            },
+            policy: UniversePolicy::default(),
+        })
+        .await
+        .unwrap();
+    let e: Uuid =
+        sqlx::query_scalar("UPDATE universes SET development=false WHERE id=$1 RETURNING epoch")
+            .bind(u)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    sqlx::query("INSERT INTO s001_opening VALUES ($1,$2,1,2,3,4,NULL)")
+        .bind(u)
+        .bind(e)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("INSERT INTO s001_salvage VALUES ($1,$2,5)")
+        .bind(u)
+        .bind(e)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let schedule = |ms, k| store.mobilization_control(u, e, "schedule", Some(ms), Some(k));
+    let first = 1_797_638_400_000;
+    let launch = 1_799_006_400_000;
+    for invalid in [first - 1, launch, launch + 1] {
+        let error = schedule(invalid, 10).await.unwrap_err();
+        assert!(error.to_string().contains("start must be"), "{error}");
+    }
+    for at in [first, 1_797_724_800_000, 1_798_000_000_000, launch - 1] {
+        assert_eq!(schedule(at, 10).await.unwrap()["schedule"]["start_ms"], at);
+        let held = store
+            .mobilization_control(u, e, "stop", None, None)
+            .await
+            .unwrap();
+        assert_eq!(held["schedule"]["stopped"], true);
+        assert_eq!(
+            schedule(at, 10).await.unwrap()["schedule"],
+            held["schedule"]
+        );
+        assert!(schedule(at, 11).await.is_err());
+        assert!(schedule(at + 1, 10).await.is_err());
+        sqlx::query("DELETE FROM s001_mobilization WHERE universe=$1")
+            .bind(u)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
 }

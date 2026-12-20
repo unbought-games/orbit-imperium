@@ -51,7 +51,10 @@ export function RouteChart({
       <div className={styles.body}>
         <p>
           Probes measure the wormhole from four directions. Each new angle adds
-          2.5 percentage points to every captain’s chance of crossing.
+          2.5 percentage points to{' '}
+          {data.keel?.ark
+            ? 'the finished ark’s chance of crossing.'
+            : 'every captain’s chance of crossing.'}
         </p>
         <strong className={styles.progress}>
           {recorded} of 4 angles mapped

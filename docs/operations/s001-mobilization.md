@@ -1,6 +1,6 @@
 # S001 industrial mobilization
 
-Migration 0091 installs no schedule. Apply the season migrations in order, including Keel 0089 and Ark 0090 before 0091, then Lighthouse 0092. Never apply the isolated topic ahead of an earlier migration. Use the integrated season binary on every process. The worker needs no separate service. Leave the opening beat at salvage.
+Migration 0094 installs no schedule. Retain Keel 0089 and newspaper history 0090–0092, then apply Ark 0093 and Mobilization 0094. Lighthouse is a separate release. Recheck the ledger before assigning it a version. Never apply the isolated topic ahead of an earlier migration. Use the integrated season binary on every process. The worker needs no separate service. Leave the opening beat at salvage.
 
 ## Calibrate before scheduling
 
@@ -18,7 +18,7 @@ The first volunteer order and the rebuilding order each have an independent ceil
 
 ## Activate and verify
 
-Only after approval, select one RFC3339 instant on December 19, 2026 UTC. Repeating identical parameters is safe. A different clock or reserve is rejected. Neither a repeat nor a restart resumes a stopped schedule.
+Only after approval and a healthy preview, record the current RFC3339 UTC instant and kit cap. The production window starts December 19, 2026 at 00:00 UTC inclusive and ends January 3, 2027 at 20:00 UTC exclusive. Do not backdate a new schedule. Keep the original instant and cap on retry. Repeating identical parameters is safe. A different clock or reserve is rejected. Neither a repeat nor a restart resumes a stopped schedule.
 
 ```sh
 orbit mobilization schedule "$U" "$E" "${AT:?approved instant}" "${KITS:?approved kits}"

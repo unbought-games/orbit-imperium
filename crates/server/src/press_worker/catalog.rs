@@ -28,7 +28,11 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         let mut kinds = record_kinds.to_vec();
         kinds.extend(["Observation", "ReaderLetter"]);
         if for_article {
-            kinds.push("Lookup");
+            if matches!(purpose, "write" | "revise") {
+                kinds.push("History");
+            } else {
+                kinds.push("Lookup");
+            }
         }
         array(object(
             json!({"kind":{"type":"string","enum":kinds,"description":"Use the returned source kind and ID. Only cite a ReaderLetter marked may_print."},"id":uuid}),
@@ -52,6 +56,55 @@ pub fn tools(purpose: &str) -> Vec<Value> {
             tools.push(json!({"name":name,"description":description,"inputSchema":schema}));
         }
     };
+    add(
+        "query_history",
+        "Read-only SQLite SELECT on events(id TEXT citable as History, at_ms INTEGER, utc TEXT, kind TEXT, player TEXT, flight TEXT, place TEXT, facts JSON, tip TEXT) and players(id TEXT, name TEXT, bot INTEGER, retired INTEGER). Empty SQL shows coverage and UTC cutoffs. Filter to at most 20,000 input rows before SQL using kinds, from_ms inclusive, until_ms exclusive, player, flight or place. Up to 100 results.",
+        object(
+            json!({"sql":text,"kinds":array(text.clone()),"from_ms":int,"until_ms":int,"player":text,"flight":text,"place":text}),
+            &["sql"],
+        ),
+    );
+    add(
+        "dispatch",
+        "Send one independent researcher this exact question. Their results arrive after your own investigation.",
+        object(json!({"question":text}), &["question"]),
+    );
+    add(
+        "handoff",
+        "Save the assignment result before stopping. Separate the short spoken summary from checked evidence, primary keys, credit and objections. Optional notebook replaces your private notes in full. Researchers and clean readers have no notebook.",
+        object(
+            json!({"summary":text,"evidence":text,"notebook":text}),
+            &["summary", "evidence"],
+        ),
+    );
+    add(
+        "return_copy",
+        "Ask this draft's own writer to revise. Identify a concrete reader problem or a verification gap.",
+        object(json!({"id":uuid,"assignment":text}), &["id", "assignment"]),
+    );
+    add(
+        "propose_contact",
+        "Propose one message for the editor to consider. A question needs one story and a clear purpose. Personal notes must not solicit answers. Nothing is sent by this tool.",
+        object(
+            json!({"player":uuid,"story":uuid,"clipping":uuid,"interview":uuid,"personal":boolean,"body":{"type":"string","description":format!("320 chars maximum. No live coordinates. For reporting requests only, identify the story then end with one question. {}", include_str!("interview.md").trim())}}),
+            &["player", "personal", "body"],
+        ),
+    );
+    add(
+        "review_contacts",
+        "Read proposals before choosing any. Pass next_after as after to see the next page. Silence is fine.",
+        object(json!({"after":uuid}), &[]),
+    );
+    add(
+        "select_contact",
+        "Send one reviewed message, unchanged, only if appropriate and eligible. No reminders.",
+        object(json!({"proposal":uuid}), &["proposal"]),
+    );
+    add(
+        "private_mail",
+        "Read only your own private correspondence. Never publish or quote it.",
+        object(json!({}), &[]),
+    );
     add(
         "read_reader_response",
         "Read one letter and its editorial decision by letter ID, or browse letters newest first and get vote counts for a clipping. Omit clipping to browse all letters available to you across editions. A returned positive may_print permits citation as ReaderLetter; keep anonymous letters unsigned. Pass votes=true for paged vote totals. Use next_before as before for the next page.",
@@ -152,9 +205,12 @@ pub fn tools(purpose: &str) -> Vec<Value> {
     );
     add(
         "request_comment",
-        "Send a question about a story to a real player's inbox. The press supplies the byline and deadline. A reply will appear in the newsroom inbox and wake the desk automatically.",
+        "Send a request for comment to a real player's inbox. Check the records and the whole paper's outreach first. Ask only if their perspective could change your story. Leave an unanswered request alone. Ask at most one follow-up, only if their reply opens a new point. Respect refusals. The press supplies your byline, deadline and on-record terms. Replies wake the desk automatically.",
         object(
-            json!({"story":uuid,"player":uuid,"question":text}),
+            json!({"story":uuid,"player":uuid,"question":{
+                "type":"string",
+                "description":include_str!("interview.md").trim()
+            }}),
             &["story", "player", "question"],
         ),
     );
@@ -209,7 +265,7 @@ pub fn tools(purpose: &str) -> Vec<Value> {
         "commission",
         "Give an active staff member a fresh assignment, immediately or at a chosen future time.",
         object(
-            json!({"staff":uuid,"assignment":text,"at_ms":int}),
+            json!({"staff":uuid,"assignment":text,"at_ms":int,"investigation":boolean}),
             &["staff", "assignment"],
         ),
     );
@@ -268,8 +324,14 @@ mod tests {
         for purpose in ["report", "followup", "brief", "edit", "feedback"] {
             let tools = tools(purpose);
             assert!(!tools.iter().any(|t| t["name"] == "await_comment"));
-            assert!(tools.iter().any(|t| t["name"] == "request_comment"
-                && t["description"].as_str().unwrap().contains("inbox")));
+            let ask = tools
+                .iter()
+                .find(|t| t["name"] == "request_comment")
+                .unwrap();
+            assert!(ask["description"].as_str().unwrap().contains("inbox"));
+            let question = &ask["inputSchema"]["properties"]["question"];
+            assert_eq!(question["type"], "string");
+            assert_eq!(question["description"], include_str!("interview.md").trim());
         }
     }
 }

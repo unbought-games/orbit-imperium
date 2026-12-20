@@ -31268,6 +31268,85 @@
               "anonymous"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Respond"
+              },
+              "interview": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              },
+              "on_record": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "interview",
+              "body",
+              "on_record"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Decline"
+              },
+              "interview": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "interview"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "MutePress"
+              },
+              "muted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "muted"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "WriteToAuthor"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "clipping",
+              "body"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -31441,6 +31520,26 @@
                 "items": {
                   "$ref": "#/components/schemas/PressReply"
                 }
+              },
+              "author_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "personal": {
+                "type": "boolean"
+              },
+              "from_player": {
+                "type": "boolean"
+              },
+              "declined": {
+                "type": "boolean"
+              },
+              "muted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -31620,9 +31719,35 @@
         ],
         "additionalProperties": false
       },
+      "PressMention": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "player": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insignia": {
+            "$ref": "#/components/schemas/InsigniaAppearance"
+          }
+        },
+        "required": [
+          "name",
+          "player"
+        ]
+      },
       "Clipping": {
         "type": "object",
         "properties": {
+          "mentions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressMention"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -31801,6 +31926,16 @@
       "PressView": {
         "type": "object",
         "properties": {
+          "mentions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressMention"
+            }
+          },
+          "can_message_author": {
+            "type": "boolean",
+            "description": "Whether this clipping has an active writer who can receive a personal note."
+          },
           "closes_at": {
             "type": "integer"
           },
@@ -31880,6 +32015,12 @@
           },
           "body": {
             "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "from_writer": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -34012,6 +34153,140 @@
                 "type": "null"
               }
             ]
+          },
+          "ark": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/S001Ark"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "purpose": {
+                  "enum": [
+                    "ark",
+                    "defenses"
+                  ]
+                },
+                "accepted": {
+                  "$ref": "#/components/schemas/S001KeelResources"
+                },
+                "returned": {
+                  "$ref": "#/components/schemas/S001KeelResources"
+                },
+                "shift": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "report": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "waiting": {
+                  "$ref": "#/components/schemas/S001KeelResources"
+                },
+                "used": {
+                  "$ref": "#/components/schemas/S001KeelResources"
+                }
+              },
+              "required": [
+                "purpose",
+                "accepted",
+                "returned",
+                "shift",
+                "at",
+                "report",
+                "waiting",
+                "used"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "sons": {
+            "type": "boolean"
+          },
+          "watch": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "role": {
+                  "type": "string"
+                },
+                "report": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "at",
+                "role",
+                "report"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "shifts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "lights": {
+                  "type": "boolean"
+                },
+                "installed": {
+                  "$ref": "#/components/schemas/S001KeelResources"
+                }
+              },
+              "required": [
+                "at",
+                "lights",
+                "installed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "observed_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           }
         },
         "required": [
@@ -34034,6 +34309,236 @@
           "friend",
           "latest",
           "battle"
+        ],
+        "additionalProperties": false
+      },
+      "S001Ark": {
+        "type": "object",
+        "properties": {
+          "bill": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "installed": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "capacity": {
+            "$ref": "#/components/schemas/S001KeelResources"
+          },
+          "planet": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commitment": {
+            "type": "string"
+          },
+          "prefix": {
+            "type": "string"
+          },
+          "odds": {
+            "type": "object",
+            "properties": {
+              "emergency": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "seaworthy": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "route": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "shielding": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "fuel": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "defended": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "bell": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "banks": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "max_offline": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "shield_cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "fuel_cost": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "dock": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "shift": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "launch": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "relay": {
+                "type": "integer",
+                "minimum": -4,
+                "maximum": -4
+              },
+              "step": {
+                "type": "number",
+                "minimum": 2.5,
+                "maximum": 2.5
+              }
+            },
+            "required": [
+              "emergency",
+              "seaworthy",
+              "route",
+              "shielding",
+              "fuel",
+              "defended",
+              "bell",
+              "banks",
+              "max_offline",
+              "shield_cost",
+              "fuel_cost",
+              "dock",
+              "shift",
+              "launch",
+              "relay",
+              "step"
+            ],
+            "additionalProperties": false
+          },
+          "published_at": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "fixes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "shields": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "tanks": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "offline": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "chance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "potential": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "complete": {
+            "type": "boolean"
+          },
+          "defended": {
+            "type": "boolean"
+          },
+          "bell": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "damage",
+                    "repair",
+                    "bell",
+                    "defended"
+                  ]
+                },
+                "at": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "kind",
+                "at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "reveal": {
+            "type": "string"
+          },
+          "crossed": {
+            "type": "boolean"
+          },
+          "roll": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "bill",
+          "installed",
+          "capacity",
+          "planet",
+          "commitment",
+          "prefix",
+          "odds",
+          "published_at",
+          "fixes",
+          "shields",
+          "tanks",
+          "offline",
+          "chance",
+          "potential",
+          "complete",
+          "defended",
+          "bell",
+          "events"
         ],
         "additionalProperties": false
       },
@@ -34416,12 +34921,14 @@
       "preferences.view": "read",
       "presence.record": "write",
       "press.attach_report": "write",
+      "press.decline": "write",
       "press.desk": "read",
       "press.dispute": "write",
       "press.feedback": "read",
       "press.hide_notice": "write",
       "press.inbox": "read",
       "press.mark_notice_read": "write",
+      "press.mute": "write",
       "press.place_ad": "write",
       "press.preview_report": "read",
       "press.reply": "write",
@@ -34430,6 +34937,7 @@
       "press.submit_tip": "write",
       "press.vote": "write",
       "press.withdraw_ad": "write",
+      "press.write_to_author": "write",
       "press.write_to_editor": "write",
       "production.configure": "write",
       "profile.history": "read",
@@ -34869,6 +35377,11 @@
         }
       },
       "press_action": {
+        "Decline": {
+          "requires": [
+            "press.decline"
+          ]
+        },
         "Dispute(report=absent,share_appearance=false)": {
           "requires": [
             "press.dispute"
@@ -34890,6 +35403,11 @@
             "press.share_appearance"
           ]
         },
+        "MutePress": {
+          "requires": [
+            "press.mute"
+          ]
+        },
         "PlaceAd": {
           "requires": [
             "press.place_ad"
@@ -34901,6 +35419,11 @@
           ]
         },
         "Reply": {
+          "requires": [
+            "press.reply"
+          ]
+        },
+        "Respond": {
           "requires": [
             "press.reply"
           ]
@@ -34934,6 +35457,11 @@
         "WithdrawAd": {
           "requires": [
             "press.withdraw_ad"
+          ]
+        },
+        "WriteToAuthor": {
+          "requires": [
+            "press.write_to_author"
           ]
         },
         "WriteToEditor": {

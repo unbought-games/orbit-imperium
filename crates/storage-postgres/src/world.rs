@@ -1087,6 +1087,9 @@ pub(crate) async fn save(
         .execute(&mut **tx)
         .await
         .map_err(db_error)?;
+    if c.records.destroyed_moons.len() > old.destroyed_moons.len() {
+        crate::keel::credit_bell(tx, u, i.epoch).await?;
+    }
     Ok(())
 }
 impl PgStore {
