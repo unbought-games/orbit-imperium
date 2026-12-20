@@ -433,8 +433,8 @@ function Foundry({
                   <>
                     <div>
                       Spend one field on {y.name}. The crew supplies the factory
-                      for free. Only new ships and buildings here finish faster.
-                      Paid jobs and research stay unchanged.
+                      for free. New ships, defenses and buildings here finish
+                      faster. Paid jobs and research stay unchanged.
                     </div>
                     <strong>
                       This is your only free level. You can’t transfer it.

@@ -288,7 +288,7 @@ export function Referendum({
       summary={
         vote && !v.stopped
           ? canDecide
-            ? 'Cast your vote'
+            ? 'Cast your vote · Closes'
             : 'Voting closes'
           : canDecide
             ? 'Claim your share'
