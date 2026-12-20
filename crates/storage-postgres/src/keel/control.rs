@@ -19,7 +19,8 @@ impl PgStore {
         }
         let n = sqlx::query(
             "UPDATE s001_keel k SET bill=$3 FROM universes u WHERE (k.universe,k.epoch)=($1,$2)
-            AND (u.id,u.epoch)=(k.universe,k.epoch) AND (k.bill IS NULL OR k.bill=$3)",
+            AND (u.id,u.epoch)=(k.universe,k.epoch) AND (k.bill IS NULL OR k.bill=$3)
+            AND NOT EXISTS(SELECT FROM jsonb_each_text(s001_ark_capacity($3)) WHERE value::bigint>200000000)",
         )
         .bind(u.0)
         .bind(e.0)
@@ -27,7 +28,7 @@ impl PgStore {
         .execute(&self.pool)
         .await?;
         if n.rows_affected() != 1 {
-            return Err("select the final site first, posted bills cannot change".into());
+            return Err("check site and fixed bill, including four extra banks per crystal and fuel hold within 200 million".into());
         }
         Ok(())
     }

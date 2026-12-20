@@ -1,7 +1,9 @@
+import { Timestamp } from '../../ui/timestamp'
+import { Campaign } from './campaign'
 import { KeelScene } from '../keel/scene'
 import { Referendum } from '../referendum/referendum'
 import { Warfare } from '../warfare/scene'
-import { Recruitment } from './recruitment'
+import { Evidence, Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -306,6 +308,7 @@ function BriefingContents(props: {
   const { data, busy, act, universe, origin, chart, blocker } = props
   return (
     <>
+      <Campaign data={data} />
       <MissionStory>
         <KeelScene {...props} />
         <Referendum {...props} />
@@ -315,6 +318,11 @@ function BriefingContents(props: {
           showChart={() => showObjective('survey-chart')}
         />
       </MissionStory>
+      {data.recruitment && (
+        <div className={styles.catchup}>
+          <Evidence data={data} />
+        </div>
+      )}
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button
           variant="ghost"
@@ -440,12 +448,7 @@ function BriefingContents(props: {
               <Text key={lead.arrival + lead.player}>
                 <SupporterIdentity name={lead.player} /> decoded a delivery to{' '}
                 <CoordinateLink at={lead.coordinates} inline /> · Scheduled
-                arrival{' '}
-                {new Date(lead.arrival)
-                  .toISOString()
-                  .slice(0, 19)
-                  .replace('T', ' ')}{' '}
-                UTC
+                arrival <Timestamp value={lead.arrival} />
               </Text>
             ))}
           </section>
