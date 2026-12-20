@@ -39,4 +39,4 @@ orbit mobilization resume "$U" "$E"
 orbit mobilization advance "$U" "$E"
 ```
 
-Stop blocks grants, orders and release. It leaves deadlines, completed levels, exposed stock, research and paid queues intact. Advance runs a scoped settlement pass. If work is pending, let normal workers settle it first. Check owner, active membership, vacation, bans and deletion status for withheld deliveries. Never replay a grant with a manual inventory edit.
+Stop blocks new grants, reservations and deliveries. Retrying a recorded attempt with the same player, planet and wave returns the original due time even during a hold or after expiry. This does not release stock or resume work. It leaves deadlines, completed levels, exposed stock, research and paid queues intact. Advance runs a scoped settlement pass. If work is pending, let normal workers settle it first. Check owner, active membership, vacation, bans and deletion status for withheld deliveries. Never replay a grant with a manual inventory edit.

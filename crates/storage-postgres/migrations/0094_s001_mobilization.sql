@@ -41,13 +41,15 @@ CREATE TABLE s001_supply (
 -- concurrent requests and operator stop. Only an identical attempt may replay.
 CREATE FUNCTION s001_order_supply(u uuid,e uuid,a uuid,p uuid,b uuid,recovery boolean,missing bigint,ms bigint)
 RETURNS bigint LANGUAGE plpgsql AS $$
-DECLARE due bigint;
+DECLARE due bigint; accepting boolean;
 BEGIN
-    PERFORM 1 FROM s001_mobilization WHERE (universe,epoch)=(u,e)
-        AND NOT stopped AND ms>=start_ms AND s001_opening_beat(u,e)='salvage' FOR UPDATE;
+    -- A pause gates new commitments and deliveries, never an existing receipt.
+    SELECT NOT stopped AND ms>=start_ms AND ms<1799006400000 INTO accepting
+        FROM s001_mobilization WHERE (universe,epoch)=(u,e) FOR UPDATE;
     IF NOT FOUND THEN RETURN NULL; END IF;
     SELECT due_at INTO due FROM s001_supply WHERE (universe,epoch,attempt,player,planet,rebuild)=(u,e,a,p,b,recovery);
     IF FOUND THEN RETURN due; END IF;
+    IF accepting IS NOT TRUE OR s001_opening_beat(u,e) IS DISTINCT FROM 'salvage' THEN RETURN NULL; END IF;
     due := ((ms+7199999)/3600000)*3600000;
     IF due>=1799006400000 OR missing<=0 OR (recovery AND NOT EXISTS (
         SELECT FROM s001_supply WHERE (universe,epoch)=(u,e) AND NOT rebuild AND delivered_at IS NOT NULL

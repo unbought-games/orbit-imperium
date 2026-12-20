@@ -196,6 +196,8 @@ async fn mobilization_two_finite_waves_reprice_stock_at_release_and_replay_once(
     control(&c, "advance").await;
     assert!(log(&c).await["supplies"][0]["cargo"].is_null());
     control(&c, "stop").await;
+    assert_eq!(order(&c, first, false, due).await, Some(due));
+    assert_eq!(order(&c, first, true, due).await, None);
     c.store
         .opening_rehearse(c.b.universe.0, c.b.epoch.0, due)
         .await
@@ -216,6 +218,10 @@ async fn mobilization_two_finite_waves_reprice_stock_at_release_and_replay_once(
         .unwrap();
     control(&c, "advance").await;
     assert_eq!(log(&c).await["supplies"][1]["cargo"]["crystal"], 0);
+    let end = 1_799_006_400_000;
+    assert_eq!(order(&c, first, false, end).await, Some(due));
+    assert_eq!(order(&c, Uuid::new_v4(), false, end).await, None);
+    assert_eq!(log(&c).await["supplies"].as_array().unwrap().len(), 2);
 }
 
 #[tokio::test]
