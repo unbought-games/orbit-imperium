@@ -1,13 +1,9 @@
-export function utc(ms: number) {
-  return new Date(ms).toISOString().slice(11, 19) + ' UTC'
-}
-
-export function sighting(ships: unknown, ship: unknown, homecoming: number) {
+export function sighting(ships: unknown, ship: unknown) {
   const fleet =
     typeof ships === 'number' && (ship === 'Large Cargo' || ship === 'Recycler')
       ? ships + ' ' + ship + (ships === 1 ? '' : 's')
       : 'your fleet'
-  return 'The Bell saw ' + fleet + ' due home at ' + utc(homecoming) + '.'
+  return 'The Bell saw ' + fleet + ' due home'
 }
 
 export function timing(impact: unknown, homecoming: number) {

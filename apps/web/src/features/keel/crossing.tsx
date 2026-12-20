@@ -1,218 +1,283 @@
+import {
+  ArrowRight,
+  Download,
+  ScrollText,
+  Telescope,
+  Wrench,
+  Shield,
+  Rocket,
+  Radar,
+} from 'lucide-react'
 import { Disclosure } from '../../ui/disclosure'
+import { ButtonLinkAnchor } from '../../ui/button'
+import { ResourceValue } from '../../ui/resource-value'
+import { formatWholeNumber } from '../../ui/whole-number'
+import { Timestamp } from '../../ui/timestamp'
 import { Link } from '../../ui/link'
 import { routeTarget } from '../../shell/route-target'
 import { useGameScreen } from '../../shell/screen-context'
-import { cutoff, difference, has, utc, type Yard, type Ark } from './model'
+import {
+  cargoProgress,
+  difference,
+  has,
+  stationLog,
+  type Yard,
+  type Ark,
+} from './model'
 import { Amounts } from './shared'
 import styles from './yard.module.css'
+
+export function Hull({ yard }: { yard: Yard }) {
+  if (!yard.bill) return null
+  return (
+    <div className={styles.hull}>
+      {cargoProgress(yard).map(
+        ({ resource, goal, installed, waiting, needed }) => (
+          <div className={styles.material} key={resource}>
+            <ResourceValue resource={resource}>{resource}</ResourceValue>
+            <span className={styles.rail} aria-hidden>
+              <i style={{ width: (100 * installed) / goal + '%' }} />
+              <b style={{ width: (100 * waiting) / goal + '%' }} />
+            </span>
+            <strong>
+              {needed
+                ? formatWholeNumber(String(needed)) + ' needed'
+                : waiting
+                  ? 'On dock'
+                  : 'Installed'}
+            </strong>
+          </div>
+        ),
+      )}
+    </div>
+  )
+}
+
+export function Odds({ ark: a }: { ark: Ark }) {
+  return (
+    <div className={styles.odds}>
+      <span>
+        {a.crossed !== undefined ? 'Launch chance' : 'Chance now'}{' '}
+        <strong>{a.chance / 100}%</strong>
+      </span>
+      {!a.complete && a.crossed === undefined && (
+        <>
+          <ArrowRight size={16} aria-hidden />
+          <span>
+            If finished <strong>{a.potential / 100}%</strong>
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
 
 export function Terms({ ark: a }: { ark: Ark }) {
   const o = a.odds
   return (
-    <Disclosure summary="Crossing odds & draw">
+    <Disclosure summary="Crossing chances">
       <div className={styles.ledger}>
         <div>
-          Skeleton crew · {o.emergency}% flat if any hold falls short. A
-          finished hull starts at {o.seaworthy}%.
+          An unfinished ark has a {o.emergency}% chance. Fill all three holds to
+          start at {o.seaworthy}% and unlock every bonus the fleet has earned.
+        </div>
+        <div className={styles.bonus}>
+          <Telescope size={16} aria-hidden />
+          Route mapped · {a.fixes}/4 <strong>+{a.fixes * o.step} points</strong>
+        </div>
+        <div className={styles.bonus}>
+          <Radar size={16} aria-hidden />
+          {a.bell ? 'Bell destroyed' : 'Destroy the Bell'}{' '}
+          <strong>
+            {a.bell ? 'Earned' : 'Available'} · +{o.bell}
+          </strong>
+        </div>
+        <div className={styles.bonus}>
+          <Shield size={16} aria-hidden />
+          Shields · {a.shields}/4 <strong>+{a.shields * o.step} points</strong>
+        </div>
+        <div className={styles.bonus}>
+          <Rocket size={16} aria-hidden />
+          Fuel reserves · {a.tanks}/4{' '}
+          <strong>+{a.tanks * o.step} points</strong>
         </div>
         <div>
-          Route · {a.fixes}/4 chart fixes · +{a.fixes * o.step} points
+          {a.bell
+            ? 'The Sons lost their scanning moon. Its destruction counts once.'
+            : 'Destroy the Sons’ scanning moon above Vigil with Dreadnoughts. Even if your fleet is lost, destroying the Bell earns the bonus.'}
         </div>
         <div>
-          Shield · {a.shields}/4 banks · +{a.shields * o.step} points
+          Each shield costs <Amounts value={{ crystal: o.shield_cost }} />. Each
+          fuel reserve costs <Amounts value={{ deuterium: o.fuel_cost }} />.
+          Each adds {o.step} points once installed.
         </div>
         <div>
-          Fuel · {a.tanks}/4 reserves · +{a.tanks * o.step} points
+          Winning a marked defense adds {o.defended} points once
+          {a.defended ? ' (earned)' : ''}. Each damaged relay costs{' '}
+          {Math.abs(o.relay)} points until repaired. {a.offline} of{' '}
+          {o.max_offline} offline.
         </div>
         <div>
-          Each fix or full bank adds {o.step} points. After the hull’s share,
-          each shield needs <Amounts value={{ crystal: o.shield_cost }} /> and
-          each reserve needs <Amounts value={{ deuterium: o.fuel_cost }} />.
-          Only installed supplies count.
+          The launch record was sealed{' '}
+          <Timestamp value={a.published_at} defaultView="local" />. Save a copy
+          to verify the outcome after launch.
         </div>
-        <div>
-          Win a designated staging or yard defense · +{o.defended} once{' '}
-          {a.defended ? '· earned' : ''}
-        </div>
-        <div>
-          Destroy the Bell, the Sons’ scanning moon · +{o.bell}{' '}
-          {a.bell ? '· earned' : ''}
-        </div>
-        <div>
-          Guidance · {a.offline}/3 relays offline · {o.relay} each until
-          repaired
-        </div>
-        {a.events.map((e, i) => (
-          <div key={i}>
-            {utc(e.at)} ·{' '}
-            {
-              {
-                bell: 'Bell destroyed',
-                defended: 'Designated raid stopped',
-                damage: 'Relay disabled',
-                repair: 'Relay restored',
-              }[e.kind]
-            }
-          </div>
-        ))}
-        <Disclosure
-          summary={'Check the draw · posted ' + utc(a.published_at, true)}
+        <ButtonLinkAnchor
+          size="small"
+          variant="secondary"
+          download="andromeda-launch.json"
+          href={
+            'data:application/json;charset=utf-8,' +
+            encodeURIComponent(JSON.stringify(a, null, 2))
+          }
         >
-          <div className={styles.ledger}>
-            <strong>SHA-256 commitment</strong>
-            <code>{a.commitment}</code>
-            <strong>Exact prefix</strong>
-            <code>{a.prefix}</code>
-            <span>
-              Save both before launch. Append the revealed text to the prefix,
-              including its last |. Hash as UTF-8 without a newline. The
-              lowercase SHA-256 hex must match.
-            </span>
-            <span>
-              Hash <code>roll|</code> followed by the same reveal. Read the
-              first eight hex digits as an unsigned integer. Multiply by 10,000,
-              divide by 4,294,967,296 and round down. A roll below {a.chance} at
-              today’s odds succeeds.
-            </span>
-            {a.reveal && (
-              <>
-                <strong>Reveal</strong>
-                <code>{a.reveal}</code>
-                <span>
-                  Roll {a.roll} · {a.crossed ? 'Crossed' : 'Crossing failed'}
-                </span>
-              </>
-            )}
-          </div>
-        </Disclosure>
+          <Download size={16} aria-hidden />
+          Save launch record
+        </ButtonLinkAnchor>
       </div>
     </Disclosure>
   )
 }
 
 const roles: Record<string, string> = {
-  'keel.launch.ark': 'Ark cargo launched',
-  'keel.launch.battery': 'Battery supplies launched',
-  'keel.launch.raid': 'Raid launched',
-  'keel.launch.hold': 'Guard fleet launched',
-  'keel.hold': 'Fought on guard',
-  'keel.raid': 'Fought in raid',
+  'keel.launch.ark': 'Your Transport left for the ark',
+  'keel.launch.battery': 'You sent supplies for the guns',
+  'keel.launch.raid': 'Your raiders took off',
+  'keel.launch.hold': 'Your guards took off',
+  'keel.hold': 'You defended the dock',
+  'keel.raid': 'You raided the dock',
 }
-export function Latest({ yard: y }: { yard: Yard }) {
-  const { universeName, body } = useGameScreen()
-  if (!body) return null
-  const route = (report: string) =>
-    routeTarget(universeName, 'reports', body.id, report)
-  const latest = y.latest
+const events = {
+  bell: 'The Bell was destroyed',
+  defended: 'The fleet won a marked defense',
+  damage: 'A guidance relay went dark',
+  repair: 'A guidance relay came back online',
+}
+
+function Cargo({ load: l }: { load: NonNullable<Yard['latest']> }) {
+  const stolen = difference(l.accepted, l.used, l.waiting)
   return (
     <>
-      {latest && (
-        <div className={styles.line}>
-          <Link {...route(latest.report)}>Your dock receipt</Link>
-          {latest.used.crystal &&
-          y.shifts?.some((s) => s.lights && s.at === latest.shift)
-            ? 'Your crystal went in when the lights came on.'
-            : null}
-          {has(latest.used) && (
-            <span>
-              {latest.purpose === 'ark' ? 'Installed' : 'Spent on defenses'}{' '}
-              <Amounts value={latest.used} />
-            </span>
+      {has(l.accepted) && (
+        <span>
+          Unloaded <Amounts value={l.accepted} />
+        </span>
+      )}
+      {has(l.used) && (
+        <span>
+          {l.purpose === 'ark' ? 'Installed' : 'Paid for defenses'}{' '}
+          <Amounts value={l.used} />
+        </span>
+      )}
+      {has(l.waiting) && (
+        <span>
+          On dock <Amounts value={l.waiting} />{' '}
+          {l.shift && (
+            <>
+              · Guard until <Timestamp value={l.shift} defaultView="local" />
+            </>
           )}
-          {has(latest.waiting) && (
-            <span>
-              On dock <Amounts value={latest.waiting} />{' '}
-              {latest.shift &&
-                latest.shift !== y.next_shift &&
-                '· Guard until ' + utc(latest.shift)}
-            </span>
-          )}
-          {has(latest.returned) && (
-            <span>
-              {latest.at > cutoff
-                ? 'Missed the last dock · Returned'
-                : 'Excess returned'}{' '}
-              <Amounts value={latest.returned} />
-            </span>
-          )}
-          {has(difference(latest.accepted, latest.used, latest.waiting)) && (
-            <span>
-              Stolen{' '}
-              <Amounts
-                value={difference(latest.accepted, latest.used, latest.waiting)}
-              />
-            </span>
-          )}
-        </div>
+        </span>
+      )}
+      {has(l.returned) && (
+        <span>
+          Returned <Amounts value={l.returned} />
+        </span>
+      )}
+      {has(stolen) && (
+        <span>
+          Stolen <Amounts value={stolen} />
+        </span>
       )}
     </>
+  )
+}
+
+export function Latest({ yard: y }: { yard: Yard }) {
+  const { universeName, body } = useGameScreen()
+  const l = y.latest
+  if (!body || !l) return null
+  return (
+    <div className={styles.line}>
+      <Link {...routeTarget(universeName, 'reports', body.id, l.report)}>
+        Your last delivery
+      </Link>
+      {l.used.crystal && y.shifts?.some((s) => s.lights && s.at === l.shift)
+        ? 'Your crystal lit the habitat decks.'
+        : null}
+      {has(l.used) ? (
+        <span>
+          {l.purpose === 'ark' ? 'Installed' : 'Paid for defenses'}{' '}
+          <Amounts value={l.used} />
+        </span>
+      ) : null}
+    </div>
   )
 }
 
 export function History({ yard: y }: { yard: Yard }) {
   const { universeName, body } = useGameScreen()
   if (!body) return null
+  const rows = stationLog(y)
+  if (!rows.length) return null
   const route = (report: string) =>
     routeTarget(universeName, 'reports', body.id, report)
   return (
-    <>
-      {!!(y.history?.length || y.watch?.length || y.shifts?.length) && (
-        <Disclosure summary="Your flights & yard shifts">
-          <div className={styles.ledger}>
-            {y.watch?.map((w, i) => (
-              <div key={i}>
-                {utc(w.at, true)} ·{' '}
-                {w.report ? (
-                  <Link {...route(w.report)}>{roles[w.role]}</Link>
+    <Disclosure summary="Station log & your flights">
+      <ol className={styles.timeline}>
+        {rows.map((entry, i) => {
+          const Icon =
+            entry.type === 'flight'
+              ? Rocket
+              : entry.type === 'load'
+                ? ScrollText
+                : Wrench
+          return (
+            <li key={entry.at + '-' + entry.type + '-' + i}>
+              <Icon size={16} aria-hidden />
+              <div>
+                {entry.type === 'load' ? (
+                  <>
+                    <Link {...route(entry.load.report)}>
+                      {entry.load.purpose === 'ark'
+                        ? 'Your ark delivery'
+                        : 'Your defense supplies'}
+                    </Link>
+                    <span>
+                      Delivered{' '}
+                      <Timestamp value={entry.at} defaultView="local" />
+                    </span>
+                    <Cargo load={entry.load} />
+                  </>
+                ) : entry.type === 'shift' ? (
+                  <>
+                    <strong>Crew shift</strong>
+                    <span>
+                      Installed <Amounts value={entry.shift.installed} />
+                    </span>
+                    {entry.shift.lights ? 'The habitat lights came on.' : null}
+                  </>
+                ) : entry.type === 'event' ? (
+                  <strong>{events[entry.event.kind]}</strong>
+                ) : entry.flight.report ? (
+                  <Link {...route(entry.flight.report)}>
+                    {roles[entry.flight.role]}
+                  </Link>
                 ) : (
-                  roles[w.role]
+                  <strong>{roles[entry.flight.role]}</strong>
                 )}
               </div>
-            ))}
-            {y.history?.map((l) => (
-              <div key={l.report}>
-                <Link {...route(l.report)}>
-                  {utc(l.at, true)} · {l.purpose === 'ark' ? 'Ark' : 'Defenses'}
-                </Link>
-                <div>
-                  Unloaded <Amounts value={l.accepted} />
-                  {has(l.used) && (
-                    <>
-                      {' · '}
-                      {l.purpose === 'ark' ? 'Installed' : 'Paid'}{' '}
-                      <Amounts value={l.used} />
-                    </>
-                  )}
-                </div>
-                {has(l.returned) && (
-                  <div>
-                    Returned <Amounts value={l.returned} />
-                  </div>
-                )}
-                {has(l.waiting) && (
-                  <div>
-                    On dock <Amounts value={l.waiting} />
-                  </div>
-                )}
-                {has(difference(l.accepted, l.used, l.waiting)) && (
-                  <div>
-                    Stolen{' '}
-                    <Amounts
-                      value={difference(l.accepted, l.used, l.waiting)}
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
-            {y.shifts?.map((s) => (
-              <div key={s.at}>
-                {utc(s.at)} · Crew installed <Amounts value={s.installed} />
-                {s.lights ? ' · Windows lit' : ''}
-              </div>
-            ))}
-          </div>
-        </Disclosure>
-      )}
-    </>
+              {entry.type !== 'load' && (
+                <Timestamp
+                  value={entry.at}
+                  variant="subtle"
+                  defaultView="local"
+                />
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </Disclosure>
   )
 }

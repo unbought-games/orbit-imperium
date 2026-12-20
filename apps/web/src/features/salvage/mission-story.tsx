@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import {
   createContext,
   useCallback,
@@ -53,10 +54,14 @@ export function MissionStory({ children }: { children: ReactNode }) {
 
 export function MissionScene({
   priority,
+  art,
+  when,
   summary,
   title,
   children,
 }: {
+  art?: string
+  when?: number
   priority: number
   summary?: string
   title: string
@@ -73,26 +78,36 @@ export function MissionScene({
   return (
     <section
       className={lead ? styles.hero : styles.chapter}
+      data-art={art}
       style={{ order: -priority }}
     >
       <header hidden={!lead}>
-        <div className={styles.kicker}>Andromeda · Mission log</div>
         <Heading level={2}>{title}</Heading>
       </header>
-      <button
-        type="button"
-        hidden={lead}
-        className={styles.chapterLink}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setExpanded(!expanded)}
-      >
-        <ChevronRight size={16} aria-hidden />
-        <span>
-          {title}
-          {summary && <span>{summary}</span>}
-        </span>
-      </button>
+      <div className={styles.chapterHead} hidden={lead}>
+        <button
+          type="button"
+          className={styles.chapterLink}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {art && (
+            <img
+              alt=""
+              width="56"
+              height="56"
+              src={'/art/atlas/objects/' + art + '-96.webp'}
+            />
+          )}
+          <span>
+            <strong>{title}</strong>
+            {summary && <span>{summary}</span>}
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </button>
+        {when && <Timestamp value={when} variant="subtle" />}
+      </div>
       <div
         id={id}
         hidden={!open}

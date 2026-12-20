@@ -20,9 +20,8 @@ const render = (shared: boolean, homecoming: number | null) =>
   )
 it('keeps the homecoming in the private report, even if a shared payload carries the annotation', () => {
   const time = Date.parse('2026-12-15T19:01:53Z')
-  expect(render(false, time)).toContain(
-    '4 Large Cargos due home at 19:01:53 UTC',
-  )
+  expect(render(false, time)).toContain('4 Large Cargos due home')
+  expect(render(false, time)).toContain('2026-12-15T19:01:53.000Z')
   expect(render(false, time)).toContain('struck 2 seconds later')
   expect(render(true, time)).not.toContain('19:01:53')
   expect(render(true, time)).not.toContain('1:48:7')

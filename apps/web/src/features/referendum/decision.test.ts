@@ -56,7 +56,8 @@ it('only raises an urgent ballot when this captain can still vote', () => {
   expect(scene(voted).canDecide).toBe(false)
   expect(scene(voted).priority).toBeLessThan(50)
   expect(scene({ ...voted, phase: 'resolution' }).canDecide).toBe(true)
-  expect(deadline(v.close)).toBe('Dec 19, 18:00 UTC')
+  expect(deadline(v)).toBe(v.close)
+  expect(deadline({ ...v, phase: 'resolution' })).toBe(v.end)
 })
 it('shows the binding result even to a losing voter and defaults a tied or empty council to freight', () => {
   const release = { ...v, phase: 'release' as const }

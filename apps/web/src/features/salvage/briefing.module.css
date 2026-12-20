@@ -677,34 +677,6 @@
   grid-area: 1 / 1;
   visibility: hidden;
 }
-.chapterLink:not([hidden]) {
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-  min-height: var(--control-size);
-  width: 100%;
-  background: transparent;
-  border: none;
-  color: var(--link);
-  text-align: left;
-  font: inherit;
-  cursor: pointer;
-  padding: 0;
-}
-.chapterLink svg {
-  flex: none;
-}
-.chapterLink[aria-expanded='true'] svg {
-  transform: rotate(90deg);
-}
-.chapterLink:hover {
-  text-decoration: underline;
-}
-.chapterLink span span {
-  display: inline-block;
-  color: var(--text-muted);
-  margin-left: var(--space-2);
-}
 .catchup {
   padding-inline: var(--space-4);
   font-size: var(--font-size-sm);
@@ -724,4 +696,225 @@
 .story .hero:has(figure) p {
   width: 100%;
   margin: 0;
+}
+.campaign {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, #06111d 0%, #071420ed 43%, #050d1650 76%),
+    url('../opening/wormhole.webp') right 48% / 65% auto no-repeat,
+    #01040a;
+  padding: clamp(18px, 2.6cqw, 32px);
+  border-block: 1px solid var(--border-accent);
+}
+.campaign h1 {
+  margin: var(--space-2) 0;
+  font: normal clamp(32px, 4.6cqw, 54px) / 1.05 var(--font-editorial);
+  color: var(--champagne-light);
+  text-shadow: 0 2px 12px #000;
+}
+.campaign p {
+  max-width: min(55%, 58ch);
+  color: var(--text);
+  text-wrap: pretty;
+}
+.allegiance {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-3);
+  color: var(--ice);
+}
+.allegiance strong {
+  color: inherit;
+}
+.campaign[data-sons='true'] .allegiance {
+  color: var(--champagne-light);
+}
+.allegiance span {
+  flex-basis: 100%;
+  color: var(--text);
+}
+.launch {
+  position: absolute;
+  left: 67.5%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  flex-direction: column;
+  font-weight: 650;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-shadow: 0 1px 5px #000;
+}
+.story .hero h2 {
+  margin-top: 0;
+  font-size: clamp(26px, 3.2cqw, 36px);
+}
+.story .hero {
+  padding: clamp(16px, 2.6cqw, 32px);
+  border-top: 0;
+}
+.chapter {
+  background: linear-gradient(100deg, #112738 0%, #091722 82%);
+  padding: 0 var(--space-4);
+}
+.chapterHead:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+}
+.chapterHead:not([hidden]) + div:not([hidden]) {
+  padding: var(--space-3) 0 var(--space-5);
+  border-top: 1px solid var(--border-navigation);
+}
+.chapterLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: 1 1 320px;
+  min-width: 0;
+  min-height: 56px;
+  cursor: pointer;
+  border: none;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  color: var(--text-muted);
+  padding: 0;
+}
+.chapterLink img {
+  object-fit: contain;
+  flex: none;
+  filter: drop-shadow(0 2px 6px #02050b);
+}
+.chapterLink strong {
+  display: block;
+  font: normal var(--font-size-lg) / 1.25 var(--font-editorial);
+  color: var(--champagne-light);
+}
+.chapterLink:hover strong,
+.chapterLink:focus-visible strong {
+  color: var(--ice);
+}
+.chapterLink svg {
+  flex: none;
+  color: var(--ice);
+  margin-left: auto;
+}
+.chapterLink[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.chapter:has(.chapterLink:hover) {
+  background: linear-gradient(100deg, #193a51, #0c2131);
+}
+@container (max-width:755px) {
+  .campaign {
+    background:
+      linear-gradient(0deg, #06111d calc(100% - 130px), transparent),
+      linear-gradient(90deg, #071420 10%, #07142000 90%),
+      url('../opening/wormhole.webp') right -80px top -34px/330px auto no-repeat,
+      #02060a;
+  }
+  .campaign h1 {
+    max-width: 69%;
+  }
+  .campaign p {
+    max-width: 100%;
+  }
+  .launch {
+    position: static;
+    transform: none;
+    flex-direction: row;
+    margin-top: var(--space-3);
+    flex-wrap: wrap;
+  }
+  .chapterHead {
+    row-gap: 0;
+  }
+  .chapterHead > button:not(.chapterLink) {
+    margin-inline-start: 64px;
+  }
+  .chapterLink {
+    gap: var(--space-2);
+  }
+}
+.chronicle {
+  margin: var(--space-2) 0 var(--space-4) var(--space-2);
+  list-style: none;
+  border-left: 1px solid var(--border-accent);
+  padding: 0 0 0 var(--space-5);
+}
+.chronicle li {
+  position: relative;
+  max-width: 70ch;
+}
+.chronicle li::before {
+  content: '';
+  position: absolute;
+  top: 0.5em;
+  left: calc(-1 * var(--space-5) - 5px);
+  width: 9px;
+  height: 9px;
+  transform: rotate(45deg);
+  background: var(--champagne);
+  box-shadow: 0 0 12px #f1da8866;
+}
+.chronicle strong {
+  color: var(--champagne-light);
+  font: normal var(--font-size-lg) / 1.35 var(--font-editorial);
+}
+@container (max-width:755px) {
+  .campaign {
+    padding: var(--space-3) var(--space-4);
+  }
+  .campaign h1 {
+    font-size: 28px;
+    max-width: none;
+  }
+  .campaign .kicker {
+    font-size: 11px;
+  }
+  .campaign p {
+    line-height: 1.4;
+  }
+  .allegiance {
+    margin-top: var(--space-2);
+    gap: 2px var(--space-2);
+  }
+  .launch {
+    margin-top: var(--space-2);
+  }
+}
+
+.campaign + .story .hero:not(:has(figure)) {
+  background:
+    radial-gradient(ellipse at 94% 50%, #214566, transparent 55%), #081825;
+}
+.campaign + .story .hero[data-art='battleship'] {
+  background:
+    url('/art/atlas/objects/battleship-640.webp') 96% center / 32% auto
+      no-repeat,
+    radial-gradient(ellipse at right, #552834, transparent 62%),
+    #091723;
+}
+@container (max-width:755px) {
+  .campaign + .story .hero[data-art='battleship'] {
+    background:
+      url('/art/atlas/objects/battleship-320.webp') right 16px top 5px / 28%
+        auto no-repeat,
+      radial-gradient(ellipse at top right, #552834, transparent 60%),
+      #091723;
+  }
+  .campaign + .story .hero[data-art='battleship'] h2 {
+    min-height: 62px;
+    max-width: 63%;
+  }
+  .story .hero:has(figure) h2 {
+    max-width: 65%;
+  }
 }

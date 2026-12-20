@@ -31,18 +31,8 @@ export function decision(
     : { type: 'Referendum', round: phase, choice }
 }
 
-export function deadline(ms: number) {
-  const date = new Date(ms)
-  return (
-    date.toLocaleString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-      timeZone: 'UTC',
-    }) + ' UTC'
-  )
+export function deadline(v: Reserve) {
+  return v.phase === 'mandate' ? v.close : v.end
 }
 
 export function councilChoice(v: Reserve) {
