@@ -88,3 +88,6 @@ CREATE VIEW s001_ark_forecast AS
  SELECT universe,epoch,CASE WHEN complete THEN potential ELSE 500 END chance,
    to_jsonb(score)-'universe'-'epoch'-'frame'-'crystal'-'fuel' facts
  FROM score;
+
+-- Multiple encounters may defend the yard, but only the original Bell can fall.
+CREATE UNIQUE INDEX s001_ark_one_bell ON s001_ark_events(universe,epoch) WHERE kind='bell';

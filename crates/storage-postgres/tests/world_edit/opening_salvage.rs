@@ -106,7 +106,11 @@ impl Captain {
             )
             .await
             .unwrap();
-        let terms: FleetTerms = serde_json::from_value(quote.facts.data).unwrap();
+        // FleetQuoteView adds a display-only estimate outside the hashed terms.
+        let mut terms = quote.facts.data;
+        let odds = terms.as_object_mut().unwrap().remove("moon_destruction");
+        assert_eq!(odds.is_some(), intent.mission == Mission::DestroyMoon);
+        let terms: FleetTerms = serde_json::from_value(terms).unwrap();
         Box::pin(self.submit(Command::World {
             action: WorldAction::LaunchFleet {
                 intent,

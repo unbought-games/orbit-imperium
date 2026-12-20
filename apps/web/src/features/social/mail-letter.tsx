@@ -67,6 +67,7 @@ export function MailTime({ at }: { at: number }) {
 export function MailLetter({
   author,
   sender,
+  portrait,
   own,
   recipient,
   at,
@@ -75,6 +76,7 @@ export function MailLetter({
 }: {
   author: ReactNode
   sender: string
+  portrait?: ReactNode
   own: boolean
   recipient: string
   at: number
@@ -84,7 +86,7 @@ export function MailLetter({
   return (
     <article className={styles.circularLetter} aria-label={label}>
       <span className={styles.senderMark} data-own={own} aria-hidden="true">
-        {Array.from(sender.trim())[0]?.toLocaleUpperCase()}
+        {portrait ?? Array.from(sender.trim())[0]?.toLocaleUpperCase()}
       </span>
       <div className={styles.envelope}>
         <div className={styles.author}>{author}</div>

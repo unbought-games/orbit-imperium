@@ -9,6 +9,8 @@ use sqlx::Row;
 use uuid::Uuid;
 
 mod authors;
+mod correspondence;
+pub(crate) use correspondence::contact_tool;
 mod desk;
 mod feedback;
 pub(crate) use desk::mutate as press_desk_mutate;
@@ -268,6 +270,21 @@ async fn player_name(tx: &mut Tx<'_>, u: UniverseId, p: PlayerId) -> Result<Stri
 async fn next_closes_at(tx: &mut Tx<'_>, b: Binding, now: i64) -> Result<i64, StoreError> {
     // An operator can advance press time in a development universe. Once a run
     // prints a future edition, the player desk must offer the next unprinted slot.
-    sqlx::query_scalar("SELECT GREATEST($3::bigint,COALESCE(max(closes_at)+86400000,0)) FROM press_editions WHERE universe=$1 AND epoch=$2")
-        .bind(b.universe.0).bind(b.epoch.0).bind(next_press_time(now)).fetch_one(&mut **tx).await.map_err(db_error)
+    let last: Option<i64> = sqlx::query_scalar(
+        "SELECT max(closes_at) FROM press_editions WHERE universe=$1 AND epoch=$2",
+    )
+    .bind(b.universe.0)
+    .bind(b.epoch.0)
+    .fetch_one(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    let first: Option<i64> = sqlx::query_scalar(
+        "SELECT first_deadline FROM press_activation WHERE universe=$1 AND epoch=$2",
+    )
+    .bind(b.universe.0)
+    .bind(b.epoch.0)
+    .fetch_optional(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    Ok(next_press_time(last.unwrap_or(now).max(now)).max(first.unwrap_or_default()))
 }

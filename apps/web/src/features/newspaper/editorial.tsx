@@ -1,3 +1,4 @@
+import { InlineCopy, ArticleCopy } from './markdown'
 import { useRef, useState, type ReactNode } from 'react'
 import { Byline } from './byline'
 import { PrintPosition } from './print-position'
@@ -43,7 +44,7 @@ export function Masthead({
             </span>
           </>
         ) : (
-          <span>Daily newspaper · 12:00 UTC</span>
+          <span>Tue, Thu &amp; Sat · 12:00 UTC</span>
         )}
       </div>
       {advanced && (
@@ -87,7 +88,11 @@ export function Photograph({ image }: { image: PressImage }) {
       <div>
         <img src={src} alt={image.alt} />
       </div>
-      {caption && <figcaption>{caption}</figcaption>}
+      {caption && (
+        <figcaption>
+          <InlineCopy>{caption}</InlineCopy>
+        </figcaption>
+      )}
     </figure>
   ) : null
 }
@@ -116,8 +121,20 @@ export function ClippingBody({
           publicReader={publicReader}
           inArticle
         />
-        {publicReader ? <h1>{story.headline}</h1> : <h2>{story.headline}</h2>}
-        {story.dek && <p className={styles.dek}>{story.dek}</p>}
+        {publicReader ? (
+          <h1>
+            <InlineCopy>{story.headline}</InlineCopy>
+          </h1>
+        ) : (
+          <h2>
+            <InlineCopy>{story.headline}</InlineCopy>
+          </h2>
+        )}
+        {story.dek && (
+          <p className={styles.dek}>
+            <InlineCopy>{story.dek}</InlineCopy>
+          </p>
+        )}
         <Byline story={story} universe={universe} publicReader={publicReader} />
         <PublishedCorrections
           universe={universe}
@@ -126,14 +143,7 @@ export function ClippingBody({
           publicReader={publicReader}
         />
         {story.image && <Photograph image={story.image} />}
-        <div className={styles.copy}>
-          {story.body
-            .split(/\n+/)
-            .filter(Boolean)
-            .map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-        </div>
+        <ArticleCopy body={story.body} mentions={story.mentions} />
         {children}
       </article>
     </PrintPosition>

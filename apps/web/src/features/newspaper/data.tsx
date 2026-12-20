@@ -11,6 +11,7 @@ import {
 import { listEditions, newspaperApi } from '../../adapters/newspaper'
 import { useAuthSession } from '../../shell/auth-context'
 import { useGameSession } from '../../shell/session-context'
+import { bindingKey } from '../../client-model/commands'
 import { definiteMutationResponse } from '../../client-model/command-window'
 import type { Action } from './model'
 
@@ -18,18 +19,23 @@ export function useRead<T>(
   read: (() => Promise<T>) | null,
   refreshOnFocus = false,
   initialValue?: T,
+  // A changed credential can rebuild the transport while the same resource
+  // is still on screen. Keep its last result during revalidation.
+  key: string | typeof read = read,
 ) {
   const initialRead = useRef(read)
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision((n) => n + 1), [])
   const [result, setResult] = useState<{
-    read: typeof read
+    key: typeof key
     value?: T
     error?: unknown
     loading: boolean
+    settled: boolean
   }>({
-    read: initialValue === undefined ? null : read,
+    key: initialValue === undefined ? null : key,
     value: initialValue,
+    settled: initialValue !== undefined,
     loading: false,
   })
   useEffect(() => {
@@ -42,22 +48,24 @@ export function useRead<T>(
       return
     let live = true
     setResult((old) => ({
-      read,
-      value: old.read === read ? old.value : undefined,
+      key,
+      value: old.key === key ? old.value : undefined,
+      settled: old.key === key && old.settled,
       loading: true,
     }))
     void read().then(
       (value) => {
-        if (live) setResult({ read, value, loading: false })
+        if (live) setResult({ key, value, settled: true, loading: false })
       },
       (error) => {
-        if (live) setResult((old) => ({ ...old, error, loading: false }))
+        if (live)
+          setResult((old) => ({ ...old, error, settled: true, loading: false }))
       },
     )
     return () => {
       live = false
     }
-  }, [read, revision, initialValue])
+  }, [read, revision, initialValue, key])
   useEffect(() => {
     if (!refreshOnFocus || !read) return
     let frame = 0
@@ -80,9 +88,14 @@ export function useRead<T>(
     }
   }, [read, refresh, refreshOnFocus])
   return {
-    ...(result.read === read
+    ...(result.key === key
       ? result
-      : { loading: !!read, value: undefined, error: undefined }),
+      : {
+          loading: !!read,
+          settled: false,
+          value: undefined,
+          error: undefined,
+        }),
     refresh,
   }
 }
@@ -106,7 +119,13 @@ function usePressSession(enabled: boolean) {
   const latest = useRead(enabled ? readLatest : null, true)
   const readDesk = useCallback(() => api.query({ type: 'Desk' }), [api])
   const desk = useRead(enabled ? readDesk : null, true)
-  return { api, latest, desk, newId: model.newCommandId }
+  return {
+    api,
+    scope: bindingKey(view.binding),
+    latest,
+    desk,
+    newId: model.newCommandId,
+  }
 }
 const PressContext = createContext<ReturnType<typeof usePressSession> | null>(
   null,

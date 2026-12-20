@@ -529,3 +529,56 @@ async fn ark_scores_only_installed_surplus_and_distinct_objectives() {
        .execute(&c.pool).await.unwrap();
     assert_eq!(c.store.ark_verify(u, e).await.unwrap()["chance"], 7200);
 }
+
+#[tokio::test]
+async fn bell_credit_follows_the_original_impact_on_either_side_of_publication() {
+    for early in [false, true] {
+        let (c, _) = preview().await;
+        let (u, e) = (c.b.universe, c.b.epoch);
+        c.store.keel_bill(u, e, Resources::all(100)).await.unwrap();
+        c.store.apply_world_scenario(u,&document(json!([
+            {"op":"set","user":"captain","planet":"1:40:8","ships":{"Dreadnought":200},"resources":{"deuterium":1000000},"research":{"HyperspaceDrive":7}}
+        ])),ScenarioMode::Patch,Uuid::new_v4()).await.unwrap();
+        c.drain().await;
+        let (moon, owner): (Uuid, Uuid) =
+            sqlx::query_as("SELECT bell,recruiter FROM s001_opening_bell")
+                .fetch_one(&c.pool)
+                .await
+                .unwrap();
+        let target = MissionDestination::Body {
+            id: BodyId(moon),
+            expected_kind: BodyKind::Moon,
+            expected_owner: PlayerId(owner),
+        };
+        // Enough surviving ships to guarantee destruction irrespective of the fleet roll.
+        let hit = c
+            .launch(
+                Mission::DestroyMoon,
+                target,
+                &[(ShipType::Dreadnought, 200)],
+            )
+            .await;
+        if !early {
+            let pending = c.store.ark_publish(u, e).await.unwrap();
+            assert_eq!(pending["bell"], false);
+            assert_eq!(pending["potential"], 4500);
+        }
+        c.at(hit.due_at).await;
+        if early {
+            assert_eq!(
+                sqlx::query_scalar::<_, i64>("SELECT count(*) FROM s001_ark_events")
+                    .fetch_one(&c.pool)
+                    .await
+                    .unwrap(),
+                0
+            );
+            c.store.ark_publish(u, e).await.unwrap();
+        }
+        let earned = c.store.ark_verify(u, e).await.unwrap();
+        assert_eq!(earned["chance"], 500);
+        assert_eq!(earned["potential"], 5500);
+        assert_eq!(earned["events"], json!([{"kind":"bell","at":hit.due_at}]));
+        assert_eq!(earned, c.store.ark_publish(u, e).await.unwrap());
+        assert!(sqlx::query_scalar::<_,bool>("SELECT EXISTS(SELECT FROM s001_ark_events a JOIN mission_reports r ON r.event=a.source AND r.kind='Combat' WHERE r.data->>'fleet'=$1)").bind(hit.id.to_string()).fetch_one(&c.pool).await.unwrap());
+    }
+}

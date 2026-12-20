@@ -1,6 +1,6 @@
 # Andromeda crossing
 
-Install the season image with Keel 0089 followed by Ark 0090. Neither migration opens freight. Check applied checksums before upgrading. Run the following only under the usual operator change lock. Keep the ordinary game worker running.
+Install the season image with Keel 0089, newsroom 0090–0092 and Ark 0093. No migration opens freight. Check applied checksums before upgrading. Run the following only under the usual operator change lock. Keep the ordinary game worker running.
 
 ## Publish
 
@@ -33,7 +33,9 @@ If a command disconnects, verify first. If the original publish rolled back enti
 
 ## Settlement contract
 
-Later siege code owns the legal event and participation evidence. Insert one s001_ark_events row in the same ordered transaction with universe, epoch, kind, source receipt UUID and at_ms strictly before launch. A designated staging or yard victory uses defended, moon destruction uses bell. Each bonus applies once. Damage and repair producers must target a working or offline relay respectively, serialize transitions and avoid duplicate receipts. Use damage or repair with the actual combat or repair source and ON CONFLICT DO NOTHING. Only these effects count. Ordinary dock loot is separate. Chart credit requires a returned survey. Read s001_ark_forecast and never debit body stock again.
+The ordered MoonDestroyed transaction credits the original Bell once. Publication also reconciles a prior victory under the same installation lock. Both require the registered moon, parent, owner, current epoch, destruction record, matching report and successful destruction audit before launch. Losing the fleet does not revoke credit. A missing body, replacement, failed attempt or pending flight earns nothing. The source is the ordered input UUID (destroyed_moons.data.input and mission_reports.event). Keep the matching combat report and participants private. Later siege integration must reuse that UUID and original impact time. Check that verify shows one bell event, the original time and ten extra projected points. The unfinished chance stays at 5%.
+
+Later siege code owns other designated encounters and their participation evidence. Insert one s001_ark_events row in the same ordered transaction with universe, epoch, kind, source receipt UUID and at_ms strictly before launch. A designated staging or yard victory uses defended, moon destruction uses bell. Each bonus applies once. Damage and repair producers must target a working or offline relay respectively, serialize transitions and avoid duplicate receipts. Use damage or repair with the actual combat or repair source and ON CONFLICT DO NOTHING. Only these effects count. Ordinary dock loot is separate. Chart credit requires a returned survey. Read s001_ark_forecast and never debit body stock again.
 
 Under separate launch authorization, let ordered inputs through 20:00 UTC settle, including all siege outcomes. Run after the final shift and at or after 20:00 UTC.
 

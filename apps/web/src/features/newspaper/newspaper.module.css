@@ -1,2 +1,12 @@
 /* The public HTML renderer uses the same newspaper styles without CSS modules. */
 @import '../../../public/newspaper.css';
+
+.letterForm {
+  scroll-margin-block-end: var(--space-4);
+}
+@media (max-width: 1023px) {
+  .problem details,
+  .letterForm {
+    scroll-margin-block-end: calc(140px + env(safe-area-inset-bottom));
+  }
+}

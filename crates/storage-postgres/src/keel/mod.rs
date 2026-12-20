@@ -10,6 +10,7 @@ use sqlx::Row;
 use uuid::Uuid;
 
 mod ark;
+pub(crate) use ark::credit_bell;
 mod control;
 pub(crate) mod crew;
 mod shifts;

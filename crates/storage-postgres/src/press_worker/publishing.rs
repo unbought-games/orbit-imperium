@@ -51,6 +51,24 @@ pub(super) async fn select(
     if saved.rows_affected() != 1 {
         return Err(StoreError::StaleClaim);
     }
+    if t.generation.is_some() {
+        let approved = fingerprints(tx, t.production, &ids).await?;
+        let reviewed:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM press_tool_receipts r WHERE r.turn_id=$1 AND r.tool='list_copy' AND NOT EXISTS(
+            SELECT FROM press_filed_copy c WHERE c.id=ANY($2) AND NOT EXISTS(SELECT FROM jsonb_array_elements(r.result) item
+            WHERE item->>'id'=c.id::text AND item->'article'=c.copy AND (item->>'revision')::int=c.revision)))")
+            .bind(t.id).bind(&ids).fetch_one(&mut **tx).await.map_err(db_error)?;
+        if !reviewed {
+            return Err(StoreError::PressFiling(
+                "Read list_copy again before approving the current revisions.".into(),
+            ));
+        }
+        sqlx::query("UPDATE press_production SET approval=$2 WHERE id=$1")
+            .bind(t.production)
+            .bind(approved)
+            .execute(&mut **tx)
+            .await
+            .map_err(db_error)?;
+    }
     Ok(json!({"selected":ids,"deadline":t.deadline}))
 }
 
@@ -223,6 +241,7 @@ impl ClosingEdition {
         let mut printing = tx.begin().await.map_err(db_error)?;
         let result = async {
             let articles = load_filed(&mut printing, self.id, ids).await?;
+            crate::press_evidence::release::validate(&mut printing, self.id, &articles).await?;
             if articles.len() != ids.len() {
                 return Err(StoreError::CorruptData);
             }
@@ -329,7 +348,7 @@ impl PgStore {
         let issue = sqlx::query_as::<_, ClosingEdition>(
             "SELECT p.id,p.epoch,p.deadline,p.selection,p.masthead,p.figures
             FROM press_production p JOIN universes u ON u.id=p.universe AND u.epoch=p.epoch
-            WHERE p.universe=$1 AND p.deadline<=$2 AND NOT p.published AND NOT p.missed
+            WHERE p.universe=$1 AND p.deadline<=$2 AND p.generation IS NULL AND NOT p.superseded AND NOT p.published AND NOT p.missed
             ORDER BY p.deadline LIMIT 1 FOR UPDATE OF p",
         )
         .bind(u.0)
@@ -376,6 +395,50 @@ fn census_figures(counts: [(&str, i64); 4], previous: &[PressFigure]) -> Vec<Pre
     }
     figures
 }
+// Proof approval is a snapshot, never a pointer to whatever the writer files next.
+async fn fingerprints(tx: &mut Tx<'_>, id: Uuid, ids: &[Uuid]) -> Result<Value, StoreError> {
+    let rows:Vec<(Uuid,i32,Value)>=sqlx::query_as("SELECT c.id,c.revision,c.copy FROM press_filed_copy c JOIN press_turns t ON t.id=c.author_turn_id
+        WHERE t.production=$1 AND c.id=ANY($2) ORDER BY array_position($2,c.id)")
+        .bind(id).bind(ids).fetch_all(&mut **tx).await.map_err(db_error)?;
+    use sha2::{Digest, Sha256};
+    Ok(Value::Array(rows.into_iter().map(|(draft,rev,copy)|json!({"draft":draft,"revision":rev,"sha256":format!("{:x}",Sha256::digest(copy.to_string().as_bytes()))})).collect()))
+}
+
+pub(super) async fn close_authorized(
+    tx: &mut Tx<'_>,
+    u: UniverseId,
+    id: Uuid,
+) -> Result<(), StoreError> {
+    let issue=sqlx::query_as::<_,ClosingEdition>("SELECT id,epoch,deadline,selection,masthead,coalesce(figures,'[]'::jsonb) figures FROM press_production WHERE id=$1 AND generation IS NOT NULL AND NOT (published OR missed OR rehearsal OR superseded) FOR UPDATE")
+        .bind(id).fetch_one(&mut **tx).await.map_err(db_error)?;
+    let approval: Option<Value> =
+        sqlx::query_scalar("SELECT approval FROM press_production WHERE id=$1")
+            .bind(id)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(db_error)?;
+    let ids = issue.selection.as_deref().unwrap_or_default();
+    let reason = if ids.is_empty() || approval != Some(fingerprints(tx, id, ids).await?) {
+        Some("unsigned_or_changed")
+    } else {
+        match issue.print(tx, u, ids).await {
+            Ok(()) => None,
+            Err(e) if invalid_copy(&e) => Some("verification_failed"),
+            Err(e) => return Err(e),
+        }
+    };
+    sqlx::query(
+        "UPDATE press_production SET published=$2,missed=NOT $2,close_detail=$3 WHERE id=$1",
+    )
+    .bind(id)
+    .bind(reason.is_none())
+    .bind(reason.map(|r| json!({"reason":r})))
+    .execute(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod census_tests {
     use super::*;

@@ -31268,6 +31268,85 @@
               "anonymous"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Respond"
+              },
+              "interview": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              },
+              "on_record": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "interview",
+              "body",
+              "on_record"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "Decline"
+              },
+              "interview": {
+                "type": "string",
+                "format": "uuid"
+              }
+            },
+            "required": [
+              "type",
+              "interview"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "MutePress"
+              },
+              "muted": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "type",
+              "muted"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "const": "WriteToAuthor"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "body": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "clipping",
+              "body"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -31441,6 +31520,26 @@
                 "items": {
                   "$ref": "#/components/schemas/PressReply"
                 }
+              },
+              "author_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "clipping": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "personal": {
+                "type": "boolean"
+              },
+              "from_player": {
+                "type": "boolean"
+              },
+              "declined": {
+                "type": "boolean"
+              },
+              "muted": {
+                "type": "boolean"
               }
             },
             "required": [
@@ -31620,9 +31719,35 @@
         ],
         "additionalProperties": false
       },
+      "PressMention": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "player": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "insignia": {
+            "$ref": "#/components/schemas/InsigniaAppearance"
+          }
+        },
+        "required": [
+          "name",
+          "player"
+        ]
+      },
       "Clipping": {
         "type": "object",
         "properties": {
+          "mentions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressMention"
+            }
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -31801,6 +31926,16 @@
       "PressView": {
         "type": "object",
         "properties": {
+          "mentions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PressMention"
+            }
+          },
+          "can_message_author": {
+            "type": "boolean",
+            "description": "Whether this clipping has an active writer who can receive a personal note."
+          },
           "closes_at": {
             "type": "integer"
           },
@@ -31880,6 +32015,12 @@
           },
           "body": {
             "type": "string"
+          },
+          "personal": {
+            "type": "boolean"
+          },
+          "from_writer": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -34520,12 +34661,14 @@
       "preferences.view": "read",
       "presence.record": "write",
       "press.attach_report": "write",
+      "press.decline": "write",
       "press.desk": "read",
       "press.dispute": "write",
       "press.feedback": "read",
       "press.hide_notice": "write",
       "press.inbox": "read",
       "press.mark_notice_read": "write",
+      "press.mute": "write",
       "press.place_ad": "write",
       "press.preview_report": "read",
       "press.reply": "write",
@@ -34534,6 +34677,7 @@
       "press.submit_tip": "write",
       "press.vote": "write",
       "press.withdraw_ad": "write",
+      "press.write_to_author": "write",
       "press.write_to_editor": "write",
       "production.configure": "write",
       "profile.history": "read",
@@ -34973,6 +35117,11 @@
         }
       },
       "press_action": {
+        "Decline": {
+          "requires": [
+            "press.decline"
+          ]
+        },
         "Dispute(report=absent,share_appearance=false)": {
           "requires": [
             "press.dispute"
@@ -34994,6 +35143,11 @@
             "press.share_appearance"
           ]
         },
+        "MutePress": {
+          "requires": [
+            "press.mute"
+          ]
+        },
         "PlaceAd": {
           "requires": [
             "press.place_ad"
@@ -35005,6 +35159,11 @@
           ]
         },
         "Reply": {
+          "requires": [
+            "press.reply"
+          ]
+        },
+        "Respond": {
           "requires": [
             "press.reply"
           ]
@@ -35038,6 +35197,11 @@
         "WithdrawAd": {
           "requires": [
             "press.withdraw_ad"
+          ]
+        },
+        "WriteToAuthor": {
+          "requires": [
+            "press.write_to_author"
           ]
         },
         "WriteToEditor": {

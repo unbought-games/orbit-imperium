@@ -1,3 +1,4 @@
+import { InlineCopy } from './markdown'
 import { useCallback } from 'react'
 import { listSectionArticles } from '../../adapters/newspaper'
 import { LoadingRegion } from '../../ui/loading-region'
@@ -51,7 +52,9 @@ export function CategoryPage({
                 <small>
                   Edition No. {article.edition_number} · {article.byline}
                 </small>
-                <strong>{article.headline}</strong>
+                <strong>
+                  <InlineCopy>{article.headline}</InlineCopy>
+                </strong>
               </ReaderLink>
             ))}
             <div className={styles.pager}>

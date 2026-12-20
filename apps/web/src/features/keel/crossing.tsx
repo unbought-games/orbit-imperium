@@ -121,7 +121,7 @@ export function Latest({ yard: y }: { yard: Yard }) {
           )}
           {has(latest.waiting) && (
             <span>
-              You landed <Amounts value={latest.waiting} />{' '}
+              On dock <Amounts value={latest.waiting} />{' '}
               {latest.shift &&
                 latest.shift !== y.next_shift &&
                 '· Guard until ' + utc(latest.shift)}
@@ -175,9 +175,14 @@ export function History({ yard: y }: { yard: Yard }) {
                   {utc(l.at, true)} · {l.purpose === 'ark' ? 'Ark' : 'Defenses'}
                 </Link>
                 <div>
-                  Unloaded <Amounts value={l.accepted} /> ·{' '}
-                  {l.purpose === 'ark' ? 'Installed' : 'Paid'}{' '}
-                  <Amounts value={l.used} />
+                  Unloaded <Amounts value={l.accepted} />
+                  {has(l.used) && (
+                    <>
+                      {' · '}
+                      {l.purpose === 'ark' ? 'Installed' : 'Paid'}{' '}
+                      <Amounts value={l.used} />
+                    </>
+                  )}
                 </div>
                 {has(l.returned) && (
                   <div>

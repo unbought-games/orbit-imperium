@@ -13,6 +13,7 @@ impl PgStore {
             .execute(&mut *tx)
             .await
             .map_err(|_| "Ark publication failed. Verify the existing draw before retrying.")?;
+        credit_bell(&mut tx, u, e).await?;
         let receipt = verify(&mut tx, u, e).await?;
         tx.commit().await?;
         Ok(receipt)
@@ -54,4 +55,29 @@ async fn verify(tx: &mut Tx<'_>, u: UniverseId, e: Epoch) -> Result<Value> {
        FROM s001_ark_forecast f JOIN universes u ON (u.id,u.epoch)=(f.universe,f.epoch)
        WHERE (f.universe,f.epoch)=($1,$2)").bind(u.0).bind(e.0)
        .fetch_optional(&mut **tx).await?.ok_or("No verified draw for current site, epoch and bill. Check preview and storage limits. Stop freight if already published.")?)
+}
+
+// Scoped arrivals do not necessarily own the universe ordering gate. Lock
+// the same installation in both paths, then read evidence in a NEW statement
+// so a waiter sees the winner's commit under READ COMMITTED.
+pub(crate) async fn credit_bell(
+    tx: &mut Tx<'_>,
+    u: UniverseId,
+    e: Epoch,
+) -> std::result::Result<(), StoreError> {
+    sqlx::query(
+        "SELECT bell FROM s001_opening_bell WHERE (universe,epoch)=($1,$2) FOR NO KEY UPDATE",
+    )
+    .bind(u.0)
+    .bind(e.0)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_error)?;
+    sqlx::query(include_str!("bell.sql"))
+        .bind(u.0)
+        .bind(e.0)
+        .execute(&mut **tx)
+        .await
+        .map_err(db_error)?;
+    Ok(())
 }
