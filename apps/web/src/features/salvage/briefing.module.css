@@ -918,3 +918,8 @@
     max-width: 65%;
   }
 }
+@container (max-width: 755px) {
+  .chapter[data-art='large-cargo'] .chapterHead + div:not([hidden]) {
+    padding-top: 44px;
+  }
+}
