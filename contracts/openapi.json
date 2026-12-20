@@ -33259,6 +33259,9 @@
           },
           "keel": {
             "$ref": "#/components/schemas/S001Keel"
+          },
+          "mobilization": {
+            "$ref": "#/components/schemas/S001Mobilization"
           }
         },
         "additionalProperties": false
@@ -33427,6 +33430,31 @@
                   "freight",
                   "escorts"
                 ]
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "planet",
+              "quote"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Mobilize"
+                ]
+              },
+              "planet": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "quote": {
+                "type": "string",
+                "format": "uuid"
               }
             },
             "additionalProperties": false
@@ -34512,6 +34540,238 @@
           "bell",
           "events"
         ],
+        "additionalProperties": false
+      },
+      "S001IndustrialStock": {
+        "type": "object",
+        "required": [
+          "metal",
+          "crystal",
+          "deuterium"
+        ],
+        "properties": {
+          "metal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "crystal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "deuterium": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001IndustrialJob": {
+        "type": "object",
+        "required": [
+          "item",
+          "before",
+          "after",
+          "cost",
+          "short"
+        ],
+        "properties": {
+          "item": {
+            "type": "string"
+          },
+          "before": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "after": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cost": {
+            "$ref": "#/components/schemas/S001IndustrialStock"
+          },
+          "short": {
+            "$ref": "#/components/schemas/S001IndustrialStock"
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001IndustrialYard": {
+        "type": "object",
+        "required": [
+          "planet",
+          "quote",
+          "name",
+          "coordinates",
+          "level",
+          "fields",
+          "until",
+          "ready",
+          "freight",
+          "jobs",
+          "aid",
+          "value"
+        ],
+        "properties": {
+          "planet": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quote": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "coordinates": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "fields": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "until": {
+            "oneOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ready": {
+            "type": "boolean"
+          },
+          "freight": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S001IndustrialJob"
+            }
+          },
+          "aid": {
+            "$ref": "#/components/schemas/S001IndustrialStock"
+          },
+          "value": {
+            "$ref": "#/components/schemas/S001IndustrialStock"
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001Mobilization": {
+        "type": "object",
+        "required": [
+          "stopped",
+          "restricted",
+          "closed",
+          "end",
+          "yards",
+          "receipt",
+          "supplies"
+        ],
+        "properties": {
+          "stopped": {
+            "type": "boolean"
+          },
+          "restricted": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "end": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "yards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/S001IndustrialYard"
+            }
+          },
+          "receipt": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "at",
+                  "yard"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "yard": {
+                    "$ref": "#/components/schemas/S001IndustrialYard"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "supplies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "planet",
+                "due",
+                "at",
+                "cargo",
+                "kits"
+              ],
+              "properties": {
+                "planet": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "due": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "at": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "cargo": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/S001IndustrialStock"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "kits": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
         "additionalProperties": false
       }
     },

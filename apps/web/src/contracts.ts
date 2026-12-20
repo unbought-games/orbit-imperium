@@ -10806,6 +10806,7 @@ export interface components {
             recruitment?: components["schemas"]["S001Recruitment"];
             referendum?: components["schemas"]["S001Referendum"];
             keel?: components["schemas"]["S001Keel"];
+            mobilization?: components["schemas"]["S001Mobilization"];
         };
         S001SalvageAction: {
             /** @enum {string} */
@@ -10845,6 +10846,13 @@ export interface components {
             round: "resolution" | "claim";
             /** @enum {string} */
             choice: "freight" | "escorts";
+        } | {
+            /** @enum {string} */
+            type: "Mobilize";
+            /** Format: uuid */
+            planet: string;
+            /** Format: uuid */
+            quote: string;
         };
         S001Recruitment: {
             /** Format: uuid */
@@ -11044,6 +11052,53 @@ export interface components {
             reveal?: string;
             crossed?: boolean;
             roll?: number;
+        };
+        S001IndustrialStock: {
+            metal: number;
+            crystal: number;
+            deuterium: number;
+        };
+        S001IndustrialJob: {
+            item: string;
+            before: number;
+            after: number;
+            cost: components["schemas"]["S001IndustrialStock"];
+            short: components["schemas"]["S001IndustrialStock"];
+        };
+        S001IndustrialYard: {
+            /** Format: uuid */
+            planet: string;
+            /** Format: uuid */
+            quote: string;
+            name: string;
+            coordinates: string;
+            level: number;
+            fields: number;
+            until: number | null;
+            ready: boolean;
+            freight: number;
+            jobs: components["schemas"]["S001IndustrialJob"][];
+            aid: components["schemas"]["S001IndustrialStock"];
+            value: components["schemas"]["S001IndustrialStock"];
+        };
+        S001Mobilization: {
+            stopped: boolean;
+            restricted: boolean;
+            closed: boolean;
+            end: number;
+            yards: components["schemas"]["S001IndustrialYard"][];
+            receipt: {
+                at: number;
+                yard: components["schemas"]["S001IndustrialYard"];
+            } | null;
+            supplies: {
+                /** Format: uuid */
+                planet: string;
+                due: number;
+                at: number | null;
+                cargo: components["schemas"]["S001IndustrialStock"] | null;
+                kits: number;
+            }[];
         };
     };
     responses: never;
