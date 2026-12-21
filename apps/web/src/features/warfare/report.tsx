@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import { useContext } from 'react'
 import { ScreenContext } from '../../shell/screen-context'
 import { SessionContext } from '../../shell/session-context'
@@ -31,13 +32,18 @@ export function WarfareReport({
   return (
     <>
       <p className={className}>
-        {typeof note.homecoming === 'number'
-          ? sighting(
+        {typeof note.homecoming === 'number' ? (
+          <>
+            {sighting(
               'ships' in note ? note.ships : null,
               'ship' in note ? note.ship : null,
-              note.homecoming,
-            ) + timing(impact, note.homecoming)
-          : 'A probe led the Sons to your planet.'}{' '}
+            )}{' '}
+            <Timestamp value={note.homecoming} defaultView="local" />.
+            {timing(impact, note.homecoming)}
+          </>
+        ) : (
+          'A probe led the Sons to your planet.'
+        )}{' '}
         Scout the raiders’ base at <CoordinateLink at={origin} inline /> before
         striking back.
       </p>

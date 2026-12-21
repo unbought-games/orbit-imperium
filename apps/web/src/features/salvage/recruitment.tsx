@@ -74,7 +74,7 @@ function PrivateOrders({ story, busy }: { story: Story; busy: boolean }) {
           <p>
             The Bell saw {lead.ships} {lead.ships === 1 ? 'ship' : 'ships'} due
             back at <CoordinateLink at={lead.coordinates} inline /> at{' '}
-            <Timestamp value={lead.at} defaultView="utc" />. Share a fresh
+            <Timestamp value={lead.at} defaultView="local" />. Share a fresh
             report with your alliance before it strikes.
           </p>
           <div className={styles.actions}>
@@ -99,31 +99,78 @@ function PrivateOrders({ story, busy }: { story: Story; busy: boolean }) {
   )
 }
 
-function Evidence({ story }: { story: Story }) {
+export function Evidence({ data }: { data: Briefing }) {
+  const story = data.recruitment
+  if (!story) return null
+  const vote = data.referendum
   return (
     <Disclosure summary="The story so far">
-      <p>
-        At System 101, two red lights flash together. They’re the same star,
-        seen around opposite edges of a wormhole. Our probes are charting a way
-        to send a ship through.
-      </p>
-      <p>
-        Wreckage came out. Nobody knows who built it. The yellow claim buoys are
-        human. They belong to {story.name}, an alliance that wants to stop the
-        crossing.
-      </p>
-      <p>
-        Their planet is Vigil <CoordinateLink at={story.vigil} inline />.{' '}
-        {story.bell ? (
-          <>
-            Its moon, the Bell{' '}
-            <CoordinateLink at={story.vigil} target="moon" inline />, can scan a
-            planet and see when ships will get home.
-          </>
-        ) : (
-          'The Bell once watched returning fleets from orbit. The moon is gone.'
+      <ol className={styles.chronicle}>
+        <li>
+          <strong>Two lights, one star</strong>
+          <p>
+            Probes saw the same red pulse on both sides of System 101. A
+            wormhole was bending the light. Then the wreckage came through.
+          </p>
+        </li>
+        <li>
+          <strong>The yellow buoys</strong>
+          <p>
+            The Sons of the Last Sun claimed the wrecks. They fear a ship
+            crossing the wormhole could lead an enemy back to Andromeda.
+          </p>
+        </li>
+        <li>
+          <strong>Eyes over Vigil</strong>
+          <p>
+            {story.bell ? (
+              <>
+                The Bell, their moon above Vigil{' '}
+                <CoordinateLink at={story.vigil} target="moon" inline />, can
+                spot fleets on their way home.
+              </>
+            ) : (
+              <>The Bell is gone. The Sons can still scout with probes.</>
+            )}
+          </p>
+        </li>
+        <li>
+          <strong>
+            {data.fixes.length === 4 ? 'A route through' : 'The survey'}
+          </strong>
+          <p>
+            Captains mapped {data.fixes.length} of 4 angles. Each one gives a
+            finished ark another 2.5 percentage points.
+          </p>
+        </li>
+        {vote && vote.phase !== 'mandate' && (
+          <li>
+            <strong>
+              {vote.council > vote.independent
+                ? 'The Council takes command'
+                : 'Captains choose their own ships'}
+            </strong>
+            <p>
+              The first vote ended with {vote.council} for Council and{' '}
+              {vote.independent} for independent command.{' '}
+              {vote.phase === 'resolution'
+                ? 'The fleet is voting on cargo ships or escorts.'
+                : vote.phase === 'release'
+                  ? 'The shipyard is issuing the winning fleet.'
+                  : 'Each captain can choose cargo ships or escorts.'}
+            </p>
+          </li>
         )}
-      </p>
+        {data.keel && (
+          <li>
+            <strong>Keel Station</strong>
+            <p>
+              Civilian crews are building one ark for the survivors. Each shift
+              moves cargo out of reach of raiders and into the ship.
+            </p>
+          </li>
+        )}
+      </ol>
     </Disclosure>
   )
 }
@@ -156,7 +203,20 @@ export function Recruitment({
     search: { alliance: story.alliance },
   }
   return (
-    <MissionScene priority={30} title={title}>
+    <MissionScene
+      priority={30}
+      art="sensor-phalanx"
+      title={title}
+      summary={
+        member
+          ? 'Support the Sons at Vigil'
+          : invited
+            ? 'Review the Sons’ invitation'
+            : declined
+              ? 'Send a survey probe'
+              : 'Find the Sons’ station'
+      }
+    >
       <div className={styles.recruitment}>
         {member ? (
           <PrivateOrders story={story} busy={busy} />
@@ -278,7 +338,6 @@ export function Recruitment({
             joined [{story.tag}].
           </p>
         )}
-        <Evidence story={story} />
       </div>
     </MissionScene>
   )

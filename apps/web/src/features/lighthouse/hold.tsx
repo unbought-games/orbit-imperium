@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import { useState } from 'react'
 import { useStore } from 'zustand'
 import { currentServerTime } from '../../client-model/game-projection'
@@ -8,7 +9,7 @@ import { Select } from '../../ui/form'
 import { ErrorDetails } from '../../ui/error-details'
 import { label } from '../../ui/format'
 import type { components } from '../../contracts'
-import { coverage, instant } from './timing'
+import { coverage } from './timing'
 import styles from './scene.module.css'
 
 type S = components['schemas']
@@ -137,8 +138,11 @@ export function Hold({
       {timing && (
         <>
           <p>
-            Depart before <strong>{instant(timing.deadline)}</strong> at full
-            speed.{' '}
+            Depart before{' '}
+            <strong>
+              <Timestamp value={timing.deadline} defaultView="local" />
+            </strong>{' '}
+            at full speed.{' '}
             {timing.late
               ? 'Too late from here. Try a closer world.'
               : timing.covers

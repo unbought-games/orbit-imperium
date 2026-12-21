@@ -9,6 +9,8 @@ use serde_json::{Value, json};
 use sqlx::Row;
 use uuid::Uuid;
 
+mod ark;
+pub(crate) use ark::credit_bell;
 mod control;
 pub(crate) mod crew;
 mod shifts;
@@ -38,7 +40,7 @@ pub(crate) async fn facts(
         return Ok(None);
     }
     let Some(row) = sqlx::query(
-        "SELECT planet,freight_open,bill,battery,dock,installed,sponsored,batch,
+        "SELECT planet,freight_open,s001_ark_capacity(bill) bill,battery,dock,installed,sponsored,batch,
         ARRAY(SELECT player FROM s001_opening_actors WHERE (universe,epoch)=($1,$2)
         UNION SELECT player FROM bot_participation WHERE universe=$1 AND player=ANY($3)) excluded
         FROM s001_keel_stock WHERE (universe,epoch)=($1,$2)",

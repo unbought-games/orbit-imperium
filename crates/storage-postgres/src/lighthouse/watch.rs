@@ -59,12 +59,11 @@ impl PgStore {
         let mut tx = self.begin_tx(&self.pool).await?;
         let at = now(&mut tx).await?;
         let b = opening_bell::actor(&mut tx, u, e, "recruiter").await?;
-        let pass:Option<(Option<Uuid>,i64)>=sqlx::query_as("UPDATE s001_lighthouse SET next_pass=$3+15000 WHERE (universe,epoch)=($1,$2) AND s001_lighthouse_active($1,$2) AND coalesce(next_pass,0)<=$3 RETURNING base,wave")
+        let pass:Option<(Option<Uuid>,i64)>=sqlx::query_as("UPDATE s001_lighthouse SET next_pass=$3+15000 WHERE (universe,epoch)=($1,$2) AND s001_lighthouse_active($1,$2) AND coalesce(next_pass,0)<=$3 RETURNING outpost,patrol")
  .bind(u.0).bind(e.0).bind(at).fetch_optional(&mut *tx).await?;
         tx.commit().await?;
         if let Some((base, wave)) = pass {
             if let Some(base) = base {
-                Box::pin(self.array_relief(b, base, wave, at)).await?;
                 let worlds:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT player,planet FROM s001_lighthouse_worlds w WHERE (universe,epoch)=($1,$2) AND lab AND NOT earned AND NOT sons
  AND EXISTS(SELECT FROM manufacturing_batches WHERE body=w.planet AND data->>'status'='Active' AND data->'item'->>'id'='SolarSatellite')
  UNION SELECT player,planet FROM s001_lighthouse_attempts WHERE (universe,epoch)=($1,$2) AND ended_at IS NULL ORDER BY 2")
@@ -86,46 +85,6 @@ impl PgStore {
             }
         }
         Box::pin(self.fly_array(b)).await
-    }
-    async fn array_relief(&self, b: Binding, base: Uuid, wave: i64, at: i64) -> Result<()> {
-        let Some((source,reserve))=sqlx::query_as::<_,(Uuid,Uuid)>("SELECT deploy_source,reserve FROM s001_lighthouse WHERE (universe,epoch)=($1,$2) AND deploy_at<=$3 AND NOT refused AND reinforcement IS NULL")
-        .bind(b.universe.0).bind(b.epoch.0).bind(at).fetch_optional(&self.pool).await? else{return Ok(())};
-        let mut intent = Watch {
-            b,
-            base: BodyId(reserve),
-            wave,
-            planet: BodyId(base),
-            player: b.player,
-            id: source,
-            at,
-        }
-        .fleet(true);
-        intent.mission = Mission::Deploy;
-        intent.speed_percent = 10;
-        let result = Box::pin(self.opening_order(
-            b.universe,
-            b.epoch,
-            "recruiter",
-            source,
-            BellOrder::Launch { intent },
-        ))
-        .await;
-        let fleet = match result {
-            Ok(receipt) => match receipt.status {
-                ReceiptStatus::Pending => return Ok(()),
-                ReceiptStatus::Rejected { .. } => None,
-                ReceiptStatus::Committed { result_ids, .. } => Some(
-                    result_ids
-                        .first()
-                        .ok_or("missing deployment")?
-                        .parse::<Uuid>()?,
-                ),
-            },
-            Err(err) if crate::warfare::refusal(&err) => None,
-            Err(err) => return Err(err),
-        };
-        sqlx::query("UPDATE s001_lighthouse SET reinforcement=$2,refused=$2 IS NULL WHERE deploy_source=$1 AND reinforcement IS NULL AND NOT refused").bind(source).bind(fleet).execute(&self.pool).await?;
-        Ok(())
     }
     async fn observe_array(&self, mut w: Watch) -> Result<()> {
         let (u, e, p, d, at) = (w.b.universe, w.b.epoch, w.player, w.planet, w.at);

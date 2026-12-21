@@ -18,6 +18,8 @@ pub(super) struct ImageClient {
 #[derive(Deserialize)]
 struct ImageResponse {
     data: Vec<ImageData>,
+    #[serde(default)]
+    usage: serde_json::Value,
 }
 #[derive(Deserialize)]
 struct ImageData {
@@ -65,7 +67,7 @@ impl ImageClient {
         model: &str,
         prompt: &str,
         inputs: &[ImageInput],
-    ) -> Result<Vec<u8>, ArtError> {
+    ) -> Result<(Vec<u8>, serde_json::Value), ArtError> {
         let mut payload = json!({"model":model,"prompt":prompt,"n":1,"size":"1536x1024","quality":"medium","output_format":"webp","output_compression":85});
         let operation = if inputs.is_empty() {
             "generations"
@@ -124,7 +126,7 @@ impl ImageClient {
             let decoded = STANDARD
                 .decode(&image.b64_json)
                 .map_err(|_| ArtError("press_art_provider_base64"))?;
-            pixels::publication_webp(&decoded)
+            Ok((pixels::publication_webp(&decoded)?, output.usage))
         })
         .await
         .map_err(|_| ArtError("press_art_image_task"))?
@@ -338,7 +340,7 @@ mod tests {
                 .await
                 .unwrap();
             assert_eq!(
-                image::guess_format(&result).unwrap(),
+                image::guess_format(&result.0).unwrap(),
                 image::ImageFormat::WebP
             );
         }

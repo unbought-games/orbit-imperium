@@ -74,5 +74,5 @@ it('accepts both chapters and shows each depot without suggesting a scheduled or
   expect(waiting).not.toContain('Convoy due')
   const launched = render(Date.parse('2026-12-16T15:23:12Z'))
   expect(launched.match(/Convoy due/g)).toHaveLength(1)
-  expect(launched).toContain('15:23:12 UTC')
+  expect(launched).toContain('2026-12-16T15:23:12.000Z')
 })

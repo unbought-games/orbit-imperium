@@ -153,7 +153,7 @@ async fn setup(scoped: bool, fuel: i64) -> Fixture {
         rules,
     }
 }
-fn action(b: Binding, body: BodyId, action: WorldAction) -> ForegroundAction {
+fn action(b: Binding, body: impl Into<Option<BodyId>>, action: WorldAction) -> ForegroundAction {
     let id = CommandId(Uuid::new_v4());
     ForegroundAction {
         gameplay: CommandEnvelopeV4 {
@@ -168,7 +168,7 @@ fn action(b: Binding, body: BodyId, action: WorldAction) -> ForegroundAction {
             command_id: CommandId(Uuid::new_v4()),
             command: CommandDto3::Progression(Command::World {
                 action: WorldAction::RecordForegroundPresence {
-                    body: Some(body),
+                    body: body.into(),
                     cause: PresenceCause::GameplayGesture,
                     paired_command_id: Some(id),
                 },
@@ -1307,6 +1307,3 @@ async fn enabled_scenario_fresh_create_export_and_replace_preserve_rules_and_ass
 
 #[path = "phalanx/opening_bell.rs"]
 mod opening_bell;
-
-#[path = "support/keel_fixture.rs"]
-mod keel_fixture;

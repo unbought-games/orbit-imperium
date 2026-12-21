@@ -3,16 +3,21 @@ use super::*;
 pub(crate) async fn briefing(tx: &mut Tx<'_>, b: Binding, data: &mut Value) -> Db<()> {
     let (u, e, p) = (b.universe.0, b.epoch.0, b.player.0);
     let Some(mut scene)=sqlx::query_scalar::<_,Value>("SELECT jsonb_build_object('ends',end_ms,'base',jsonb_build_object('galaxy',b.galaxy,'system',b.system,'position',b.position),
- 'reserve',jsonb_build_object('galaxy',z.galaxy,'system',z.system,'position',z.position),
- 'depart',CASE WHEN NOT w.refused AND reinforcement IS NULL THEN deploy_at END,
- 'arrive',(SELECT (data->>'due_at')::bigint FROM mission_fleets WHERE id=w.reinforcement AND data->>'leg'='Outbound'),
+ 'active',s001_lighthouse_active($1,$2),'outpost',jsonb_build_object('galaxy',z.galaxy,'system',z.system,'position',z.position),
+ 'bell',EXISTS(SELECT FROM s001_opening_bell v JOIN bodies moon ON moon.id=v.bell AND moon.universe=v.universe WHERE (v.universe,v.epoch)=($1,$2)),
  'firstHull',(SELECT jsonb_build_object('player',m.owner,'yard',coalesce(d.name,'Planet'),'coordinates',jsonb_build_object('galaxy',d.galaxy,'system',d.system,'position',d.position),'at',(m.data->>'first_start_at')::bigint+(m.data->>'unit_duration_ms')::bigint)
  FROM manufacturing_batches m JOIN bodies d ON d.id=m.body WHERE m.universe=$1 AND m.data->'item'->>'id'='Dreadnought' AND (m.data->>'completed_prefix')::bigint>0
  AND NOT EXISTS(SELECT FROM bot_participation WHERE universe=$1 AND player=m.owner)
  AND NOT EXISTS(SELECT FROM s001_opening_actors WHERE universe=$1 AND epoch=$2 AND player=m.owner)
  ORDER BY (m.data->>'first_start_at')::bigint+(m.data->>'unit_duration_ms')::bigint,m.id LIMIT 1))
- FROM s001_lighthouse w JOIN bodies b ON b.id=w.base JOIN bodies z ON z.id=w.reserve WHERE (w.universe,w.epoch)=($1,$2) AND s001_lighthouse_active($1,$2)")
+ FROM s001_lighthouse w JOIN bodies b ON b.id=w.base JOIN bodies z ON z.id=w.outpost WHERE (w.universe,w.epoch)=($1,$2) AND s001_opening_beat($1,$2)='salvage'")
  .bind(u).bind(e).fetch_optional(&mut **tx).await.map_err(db_error)? else{return Ok(())};
+    anchorage::briefing(tx, b, &mut scene).await?;
+    if scene["active"] != true {
+        scene["worlds"] = json!([]);
+        data["lighthouse"] = scene;
+        return Ok(());
+    }
     let mut worlds: Vec<Value> = sqlx::query_scalar(include_str!("scene.sql"))
         .bind(u)
         .bind(e)
@@ -49,6 +54,7 @@ pub(crate) async fn capture(
     c: &WorldChanges,
     r: &MissionReport,
 ) -> Db<()> {
+    Box::pin(anchorage::capture(tx, i, c, r)).await?;
     if !matches!(r.kind.as_str(), "Combat" | "Espionage" | "Delivered") {
         return Ok(());
     }

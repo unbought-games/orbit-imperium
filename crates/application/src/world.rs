@@ -155,6 +155,8 @@ pub struct AttackGroupView {
     pub id: OperationId,
     pub revision: i64,
     pub initiator: PlayerId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub initiator_slowest: Option<ShipType>,
     pub target: MissionDestination,
     pub coordinates: Coordinates,
     pub arrival_at: Timestamp,

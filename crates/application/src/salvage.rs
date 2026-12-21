@@ -10,6 +10,10 @@ pub enum SalvageAction {
         previous: Option<Uuid>,
         order: ArrayOrder,
     },
+    Mobilize {
+        planet: Uuid,
+        quote: Uuid,
+    },
     Referendum {
         round: ReserveRound,
         choice: ReserveChoice,

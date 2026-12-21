@@ -1,8 +1,8 @@
 ---
 id: s001-lighthouse
-title: The Lighthouse
-date: '2026-12-20'
+title: Break the fleet at Red Anchorage
+date: '2026-12-21'
 audience: S001
 ---
 
-Open the Mission Log in Galaxy to volunteer a planet for Graviton. Watch your satellites come online, call for help, or check whether a Hold from your world will reach a friend in time. Publishing your location lets the Sons see it too.
+The Sons have gathered at Red Anchorage. Open the Mission Log to scout their fleet, plan a joint attack or race for the wreckage. Bring your haul home before shipping it to Keel Station. Pilots building a satellite array for Graviton can volunteer their planet or ask allies to stand guard.

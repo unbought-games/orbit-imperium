@@ -23,6 +23,38 @@ use tokio::sync::watch;
 
 #[derive(Debug)]
 struct ArtError(&'static str);
+#[derive(Clone, Copy)]
+struct Meter<'a> {
+    store: &'a PgStore,
+    job: &'a PressArtJob,
+}
+impl Meter<'_> {
+    async fn begin(self, model: &str, stage: &str) -> Result<uuid::Uuid, ArtError> {
+        self.store
+            .reserve_art(self.job, model, stage)
+            .await
+            .map_err(|_| ArtError("press_art_not_authorized"))
+    }
+    async fn finish<T>(
+        self,
+        id: uuid::Uuid,
+        result: &Result<(T, serde_json::Value), ArtError>,
+    ) -> Result<(), ArtError> {
+        let receipt = match result {
+            Ok((_, usage)) => json!({"outcome":"complete","usage":usage}),
+            Err(e) => json!({"outcome":match e.0 {
+                "press_art_provider_quota"=>"quota",
+                "press_art_provider_credentials"=>"credentials",
+                "press_art_provider_rate_limited"=>"rate_limited",
+                _=>"uncertain"
+            }}),
+        };
+        self.store
+            .settle_round(id, &receipt)
+            .await
+            .map_err(|_| ArtError("press_art_receipt"))
+    }
+}
 struct ImageInput {
     label: String,
     provenance: String,
@@ -72,7 +104,7 @@ async fn process_one(
     client: &ImageClient,
 ) -> Result<bool, ArtError> {
     let Some(job) = store
-        .claim_press_art()
+        .claim_newsroom_art()
         .await
         .map_err(|_| ArtError("press_art_claim"))?
     else {
@@ -105,9 +137,13 @@ async fn illustrate(
         let prompt = art_direction(&brief, &inputs);
         tracing::info!(event="press_illustration_requested", universe=%job.universe,
             edition=%job.edition, clipping=%job.clipping, model=%config.image_model, references=inputs.len());
-        client
+        let meter = Meter { store, job };
+        let id = meter.begin(&config.image_model, "illustration").await?;
+        let result = client
             .illustrate(config.openai_key(), &config.image_model, &prompt, &inputs)
-            .await
+            .await;
+        meter.finish(id, &result).await?;
+        result.map(|(webp, _)| webp)
     };
     let save_receipt = |key: String| async move {
         store
@@ -117,7 +153,7 @@ async fn illustrate(
     };
     let (key, webp) =
         saved_or_new_image(assets, job.asset_key.as_deref(), generate, save_receipt).await?;
-    let copy = caption::write(client, config, &brief, webp).await?;
+    let copy = caption::write(client, config, &brief, webp, Meter { store, job }).await?;
     store
         .finish_press_art(job, &key, &copy.alt, &copy.caption)
         .await

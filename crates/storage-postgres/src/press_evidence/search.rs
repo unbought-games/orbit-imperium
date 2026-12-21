@@ -27,19 +27,21 @@ impl PgStore {
         e: Epoch,
         q: &PressEvidenceQuery,
     ) -> Result<PressEvidencePage, StoreError> {
-        self.search_observations_as_of(u, e, q, None).await
+        let (mut tx, now) = self.evidence_read(u, e).await?;
+        let page = Self::search_observations_as_of(&mut tx, u, e, q, now, i64::MAX).await?;
+        tx.commit().await.map_err(db_error)?;
+        Ok(page)
     }
 
     pub(crate) async fn search_observations_as_of(
-        &self,
+        tx: &mut Tx<'_>,
         u: UniverseId,
         e: Epoch,
         q: &PressEvidenceQuery,
-        as_of: Option<i64>,
+        now: i64,
+        wire_head: i64,
     ) -> Result<PressEvidencePage, StoreError> {
         let limit = q.page_size()?;
-        let (mut tx, now) = self.evidence_read(u, e).await?;
-        let now = as_of.map_or(now, |bound| now.min(bound));
         let rows = sqlx::query(include_str!("search.sql"))
             .bind(u.0)
             .bind(e.0)
@@ -56,10 +58,10 @@ impl PgStore {
             .bind(q.after.as_ref().map(|v| v.id))
             .bind((limit + 1) as i64)
             .bind(q.query.as_deref().map(related_kinds))
-            .fetch_all(&mut *tx)
+            .bind(wire_head)
+            .fetch_all(&mut **tx)
             .await
             .map_err(db_error)?;
-        tx.commit().await.map_err(db_error)?;
         let mut results = rows
             .into_iter()
             .map(|r| {

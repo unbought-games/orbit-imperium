@@ -10,8 +10,8 @@ impl PgStore {
         let mut tx = self.begin_unlocked(&self.pool).await?;
         crate::pools::world_edit_gate(&mut tx, true).await?;
         let at = now(&mut tx).await?;
-        let user: Option<String> = sqlx::query_scalar(
-            "SELECT a.name FROM s001_lighthouse l JOIN accounts a ON a.id=$3
+        let setup: Option<(String, Value, i64)> = sqlx::query_as(
+            "SELECT a.name,l.formation,l.patrol FROM s001_lighthouse l JOIN accounts a ON a.id=$3
  WHERE (universe,epoch)=($1,$2) AND base IS NULL AND s001_lighthouse_active($1,$2)
  AND NOT EXISTS(SELECT FROM pending_inputs WHERE universe=$1 AND at_ms<=$4) FOR UPDATE OF l",
         )
@@ -21,7 +21,9 @@ impl PgStore {
         .bind(at)
         .fetch_optional(&mut *tx)
         .await?;
-        let Some(user) = user else { return Ok(()) };
+        let Some((user, formation, patrol)) = setup else {
+            return Ok(());
+        };
         opening_bell::authorize_order(&mut tx, b, "recruiter").await?;
         let rules = crate::facts::rules(&mut tx, u).await?;
         crate::world_edit::fence_world_edits(&mut tx, u, at).await?;
@@ -29,6 +31,7 @@ impl PgStore {
  SELECT coord FROM slots WHERE NOT EXISTS(SELECT FROM bodies WHERE universe=$1 AND (galaxy,system,position)=(1,s,pos))
  AND NOT EXISTS(SELECT FROM planet_abandonments WHERE universe=$1 AND data->'released'='false'::jsonb AND data->'coordinates'=coord)
  AND NOT EXISTS(SELECT FROM mission_fleets WHERE universe=$1 AND data->>'leg'='Outbound' AND data->'destination_coordinates'=coord)
+ AND NOT EXISTS(SELECT FROM debris_fields WHERE universe=$1 AND data->'coordinates'=coord AND data->'marker_present'='true'::jsonb)
  ORDER BY abs(s-50),abs(pos-8),s,pos LIMIT 2").bind(u.0).fetch_all(&mut *tx).await?;
         let [base, reserve] = coords.as_slice() else {
             return Err("two free slots required".into());
@@ -59,11 +62,14 @@ impl PgStore {
         ))
         .await?;
         let id = derived_id(step, "colony:0");
-        // Only the recruiter's own completed technology selects the immutable
-        // deployment. Never inspect potential defenders or visiting fleets.
-        let rating:i64=sqlx::query_scalar("SELECT coalesce(sum(level),0)::bigint FROM research_levels WHERE owner=$1 AND research IN ('WeaponsTechnology','ShieldingTechnology','ArmourTechnology')").bind(b.player.0).fetch_one(&mut *tx).await?;
-        let wave: i64 = if rating == 0 { 9500 } else { 5200 };
-        Box::pin(edit(&mut tx,&rules,&i,"flotilla",json!({"op":"give","user":user,"planet":label,"ships":{"Battleship":wave,"Cruiser":wave/2,"EspionageProbe":1600},"resources":{"deuterium":8000000}}))).await?;
+        Box::pin(edit(
+            &mut tx,
+            &rules,
+            &i,
+            "flotilla",
+            json!({"op":"give","user":user,"planet":label,"ships":formation}),
+        ))
+        .await?;
         let second = Box::pin(edit(
             &mut tx,
             &rules,
@@ -72,15 +78,14 @@ impl PgStore {
             json!({"op":"s001-station","user":user,"name":"Last Light","planet":relief}),
         ))
         .await?;
-        Box::pin(edit(&mut tx,&rules,&i,"reserve",json!({"op":"give","user":user,"planet":relief,"ships":{"Battleship":wave,"Cruiser":wave/2},"resources":{"deuterium":2000000}}))).await?;
-        sqlx::query("UPDATE s001_lighthouse SET base=$3,wave=$4,reserve=$5,deploy_source=$6,deploy_at=$7 WHERE (universe,epoch)=($1,$2)")
+        // The watch has a separate, finite stock and can never send a reinforcement.
+        Box::pin(edit(&mut tx,&rules,&i,"patrol",json!({"op":"give","user":user,"planet":relief,
+            "ships":{"Battleship":patrol,"Cruiser":patrol/2,"EspionageProbe":1600,"LargeCargo":8},"resources":{"deuterium":800000}}))).await?;
+        sqlx::query("UPDATE s001_lighthouse SET base=$3,outpost=$4 WHERE (universe,epoch)=($1,$2)")
             .bind(u.0)
             .bind(e.0)
             .bind(id)
-            .bind(wave)
-            .bind(derived_id(second,"colony:0"))
-            .bind(derived_id(i.id,"deploy"))
-            .bind(at+86_400_000)
+            .bind(derived_id(second, "colony:0"))
             .execute(&mut *tx)
             .await?;
         tx.commit().await?;

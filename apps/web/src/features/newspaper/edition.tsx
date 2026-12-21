@@ -1,3 +1,4 @@
+import { InlineCopy } from './markdown'
 import { useCallback, useRef } from 'react'
 import { useLocation } from '@tanstack/react-router'
 import { ArrowUpRight } from 'lucide-react'
@@ -14,7 +15,7 @@ import { useMailSession } from '../social/social-session'
 import { PressLink, PressProblem } from './controls'
 import { ReaderLink, type ReaderContext } from './author-link'
 import { PrintPosition } from './print-position'
-import { ReaderFeedback } from './reader-feedback'
+import { ReaderFeedback, useArticleFeedback } from './reader-feedback'
 import { StorySection } from './story-section'
 import { Byline } from './byline'
 import { GamePaper } from './paper-frame'
@@ -48,10 +49,14 @@ function StoryTeaser({
       <StorySection story={story} {...reader} />
       <h3>
         <ReaderLink {...reader} to={search}>
-          {story.headline}
+          <InlineCopy>{story.headline}</InlineCopy>
         </ReaderLink>
       </h3>
-      {story.dek && <p className={styles.dek}>{story.dek}</p>}
+      {story.dek && (
+        <p className={styles.dek}>
+          <InlineCopy>{story.dek}</InlineCopy>
+        </p>
+      )}
       <Byline story={story} {...reader} />
       {story.image && <Photograph image={story.image} />}
     </article>
@@ -267,7 +272,11 @@ export function ArticleReader({ id }: { id: string }) {
   const eid = story.value?.edition
   const load = useCallback(() => readEdition(u, eid!), [u, eid])
   const issue = useRead(eid ? load : null, true)
-  const clip = story.value
+  // Start both reads together. Don't replace selectable names with links
+  // halfway through a reader's first selection. Errors still leave copy readable.
+  const feedbackRead = useArticleFeedback(id)
+  const awaitingNames = story.value?.body.includes('`') && !feedbackRead.settled
+  const clip = awaitingNames ? undefined : story.value
   return (
     <GamePaper issue={issue.value} section="article" reading>
       {issue.error ? (
@@ -279,7 +288,7 @@ export function ArticleReader({ id }: { id: string }) {
         />
       ) : null}
       <LoadingRegion
-        loading={story.loading && !clip}
+        loading={(story.loading || !!awaitingNames) && !clip}
         label="Opening clipping"
         initialFocusRef={openFeedback ? feedback : undefined}
         initialFocusScroll="center"
@@ -293,7 +302,14 @@ export function ArticleReader({ id }: { id: string }) {
           />
         ) : null}
         {clip && (
-          <ClippingBody story={clip} universe={u} edition={issue.value}>
+          <ClippingBody
+            story={{
+              ...clip,
+              mentions: feedbackRead.value?.mentions ?? clip.mentions,
+            }}
+            universe={u}
+            edition={issue.value}
+          >
             {clip.corrects && (
               <PressLink
                 search={{ section: 'article', clipping: clip.corrects }}
@@ -301,7 +317,13 @@ export function ArticleReader({ id }: { id: string }) {
                 Read the original clipping
               </PressLink>
             )}
-            <ReaderFeedback ref={feedback} key={id} story={clip} universe={u}>
+            <ReaderFeedback
+              read={feedbackRead}
+              ref={feedback}
+              key={id}
+              story={clip}
+              universe={u}
+            >
               <PressLink
                 className={styles.articleAction}
                 search={{ section: 'tip', clipping: id }}
@@ -358,7 +380,9 @@ export function Archive({ before }: { before?: number }) {
                   No. {issue.number} · {pressDate(issue.published_at)} UTC
                   {isRehearsalEdition(issue) ? ' · Time-advanced edition' : ''}
                 </small>
-                <strong>{issue.headline}</strong>
+                <strong>
+                  <InlineCopy>{issue.headline}</InlineCopy>
+                </strong>
                 <ArrowUpRight size={16} />
               </PressLink>
             ))}

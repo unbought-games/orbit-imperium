@@ -60,8 +60,8 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
     let observer = Arc::new(orbit_transport_http::RequestTimingObserver(metrics.clone()));
     let store = store
         .with_observer(observer.clone())
-        .with_newspaper_enabled(serve.newspaper.is_some());
-    let store = match customization.as_ref().filter(|_| serve.newspaper.is_some()) {
+        .with_newspaper_enabled(serve.newspaper_read);
+    let store = match customization.as_ref().filter(|_| serve.newspaper_read) {
         Some(c) => store.with_press_art_catalog(c.policy, c.catalog.clone()),
         None => store,
     };
@@ -259,6 +259,12 @@ pub async fn serve(store: PgStore, mut serve: ServeConfig) -> ServeResult {
     });
     let _bell = serve.role.runs_worker().then(|| {
         BackgroundTask(tokio::spawn(crate::opening_bell::worker(
+            store.clone(),
+            drain_rx.clone(),
+        )))
+    });
+    let _mobilization = serve.role.runs_worker().then(|| {
+        BackgroundTask(tokio::spawn(crate::mobilization::worker(
             store.clone(),
             drain_rx.clone(),
         )))

@@ -1,8 +1,8 @@
 -- No row, no watch. A stop closes admission but leaves real flights intact.
 CREATE TABLE s001_lighthouse (
     universe uuid NOT NULL, epoch uuid NOT NULL, start_ms bigint NOT NULL, end_ms bigint NOT NULL,
-    stopped boolean NOT NULL DEFAULT false, base uuid, wave bigint NOT NULL DEFAULT 0, next_pass bigint,
-    reserve uuid, deploy_source uuid UNIQUE, deploy_at bigint, reinforcement uuid, refused boolean NOT NULL DEFAULT false,
+    stopped boolean NOT NULL DEFAULT false, base uuid, formation jsonb NOT NULL, patrol bigint NOT NULL CHECK(patrol BETWEEN 2 AND 500), next_pass bigint,
+    outpost uuid, CHECK((base IS NULL)=(outpost IS NULL)), CHECK(base<>outpost),
     PRIMARY KEY(universe,epoch), CHECK (end_ms>start_ms AND start_ms>=0),
     FOREIGN KEY(universe,epoch) REFERENCES s001_opening ON DELETE CASCADE
 );
@@ -41,4 +41,19 @@ CREATE TABLE s001_lighthouse_service (
     universe uuid NOT NULL,epoch uuid NOT NULL,attempt uuid NOT NULL REFERENCES s001_lighthouse_attempts ON DELETE CASCADE,
     source uuid NOT NULL,player uuid NOT NULL,at_ms bigint NOT NULL,role text NOT NULL,sons boolean NOT NULL,
     PRIMARY KEY(attempt,source,player,role)
+);
+
+-- Record only committed contacts. A collection refers to the actual field
+-- generation, not a later marker at the same coordinates or a Keel donation.
+CREATE TABLE s001_anchorage_battles (
+ universe uuid, epoch uuid, report uuid PRIMARY KEY, at_ms bigint NOT NULL,
+ field uuid, generation bigint, outcome text NOT NULL, survivors boolean NOT NULL,
+ wreckage jsonb NOT NULL, FOREIGN KEY(universe,epoch) REFERENCES s001_lighthouse ON DELETE CASCADE
+);
+CREATE INDEX s001_anchorage_contacts ON s001_anchorage_battles(universe,epoch,at_ms DESC);
+CREATE TABLE s001_anchorage_service (
+ universe uuid, epoch uuid, report uuid, player uuid, role text CHECK(role IN ('attack','hold','scout','recover')),
+ at_ms bigint NOT NULL, field uuid, generation bigint, recovered jsonb, fleet uuid,
+ PRIMARY KEY(universe,epoch,player,report,role),
+ FOREIGN KEY(universe,epoch) REFERENCES s001_lighthouse ON DELETE CASCADE
 );

@@ -49,6 +49,7 @@ pub use activity::with_activity_collection;
 mod identity;
 mod keel;
 mod lighthouse;
+mod mobilization;
 mod native_sessions;
 mod oidc;
 mod oidc_wait;

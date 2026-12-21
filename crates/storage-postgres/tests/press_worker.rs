@@ -622,3 +622,5 @@ async fn rehearsal_pass_visits_each_original_session_once_and_defers_a_new_commi
     assert!(served.iter().all(|id| next.contains(id)));
     assert_eq!(next.len(), 2 * original.len());
 }
+#[path = "press_worker/edition.rs"]
+mod edition;

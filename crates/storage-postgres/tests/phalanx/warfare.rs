@@ -1,4 +1,7 @@
 use super::*;
+fn formation() -> Value {
+    json!({"ships":{"LightFighter":550,"Cruiser":150,"Battleship":75,"Battlecruiser":350,"Destroyer":150},"patrol":500})
+}
 const START: i64 = AT + 3_000;
 const DAY: i64 = 86_400_000;
 
@@ -119,8 +122,9 @@ async fn paid_dock_and_home_scans_leave_a_real_hold_time_to_save_the_convoy() {
     f.controller.keel_work().await.unwrap();
     let port = f.body(48, 7).await;
     f.db.keel_bill(u, e, Resources::all(600_000)).await.unwrap();
-    crate::keel_fixture::publish(&f.pool).await;
-    f.db.keel_freight(u, e, START).await.unwrap();
+    f.db.ark_publish(u, e).await.unwrap();
+    // arms() advances the clock 100 ms before publication. Freight cannot be backdated.
+    f.db.keel_freight(u, e, START + 100).await.unwrap();
     let edit=serde_json::from_value(json!({"version":1,"edits":[
         {"op":"give","user":"middle","planet":"1:50:8","ships":{"LargeCargo":4},"resources":{"crystal":40000},"research":{"CombustionDrive":1,"ArmourTechnology":24}},
         {"op":"give","user":"east","planet":"1:100:8","ships":{"Battleship":80},"resources":{"deuterium":2000000},"research":{"HyperspaceDrive":8}}
@@ -435,7 +439,7 @@ async fn lighthouse_only_reveals_volunteers_and_spends_one_probe_per_interval() 
     };
     let start = START + 100;
     for _ in 0..2 {
-        f.db.lighthouse_schedule(f.u, f.epoch, start, start + DAY * 10)
+        f.db.lighthouse_schedule(f.u, f.epoch, start, start + DAY * 10, formation())
             .await
             .unwrap();
     }
@@ -496,24 +500,31 @@ async fn lighthouse_only_reveals_volunteers_and_spends_one_probe_per_interval() 
             .unwrap(),
         2
     );
-    // Remove a reserve hull before the single scheduled Deploy. The ordinary
-    // admission must fail, including after a restart, without restoring stock.
-    assert_eq!(f.log(b).await["lighthouse"]["depart"], start + DAY);
-    sqlx::query("UPDATE inventories SET count=count-1 WHERE body=(SELECT reserve FROM s001_lighthouse) AND item->>'id'='Battleship'").execute(&f.pool).await.unwrap();
-    f.at(start + DAY).await;
-    for _ in 0..2 {
-        advance().await;
-        f.settle().await;
-    }
-    let status = f.db.lighthouse_status(f.u, f.epoch).await.unwrap();
-    assert_eq!(status["schedule"]["refused"], true, "{status}");
-    assert!(status["schedule"]["reinforcement"].is_null());
-    assert_eq!(
-        status["inventory"]["Battleship"],
-        status["schedule"]["wave"]
+    let before = f.db.lighthouse_status(f.u, f.epoch).await.unwrap();
+    assert_eq!(before["inventory"], formation()["ships"]);
+    assert_ne!(before["base"], before["outpost"]);
+    assert_eq!(before["scouts"]["Battleship"], 500);
+    assert!(f.log(b).await["lighthouse"]["anchorage"]["scan"].is_null());
+    let mut changed = formation();
+    changed["patrol"] = json!(52);
+    assert!(
+        f.db.lighthouse_schedule(f.u, f.epoch, start, start + DAY * 10, changed)
+            .await
+            .is_err()
     );
+    f.at(start + DAY).await;
+    advance().await;
+    let status = f.db.lighthouse_status(f.u, f.epoch).await.unwrap();
+    assert_eq!(status["inventory"], before["inventory"]);
+    assert_eq!(status["schedule"]["base"], before["schedule"]["base"]);
+    assert!(status["schedule"].get("reinforcement").is_none());
     f.db.lighthouse_stop(f.u, f.epoch).await.unwrap();
-    assert!(f.log(b).await.get("lighthouse").is_none());
+    assert_eq!(f.log(b).await["lighthouse"]["active"], false);
+    assert!(
+        f.db.lighthouse_schedule(f.u, f.epoch, start, start + DAY * 10, formation())
+            .await
+            .is_err()
+    );
 }
 
 #[tokio::test]
@@ -539,7 +550,7 @@ async fn lighthouse_paid_queue_triggers_private_strike_before_the_last_satellite
         }
     };
     let start = START + 100;
-    f.db.lighthouse_schedule(f.u, f.epoch, start, start + DAY * 10)
+    f.db.lighthouse_schedule(f.u, f.epoch, start, start + DAY * 10, formation())
         .await
         .unwrap();
     advance().await;
@@ -713,7 +724,7 @@ async fn lighthouse_recognizes_a_paid_hull_finished_before_activation_even_after
             .await
             .unwrap();
     assert!(eta > finish && eta < START + 7 * DAY);
-    f.db.lighthouse_schedule(f.u, f.epoch, finish, finish + DAY)
+    f.db.lighthouse_schedule(f.u, f.epoch, finish, finish + DAY, formation())
         .await
         .unwrap();
     let c = f.controller.clone();
@@ -741,4 +752,239 @@ async fn lighthouse_recognizes_a_paid_hull_finished_before_activation_even_after
         .await
         .is_err()
     );
+}
+
+async fn contact_order(f: &Rehearsal, b: Binding, order: WorldAction) {
+    let game = GameService::new(f.db.clone());
+    // ACS commands are account-wide, so their paired presence has no body.
+    let pair = action(b, None, order);
+    game.world_submit(principal(b), pair.clone()).await.unwrap();
+    f.settle().await;
+    let result = game
+        .bound_receipt(principal(b), b, pair.gameplay.command_id)
+        .await
+        .unwrap();
+    assert!(
+        matches!(result.status, ReceiptStatus::Committed { .. }),
+        "{result:?}"
+    );
+}
+
+async fn due_at(f: &Rehearsal, id: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT (data->>'due_at')::bigint FROM mission_fleets WHERE id=$1")
+        .bind(id)
+        .fetch_one(&f.pool)
+        .await
+        .unwrap()
+}
+
+// A private scan is not a public manifest. Two fleets joining the leader
+// create one battle. Only a later transport and shift can change Ark progress.
+#[tokio::test]
+async fn anchorage_joint_battle_and_competing_recovery_are_separate_from_keel() {
+    let f = Rehearsal::new(true).await;
+    let b = f.arms().await;
+    let (u, e) = (f.u, f.epoch);
+    let start = START + 100;
+    f.db.set_global_chat_enabled(u, false).await.unwrap();
+    let edit=serde_json::from_value(json!({"version":1,"edits":[
+        {"op":"give","user":"middle","planet":"1:50:8","ships":{"Battleship":1500,"LargeCargo":2},"resources":{"deuterium":3000000},"research":{"HyperspaceDrive":8,"CombustionDrive":1}},
+        {"op":"give","user":"east","planet":"1:100:8","ships":{"Battleship":1500,"Recycler":2},"resources":{"deuterium":3000000},"research":{"HyperspaceDrive":8,"CombustionDrive":2,"ComputerTechnology":5}},
+        {"op":"give","user":"west","planet":"1:1:8","ships":{"Battleship":1500},"resources":{"deuterium":3000000},"research":{"HyperspaceDrive":8,"ComputerTechnology":5}}
+    ]})).unwrap();
+    f.db.apply_world_scenario(u, &edit, ScenarioMode::Patch, Uuid::new_v4())
+        .await
+        .unwrap();
+    f.db.keel_schedule(u, e, START).await.unwrap();
+    f.controller.keel_work().await.unwrap();
+    f.db.keel_bill(u, e, Resources::all(600000)).await.unwrap();
+    f.db.ark_publish(u, e).await.unwrap();
+    f.db.keel_freight(u, e, start).await.unwrap();
+    f.db.lighthouse_schedule(u, e, start, start + 9 * DAY, formation())
+        .await
+        .unwrap();
+    let c = f.controller.clone();
+    tokio::spawn(async move { c.advance_lighthouse(u, e).await })
+        .await
+        .unwrap()
+        .unwrap();
+    let status = f.db.lighthouse_status(u, e).await.unwrap();
+    assert_eq!(status["inventory"], formation()["ships"]);
+    let base = BodyId(id(&status["schedule"]["base"]));
+    let owner = vigil_recruiter(u, e);
+    let home = f.body(50, 8).await;
+    let east = binding(&f.db, "east", u).await;
+    let west = binding(&f.db, "west", u).await;
+    let (left, right) = (f.body(1, 8).await, f.body(100, 8).await);
+    let intent =
+        |who, from, mission, ship| flight(who, from, base, owner, BodyKind::Planet, mission, ship);
+    let mut probe = intent(b, home, Mission::Espionage, ShipType::EspionageProbe);
+    probe.ships[0].count = 4;
+    let scout = f.launch(b, probe).await;
+    f.at(due_at(&f, scout).await).await;
+    let intel = f.log(b).await["lighthouse"]["anchorage"]["scan"].clone();
+    assert!(intel["report"].is_string() && intel["estimate"]["metal"].as_i64().unwrap() > 0);
+    assert!(f.log(east).await["lighthouse"]["anchorage"]["scan"].is_null());
+    let mut lead = intent(west, left, Mission::Attack, ShipType::Battleship);
+    lead.ships[0].count = 1500;
+    lead.speed_percent = 30;
+    let first = f.launch(west, lead).await;
+    contact_order(
+        &f,
+        west,
+        WorldAction::CreateAttackGroup {
+            fleet: FleetId(first),
+        },
+    )
+    .await;
+    let group = OperationId(
+        sqlx::query_scalar("SELECT id FROM attack_groups WHERE universe=$1")
+            .bind(u.0)
+            .fetch_one(&f.pool)
+            .await
+            .unwrap(),
+    );
+    for (who, from) in [(b, home), (east, right)] {
+        contact_order(
+            &f,
+            west,
+            WorldAction::InviteAttackGroup {
+                group,
+                player: who.player,
+            },
+        )
+        .await;
+        let mut join = intent(who, from, Mission::Attack, ShipType::Battleship);
+        join.ships[0].count = 1500;
+        join.attack_group = Some(group);
+        f.launch(who, join).await;
+    }
+    let impact = due_at(&f, first).await;
+    f.at(impact).await;
+    let log = f.log(b).await;
+    let last = &log["lighthouse"]["anchorage"]["last"];
+    assert_eq!(last["at"], impact);
+    assert_eq!(last["survivors"], false);
+    assert_eq!(log["keel"]["ark"]["defended"], false);
+    let field: PublicDebris =
+        serde_json::from_value(log["lighthouse"]["anchorage"]["field"].clone()).unwrap();
+    let coords = serde_json::from_value(log["lighthouse"]["base"].clone()).unwrap();
+    for who in [b, east, west] {
+        assert_eq!(
+            f.log(who).await["lighthouse"]["anchorage"]["service"][0]["role"],
+            "attack"
+        );
+    }
+    let mut latest = impact;
+    for (who, from) in [(b, home), (east, right)] {
+        let mut harvest = intent(who, from, Mission::Harvest, ShipType::Recycler);
+        harvest.destination = MissionDestination::Debris {
+            coordinates: coords,
+            field_identity: field.field_identity,
+        };
+        let id = f.launch(who, harvest).await;
+        latest = latest.max(due_at(&f, id).await);
+    }
+    f.at(latest).await;
+    let collected = f.log(b).await;
+    let row = &collected["lighthouse"]["anchorage"]["service"][0];
+    assert_eq!(row["role"], "recover");
+    assert_ne!(
+        f.log(east).await["lighthouse"]["anchorage"]["service"][0]["report"],
+        row["report"]
+    );
+    assert_eq!(collected["keel"]["installed"], json!({}));
+    assert!(row["recovered"]["metal"].as_i64().unwrap() > 0);
+    f.at(2 * latest - impact + 1).await;
+    assert_eq!(
+        f.log(b).await["lighthouse"]["anchorage"]["service"][0]["returned"],
+        true
+    );
+    let port = f.body(48, 7).await;
+    let mut delivery = flight(
+        b,
+        home,
+        port,
+        s001::civilian(u, e),
+        BodyKind::Planet,
+        Mission::Transport,
+        ShipType::LargeCargo,
+    );
+    delivery.cargo.metal = 1000 * SCALE;
+    let ship = f.launch(b, delivery).await;
+    let dock = due_at(&f, ship).await;
+    f.at(dock).await;
+    let shift = f.log(b).await["keel"]["latest"]["shift"].as_i64().unwrap();
+    assert!(shift >= dock + 10_800_000);
+    f.at(shift + 1).await;
+    f.db.keel_shifts(u, e, i64::MAX).await.unwrap();
+    assert_eq!(f.log(b).await["keel"]["latest"]["used"]["metal"], 1000);
+    assert_eq!(f.db.lighthouse_status(u, e).await.unwrap()["battles"], 1);
+    f.db.audit_universe(u).await.unwrap();
+}
+
+// An allied defender earns actual contact credit. A returning viewer can see
+// the wreckage after stop without reading either participant's private report.
+#[tokio::test]
+async fn anchorage_lost_attack_and_hold_survive_stop_with_private_receipts() {
+    let f = Rehearsal::new(true).await;
+    let b = f.arms().await;
+    f.db.set_global_chat_enabled(f.u, false).await.unwrap();
+    let (u, e) = (f.u, f.epoch);
+    f.db.lighthouse_schedule(u, e, START + 100, START + DAY, formation())
+        .await
+        .unwrap();
+    let c = f.controller.clone();
+    tokio::spawn(async move { c.advance_lighthouse(u, e).await })
+        .await
+        .unwrap()
+        .unwrap();
+    let status = f.db.lighthouse_status(u, e).await.unwrap();
+    let base = BodyId(id(&status["schedule"]["base"]));
+    let owner = vigil_recruiter(u, e);
+    let guard = binding(&f.db, "east", u).await;
+    let viewer = binding(&f.db, "west", u).await;
+    sqlx::query("INSERT INTO friend_relationships(universe,epoch,player_low,player_high,request,requested_by,requested_at,accepted_at)
+    VALUES($1,$2,least($3::uuid,$4::uuid),greatest($3,$4),gen_random_uuid(),$3,$5,$5)").bind(u.0).bind(e.0).bind(guard.player.0).bind(owner.0).bind(START).execute(&f.pool).await.unwrap();
+    let mut hold = flight(
+        guard,
+        f.body(100, 8).await,
+        base,
+        owner,
+        BodyKind::Planet,
+        Mission::Hold,
+        ShipType::SmallCargo,
+    );
+    hold.hold_hours = Some(8);
+    let support = f.launch(guard, hold).await;
+    f.at(due_at(&f, support).await).await;
+    let raid = flight(
+        b,
+        f.body(50, 8).await,
+        base,
+        owner,
+        BodyKind::Planet,
+        Mission::Attack,
+        ShipType::LightFighter,
+    );
+    let ship = f.launch(b, raid).await;
+    f.db.lighthouse_stop(u, e).await.unwrap();
+    f.at(due_at(&f, ship).await).await;
+    let log = f.log(viewer).await;
+    let public = &log["lighthouse"]["anchorage"];
+    assert_eq!(public["last"]["outcome"], "DefenderVictory");
+    assert_eq!(public["last"]["survivors"], true);
+    assert_eq!(public["service"], json!([]));
+    assert!(public["field"].is_object());
+    assert_eq!(
+        f.log(guard).await["lighthouse"]["anchorage"]["service"][0]["role"],
+        "hold"
+    );
+    let personal = f.log(b).await;
+    let receipt = &personal["lighthouse"]["anchorage"]["service"][0];
+    assert_eq!(receipt["role"], "attack");
+    let report = ReportId(id(&receipt["report"]));
+    assert!(f.db.world_report(viewer, report).await.is_err());
+    assert!(f.db.world_report(b, report).await.is_ok());
+    f.db.audit_universe(u).await.unwrap();
 }

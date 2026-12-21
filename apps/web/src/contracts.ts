@@ -8742,6 +8742,7 @@ export interface components {
             members: components["schemas"]["AttackGroupMember4"][];
             invitations?: string[];
             revision: number;
+            initiator_slowest?: components["schemas"]["ShipId3"];
         };
         EmpireDeletionStatus4: {
             /** @enum {string} */
@@ -10335,6 +10336,28 @@ export interface components {
             anonymous: boolean;
             passage?: string | null;
             may_print?: boolean;
+        } | {
+            /** @constant */
+            type: "Respond";
+            /** Format: uuid */
+            interview: string;
+            body: string;
+            on_record: boolean;
+        } | {
+            /** @constant */
+            type: "Decline";
+            /** Format: uuid */
+            interview: string;
+        } | {
+            /** @constant */
+            type: "MutePress";
+            muted: boolean;
+        } | {
+            /** @constant */
+            type: "WriteToAuthor";
+            /** Format: uuid */
+            clipping: string;
+            body: string;
         };
         PressQuery: {
             /** @constant */
@@ -10385,6 +10408,14 @@ export interface components {
             question: string;
             deadline: number;
             replies: components["schemas"]["PressReply"][];
+            /** Format: uuid */
+            author_id?: string;
+            /** Format: uuid */
+            clipping?: string;
+            personal?: boolean;
+            from_player?: boolean;
+            declined?: boolean;
+            muted?: boolean;
         } | {
             /** @constant */
             type: "Edition";
@@ -10428,7 +10459,14 @@ export interface components {
             artwork: string | null;
             clipping: string | null;
         };
+        PressMention: {
+            name: string;
+            /** Format: uuid */
+            player: string;
+            insignia?: components["schemas"]["InsigniaAppearance"];
+        };
         Clipping: {
+            mentions?: components["schemas"]["PressMention"][];
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -10471,6 +10509,9 @@ export interface components {
             rehearsal?: boolean;
         };
         PressView: {
+            mentions?: components["schemas"]["PressMention"][];
+            /** @description Whether this clipping has an active writer who can receive a personal note. */
+            can_message_author?: boolean;
             closes_at: number;
             placement: components["schemas"]["PrintedAd"] | null;
             notices: components["schemas"]["PressNotice"][];
@@ -10484,6 +10525,8 @@ export interface components {
             id: string;
             sent_at: number;
             body: string;
+            personal?: boolean;
+            from_writer?: boolean;
         };
         PressFigure: {
             label: string;
@@ -10764,11 +10807,9 @@ export interface components {
             recruitment?: components["schemas"]["S001Recruitment"];
             referendum?: components["schemas"]["S001Referendum"];
             keel?: components["schemas"]["S001Keel"];
+            mobilization?: components["schemas"]["S001Mobilization"];
             lighthouse?: {
                 ends: number;
-                reserve: components["schemas"]["Coordinates"];
-                depart: number | null;
-                arrive: number | null;
                 base: components["schemas"]["Coordinates"];
                 firstHull: {
                     /** Format: uuid */
@@ -10778,6 +10819,34 @@ export interface components {
                     at: number;
                 } | null;
                 worlds: components["schemas"]["S001ArrayWorld"][];
+                active: boolean;
+                outpost: components["schemas"]["Coordinates"];
+                bell: boolean;
+                anchorage: {
+                    scan: {
+                        at: number;
+                        /** Format: uuid */
+                        report: string;
+                        estimate: components["schemas"]["S001KeelResources"] | null;
+                    } | null;
+                    field: components["schemas"]["PublicDebris4"] | null;
+                    last: {
+                        at: number;
+                        outcome: string;
+                        survivors: boolean;
+                        wreckage: components["schemas"]["S001KeelResources"];
+                    } | null;
+                    service: {
+                        at: number;
+                        /** @enum {unknown} */
+                        role: "attack" | "hold" | "recover";
+                        /** Format: uuid */
+                        report: string;
+                        recovered: components["schemas"]["S001KeelResources"] | null;
+                        home: number | null;
+                        returned: boolean;
+                    }[];
+                };
             };
         };
         S001SalvageAction: {
@@ -10818,6 +10887,13 @@ export interface components {
             round: "resolution" | "claim";
             /** @enum {string} */
             choice: "freight" | "escorts";
+        } | {
+            /** @enum {string} */
+            type: "Mobilize";
+            /** Format: uuid */
+            planet: string;
+            /** Format: uuid */
+            quote: string;
         } | {
             /** @enum {string} */
             type: "Lighthouse";
@@ -10955,6 +11031,123 @@ export interface components {
                     name: string;
                 }[];
             } | null;
+            ark?: components["schemas"]["S001Ark"] | null;
+            history?: {
+                /** @enum {unknown} */
+                purpose: "ark" | "defenses";
+                accepted: components["schemas"]["S001KeelResources"];
+                returned: components["schemas"]["S001KeelResources"];
+                shift: number | null;
+                at: number;
+                /** Format: uuid */
+                report: string;
+                waiting: components["schemas"]["S001KeelResources"];
+                used: components["schemas"]["S001KeelResources"];
+            }[];
+            sons?: boolean;
+            watch?: {
+                at: number;
+                role: string;
+                report: string | null;
+            }[];
+            shifts?: {
+                at: number;
+                lights: boolean;
+                installed: components["schemas"]["S001KeelResources"];
+            }[];
+            observed_at?: number;
+        };
+        S001Ark: {
+            bill: components["schemas"]["S001KeelResources"];
+            installed: components["schemas"]["S001KeelResources"];
+            capacity: components["schemas"]["S001KeelResources"];
+            /** Format: uuid */
+            planet: string;
+            commitment: string;
+            prefix: string;
+            odds: {
+                emergency: number;
+                seaworthy: number;
+                route: number;
+                shielding: number;
+                fuel: number;
+                defended: number;
+                bell: number;
+                banks: number;
+                max_offline: number;
+                shield_cost: number;
+                fuel_cost: number;
+                dock: number;
+                shift: number;
+                launch: number;
+                relay: number;
+                step: number;
+            };
+            published_at: number;
+            fixes: number;
+            shields: number;
+            tanks: number;
+            offline: number;
+            chance: number;
+            potential: number;
+            complete: boolean;
+            defended: boolean;
+            bell: boolean;
+            events: {
+                /** @enum {unknown} */
+                kind: "damage" | "repair" | "bell" | "defended";
+                at: number;
+            }[];
+            reveal?: string;
+            crossed?: boolean;
+            roll?: number;
+        };
+        S001IndustrialStock: {
+            metal: number;
+            crystal: number;
+            deuterium: number;
+        };
+        S001IndustrialJob: {
+            item: string;
+            before: number;
+            after: number;
+            cost: components["schemas"]["S001IndustrialStock"];
+            short: components["schemas"]["S001IndustrialStock"];
+        };
+        S001IndustrialYard: {
+            /** Format: uuid */
+            planet: string;
+            /** Format: uuid */
+            quote: string;
+            name: string;
+            coordinates: string;
+            level: number;
+            fields: number;
+            until: number | null;
+            ready: boolean;
+            freight: number;
+            jobs: components["schemas"]["S001IndustrialJob"][];
+            aid: components["schemas"]["S001IndustrialStock"];
+            value: components["schemas"]["S001IndustrialStock"];
+        };
+        S001Mobilization: {
+            stopped: boolean;
+            restricted: boolean;
+            closed: boolean;
+            end: number;
+            yards: components["schemas"]["S001IndustrialYard"][];
+            receipt: {
+                at: number;
+                yard: components["schemas"]["S001IndustrialYard"];
+            } | null;
+            supplies: {
+                /** Format: uuid */
+                planet: string;
+                due: number;
+                at: number | null;
+                cargo: components["schemas"]["S001IndustrialStock"] | null;
+                kits: number;
+            }[];
         };
         S001ArrayWorld: {
             /** Format: uuid */

@@ -11,6 +11,7 @@ mod lab_support;
 mod lighthouse;
 mod logging;
 mod metrics;
+mod mobilization;
 mod newspaper_cli;
 mod newsroom;
 mod opening;
@@ -86,6 +87,9 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     if args.get(1).is_some_and(|v| v == "lighthouse") {
         return lighthouse::run(&args[2..]).await;
     }
+    if args.get(1).is_some_and(|s| s == "ark") {
+        return keel::ark(&args[2..]).await;
+    }
     if args.get(1).is_some_and(|s| s == "keel") {
         return keel::command(&args[2..]).await;
     }
@@ -97,6 +101,9 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
     }
     if args.get(1).is_some_and(|v| v == "recruitment") {
         return recruitment::command(&args[2..]).await;
+    }
+    if args.get(1).is_some_and(|v| v == "mobilization") {
+        return mobilization::run(&args[2..]).await;
     }
     if args.get(1).is_some_and(|v| v == "referendum") {
         return referendum::run(&args[2..]).await;
@@ -300,7 +307,7 @@ async fn run_main() -> Result<(), Box<dyn Error>> {
 fn command(args: &[String]) -> Result<&str, Box<dyn Error>> {
     let name = args.get(1).map(String::as_str).unwrap_or("serve");
     match name {
-        "newspaper" => { newspaper_cli::parse(&args[2..])?; Ok(name) },
+        "newspaper" => { if newspaper_cli::operator(&args[2..])?.is_none(){newspaper_cli::parse(&args[2..])?;} Ok(name) },
         "bots" => { bots_cli::parse(args)?; Ok(name) },
         "universe" | "setup" => Ok(name),
         "runtime" => { runtime_cli::parse(args)?; Ok(name) },

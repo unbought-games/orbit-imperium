@@ -1,16 +1,19 @@
+import { Radar, Rocket, Shield, Swords, UserPlus } from 'lucide-react'
+import { Timestamp } from '../../ui/timestamp'
 import { useState, useRef } from 'react'
 import { Button } from '../../ui/button'
-import { Link } from '../../ui/link'
+import { Drydock } from './drydock'
+import { Terms, History, Latest, Hull, Odds } from './crossing'
 import { Disclosure } from '../../ui/disclosure'
 import { useGameScreen } from '../../shell/screen-context'
-import { routeTarget } from '../../shell/route-target'
+import { coordinates } from '../../ui/format'
 import { PlayerName } from '../player-name'
 import { CoordinateLink } from '../coordinate-link'
 import { MissionScene } from '../salvage/mission-story'
 import type { Briefing } from '../salvage/actions'
 import { MailProblem, mailCondition } from '../social/mail-problem'
 import { definiteMutationResponse } from '../../client-model/command-window'
-import { difference, needs, utc, has, type Yard } from './model'
+import { guardHours, cutoff, yardPlan, needs, has, type Yard } from './model'
 import { Amounts, Deadlines } from './shared'
 import styles from './yard.module.css'
 
@@ -57,52 +60,18 @@ function Friend({
   if (state === 'sent')
     return (
       <span role="status">
-        Request sent. When the crew accepts, choose Hold here.
+        Request sent. When the crew accepts, choose Guard dock here.
       </span>
     )
   return (
     <Button
-      size="small"
+      size="default"
       variant={primary ? 'primary' : 'secondary'}
       disabled={disabled || state === 'busy'}
       onClick={request}
     >
-      Befriend the crew
+      <UserPlus size={16} aria-hidden /> Befriend crew
     </Button>
-  )
-}
-function Latest({ yard: y }: { yard: Yard }) {
-  const { universeName, body } = useGameScreen()
-  const l = y.latest
-  if (!l || !body) return null
-  const lost = difference(l.accepted, l.used, l.waiting)
-  return (
-    <div className={styles.line}>
-      <Link {...routeTarget(universeName, 'reports', body.id, l.report)}>
-        Your dock receipt
-      </Link>
-      {has(l.used) && (
-        <span>
-          {l.purpose === 'ark' ? 'Installed' : 'Spent on defenses'}{' '}
-          <Amounts value={l.used} />
-        </span>
-      )}
-      {has(l.waiting) && (
-        <span>
-          On the dock <Amounts value={l.waiting} />
-        </span>
-      )}
-      {has(lost) && (
-        <span>
-          Stolen <Amounts value={lost} />
-        </span>
-      )}
-      {has(l.returned) && (
-        <span>
-          Sent back <Amounts value={l.returned} />
-        </span>
-      )}
-    </div>
   )
 }
 export function KeelScene({
@@ -117,10 +86,13 @@ export function KeelScene({
   const { prepareDispatch } = useGameScreen()
   const y = data.keel
   if (!y) return null
-  const lit = y.bill && y.installed.crystal === y.bill.crystal
+  const { lit, hull, extra } = yardPlan(y)
+  const a = y.ark
+  const ended = !!a?.reveal
+  const raid = !ended && !!y.sons && (has(y.dock) || has(y.sponsored))
   const freight = y.open && (has(needs(y)) || has(needs(y, true)))
-  const guardFirst = !!y.next_shift || !freight
-  const fly = (mission: 'Transport' | 'Hold') =>
+  const guardFirst = (!!y.next_shift && y.friend) || !freight
+  const fly = (mission: 'Transport' | 'Hold' | 'Attack') =>
     prepareDispatch({
       origin,
       coordinates: y.coordinates,
@@ -131,38 +103,198 @@ export function KeelScene({
         expected_kind: 'Planet',
         expected_owner: y.civilian,
       },
-      holdHours: mission === 'Hold' ? 4 : undefined,
+      holdHours: mission === 'Hold' ? guardHours(y) : undefined,
     })
   const transport = (
     <Button
-      size="small"
-      variant={guardFirst ? 'secondary' : 'primary'}
+      size="default"
+      variant={guardFirst || raid ? 'secondary' : 'primary'}
       disabled={busy}
       onClick={() => fly('Transport')}
     >
-      Prepare Transport
+      <Rocket size={16} aria-hidden /> Load cargo
     </Button>
+  )
+  const support = (
+    <>
+      {!guardFirst && freight && transport}
+      {y.friend ? (
+        <Button
+          size="default"
+          variant={guardFirst && !raid ? 'primary' : 'secondary'}
+          disabled={busy}
+          onClick={() => fly('Hold')}
+        >
+          <Shield size={16} aria-hidden /> Guard dock
+        </Button>
+      ) : y.paused ? (
+        <span>Friend requests are paused.</span>
+      ) : (
+        <Friend
+          primary={guardFirst && !raid}
+          key={y.civilian}
+          yard={y}
+          disabled={busy}
+        />
+      )}
+      {guardFirst && freight && transport}
+    </>
   )
   return (
     <MissionScene
-      priority={60}
-      title={lit ? 'The hull lights are on' : 'Build the ark'}
+      art="large-cargo"
+      when={y.next_shift ?? undefined}
+      priority={ended ? 95 : 60}
+      title={
+        a?.reveal
+          ? 'Launch report'
+          : y.sons
+            ? raid
+              ? 'Raid the dock'
+              : 'Watch the dock'
+            : a?.complete
+              ? 'Ready for crossing'
+              : lit
+                ? 'The hull lights are on'
+                : 'Build the ark'
+      }
+      summary={
+        'Keel Station ' +
+        coordinates(y) +
+        ' · ' +
+        (y.next_shift
+          ? 'Next shift'
+          : ended
+            ? a.crossed
+              ? 'Crossed'
+              : 'Crossing failed'
+            : y.sons
+              ? 'Watch for cargo'
+              : freight
+                ? 'Load a Transport'
+                : 'Freight closed')
+      }
     >
       <div className={styles.story}>
-        <p>
-          At Keel Station{' '}
-          <CoordinateLink at={y.coordinates} target="planet" inline />, civilian
-          crews are building an ark to carry people through the wormhole at 101.
-          The probe chart will guide them.
-        </p>
-        <Latest yard={y} />
+        <div className={styles.stage}>
+          <div className={styles.orders}>
+            <div>
+              Keel Station{' '}
+              <CoordinateLink at={y.coordinates} target="planet" inline />
+            </div>
+            <div>
+              {ended ? (
+                a.crossed ? (
+                  'The survivors escaped.'
+                ) : (
+                  'The ark did not reach the other side.'
+                )
+              ) : raid ? (
+                'Take the cargo before the crew installs it.'
+              ) : y.paused ? (
+                'Freight is paused. Ships already flying can still dock.'
+              ) : !y.open ? (
+                y.observed_at && y.observed_at > cutoff ? (
+                  'The dock has closed for launch.'
+                ) : y.freight_at &&
+                  y.observed_at &&
+                  y.freight_at > y.observed_at ? (
+                  <>
+                    Freight opens <Timestamp value={y.freight_at} />.
+                  </>
+                ) : (
+                  'Freight is closed.'
+                )
+              ) : y.sons ? (
+                'The dock is empty. Watch for incoming cargo.'
+              ) : y.next_shift ? (
+                'Guard the cargo until the next shift.'
+              ) : a?.complete ? (
+                'The hull is ready. Add shields and fuel to improve the odds.'
+              ) : !has(hull) ? (
+                'The last supplies are on the dock. Keep them safe until the crew finishes the hull.'
+              ) : (
+                'Send a Transport. Cargo stays exposed for at least three hours.'
+              )}
+            </div>
+            {!ended && !y.sons && !y.next_shift && <Hull yard={y} />}
+            {has(y.dock) && (
+              <div>
+                On the dock <Amounts value={y.dock} />
+              </div>
+            )}
+            {has(y.sponsored) && (
+              <div>
+                Defense supplies <Amounts value={y.sponsored} />
+              </div>
+            )}
+            {y.next_shift && (
+              <div>
+                Next shift <Timestamp value={y.next_shift} variant="chip" />
+              </div>
+            )}
+            {freight && !raid && !has(needs(y)) && (
+              <div>Only the station guns still need supplies.</div>
+            )}
+
+            {!ended && (
+              <>
+                <div className={styles.commands}>
+                  {raid && (
+                    <Button
+                      size="default"
+                      disabled={busy}
+                      onClick={() => fly('Attack')}
+                    >
+                      <Swords size={16} aria-hidden /> Plan raid
+                    </Button>
+                  )}
+                  {y.sons && !raid && (
+                    <Button
+                      variant="primary"
+                      onClick={() =>
+                        prepareDispatch({
+                          origin,
+                          coordinates: y.coordinates,
+                          mission: 'Espionage',
+                          targetKind: 'planet',
+                        })
+                      }
+                      disabled={busy}
+                    >
+                      <Radar size={16} aria-hidden />
+                      Scout station
+                    </Button>
+                  )}
+                  {y.sons ? (
+                    <Disclosure summary="Help the crew instead">
+                      <div className={styles.commands}>{support}</div>
+                    </Disclosure>
+                  ) : (
+                    support
+                  )}
+                </div>
+                {!y.sons && !y.friend && !y.paused && (
+                  <span>Friends can defend the station with a Hold.</span>
+                )}
+              </>
+            )}
+            <Latest yard={y} />
+            {!ended && !y.sons && y.next_shift && <Hull yard={y} />}
+          </div>
+          <div className={styles.vessel}>
+            <Drydock yard={y} />
+            {a && <Odds ark={a} />}
+          </div>
+        </div>
+
         {y.battle && (
           <p>
             <PlayerName
               player={y.battle.leader.player}
               fallback={y.battle.leader.name}
             />{' '}
-            led the raid on {utc(y.battle.at)}.
+            led the raid <Timestamp value={y.battle.at} defaultView="local" />.
             {y.battle.guards.length > 0 && (
               <>
                 {' '}
@@ -186,86 +318,50 @@ export function KeelScene({
             )}
           </p>
         )}
-        {y.next_shift ? (
-          <p>
-            Send ships on Hold to guard the dock until{' '}
-            <strong>{utc(y.next_shift)}</strong>. Only supplies still here at
-            the shift go into the hull.
-          </p>
-        ) : (
-          <p>
-            {freight
-              ? 'Send a Transport. The Sons can raid your cargo until the crew installs it.'
-              : !y.open
-                ? 'Freight is closed. You can still help guard the station.'
-                : 'The crew has enough supplies. Help guard the dock.'}
-          </p>
-        )}
-        <div className={styles.line}>
-          {!guardFirst && freight && transport}
-          {y.friend ? (
-            <Button
-              size="small"
-              variant={guardFirst ? 'primary' : 'secondary'}
-              disabled={busy}
-              onClick={() => fly('Hold')}
-            >
-              Prepare Hold
-            </Button>
-          ) : y.paused ? (
-            <span>The crew has paused friend requests.</span>
-          ) : (
-            <Friend
-              primary={guardFirst}
-              key={y.civilian}
-              yard={y}
-              disabled={busy}
-            />
-          )}
-          {guardFirst && freight && transport}
-        </div>
-        {!y.friend && !y.paused && (
-          <span>
-            Once the crew accepts, send ships on Hold to fight beside them.
-          </span>
-        )}
-        {y.bill && (
-          <Disclosure summary="Construction bill and dock stock">
-            <div className={styles.bill}>
-              {(
-                [
-                  ['Still needed', needs(y)],
-                  ['On the dock', y.dock],
-                  ['Installed', y.installed],
-                  ['Full bill', y.bill],
-                ] as const
-              ).map(([title, value]) => (
-                <div key={title}>
-                  <strong>{title}</strong>
-                  <Amounts value={value} all />
+        <div className={styles.records}>
+          <History yard={y} />
+          {a && <Terms ark={a} />}
+          {y.bill && (
+            <Disclosure summary="Cargo & launch schedule">
+              <div className={styles.bill}>
+                <Deadlines />
+                {(
+                  [
+                    ...(a ? [['Optional banks', extra] as const] : []),
+                    ['On the dock', y.dock],
+                    ['Installed', y.installed],
+                    ['Full hull cost', y.bill],
+                  ] as const
+                ).map(([title, value]) => (
+                  <div key={title}>
+                    <strong>{title}</strong>
+                    <Amounts value={value} />
+                  </div>
+                ))}
+                <div>
+                  Station defenses · {y.quantity} Rocket Launchers{' '}
+                  {y.finishes_at ? (
+                    <>
+                      {' '}
+                      · Last launcher ready <Timestamp value={y.finishes_at} />
+                    </>
+                  ) : (
+                    <>
+                      {' '}
+                      {has(needs(y, true)) ? (
+                        <>
+                          · Still needed <Amounts value={needs(y, true)} />
+                        </>
+                      ) : (
+                        '· Fully funded'
+                      )}
+                    </>
+                  )}
                 </div>
-              ))}
-              <div>
-                Station defenses · {y.quantity} Rocket Launchers{' '}
-                {y.finishes_at ? (
-                  ' · Final unit due ' + utc(y.finishes_at)
-                ) : (
-                  <>
-                    {' '}
-                    {has(needs(y, true)) ? (
-                      <>
-                        · Still needed <Amounts value={needs(y, true)} />
-                      </>
-                    ) : (
-                      '· Fully funded'
-                    )}
-                  </>
-                )}
               </div>
-            </div>
-          </Disclosure>
-        )}
-        <Deadlines />
+            </Disclosure>
+          )}
+        </div>
       </div>
     </MissionScene>
   )

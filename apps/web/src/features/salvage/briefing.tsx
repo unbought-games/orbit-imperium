@@ -1,8 +1,11 @@
 import { Lighthouse } from '../lighthouse/scene'
+import { Timestamp } from '../../ui/timestamp'
+import { Campaign } from './campaign'
 import { KeelScene } from '../keel/scene'
+import { Mobilization } from '../mobilization/scene'
 import { Referendum } from '../referendum/referendum'
 import { Warfare } from '../warfare/scene'
-import { Recruitment } from './recruitment'
+import { Evidence, Recruitment } from './recruitment'
 import { MissionStory } from './mission-story'
 import { type ReactNode, useContext, useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
@@ -211,15 +214,18 @@ function BriefingReader({
     }
   }
   if (data === null) return <Navigate {...returnTo} replace />
+  const atYard = problem?.op === 'Mobilize' && !!data?.mobilization
   const atDecision = problem?.op === 'DeclineInvitation' && !!data?.recruitment
   const atBallot =
     problem && problem.op.startsWith('Referendum_') && !!data?.referendum
   const failure = problem && (
     <div role="alert" className={styles.failure}>
       <Text>
-        {problem.op === 'DeclineInvitation'
-          ? 'We couldn’t confirm your decision. Refresh the log to check your invitation.'
-          : 'We couldn’t confirm the mission update. Refresh the log before trying again.'}
+        {atYard
+          ? 'We couldn’t confirm the installation. Refresh the log to check your planet and paid work.'
+          : problem.op === 'DeclineInvitation'
+            ? 'We couldn’t confirm your decision. Refresh the log to check your invitation.'
+            : 'We couldn’t confirm the mission update. Refresh the log before trying again.'}
       </Text>
       <Button
         variant="secondary"
@@ -240,7 +246,7 @@ function BriefingReader({
   )
   return (
     <div className={styles.content}>
-      {!atDecision && !atBallot && failure}
+      {!atDecision && !atYard && !atBallot && failure}
       {notice && <p role="status">{notice}</p>}
       <LoadingRegion
         className={styles.region}
@@ -249,6 +255,8 @@ function BriefingReader({
       >
         {data && (
           <BriefingContents
+            yardProblem={atYard ? failure : null}
+            installing={pending === 'Mobilize'}
             ballotProblem={
               atBallot
                 ? { ...problem, retry: () => setReload((n) => n + 1) }
@@ -291,6 +299,8 @@ function showObjective(id: string) {
 }
 
 function BriefingContents(props: {
+  yardProblem: ReactNode
+  installing: boolean
   declining: boolean
   declineProblem: ReactNode
   ballotProblem?: { op: string; condition: string; retry: () => void }
@@ -307,6 +317,7 @@ function BriefingContents(props: {
   const { data, busy, act, universe, origin, chart, blocker } = props
   return (
     <>
+      <Campaign data={data} />
       <MissionStory>
         <Lighthouse {...props} />
         <KeelScene {...props} />
@@ -316,7 +327,13 @@ function BriefingContents(props: {
           {...props}
           showChart={() => showObjective('survey-chart')}
         />
+        <Mobilization {...props} />
       </MissionStory>
+      {data.recruitment && (
+        <div className={styles.catchup}>
+          <Evidence data={data} />
+        </div>
+      )}
       <nav className={styles.jump} aria-label="Mission objectives">
         <Button
           variant="ghost"
@@ -442,12 +459,7 @@ function BriefingContents(props: {
               <Text key={lead.arrival + lead.player}>
                 <SupporterIdentity name={lead.player} /> decoded a delivery to{' '}
                 <CoordinateLink at={lead.coordinates} inline /> · Scheduled
-                arrival{' '}
-                {new Date(lead.arrival)
-                  .toISOString()
-                  .slice(0, 19)
-                  .replace('T', ' ')}{' '}
-                UTC
+                arrival <Timestamp value={lead.arrival} />
               </Text>
             ))}
           </section>

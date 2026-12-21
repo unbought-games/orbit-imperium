@@ -1,3 +1,4 @@
+import { Timestamp } from '../../ui/timestamp'
 import {
   createContext,
   useCallback,
@@ -7,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { Disclosure } from '../../ui/disclosure'
+import { ChevronRight } from 'lucide-react'
 import { Heading } from '../../ui/typography'
 import styles from './briefing.module.css'
 
@@ -53,27 +54,68 @@ export function MissionStory({ children }: { children: ReactNode }) {
 
 export function MissionScene({
   priority,
+  art,
+  when,
+  summary,
   title,
   children,
 }: {
+  art?: string
+  when?: number
   priority: number
+  summary?: string
   title: string
   children: ReactNode
 }) {
   const id = useId()
   const { register, leader } = useContext(Story)!
   useLayoutEffect(() => register(id, priority), [register, id, priority])
-  if (leader !== id)
-    return (
-      <Disclosure className={styles.chapter} summary={title}>
-        {children}
-      </Disclosure>
-    )
+  // The chapter stays mounted even when a higher-priority alert takes over.
+  // Keep work the captain touched open, including when focus enters a dialog.
+  const [expanded, setExpanded] = useState(false)
+  const lead = leader === id
+  const open = lead || expanded
   return (
-    <header className={styles.hero}>
-      <div className={styles.kicker}>System 101 · Mission log</div>
-      <Heading level={2}>{title}</Heading>
-      {children}
-    </header>
+    <section
+      className={lead ? styles.hero : styles.chapter}
+      data-art={art}
+      style={{ order: -priority }}
+    >
+      <header hidden={!lead}>
+        <Heading level={2}>{title}</Heading>
+      </header>
+      <div className={styles.chapterHead} hidden={lead}>
+        <button
+          type="button"
+          className={styles.chapterLink}
+          aria-expanded={open}
+          aria-controls={id}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {art && (
+            <img
+              alt=""
+              width="56"
+              height="56"
+              src={'/art/atlas/objects/' + art + '-96.webp'}
+            />
+          )}
+          <span>
+            <strong>{title}</strong>
+            {summary && <span>{summary}</span>}
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </button>
+        {when && <Timestamp value={when} variant="subtle" />}
+      </div>
+      <div
+        id={id}
+        hidden={!open}
+        onFocusCapture={() => setExpanded(true)}
+        onPointerDownCapture={() => setExpanded(true)}
+      >
+        {children}
+      </div>
+    </section>
   )
 }

@@ -1,3 +1,4 @@
+import { InlineCopy } from './markdown'
 import { useCallback } from 'react'
 import type { components } from '../../contracts'
 import { listAuthors, readAuthor } from '../../adapters/newspaper'
@@ -145,8 +146,14 @@ export function AuthorPage({
                   <small>
                     <DateLine at={article.published_at} /> · {article.section}
                   </small>
-                  <strong>{article.headline}</strong>
-                  {article.dek && <span>{article.dek}</span>}
+                  <strong>
+                    <InlineCopy>{article.headline}</InlineCopy>
+                  </strong>
+                  {article.dek && (
+                    <span>
+                      <InlineCopy>{article.dek}</InlineCopy>
+                    </span>
+                  )}
                 </ReaderLink>
               ))}
               {!profile.articles.length && (

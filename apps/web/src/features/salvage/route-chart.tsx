@@ -51,7 +51,10 @@ export function RouteChart({
       <div className={styles.body}>
         <p>
           Probes measure the wormhole from four directions. Each new angle adds
-          2.5 percentage points to every captain’s chance of crossing.
+          2.5 percentage points to{' '}
+          {data.keel?.ark
+            ? 'the finished ark’s chance of crossing.'
+            : 'every captain’s chance of crossing.'}
         </p>
         <strong className={styles.progress}>
           {recorded} of 4 angles mapped
@@ -140,8 +143,10 @@ export function RouteChart({
         ) : null}
         {recorded === 4 && (
           <p>
-            No more probes needed. You can still recover artifacts and hunt the
-            Sons.
+            No more survey probes needed.{' '}
+            {data.recruitment?.membership === 'sons'
+              ? 'Guard the depots or watch Keel Station.'
+              : 'Recover supplies for the ark or guard the dock.'}
           </p>
         )}
         {inFlight.length > 0 && (

@@ -13,12 +13,22 @@ impl PgStore {
                 .await
                 .map_err(|_| StoreError::Conflict)?;
         }
-        let mut tx = self.begin_tx(&self.pool).await?;
+        let mut tx = if matches!(action, SalvageAction::Mobilize { .. }) {
+            let mut tx = self.begin_unlocked(&self.pool).await?;
+            crate::pools::world_edit_gate(&mut tx, true).await?;
+            tx
+        } else {
+            self.begin_tx(&self.pool).await?
+        };
         binding::check_read(&mut tx, b).await?;
         let sky = super::sky(&mut tx, b.universe, b.epoch)
             .await?
             .ok_or(StoreError::NotFound)?;
-        if let SalvageAction::Referendum { round, choice } = action {
+        if let SalvageAction::Mobilize { planet, quote } = action {
+            Box::pin(crate::mobilization::install(&mut tx, b, planet, quote))
+                .await
+                .map_err(|_| StoreError::Conflict)?;
+        } else if let SalvageAction::Referendum { round, choice } = action {
             crate::referendum::cast(&mut tx, b, round, choice).await?;
         } else if !matches!(action, SalvageAction::Briefing | SalvageAction::ClaimRelief) {
             binding::require_gameplay(&mut tx, b.universe, b.player).await?;
@@ -77,6 +87,9 @@ impl PgStore {
         if let Some(reserve) = crate::referendum::view(&mut tx, b).await? {
             data["referendum"] = reserve;
         }
+        Box::pin(crate::mobilization::briefing(&mut tx, b, &mut data))
+            .await
+            .map_err(|_| StoreError::CorruptData)?;
         tx.commit().await.map_err(db_error)?;
         Ok(data)
     }

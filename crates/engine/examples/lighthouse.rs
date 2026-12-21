@@ -1,4 +1,4 @@
-//! Offline, read-only rehearsal. One JSON array of forces per line, attacker first.
+//! Offline, read-only rehearsal. One JSON scenario per line. Keep owners and their technologies separate.
 use orbit_engine::*;
 use serde::Deserialize;
 use std::{
@@ -13,21 +13,57 @@ struct Force {
     #[serde(default)]
     defenses: BTreeMap<DefenseId, i64>,
 }
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum Scenario {
+    Battle {
+        attackers: Vec<Force>,
+        defenders: Vec<Force>,
+        seeds: u32,
+    },
+    Watch(Vec<Force>),
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     if std::env::args().nth(1).as_deref() == Some("timeline") {
         return timeline();
     }
-    let rules = standard_signup_rules(UniverseProfile::signup(1, 5)?, 5)?;
-    let combat = &rules.artifact.world.as_ref().unwrap().combat;
+    let rules = match std::env::args().nth(1) {
+        Some(path) => {
+            let rules: Ruleset = serde_json::from_reader(std::fs::File::open(path)?)?;
+            rules.validate()?;
+            rules
+        }
+        None => standard_signup_rules(UniverseProfile::signup(1, 100)?, 5)?,
+    };
+    let combat = &rules
+        .artifact
+        .world
+        .as_ref()
+        .ok_or("missing combat rules")?
+        .combat;
     for line in io::stdin().lock().lines() {
-        let forces: Vec<Force> = serde_json::from_str(&line?)?;
+        let (mut attackers, defenders, seeds) = match serde_json::from_str(&line?)? {
+            Scenario::Battle {
+                attackers,
+                defenders,
+                seeds,
+            } => (attackers, defenders, seeds),
+            Scenario::Watch(mut fleet) if fleet.len() > 1 => (vec![fleet.remove(0)], fleet, 5),
+            _ => return Err("expected attackers and defenders".into()),
+        };
+        if attackers.is_empty() || defenders.is_empty() || seeds == 0 {
+            return Err("empty rehearsal".into());
+        }
+        let split = attackers.len();
+        attackers.extend(defenders);
         let target = BodyId(Uuid::from_u128(1));
         let input = BattleInput {
             target,
             encounter_id: InputId(Uuid::from_u128(2)),
             at: 0,
             rules_hash: rules.hash.clone(),
-            participants: forces
+            participants: attackers
                 .into_iter()
                 .enumerate()
                 .map(|(n, f)| {
@@ -35,12 +71,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     BattleParticipant {
                         owner: PlayerId(id),
                         technology: f.tech,
-                        origin: if n == 1 {
+                        origin: if n == split {
                             BattleOrigin::Stationed(target)
                         } else {
                             BattleOrigin::Fleet(FleetId(id))
                         },
-                        side: if n == 0 {
+                        side: if n < split {
                             BattleSide::Attacker
                         } else {
                             BattleSide::Defender
@@ -59,24 +95,35 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 })
                 .collect(),
         };
-        for seed in 1..=5 {
+        for seed in 1..=seeds {
             let mut rng = RandomStream::new(
-                &[seed; 32],
+                &std::array::from_fn(|i| seed.to_le_bytes()[i % 4]),
                 UniverseId::default(),
                 Epoch::default(),
                 input.encounter_id,
                 "battle",
             )?;
             let result = resolve_battle(&input, combat, &mut rng)?;
+            let debris = destroyed_ship_debris(&result.destroyed, combat)?;
+            let mut losses = [[0i64; 3]; 2];
+            for group in &result.destroyed {
+                for (item, n) in &group.units {
+                    let unit = combat
+                        .units
+                        .iter()
+                        .find(|unit| unit.item == *item)
+                        .ok_or("unknown unit")?;
+                    for (total, cost) in losses[usize::from(group.side == BattleSide::Defender)]
+                        .iter_mut()
+                        .zip(unit.cost)
+                    {
+                        *total += cost * n;
+                    }
+                }
+            }
             println!(
-                "{seed} {:?} {} {:?}",
-                result.outcome,
-                result.rounds.len(),
-                result
-                    .survivors
-                    .iter()
-                    .map(|g| &g.units)
-                    .collect::<Vec<_>>()
+                "{}",
+                serde_json::json!({"seed":seed,"outcome":result.outcome,"rounds":result.rounds.len(),"losses":losses,"debris":debris.values().map(|n|n/SCALE)})
             );
         }
     }

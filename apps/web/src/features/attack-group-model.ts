@@ -11,7 +11,9 @@ export function attackGroupStatus(group: S['AttackGroup4'], now: number) {
       ? 'Joining closed'
       : group.members.length >= 16
         ? 'Fleet limit reached'
-        : 'Joining open',
+        : !group.can_join && owners >= 5
+          ? 'Captain limit reached'
+          : 'Joining open',
   }
 }
 export function groupFlightSchedule(

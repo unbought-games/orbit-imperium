@@ -1,4 +1,4 @@
-import { utc, sighting, timing } from './sighting'
+import { sighting, timing } from './sighting'
 import { ArrowRight } from 'lucide-react'
 import { coordinates as address } from '../../ui/format'
 import { Timestamp } from '../../ui/timestamp'
@@ -21,15 +21,27 @@ function Incoming({
   universe: string
 }) {
   return (
-    <MissionScene priority={100} title="The Sons are coming">
+    <MissionScene
+      priority={100}
+      title="The Sons are coming"
+      art="battleship"
+      summary={address({ coordinates: threat.target }) + ' · Impact'}
+      when={threat.impact}
+    >
       <p>
         {threat.homecoming ? (
-          sighting(threat.ships, threat.ship, threat.homecoming)
+          <>
+            {sighting(threat.ships, threat.ship)}{' '}
+            <Timestamp value={threat.homecoming} />.
+          </>
         ) : (
           <>A Sons probe scouted your planet.</>
         )}{' '}
-        Their raid reaches <CoordinateLink at={threat.target} inline /> at{' '}
-        <strong>{utc(threat.impact)}</strong>.
+        Their raid reaches <CoordinateLink at={threat.target} inline />{' '}
+        <strong>
+          <Timestamp value={threat.impact} variant="chip" />
+        </strong>
+        .
       </p>
       <p>
         Ask a friend to send a Hold before impact. Move any ships and cargo
@@ -61,6 +73,7 @@ function Aftermath({
   return (
     <MissionScene
       priority={40}
+      art="battleship"
       title={
         won
           ? 'You held the line'
@@ -71,8 +84,11 @@ function Aftermath({
     >
       <p>
         {last.homecoming ? (
-          sighting(last.ships, last.ship, last.homecoming) +
-          timing(last.impact, last.homecoming)
+          <>
+            {sighting(last.ships, last.ship)}{' '}
+            <Timestamp value={last.homecoming} defaultView="local" />.
+            {timing(last.impact, last.homecoming)}
+          </>
         ) : (
           <>A probe led the Sons to your planet.</>
         )}{' '}
@@ -118,7 +134,7 @@ function Depots({ scene }: { scene: Scene }) {
           <span>{name === 'Ash Depot' ? 'Main base' : 'Fuel stop'}</span>
           {arrival !== null && arrival > now && (
             <span className={styles.arrival}>
-              Convoy due <Timestamp value={arrival} defaultView="utc" />
+              Convoy due <Timestamp value={arrival} defaultView="local" />
             </span>
           )}
         </li>
@@ -144,6 +160,14 @@ export function Warfare({ data, universe, origin }: Props) {
   return (
     <MissionScene
       priority={40}
+      art="battleship"
+      summary={
+        sons
+          ? 'Protect the depots at Vigil'
+          : bell
+            ? 'Watch for raids on returning fleets'
+            : 'Scout the Sons’ depots'
+      }
       title={sons ? 'Guard the supply line' : 'The Sons strike back'}
     >
       <p>

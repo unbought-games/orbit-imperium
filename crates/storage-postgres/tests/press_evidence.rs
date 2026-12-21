@@ -552,3 +552,147 @@ async fn public_reveal_citations_require_the_release_to_commit_and_are_retry_sta
     ));
     tx.rollback().await.unwrap();
 }
+
+#[tokio::test]
+async fn frozen_release_only_expands_for_one_signed_battle_and_its_linked_flights() {
+    let (store, pool, u, e) = setup().await;
+    let deadline = 1_790_424_000_000_i64; // Saturday noon UTC
+    let now = deadline - 4 * 3_600_000;
+    let cutoff = deadline - 172_800_000;
+    store.set_test_time(now).await.unwrap();
+    let player: Uuid = sqlx::query_scalar("SELECT id FROM players WHERE universe=$1")
+        .bind(u.0)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let coords = json!({"galaxy":1,"system":4,"position":9});
+    let flight = Uuid::new_v4();
+    sqlx::query("INSERT INTO mission_fleets(universe,id,owner,data) VALUES($1,$2,$3,$4)")
+        .bind(u.0)
+        .bind(flight)
+        .bind(player)
+        .bind(json!({"leg":"Returned","launched_at":cutoff,
+            "intent":{"mission":"Attack","ships":[{"ship_type":"Cruiser","count":"12"}]},
+            "destination_coordinates":coords,"due_at":now,"ships":[],"cargo":{"metal":"99"}}))
+        .execute(&pool)
+        .await
+        .unwrap();
+    let battle = cutoff + 1;
+    for (at, kind, linked, target) in [
+        (battle, "Combat", Some(flight), coords.clone()),
+        (battle + 100, "Returned", Some(flight), json!(null)),
+        (
+            battle + 200,
+            "Combat",
+            None,
+            json!({"galaxy":1,"system":4,"position":7}),
+        ),
+        (now + 100, "Combat", None, coords.clone()),
+    ] {
+        sqlx::query("INSERT INTO mission_reports(universe,id,event,kind,at_ms,data)
+            VALUES($1,gen_random_uuid(),gen_random_uuid(),$2,$3,$4)")
+            .bind(u.0).bind(kind).bind(at).bind(json!({"fleet":linked,"payloads":{(player.to_string()):{
+                "kind":kind,"target":target,"participants":[{"owner":player}],"return_at":now+500}}}))
+            .execute(&pool).await.unwrap();
+    }
+    for (key, observed, recorded) in [("on time", cutoff, cutoff), ("late", cutoff, cutoff + 1)] {
+        sqlx::query("INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts)
+            VALUES($1,$2,$3,'press_fixture','test',$4,$5,'{}')")
+            .bind(u.0).bind(e.0).bind(key).bind(observed).bind(recorded).execute(&pool).await.unwrap();
+    }
+    store.configure_newsroom(u,json!({"epoch":e.0,"generation":Uuid::new_v4(),"first_deadline":deadline,
+        "intake":true,"enabled":true,"delivery":false,"publication":false,"art":false,"contact_limit":2,
+        "controls":{"charter":"test","research":"test","editor":"test","salvage":"test","community":"test","diplomacy":"test"}}),now)
+        .await.unwrap();
+    let turn = store.newsroom_tick(u, now).await.unwrap().unwrap();
+    // A backdated row committed after open was never in the pinned wire.
+    sqlx::query("INSERT INTO press_observations(universe,epoch,source_key,kind,source,observed_at,recorded_at,facts)
+            VALUES($1,$2,'backdated','press_fixture','test',$3,$3,'{}')")
+            .bind(u.0).bind(e.0).bind(cutoff).execute(&pool).await.unwrap();
+    let wire = store
+        .press_worker_tool(
+            &turn,
+            "public",
+            "search_observations",
+            &json!({"kind":"press_fixture"}),
+            now,
+        )
+        .await
+        .unwrap();
+    assert_eq!(wire["results"].as_array().unwrap().len(), 1);
+    assert_eq!(wire["sampled_at"], cutoff);
+    assert!(
+        store
+            .press_worker_tool(&turn, "live", "look_up_universe", &json!({}), now)
+            .await
+            .is_err()
+    );
+    let query = json!({"sql":"SELECT kind, at_ms, facts->>'mission', facts->>'return_at', tip FROM events ORDER BY at_ms,kind",
+        "kinds":["Launch","Combat","Returned","press_fixture"]});
+    let before = store
+        .press_worker_tool(&turn, "before", "query_history", &query, now)
+        .await
+        .unwrap();
+    assert_eq!(
+        before["recent_gaps_in_hourly_player_samples"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(
+        before["query"]["rows"],
+        json!([
+            ["Launch", cutoff, "Attack", null, null],
+            ["press_fixture", cutoff, null, null, null]
+        ])
+    );
+    let mut tip = Uuid::nil();
+    for (i, attribution) in ["Anonymous", "Signed"].into_iter().enumerate() {
+        tip = Uuid::new_v4();
+        let at = now + i as i64 + 1;
+        store.set_test_time(at).await.unwrap();
+        sqlx::query("INSERT INTO press_records(id,universe,epoch,kind,at_ms,data) VALUES($1,$2,$3,'Tip',$4,$5)")
+            .bind(tip).bind(u.0).bind(e.0).bind(at).bind(json!({"attribution":attribution,
+                "author":if i==0 {json!(null)} else {json!({"player":player})},
+                "attachment":{"observed_at":battle,"payload":{"kind":"Combat","target":coords}}}))
+            .execute(&pool).await.unwrap();
+        sqlx::query("INSERT INTO press_source_identities(source,account,player) VALUES($1,gen_random_uuid(),$2)")
+            .bind(tip).bind(player).execute(&pool).await.unwrap();
+        let result = store
+            .press_worker_tool(&turn, attribution, "query_history", &query, at)
+            .await
+            .unwrap();
+        if i == 0 {
+            assert_eq!(result, before)
+        } else {
+            assert_eq!(
+                result["query"]["rows"],
+                json!([
+                    ["Launch", cutoff, "Attack", null, null],
+                    ["press_fixture", cutoff, null, null, null],
+                    ["Combat", battle, null, null, tip],
+                    ["Returned", battle + 100, null, null, tip]
+                ])
+            );
+        }
+    }
+    // The first tool call remains pinned to the state before the signed tip.
+    assert_eq!(
+        store
+            .press_worker_tool(&turn, "before", "query_history", &query, now + 2)
+            .await
+            .unwrap(),
+        before
+    );
+    sqlx::query("UPDATE press_records SET revision=revision+1 WHERE id=$1")
+        .bind(tip)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let revoked = store
+        .press_worker_tool(&turn, "revoked", "query_history", &query, now + 2)
+        .await
+        .unwrap();
+    assert_eq!(revoked["query"]["rows"], before["query"]["rows"]);
+}

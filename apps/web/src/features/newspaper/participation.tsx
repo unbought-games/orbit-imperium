@@ -1,3 +1,4 @@
+import { InlineCopy } from './markdown'
 import { useCallback, useState } from 'react'
 import { readClipping } from '../../adapters/newspaper'
 import { usePlayerDisplay } from '../../shell/player-profiles-context'
@@ -22,7 +23,7 @@ function SourceTitle({ id }: { id: string }) {
     <p>
       Attached clipping ·{' '}
       <PressLink search={{ section: 'article', clipping: id }}>
-        {result.value?.headline ?? 'Open clipping'}
+        <InlineCopy>{result.value?.headline ?? 'Open clipping'}</InlineCopy>
       </PressLink>
     </p>
   )

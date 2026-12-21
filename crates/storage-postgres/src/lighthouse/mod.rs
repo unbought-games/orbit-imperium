@@ -10,6 +10,7 @@ use orbit_engine::*;
 use serde_json::{Value, json};
 use sqlx::Row;
 use uuid::Uuid;
+mod anchorage;
 mod power;
 mod scene;
 mod station;
@@ -25,20 +26,51 @@ impl PgStore {
         e: Epoch,
         start: i64,
         end: i64,
+        plan: Value,
     ) -> Result<()> {
         let mut tx = self.begin_tx(&self.pool).await?;
         let dev = crate::opening_control::scope(&mut tx, u.0, e.0).await?;
-        if !dev
-            && (!(1_797_724_800_000..1_797_811_200_000).contains(&start) || end > 1_798_675_200_000)
-        {
-            return Err("expected Dec 20 start and end by Dec 31 UTC".into());
+        let formation = &plan["ships"];
+        let patrol = plan["patrol"]
+            .as_i64()
+            .filter(|n| (2..=500).contains(n))
+            .ok_or("expected 2 to 500 patrol battleships")?;
+        let hulls = formation
+            .as_object()
+            .filter(|m| !m.is_empty())
+            .ok_or("missing combat manifest")?;
+        for (kind, count) in hulls {
+            if !matches!(
+                kind.as_str(),
+                "LightFighter"
+                    | "HeavyFighter"
+                    | "Cruiser"
+                    | "Battleship"
+                    | "Bomber"
+                    | "Battlecruiser"
+                    | "Destroyer"
+            ) || !count.as_i64().is_some_and(|n| (1..=20_000).contains(&n))
+            {
+                return Err("invalid combat manifest".into());
+            }
         }
-        let n=sqlx::query("INSERT INTO s001_lighthouse(universe,epoch,start_ms,end_ms)
- SELECT $1,$2,$3,$4 FROM universes w JOIN s001_opening o ON (w.id,w.epoch)=(o.universe,o.epoch)
+        if end <= start || (!dev && (start < 1_797_724_800_000 || end > 1_798_675_200_000)) {
+            return Err(
+                "expected a positive interval from December 20 through December 31 00:00 UTC"
+                    .into(),
+            );
+        }
+        // Retries may observe an already started opportunity, never replace it.
+        let n=sqlx::query("INSERT INTO s001_lighthouse(universe,epoch,start_ms,end_ms,formation,patrol)
+ SELECT $1,$2,$3,$4,$5,$6 FROM universes w JOIN s001_opening o ON (w.id,w.epoch)=(o.universe,o.epoch)
  JOIN s001_opening_bell v ON (v.universe,v.epoch)=(o.universe,o.epoch)
  WHERE (w.id,w.epoch)=($1,$2) AND o.salvage_ms<=$3
- ON CONFLICT(universe,epoch) DO UPDATE SET start_ms=EXCLUDED.start_ms WHERE (s001_lighthouse.start_ms,s001_lighthouse.end_ms)=($3,$4) AND NOT s001_lighthouse.stopped")
- .bind(u.0).bind(e.0).bind(start).bind(end).execute(&mut *tx).await?.rows_affected();
+ AND ($7 OR EXISTS(SELECT FROM s001_lighthouse WHERE (universe,epoch)=($1,$2)) OR
+ ($3>s001_opening_now(NULL) AND EXISTS(SELECT FROM s001_keel_gate k JOIN s001_mobilization m USING(universe,epoch)
+ WHERE (k.universe,k.epoch)=($1,$2) AND freight_open AND NOT m.stopped AND NOT m.withheld AND m.start_ms<=$3)))
+ ON CONFLICT(universe,epoch) DO UPDATE SET start_ms=EXCLUDED.start_ms
+ WHERE (s001_lighthouse.start_ms,s001_lighthouse.end_ms,s001_lighthouse.formation,s001_lighthouse.patrol)=($3,$4,$5,$6) AND NOT s001_lighthouse.stopped")
+ .bind(u.0).bind(e.0).bind(start).bind(end).bind(formation).bind(patrol).bind(dev).execute(&mut *tx).await?.rows_affected();
         if n != 1 {
             return Err("check epoch, Bell, salvage time and immutable Lighthouse schedule".into());
         }
@@ -55,6 +87,10 @@ impl PgStore {
     }
     pub async fn lighthouse_status(&self, u: UniverseId, e: Epoch) -> Result<Value> {
         Ok(sqlx::query_scalar("SELECT jsonb_build_object('active',s001_lighthouse_active($1,$2),'schedule',to_jsonb(w),
+ 'base',(SELECT jsonb_build_array(galaxy,system,position) FROM bodies WHERE id=w.base),
+ 'outpost',(SELECT jsonb_build_array(galaxy,system,position) FROM bodies WHERE id=w.outpost),
+ 'scouts',(SELECT jsonb_object_agg(item->>'id',count) FROM inventories WHERE body=w.outpost),
+ 'battles',(SELECT count(*) FROM s001_anchorage_battles WHERE (universe,epoch)=($1,$2)),
  'inventory',(SELECT jsonb_object_agg(item->>'id',count) FROM inventories WHERE body=w.base),
  'attempts',(SELECT jsonb_agg(to_jsonb(a)) FROM s001_lighthouse_attempts a WHERE (a.universe,a.epoch)=($1,$2)),
  'flights',(SELECT jsonb_agg(jsonb_build_object('id',o.result,'attack',o.attack,'rejected',o.rejected,'leg',f.data->>'leg','due',f.data->'due_at'))
@@ -137,10 +173,6 @@ pub(crate) async fn action(
 
 pub(crate) async fn authorize(tx: &mut Tx<'_>, b: Binding, source: Uuid) -> Db<()> {
     let at = now(tx).await?;
-    let deploy:Option<bool>=sqlx::query_scalar("SELECT s001_lighthouse_active(universe,epoch) AND NOT stopped AND NOT refused AND deploy_at<=$4 AND reinforcement IS NULL FROM s001_lighthouse WHERE (universe,epoch,deploy_source)=($1,$2,$3) FOR SHARE").bind(b.universe.0).bind(b.epoch.0).bind(source).bind(at).fetch_optional(&mut **tx).await.map_err(db_error)?;
-    if deploy == Some(false) {
-        return Err(StoreError::GameRejected(GameError::QuoteChanged));
-    }
     let allowed:Option<bool>=sqlx::query_scalar("SELECT s001_lighthouse_active(a.universe,a.epoch) AND NOT w.stopped AND NOT o.rejected AND o.expires>$4 AND a.ended_at IS NULL AND (NOT o.attack OR a.strike IS NULL)
  AND EXISTS(SELECT FROM s001_lighthouse_worlds x WHERE (x.universe,x.epoch,x.player,x.planet)=(a.universe,a.epoch,a.player,a.planet) AND lab AND NOT earned AND NOT sons)
  FROM s001_lighthouse_orders o JOIN s001_lighthouse_attempts a ON a.id=o.attempt JOIN s001_lighthouse w USING(universe,epoch)

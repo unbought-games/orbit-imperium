@@ -1,3 +1,5 @@
+import { Timestamp } from '../../ui/timestamp'
+import { Anchorage } from './anchorage'
 import { useState } from 'react'
 import { useGameScreen } from '../../shell/screen-context'
 import { routeTarget } from '../../shell/route-target'
@@ -109,7 +111,10 @@ function Host({ w, props }: { w: World; props: Props }) {
           <p>
             The Sons attack <strong>{w.name}</strong>{' '}
             <CoordinateLink at={w.coordinates} inline /> on{' '}
-            <strong className={styles.danger}>{instant(impact)}</strong>.{' '}
+            <strong className={styles.danger}>
+              <Timestamp value={impact} defaultView="local" />
+            </strong>
+            .{' '}
             {w.cover
               ? w.cover === 1
                 ? 'One allied Hold covers impact.'
@@ -154,8 +159,8 @@ function Host({ w, props }: { w: World; props: Props }) {
               Copy this into{' '}
               <Link {...routeTarget(universe, 'messages', w.planet)}>
                 a message
-              </Link>
-              , Alliance or Global.
+              </Link>{' '}
+              or share it with your alliance.
             </p>
             {w.distress ? (
               <p role="status">
@@ -182,9 +187,9 @@ function Host({ w, props }: { w: World; props: Props }) {
               : last.outcome === 'AttackerVictory'
                 ? 'The Sons broke through.'
                 : 'Neither fleet took the field.'}{' '}
-            At {instant(last.at)}, you lost {number(last.lost)} units.{' '}
-            {number(last.satellites)} satellites survived with{' '}
-            {number(last.gross)} gross power.{' '}
+            <Timestamp value={last.at} defaultView="local" /> · You lost{' '}
+            {number(last.lost)} units. {number(last.satellites)} satellites
+            survived with {number(last.gross)} gross power.{' '}
           </p>
           <p>
             On station ·{' '}
@@ -207,15 +212,17 @@ function Host({ w, props }: { w: World; props: Props }) {
         <p>
           <strong>{w.name}</strong> <CoordinateLink at={w.coordinates} inline />{' '}
           ·{' '}
-          {w.sons
-            ? 'Protect the Bell. An enemy Dreadnought can destroy your alliance’s moon.'
-            : last && !w.earned && short > 0 && !p.ready && w.lab
-              ? 'Rebuild the array for Graviton.'
-              : w.earned
-                ? 'Graviton is yours. Fit a Dreadnought to break the enemy moon.'
-                : w.lab
-                  ? 'Power Graviton to build the Dreadnought that can break the Sons’ moon.'
-                  : 'Graviton needs Lab 12. Scout the Sons’ reserves while other crews build a Dreadnought to break their moon.'}
+          {!props.data.lighthouse?.bell
+            ? 'The Bell is gone. The battle for the ark continues.'
+            : w.sons
+              ? 'Protect the Bell. An enemy Dreadnought can destroy your alliance’s moon.'
+              : last && !w.earned && short > 0 && !p.ready && w.lab
+                ? 'Rebuild the array for Graviton.'
+                : w.earned
+                  ? 'Graviton is yours. Fit a Dreadnought to break the enemy moon.'
+                  : w.lab
+                    ? 'Power Graviton to build the Dreadnought that can break the Sons’ moon.'
+                    : 'Graviton needs Lab 12. Scout Red Anchorage while other crews build a Dreadnought to break their moon.'}
         </p>
       )}
       {!w.earned && w.lab && (
@@ -226,34 +233,56 @@ function Host({ w, props }: { w: World; props: Props }) {
             {p.queued > 0 ? ' · ' + number(p.queued) + ' queued' : ''}
           </p>
           <p>
-            {!short
-              ? 'Start Graviton now. It takes one second.'
-              : p.ready
-                ? 'Graviton ready at current output · ' + instant(p.ready) + '.'
-                : p.missing === null
-                  ? 'Check satellite output in Resources.'
-                  : number(short) +
-                    ' short. Order ' +
-                    number(Math.max(0, p.missing - p.queued)) +
-                    ' more satellites.'}
+            {!short ? (
+              'Start Graviton now. It takes one second.'
+            ) : p.ready ? (
+              <>
+                Graviton ready at current output · <Timestamp value={p.ready} />
+                .
+              </>
+            ) : p.missing === null ? (
+              'Check satellite output in Resources.'
+            ) : (
+              number(short) +
+              ' short. Order ' +
+              number(Math.max(0, p.missing - p.queued)) +
+              ' more satellites.'
+            )}
           </p>
         </>
       )}
       {w.supply && (
         <p>
-          {w.supply.delivered
-            ? 'Reserve delivery recorded ' + instant(w.supply.delivered)
-            : 'Reserve release due ' +
-              instant(w.supply.release) +
-              '. Keep the stock safe until you order.'}
+          {w.supply.delivered ? (
+            <>
+              Reserve delivery recorded{' '}
+              <Timestamp value={w.supply.delivered} defaultView="local" />
+            </>
+          ) : (
+            <>
+              Reserve due <Timestamp value={w.supply.release} />. Guard the
+              materials until you order.
+            </>
+          )}
         </p>
       )}
       {(w.contact || w.incomingProbe) && !impact && (
         <p className={styles.danger}>
-          {w.contact ? 'Sons probe contact · ' + instant(w.contact) + '. ' : ''}
-          {w.incomingProbe
-            ? 'Probe inbound · ' + instant(w.incomingProbe) + '.'
-            : ''}
+          {w.contact ? (
+            <>
+              Sons probe contact ·{' '}
+              <Timestamp value={w.contact} defaultView="local" />.{' '}
+            </>
+          ) : (
+            ''
+          )}
+          {w.incomingProbe ? (
+            <>
+              Probe inbound · <Timestamp value={w.incomingProbe} />.
+            </>
+          ) : (
+            ''
+          )}
         </p>
       )}
       <div className={styles.actions}>
@@ -348,7 +377,10 @@ function Pilot({
       {impact && (
         <p>
           The Sons reach the array{' '}
-          <strong className={styles.danger}>{instant(impact)}</strong>.{' '}
+          <strong className={styles.danger}>
+            <Timestamp value={impact} defaultView="local" />
+          </strong>
+          .{' '}
           {impact <= now
             ? 'Check for wreckage.'
             : w.cover
@@ -430,7 +462,41 @@ function Pilot({
 export function Lighthouse(props: Props) {
   const [selected, choose] = useState('')
   const scene = props.data.lighthouse
-  if (!scene || !scene.worlds.length) return null
+  if (!scene) return null
+  return (
+    <>
+      <Anchorage {...props} scene={scene} />
+      {scene.active && scene.worlds.length > 0 && (
+        <Watch
+          props={props}
+          scene={scene}
+          selected={selected}
+          choose={choose}
+        />
+      )}
+    </>
+  )
+}
+
+function Watch({
+  props,
+  scene,
+  selected,
+  choose,
+}: {
+  props: Props
+  scene: Scene
+  selected: string
+  choose: (id: string) => void
+}) {
+  const { prepareDispatch, body } = useGameScreen()
+  const localHull = body?.inventories.some(
+    (s) =>
+      s.item.kind === 'Ship' &&
+      s.item.id === 'Dreadnought' &&
+      BigInt(s.count) > 0,
+  )
+
   const { firstHull, worlds } = scene
   const mine = worlds.filter((w) => w.mine)
   const danger = mine.find((w) => w.impactAt)
@@ -453,34 +519,30 @@ export function Lighthouse(props: Props) {
       : w.last && !w.earned
         ? 'After the battle'
         : w.earned
-          ? firstHull
-            ? 'The first Dreadnought'
-            : 'Graviton online'
+          ? 'Graviton online'
           : 'The Lighthouse'
   return (
     <MissionScene
-      {...{
-        summary:
-          w.name +
-          ' ' +
-          coordinates(w) +
-          ' · ' +
-          (w.impactAt
-            ? 'Impact ' + instant(w.impactAt)
-            : w.power?.ready
-              ? 'Graviton forecast ' + instant(w.power.ready)
-              : 'Watch ends ' + instant(scene.ends)),
-      }}
+      art="solar-satellite"
+      summary={
+        w.name +
+        ' ' +
+        coordinates(w) +
+        (w.impactAt
+          ? ' · Impact'
+          : w.power?.ready
+            ? ' · Graviton forecast'
+            : ' · Watch ends')
+      }
+      when={w.impactAt ?? w.power?.ready ?? scene.ends}
       priority={
         danger
-          ? 105
-          : active.impactAt ||
-              active.published ||
-              active.previous ||
-              active.earned ||
-              active.lab
-            ? 75
-            : 50
+          ? 99
+          : active.impactAt
+            ? 92
+            : active.published || active.previous || active.earned || active.lab
+              ? 75
+              : 50
       }
       title={title}
     >
@@ -489,12 +551,12 @@ export function Lighthouse(props: Props) {
         <div className={styles.orders}>
           {active.impactAt && active !== w && !danger && (
             <Button onClick={() => choose(active.planet)}>
-              Attack on {active.name} · {instant(active.impactAt)}
+              View attack on {active.name}
             </Button>
           )}
           {danger && danger !== w && (
             <Button onClick={() => choose(danger.planet)}>
-              Attack on {danger.name} · {instant(danger.impactAt!)}
+              Defend {danger.name}
             </Button>
           )}
           {worlds.length > 1 && (
@@ -521,27 +583,30 @@ export function Lighthouse(props: Props) {
               First Dreadnought · <Captain player={firstHull.player} /> finished
               it at {firstHull.yard}{' '}
               <CoordinateLink at={firstHull.coordinates} inline /> on{' '}
-              {instant(firstHull.at)}.
+              <Timestamp value={firstHull.at} defaultView="local" />.
             </p>
           )}
         </div>
         <p className={styles.station}>
-          {sons ? 'Guard the Sons’ base at' : 'Scout the Sons’ base at'} Red
-          Anchorage <CoordinateLink at={scene.base} inline />.{' '}
-          {scene.arrive ? (
-            <>Reinforcements arrive {instant(scene.arrive)}. </>
-          ) : scene.depart ? (
-            <>
-              Reserves plan to leave Last Light{' '}
-              <CoordinateLink at={scene.reserve} inline /> at{' '}
-              {instant(scene.depart)}.{' '}
-              {sons
-                ? 'Guard them until launch.'
-                : 'Raid them before launch.'}{' '}
-            </>
-          ) : null}
-          Array watch ends {instant(scene.ends)}.
+          Probes fly from Last Light{' '}
+          <CoordinateLink at={scene.outpost} inline />. Watch ends{' '}
+          <Timestamp value={scene.ends} defaultView="local" />.
         </p>
+        {localHull && scene.bell && !sons && props.data.recruitment && (
+          <Button
+            variant="secondary"
+            onClick={() =>
+              prepareDispatch({
+                origin: props.origin,
+                coordinates: props.data.recruitment!.vigil,
+                targetKind: 'moon',
+                mission: 'DestroyMoon',
+              })
+            }
+          >
+            Plan strike on the Bell
+          </Button>
+        )}
       </div>
     </MissionScene>
   )
