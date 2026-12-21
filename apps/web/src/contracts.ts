@@ -8742,6 +8742,7 @@ export interface components {
             members: components["schemas"]["AttackGroupMember4"][];
             invitations?: string[];
             revision: number;
+            initiator_slowest?: components["schemas"]["ShipId3"];
         };
         EmpireDeletionStatus4: {
             /** @enum {string} */
@@ -10807,6 +10808,46 @@ export interface components {
             referendum?: components["schemas"]["S001Referendum"];
             keel?: components["schemas"]["S001Keel"];
             mobilization?: components["schemas"]["S001Mobilization"];
+            lighthouse?: {
+                ends: number;
+                base: components["schemas"]["Coordinates"];
+                firstHull: {
+                    /** Format: uuid */
+                    player: string;
+                    yard: string;
+                    coordinates: components["schemas"]["Coordinates"];
+                    at: number;
+                } | null;
+                worlds: components["schemas"]["S001ArrayWorld"][];
+                active: boolean;
+                outpost: components["schemas"]["Coordinates"];
+                bell: boolean;
+                anchorage: {
+                    scan: {
+                        at: number;
+                        /** Format: uuid */
+                        report: string;
+                        estimate: components["schemas"]["S001KeelResources"] | null;
+                    } | null;
+                    field: components["schemas"]["PublicDebris4"] | null;
+                    last: {
+                        at: number;
+                        outcome: string;
+                        survivors: boolean;
+                        wreckage: components["schemas"]["S001KeelResources"];
+                    } | null;
+                    service: {
+                        at: number;
+                        /** @enum {unknown} */
+                        role: "attack" | "hold" | "recover";
+                        /** Format: uuid */
+                        report: string;
+                        recovered: components["schemas"]["S001KeelResources"] | null;
+                        home: number | null;
+                        returned: boolean;
+                    }[];
+                };
+            };
         };
         S001SalvageAction: {
             /** @enum {string} */
@@ -10853,6 +10894,14 @@ export interface components {
             planet: string;
             /** Format: uuid */
             quote: string;
+        } | {
+            /** @enum {string} */
+            type: "Lighthouse";
+            /** Format: uuid */
+            planet: string;
+            previous: string | null;
+            /** @enum {string} */
+            order: "volunteer" | "withdraw" | "distress";
         };
         S001Recruitment: {
             /** Format: uuid */
@@ -11099,6 +11148,46 @@ export interface components {
                 cargo: components["schemas"]["S001IndustrialStock"] | null;
                 kits: number;
             }[];
+        };
+        S001ArrayWorld: {
+            /** Format: uuid */
+            planet: string;
+            name: string;
+            /** Format: uuid */
+            player: string;
+            coordinates: components["schemas"]["Coordinates"];
+            impactAt: number | null;
+            mine: boolean;
+            published: boolean;
+            cover: number | null;
+            previous?: string | null;
+            lab?: boolean;
+            earned?: boolean;
+            sons?: boolean;
+            distress?: boolean;
+            yard?: number;
+            contact?: number | null;
+            incomingProbe?: number | null;
+            power?: {
+                gross: number;
+                missing: number | null;
+                satellites: number;
+                queued: number;
+                ready: number | null;
+            };
+            supply?: {
+                release: number;
+                delivered: number | null;
+            } | null;
+            last?: {
+                at: number;
+                outcome: string;
+                lost: number;
+                defenders: string[];
+                satellites: number;
+                gross: number;
+            } | null;
+            report?: string | null;
         };
     };
     responses: never;

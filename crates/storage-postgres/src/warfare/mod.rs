@@ -320,7 +320,7 @@ impl PgStore {
         Ok(urgent)
     }
 }
-fn refusal(err: &WorldEditError) -> bool {
+pub(crate) fn refusal(err: &WorldEditError) -> bool {
     matches!(
         err.downcast_ref::<ServiceError>(),
         Some(ServiceError::GameRejected(_) | ServiceError::NotFound)
@@ -339,6 +339,9 @@ pub(crate) async fn authorize(
 ) -> std::result::Result<(), StoreError> {
     let at = crate::ordering::now(tx).await?;
     let allowed:Option<bool>=sqlx::query_scalar("SELECT NOT w.stopped AND s001_warfare_active($1,$2)
+        AND (o.task NOT IN ('raid','intercept','dock') OR NOT EXISTS(
+          SELECT FROM s001_lighthouse_attempts a WHERE (a.universe,a.epoch,a.planet)=($1,$2,o.target)
+          AND a.ended_at IS NULL AND s001_lighthouse_active($1,$2)))
         AND NOT o.rejected AND $4 BETWEEN o.due_at AND o.expires
         AND (o.task NOT IN ('sweep','yard','home','intercept','bell-fuel') OR EXISTS(SELECT FROM bodies WHERE universe=$1 AND id=v.bell AND owner=v.recruiter))
         AND (o.task IN ('reinforce','bell-fuel') OR NOT EXISTS(SELECT FROM alliance_memberships a WHERE (a.universe,a.epoch,a.alliance,a.player)=($1,$2,v.alliance,o.player)))

@@ -23805,6 +23805,10 @@
           "revision": {
             "type": "integer",
             "minimum": 0
+          },
+          "initiator_slowest": {
+            "type": "string",
+            "$ref": "#/components/schemas/ShipId3"
           }
         },
         "required": [
@@ -33262,6 +33266,217 @@
           },
           "mobilization": {
             "$ref": "#/components/schemas/S001Mobilization"
+          },
+          "lighthouse": {
+            "type": "object",
+            "required": [
+              "ends",
+              "base",
+              "firstHull",
+              "worlds",
+              "active",
+              "outpost",
+              "bell",
+              "anchorage"
+            ],
+            "properties": {
+              "ends": {
+                "type": "integer"
+              },
+              "base": {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              "firstHull": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "player",
+                      "yard",
+                      "coordinates",
+                      "at"
+                    ],
+                    "properties": {
+                      "player": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "yard": {
+                        "type": "string"
+                      },
+                      "coordinates": {
+                        "$ref": "#/components/schemas/Coordinates"
+                      },
+                      "at": {
+                        "type": "integer"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "worlds": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/S001ArrayWorld"
+                }
+              },
+              "active": {
+                "type": "boolean"
+              },
+              "outpost": {
+                "$ref": "#/components/schemas/Coordinates"
+              },
+              "bell": {
+                "type": "boolean"
+              },
+              "anchorage": {
+                "type": "object",
+                "properties": {
+                  "scan": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "integer"
+                          },
+                          "report": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "estimate": {
+                            "oneOf": [
+                              {
+                                "$ref": "#/components/schemas/S001KeelResources"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "report",
+                          "estimate"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "field": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/PublicDebris4"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "last": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "integer"
+                          },
+                          "outcome": {
+                            "type": "string"
+                          },
+                          "survivors": {
+                            "type": "boolean"
+                          },
+                          "wreckage": {
+                            "$ref": "#/components/schemas/S001KeelResources"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "outcome",
+                          "survivors",
+                          "wreckage"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "service": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "type": "integer"
+                        },
+                        "role": {
+                          "enum": [
+                            "attack",
+                            "hold",
+                            "recover"
+                          ]
+                        },
+                        "report": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "recovered": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/components/schemas/S001KeelResources"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "home": {
+                          "oneOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "returned": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "role",
+                        "report",
+                        "recovered",
+                        "home",
+                        "returned"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "scan",
+                  "field",
+                  "last",
+                  "service"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
           }
         },
         "additionalProperties": false
@@ -33455,6 +33670,47 @@
               "quote": {
                 "type": "string",
                 "format": "uuid"
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "planet",
+              "previous",
+              "order"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "Lighthouse"
+                ]
+              },
+              "planet": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "previous": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "order": {
+                "type": "string",
+                "enum": [
+                  "volunteer",
+                  "withdraw",
+                  "distress"
+                ]
               }
             },
             "additionalProperties": false
@@ -34770,6 +35026,234 @@
               },
               "additionalProperties": false
             }
+          }
+        },
+        "additionalProperties": false
+      },
+      "S001ArrayWorld": {
+        "type": "object",
+        "required": [
+          "planet",
+          "name",
+          "player",
+          "coordinates",
+          "impactAt",
+          "mine",
+          "published",
+          "cover"
+        ],
+        "properties": {
+          "planet": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "player": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "coordinates": {
+            "$ref": "#/components/schemas/Coordinates"
+          },
+          "impactAt": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "published": {
+            "type": "boolean"
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lab": {
+            "type": "boolean"
+          },
+          "earned": {
+            "type": "boolean"
+          },
+          "sons": {
+            "type": "boolean"
+          },
+          "distress": {
+            "type": "boolean"
+          },
+          "yard": {
+            "type": "integer"
+          },
+          "contact": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "incomingProbe": {
+            "oneOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "power": {
+            "type": "object",
+            "required": [
+              "gross",
+              "missing",
+              "satellites",
+              "queued",
+              "ready"
+            ],
+            "properties": {
+              "gross": {
+                "type": "integer"
+              },
+              "missing": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "satellites": {
+                "type": "integer"
+              },
+              "queued": {
+                "type": "integer"
+              },
+              "ready": {
+                "oneOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "additionalProperties": false
+          },
+          "supply": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "release",
+                  "delivered"
+                ],
+                "properties": {
+                  "release": {
+                    "type": "integer"
+                  },
+                  "delivered": {
+                    "oneOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "at",
+                  "outcome",
+                  "lost",
+                  "defenders",
+                  "satellites",
+                  "gross"
+                ],
+                "properties": {
+                  "at": {
+                    "type": "integer"
+                  },
+                  "outcome": {
+                    "type": "string"
+                  },
+                  "lost": {
+                    "type": "integer"
+                  },
+                  "defenders": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "satellites": {
+                    "type": "integer"
+                  },
+                  "gross": {
+                    "type": "integer"
+                  }
+                },
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false

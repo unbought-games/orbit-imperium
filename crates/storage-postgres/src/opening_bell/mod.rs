@@ -53,7 +53,7 @@ pub(crate) async fn check_intercept(
     b: Binding,
     source: Uuid,
 ) -> std::result::Result<(), StoreError> {
-    let row:Option<(Option<i64>,bool)>=sqlx::query_as("SELECT r.launch_at, r.state IN ('observed','waiting') AND EXISTS(SELECT FROM bodies moon WHERE moon.id=v.bell AND moon.universe=r.universe)
+    let row:Option<(Option<i64>,bool)>=sqlx::query_as("SELECT r.launch_at, r.state IN ('observed','waiting') AND NOT EXISTS(SELECT FROM s001_lighthouse_attempts a WHERE (a.universe,a.epoch,a.planet)=(r.universe,r.epoch,r.planet) AND a.ended_at IS NULL AND s001_lighthouse_active(a.universe,a.epoch)) AND EXISTS(SELECT FROM bodies moon WHERE moon.id=v.bell AND moon.universe=r.universe)
         FROM s001_bell_returns r JOIN s001_opening_bell v USING(universe,epoch) WHERE (r.universe,r.epoch,r.launch_source)=($1,$2,$3)")
         .bind(b.universe.0).bind(b.epoch.0).bind(source).fetch_optional(&mut **tx).await.map_err(crate::db_error)?;
     if let Some((scheduled, live)) = row {
@@ -105,6 +105,9 @@ impl PgStore {
             UNION ALL SELECT a.universe,a.epoch,r.launch_source,NULL FROM active a
                 JOIN s001_bell_returns r USING(universe,epoch) WHERE r.state IN ('waiting','observed')")
             .fetch_all(self.worker_pool()?).await?;
+        if let Err(err) = Box::pin(self.lighthouse_due()).await {
+            orbit_application::orbit_log!(WARN,event="lighthouse_step_failed",error=%err)
+        }
         let active = self.warfare_due().await? || !jobs.is_empty();
         for job in jobs {
             let u = UniverseId(job.try_get("universe")?);

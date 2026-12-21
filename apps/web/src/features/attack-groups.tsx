@@ -10,7 +10,8 @@ import { Heading, Text } from '../ui/typography'
 import { PlayerName } from './player-name'
 import { CoordinateLink } from './coordinate-link'
 import { ShipComposition } from './ship-composition'
-import { exactTime } from './mission-presentation'
+import { Timestamp } from '../ui/timestamp'
+import { label } from '../ui/format'
 import { useRankings } from './use-rankings'
 import { useGroupCommand } from './use-group-command'
 import { attackGroupStatus } from './attack-group-model'
@@ -134,10 +135,11 @@ function GroupCard({
         {status.owners}/5 players · {group.members.length}/16 fleets
       </Text>
       <Text>
-        Shared arrival:{' '}
-        <time dateTime={new Date(group.arrival_at).toISOString()}>
-          {exactTime(group.arrival_at)}
-        </time>
+        Shared arrival{' '}
+        <Timestamp value={group.arrival_at} defaultView="local" />
+        {group.initiator_slowest && (
+          <> · Lead fleet’s slowest ship · {label(group.initiator_slowest)}</>
+        )}
       </Text>
       <div className={styles.members}>
         {group.members.map((member, index) => (

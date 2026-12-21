@@ -1,0 +1,2 @@
+{"attackers":[{"tech":[10,9,10],"ships":{"Cruiser":25}},{"tech":[9,10,11],"ships":{"LightFighter":120}},{"tech":[11,11,10],"ships":{"Battleship":8}}],"defenders":[{"tech":[10,10,10],"ships":{"Destroyer":8,"Battlecruiser":12}}],"seeds":5}
+{"attackers":[{"tech":[10,10,10],"ships":{"Battleship":50,"Cruiser":25}}],"defenders":[{"tech":[9,10,11],"ships":{"SolarSatellite":1000}},{"tech":[11,9,12],"ships":{"Battleship":45}}],"seeds":5}

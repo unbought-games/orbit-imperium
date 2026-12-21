@@ -154,7 +154,7 @@ const events = {
   repair: 'A guidance relay came back online',
 }
 
-function Cargo({ load: l }: { load: NonNullable<Yard['latest']> }) {
+export function Cargo({ load: l }: { load: NonNullable<Yard['latest']> }) {
   const stolen = difference(l.accepted, l.used, l.waiting)
   return (
     <>

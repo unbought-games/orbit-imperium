@@ -35,6 +35,11 @@ impl PgStore {
             super::chart::lock(&mut tx, b.universe, b.epoch).await?;
         }
         match action {
+            SalvageAction::Lighthouse {
+                planet,
+                previous,
+                order,
+            } => crate::lighthouse::action(&mut tx, b, planet, previous, order).await?,
             SalvageAction::Decode { artifact } => decode(&mut tx, b, artifact).await?,
             SalvageAction::Mount { artifact } => {
                 sqlx::query("INSERT INTO s001_salvage_mounts SELECT universe,epoch,player,$5,harvest_report FROM s001_salvage_recoveries r
@@ -63,6 +68,7 @@ impl PgStore {
             .fetch_one(&mut *tx)
             .await
             .map_err(db_error)?;
+        Box::pin(crate::lighthouse::briefing(&mut tx, b, &mut data)).await?;
         if let Some(keel) = sqlx::query_scalar::<_, Value>(include_str!("../keel/briefing.sql"))
             .bind(b.universe.0)
             .bind(b.epoch.0)

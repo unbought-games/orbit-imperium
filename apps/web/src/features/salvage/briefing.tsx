@@ -1,3 +1,4 @@
+import { Lighthouse } from '../lighthouse/scene'
 import { Timestamp } from '../../ui/timestamp'
 import { Campaign } from './campaign'
 import { KeelScene } from '../keel/scene'
@@ -318,6 +319,7 @@ function BriefingContents(props: {
     <>
       <Campaign data={data} />
       <MissionStory>
+        <Lighthouse {...props} />
         <KeelScene {...props} />
         <Referendum {...props} />
         <Warfare {...props} />

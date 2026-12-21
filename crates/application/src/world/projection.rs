@@ -403,6 +403,17 @@ fn attack_group_views(
                 id: g.id,
                 revision: g.revision,
                 initiator: initiator.owner,
+                initiator_slowest: (initiator.leg == MissionLeg::Outbound)
+                    .then(|| {
+                        initiator
+                            .terms
+                            .speeds
+                            .iter()
+                            .filter_map(|(ship, speed)| Some((speed.parse::<i64>().ok()?, *ship)))
+                            .min()
+                            .map(|(_, ship)| ship)
+                    })
+                    .flatten(),
                 target: initiator.intent.destination.clone(),
                 coordinates: initiator.destination_coordinates,
                 arrival_at: g.arrival_at,

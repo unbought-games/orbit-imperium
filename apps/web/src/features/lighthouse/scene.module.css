@@ -1,0 +1,129 @@
+.scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text);
+}
+.orders {
+  grid-area: 1/1;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.scene .orders p,
+.scene .station {
+  margin: 0;
+  width: auto;
+  line-height: 1.5;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.actions a,
+.actions button,
+.orders select {
+  min-height: 44px;
+}
+.actions a {
+  display: inline-flex;
+  align-items: center;
+}
+.actions > * {
+  max-width: 100%;
+}
+.orders details > * + * {
+  margin-top: var(--space-2);
+}
+.scene .orders .danger {
+  color: #ffa18e;
+}
+.scene .station {
+  grid-column: 1;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+.orbit {
+  position: relative;
+  grid-area: 1/2;
+  aspect-ratio: 1.8;
+  isolation: isolate;
+  background: radial-gradient(ellipse closest-side, #091b2b 48%, transparent);
+}
+.planet {
+  position: absolute;
+  width: 50%;
+  left: 25%;
+  top: 5%;
+  filter: drop-shadow(0 0 14px #51c3ff66);
+}
+.orbit svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  filter: drop-shadow(0 0 4px #ffc95e);
+}
+.satellite,
+.fleet {
+  position: absolute;
+  width: 38%;
+  bottom: 0;
+  left: 0;
+  filter: drop-shadow(0 4px 7px #030a15);
+}
+.fleet {
+  filter: drop-shadow(0 0 9px #eb5239);
+}
+@keyframes approach {
+  to {
+    transform: translate(8%, -6%);
+  }
+}
+@keyframes pulse {
+  to {
+    opacity: 0.56;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit circle {
+    animation: pulse 3s ease-in-out infinite alternate !important;
+  }
+  .fleet {
+    animation: approach 8s ease-in-out infinite alternate !important;
+  }
+}
+@container (max-width:755px) {
+  .scene {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orbit {
+    grid-area: 2/1;
+    width: min(90%, 234px);
+    justify-self: center;
+  }
+}
+
+@container (max-width:755px) {
+  .orders {
+    gap: var(--space-2);
+  }
+  .orders .actions {
+    gap: var(--space-2);
+  }
+  .orders .actions:has(select) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .orders .actions:has(select) button {
+    grid-column: 1/-1;
+  }
+  .orders .actions select {
+    max-width: 100%;
+  }
+  .orders button {
+    white-space: normal;
+  }
+}
