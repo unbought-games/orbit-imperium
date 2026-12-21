@@ -19,6 +19,10 @@ pub(crate) use scene::{briefing, capture};
 type Db<T> = std::result::Result<T, StoreError>;
 type Result<T> = std::result::Result<T, WorldEditError>;
 
+fn valid_window(dev: bool, start: i64, end: i64) -> bool {
+    start >= 0 && start < end && (dev || (start >= 1_797_724_800_000 && end <= 1_798_675_200_000))
+}
+
 impl PgStore {
     pub async fn lighthouse_schedule(
         &self,
@@ -54,7 +58,7 @@ impl PgStore {
                 return Err("invalid combat manifest".into());
             }
         }
-        if end <= start || (!dev && (start < 1_797_724_800_000 || end > 1_798_675_200_000)) {
+        if !valid_window(dev, start, end) {
             return Err(
                 "expected a positive interval from December 20 through December 31 00:00 UTC"
                     .into(),
@@ -99,12 +103,15 @@ impl PgStore {
     }
     pub(crate) async fn lighthouse_due(&self) -> Result<()> {
         let jobs:Vec<(Uuid,Uuid)>=sqlx::query_as("SELECT universe,epoch FROM s001_lighthouse w WHERE s001_lighthouse_active(universe,epoch)
- OR EXISTS(SELECT FROM s001_lighthouse_orders o JOIN s001_lighthouse_attempts a ON a.id=o.attempt WHERE (a.universe,a.epoch)=(w.universe,w.epoch) AND o.result IS NULL AND NOT o.rejected)")
+ OR EXISTS(SELECT FROM s001_lighthouse_orders o JOIN s001_lighthouse_attempts a ON a.id=o.attempt WHERE (a.universe,a.epoch)=(w.universe,w.epoch) AND o.result IS NULL AND NOT o.rejected) ORDER BY universe,epoch")
  .fetch_all(&self.pool).await?;
+        // A failed placement cannot starve other worlds. Report the first
+        // failure only after every due universe has had its turn.
+        let mut result = Ok(());
         for (u, e) in jobs {
-            Box::pin(self.advance_lighthouse(UniverseId(u), Epoch(e))).await?;
+            result = result.and(Box::pin(self.advance_lighthouse(UniverseId(u), Epoch(e))).await);
         }
-        Ok(())
+        result
     }
 }
 
@@ -190,4 +197,20 @@ pub(crate) async fn record_launch(tx: &mut Tx<'_>, i: &OrderedInput, f: &Mission
     sqlx::query("UPDATE s001_lighthouse_attempts a SET strike=$2 FROM s001_lighthouse_orders o WHERE o.attempt=a.id AND o.admitted=$1 AND o.attack AND a.strike IS NULL")
  .bind(i.id.0).bind(f.id.0).execute(&mut **tx).await.map_err(db_error)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn production_accepts_remaining_december_starts_but_never_extends_the_watch() {
+        let start = 1_797_724_800_000;
+        let end = 1_798_675_200_000;
+        assert!(valid_window(false, start, end));
+        assert!(valid_window(false, start + 86_400_000, end));
+        assert!(valid_window(false, end - 1, end));
+        assert!(!valid_window(false, start - 1, end));
+        assert!(!valid_window(false, start, end + 1));
+        assert!(!valid_window(false, end, end));
+    }
 }

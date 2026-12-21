@@ -171,11 +171,10 @@ impl PgStore {
                     Err(e) if crate::warfare::refusal(&e) => continue,
                     Err(e) => return Err(e),
                 };
-                if duration + 30_000 >= ready - at {
-                    continue;
-                }
-                if speed == 10 && ready - at - duration > 1_200_000 {
-                    return Ok(());
+                match intercept(ready - at, duration) {
+                    Window::TooLate => continue,
+                    Window::Wait => return Ok(()),
+                    Window::Launch => {}
                 }
                 let mut tx = self.begin_tx(&self.pool).await?;
                 w.plan(&mut tx, intent, (ready - duration).min(at + 30_000))
@@ -237,5 +236,32 @@ impl PgStore {
         }
         tx.commit().await?;
         Ok(())
+    }
+}
+
+#[derive(Debug, PartialEq)]
+enum Window {
+    TooLate,
+    Wait,
+    Launch,
+}
+
+fn intercept(remaining: i64, duration: i64) -> Window {
+    match remaining - duration {
+        ..=30_000 => Window::TooLate,
+        30_001..=1_200_000 => Window::Launch,
+        _ => Window::Wait,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn fallback_must_wait_until_impact_is_within_twenty_minutes() {
+        assert_eq!(intercept(3_600_000, 3_570_000), Window::TooLate);
+        assert_eq!(intercept(3_600_000, 2_399_999), Window::Wait);
+        assert_eq!(intercept(3_600_000, 2_400_000), Window::Launch);
+        assert_eq!(intercept(3_600_000, 3_569_999), Window::Launch);
     }
 }
