@@ -418,7 +418,9 @@ pub(super) async fn close_authorized(
             .await
             .map_err(db_error)?;
     let ids = issue.selection.as_deref().unwrap_or_default();
-    let reason = if ids.is_empty() || approval != Some(fingerprints(tx, id, ids).await?) {
+    let reason = if ids.is_empty() {
+        Some("empty_lineup")
+    } else if approval != Some(fingerprints(tx, id, ids).await?) {
         Some("unsigned_or_changed")
     } else {
         match issue.print(tx, u, ids).await {

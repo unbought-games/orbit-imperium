@@ -77,12 +77,17 @@ async fn scheduler_rehearses_an_author_revision_and_prints_only_the_reviewed_ord
                     "propose_contact"
                 ));
             }
-            "pitch" => assert_eq!(packet["handoffs"].as_array().unwrap().len(), 2),
+            "pitch" | "investigate" => {
+                assert!(n.store.newsroom_continuation(&t).await.unwrap().is_none());
+                let handoffs = packet["handoffs"].as_array().unwrap();
+                assert_eq!(handoffs.len(), if t.purpose == "pitch" { 2 } else { 1 });
+                assert_eq!(handoffs[0]["evidence"], "See tip");
+            }
             "hear" => assert_eq!(packet["pitches"].as_object().unwrap().len(), 4),
             "assign" => {
                 n.tool(&t,"commission","commission",json!({"staff":pip,"assignment":"What did the convoy bring home?","investigation":true}),at).await;
             }
-            "investigate" | "contacts" => {}
+            "contacts" => {}
             "write" => {
                 assert!(n.store.newsroom_continuation(&t).await.unwrap().is_none());
                 draft=n.tool(&t,"draft","file_story",json!({"section":"Dispatches","headline":"Home again","body":"The convoy came home.","sources":[{"kind":"Tip","id":tip}]}),at).await["filed"].clone();
@@ -146,7 +151,16 @@ async fn scheduler_rehearses_an_author_revision_and_prints_only_the_reviewed_ord
             at,
         )
         .await;
-        n.finish(&t).await;
+        // A completed discovery can contain many large tool results.
+        n.store
+            .press_checkpoint(
+                t.token,
+                &json!([{"handoff":{}},{"tool_results":["prior queries"]}]),
+                None,
+                true,
+            )
+            .await
+            .unwrap();
         if signed {
             break;
         }
@@ -208,7 +222,7 @@ async fn uncapped_opening_still_meters_calls_then_serializes_the_last_allowance(
         .await
         .unwrap();
     sqlx::query(
-        "UPDATE press_activation SET issue_micros=1500000,review_micros=0 WHERE universe=$1",
+        "UPDATE press_activation SET issue_micros=1200000,review_micros=0 WHERE universe=$1",
     )
     .bind(n.u.0)
     .execute(&n.db)
@@ -266,4 +280,69 @@ async fn uncapped_opening_still_meters_calls_then_serializes_the_last_allowance(
         .unwrap();
     assert!(n.store.renew_round(t1.token).await.is_err());
     assert!(n.store.newsroom_tick(n.u, next).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn measured_history_leaves_room_for_another_desk_and_empty_issues_skip_proof() {
+    let n = Newsroom::new().await;
+    let epoch: Uuid = sqlx::query_scalar("SELECT epoch FROM universes WHERE id=$1")
+        .bind(n.u.0)
+        .fetch_one(&n.db)
+        .await
+        .unwrap();
+    let deadline = next_press_time(4_100_000_000_000);
+    let start = deadline - 14_400_000;
+    n.store.configure_newsroom(n.u, json!({"epoch":epoch,"generation":Uuid::new_v4(),
+        "first_deadline":deadline,"enabled":true,"publication":true,"art":false,
+        "delivery":false,"intake":true,"contact_limit":2,
+        "controls":{"charter":"house","editor":"editor","salvage":"vera","research":"research","community":"pip","diplomacy":"cass"}}), start).await.unwrap();
+    let mut t = n.store.newsroom_tick(n.u, start).await.unwrap().unwrap();
+    let peer = n.store.newsroom_tick(n.u, start).await.unwrap().unwrap();
+    let model = "gpt-6.3-astra";
+    let mut request = json!({"model":model,"input":["a".repeat(450_000)],"tools":[]});
+    let first = n.store.reserve_round(&t, model, &request).await.unwrap();
+    n.store
+        .settle_round(
+            first,
+            &json!({"outcome":"complete","usage":{"input_tokens":125346,"output_tokens":100}}),
+        )
+        .await
+        .unwrap();
+    t.history = json!([{"provider_requests":1}]);
+    request["input"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("b".repeat(28000)));
+    let next = n.store.reserve_round(&t, model, &request).await.unwrap();
+    // The two full byte-based holds used to exceed the shared $32 reporting allowance.
+    let concurrent = n.store.reserve_round(&peer, model, &request).await.unwrap();
+    let held: i64 = sqlx::query_scalar("SELECT reserved_micros FROM press_rounds WHERE id=$1")
+        .bind(next)
+        .fetch_one(&n.db)
+        .await
+        .unwrap();
+    assert!((2_000_000..2_500_000).contains(&held));
+    for id in [next, concurrent] {
+        n.store
+            .settle_round(
+                id,
+                &json!({"outcome":"complete","usage":{"input_tokens":130249,"output_tokens":100}}),
+            )
+            .await
+            .unwrap();
+    }
+    sqlx::query("UPDATE press_turns SET finished=true,lease_token=NULL,lease_until=NULL WHERE production=$1")
+        .bind(t.production).execute(&n.db).await.unwrap();
+    sqlx::query("UPDATE press_production SET phase='write' WHERE id=$1")
+        .bind(t.production)
+        .execute(&n.db)
+        .await
+        .unwrap();
+    for at in [deadline - 60000, deadline - 30000, deadline] {
+        assert!(n.store.newsroom_tick(n.u, at).await.unwrap().is_none());
+    }
+    let status = n.store.newsroom_status(n.u).await.unwrap();
+    assert_eq!(status["latest"]["missed"], true);
+    assert_eq!(status["latest"]["published"], false);
+    assert_eq!(status["latest"]["approved"], false);
 }
