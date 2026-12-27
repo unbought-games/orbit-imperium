@@ -35,6 +35,48 @@ impl Gate {
         Ok(())
     }
 }
+
+// Admission and settlement must reprice the entire context at the same boundary.
+fn astra_rates(input: i64) -> (i64, i64) {
+    if input > 272_000 { (2, 60) } else { (1, 40) }
+}
+
+// Reuse the provider's measured token count only for a verbatim extension of
+// the same request. Assume no future cache hits. Bound new input by UTF-8
+// bytes with room for framing, and price the entire request at its upper tier.
+fn reservation(model: &str, request: &Value, previous: Option<(Value, i64)>) -> i64 {
+    const FRAMING: i64 = 8192;
+    let output = request["max_output_tokens"]
+        .as_i64()
+        .unwrap_or(16384)
+        .max(16384);
+    let bytes = || request.to_string().len() as i64;
+    if model != "gpt-6.3-astra" {
+        // Preserve the existing conservative allowance for unpriced models.
+        return ((bytes() + FRAMING) * 40).saturating_add(output.saturating_mul(60));
+    }
+    let measured = previous.and_then(|(prior, tokens)| {
+        let prefix = prior["input"].as_array()?;
+        let current = request["input"].as_array()?;
+        if tokens <= 0
+            || prefix.is_empty()
+            || !current.starts_with(prefix)
+            || prior["tools"] != request["tools"]
+            || prior["model"] != model
+            || request["model"] != model
+        {
+            return None;
+        }
+        let suffix = serde_json::to_vec(&current[prefix.len()..]).ok()?;
+        tokens.checked_add(suffix.len() as i64)
+    });
+    let input = measured.unwrap_or_else(bytes).saturating_add(FRAMING);
+    let (tier, output_rate) = astra_rates(input);
+    input
+        .saturating_mul(10 * tier)
+        .saturating_add(output.saturating_mul(output_rate))
+}
+
 impl PgStore {
     pub async fn reserve_round(
         &self,
@@ -42,6 +84,24 @@ impl PgStore {
         model: &str,
         request: &Value,
     ) -> Result<Uuid, StoreError> {
+        // Read only the latest settled request for this turn before locking
+        // the shared budget. The lease and all spend are checked under lock.
+        let previous = if t.history[0]["provider_requests"].as_u64().unwrap_or(0) > 0 {
+            sqlx::query_as(
+                "SELECT checkpoint->'request',(usage->>'input_tokens')::bigint
+                FROM press_rounds WHERE turn_id=$1 AND model=$2 AND outcome='complete'
+                  AND estimated_micros IS NOT NULL AND checkpoint ? 'request'
+                ORDER BY started_at DESC LIMIT 1",
+            )
+            .bind(t.id)
+            .bind(model)
+            .fetch_optional(&self.pool)
+            .await
+            .map_err(db_error)?
+        } else {
+            None
+        };
+        let reserve = reservation(model, request, previous);
         let mut tx = self.pool.begin().await.map_err(db_error)?;
         let gate:Gate=sqlx::query_as("SELECT p.id production,p.deadline,a.* FROM press_activation a
            JOIN universes u ON a.universe=u.id AND a.epoch=u.epoch
@@ -51,7 +111,6 @@ impl PgStore {
            AND a.paused IS NULL AND a.enabled AND p.deadline>=a.first_deadline
            AND p.deadline>floor(extract(epoch FROM clock_timestamp())*1000)::bigint FOR UPDATE OF a,t")
             .bind(t.id).bind(t.token).fetch_optional(&mut *tx).await.map_err(db_error)?.ok_or(StoreError::StaleClaim)?;
-        let reserve = (request.to_string().len() as i64 + 8192) * 40 + 16384 * 60;
         gate.admit(
             &mut tx,
             reserve,
@@ -149,17 +208,38 @@ fn estimate(model: &str, usage: &Value) -> Option<i64> {
         .as_i64()
         .unwrap_or_default()
         .clamp(0, input - hits);
-    let tier = if input > 272_000 { 2 } else { 1 };
+    let (tier, output_rate) = astra_rates(input);
     Some(
         ((input - hits - writes) * 8 + writes * 10) * tier
             + (hits * 4 * tier + 9) / 10
-            + output * if tier == 1 { 40 } else { 60 },
+            + output * output_rate,
     )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn a_growing_transcript_reserves_measured_prefix_plus_uncached_new_input() {
+        let model = "gpt-6.3-astra";
+        let prior = json!({"model":model,"tools":[],"input":["a".repeat(450_000)]});
+        let mut next = prior.clone();
+        next["input"].as_array_mut().unwrap().push(json!("x"));
+        // 125,346 measured tokens, five new bytes, 8,192 framing and 16,384 output.
+        assert_eq!(
+            reservation(model, &next, Some((prior.clone(), 125_346))),
+            1_990_790
+        );
+        assert!(reservation(model, &next, Some((prior.clone(), 270_000))) > 6_500_000);
+        let fresh = reservation(model, &next, None);
+        assert!(fresh > 10_000_000);
+        let mut changed = prior.clone();
+        changed["tools"] = json!(["extra"]);
+        assert_eq!(reservation(model, &next, Some((changed, 125_346))), fresh);
+        next["input"][0] = json!("b".repeat(450_000));
+        assert_eq!(reservation(model, &next, Some((prior, 125_346))), fresh);
+    }
+
     #[test]
     fn long_context_reprices_every_token_including_cache_hits() {
         let mut usage = json!({"input_tokens":272000,"output_tokens":100,"input_tokens_details":{"cached_tokens":10000,"cache_write_tokens":2000}});
