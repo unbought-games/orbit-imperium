@@ -199,7 +199,7 @@ async fn advance(
         .bind(id).execute(&mut **tx).await.map_err(db_error)?;
     if matches!(
         phase,
-        "contacts" | "write" | "first_read" | "proof" | "done"
+        "contacts" | "write" | "first_read" | "proof" | "done" | "empty"
     ) {
         sqlx::query("INSERT INTO press_turns(production,staff,stage,purpose,cause,available_at,assignment)
             SELECT p.id,s.id,CASE WHEN $2<p.deadline-7200000 THEN 'reporting' ELSE 'writing' END,'mail','mail:'||s.id||':'||last.at_ms,$2,'Check your new replies and private_mail. Hand off any material change or correction. Never publish a private reply.'
@@ -213,7 +213,7 @@ async fn advance(
             WHERE p.id=$1 AND last.at_ms IS NOT NULL AND NOT EXISTS(SELECT FROM press_turns w WHERE w.production=p.id AND w.staff=s.id AND w.purpose='mail' AND NOT w.finished AND w.failures<3)
             ON CONFLICT DO NOTHING").bind(id).bind(now).execute(&mut **tx).await.map_err(db_error)?;
     }
-    if matches!(phase, "contacts" | "write" | "done") {
+    if matches!(phase, "contacts" | "write" | "done" | "empty") {
         sqlx::query("INSERT INTO press_turns(production,staff,stage,purpose,cause,available_at,assignment)
             SELECT $1,s.id,CASE WHEN $2<p.deadline-7200000 THEN 'reporting' ELSE 'writing' END,'contacts','review:'||max(c.proposed_at),$2,
                 'Review only new proposals following a reply. Never chase silence or ask a second unrelated question.'
@@ -234,7 +234,19 @@ async fn advance(
         "assign" => "investigate",
         "investigate" if now >= d - 150 * MINUTE => "contacts",
         "contacts" if now >= d - 120 * MINUTE => "write",
-        "write" => "first_read",
+        "write" => {
+            // No writer can still file once the phase is idle. Do not pay
+            // for a cold read or a proof of an empty paper.
+            let filed: bool = sqlx::query_scalar(
+                "SELECT EXISTS(SELECT FROM press_filed_copy c
+                JOIN press_turns t ON t.id=c.author_turn_id WHERE t.production=$1)",
+            )
+            .bind(id)
+            .fetch_one(&mut **tx)
+            .await
+            .map_err(db_error)?;
+            if filed { "first_read" } else { "empty" }
+        }
         "first_read" => "proof",
         "proof" | "done" => {
             let reread:bool=sqlx::query_scalar("SELECT EXISTS(SELECT FROM press_turns t WHERE t.production=$1 AND t.purpose IN ('revise','mail')
@@ -256,7 +268,7 @@ async fn advance(
         .execute(&mut **tx)
         .await
         .map_err(db_error)?;
-    if matches!(next, "investigate" | "done") {
+    if matches!(next, "investigate" | "done" | "empty") {
         return Ok(());
     }
     if matches!(next, "pitch" | "write") {
@@ -356,11 +368,11 @@ pub(super) async fn packet(tx: &mut Tx<'_>, t: &Turn, at: i64) -> Result<Value, 
 
 impl PgStore {
     pub async fn newsroom_continuation(&self, t: &Turn) -> Result<Option<Value>, StoreError> {
+        // Pitch and investigation already receive their source keys and
+        // evidence in packet(). Carrying discovery transcripts across both
+        // stages rebills large tool results and crowds out the writing budget.
         if t.generation.is_none()
-            || !matches!(
-                t.purpose.as_str(),
-                "pitch" | "assign" | "investigate" | "write" | "revise" | "proof"
-            )
+            || !matches!(t.purpose.as_str(), "assign" | "write" | "revise" | "proof")
             || (t.purpose == "write" && t.assignment.starts_with("investigation:"))
         {
             return Ok(None);

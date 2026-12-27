@@ -99,10 +99,15 @@ local development database with personal delivery and art disabled. Always
 use a disposable database. The simulated print creates local notices there.
 
 The live clock starts four hours before press time. Each desk can dispatch
-a separate researcher. Pitches precede commissions. A fresh editor reads
+a separate researcher. Pitch and investigation sessions use
+the prior desk handoffs and evidence IDs. Save the facts needed to check
+a lead in the handoff, since raw discovery searches stay in their original
+session. Pitches precede commissions. A fresh editor reads
 clean copy before seeing reporting, returns edits to the original writer
 and approves the exact revisions in reading order. A change invalidates
 approval. The printer may close during the noon UTC minute. A restart after that minute records a miss even if copy was approved. Missed deadlines never produce backlog editions.
+If writing ends without any filings, the worker skips the cold read and proof.
+The issue shows phase `empty` and closes with reason `empty_lineup`.
 
 Ordinary evidence closes 48 hours before print. The read-only analysis tool
 uses a bounded SQLite slice of the private historical index. Signed combat
@@ -161,7 +166,12 @@ in `press_production`. The archive contains editions that actually went to print
 ## Usage and recovery
 
 Each request reserves an allowance under the activation lock and records
-the returned usage. Costs are estimates in millionths of a US dollar.
+the returned usage. For Astra, an exact continuation with the same tools
+uses the previous measured input count plus a byte allowance for the new
+input and framing. A changed prefix or tool list requires a fresh allowance
+for the entire request. Admission assumes no cache hits and reserves the
+full output limit. The hold is replaced by estimated usage on settlement.
+Costs are estimates in millionths of a US dollar.
 An absent price or missing usage retains the reservation. Compare separately
 with the provider project bill. Defaults are $40 per issue with $8 reserved
 for final review, and $350 per 30-day interval from the first deadline.

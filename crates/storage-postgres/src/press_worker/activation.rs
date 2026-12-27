@@ -86,7 +86,7 @@ impl PgStore {
         sqlx::query_scalar("SELECT jsonb_build_object('epoch',u.epoch,'activation',to_jsonb(a)-'controls',
             'last_printed',(SELECT max(closes_at) FROM press_editions WHERE universe=u.id AND epoch=u.epoch),
             'collisions',(SELECT count(*) FROM press_ad_moves m JOIN press_records r ON r.id=m.source WHERE r.universe=u.id AND r.epoch=u.epoch AND next_deadline IS NULL),
-            'latest',(SELECT jsonb_build_object('deadline',p.deadline,'phase',phase,'published',published,'missed',missed,'approved',approval IS NOT NULL,
+            'latest',(SELECT jsonb_build_object('deadline',p.deadline,'phase',phase,'published',published,'missed',missed,'approved',approval IS NOT NULL AND coalesce(cardinality(selection),0)>0,
             'contacts',(SELECT count(*) FROM press_contact_proposals WHERE production=p.id AND sent_at IS NOT NULL),
             'rounds',(SELECT count(*) FROM press_rounds WHERE production=p.id),
             'estimated_micros',(SELECT coalesce(sum(estimated_micros),0) FROM press_rounds WHERE production=p.id),
