@@ -1,3 +1,8 @@
+import {
+  battleField,
+  unsupportedBattleForce,
+  type BattleForce,
+} from './battle-simulation'
 import type {
   SimulationField,
   SimulationInputs,
@@ -11,6 +16,7 @@ export type SimulationAlly = {
   id: string
   side: 'attacker' | 'defender'
   slot: number
+  force?: BattleForce
 }
 
 // Slots identify disclosure preferences across sessions. An ally keeps its slot
@@ -26,6 +32,9 @@ export function nextAllySlot(
   while (taken.has(slot)) slot++
   return slot
 }
+export function allyLabel(ally: SimulationAlly, index: number) {
+  return `Allied ${ally.side === 'attacker' ? 'attacking' : 'defending'} fleet ${index + 1}`
+}
 export function allyFields(
   base: SimulationField[],
   ally: SimulationAlly,
@@ -35,7 +44,7 @@ export function allyFields(
       (f) =>
         f.side === 'attacker' && (!f.hyperspace || ally.side === 'attacker'),
     )
-    .map((f) => ({
+    .map<SimulationField>((f) => ({
       ...f,
       side: ally.side,
       key: `${ally.id}:${f.key}`,
@@ -43,6 +52,7 @@ export function allyFields(
       value: f.item ? '0' : null,
       source: 'Plan',
     }))
+    .map((f) => (ally.force ? battleField(f, ally.force) : f))
 }
 export function withSimulationAllies(
   prepared: ReturnType<typeof simulationInputs>,
@@ -56,14 +66,20 @@ export function withSimulationAllies(
     attacking_allies: [],
     defending_allies: [],
   }
-  for (const ally of allies) {
+  for (const [index, ally] of allies.entries()) {
     const fields = allyFields(base, ally).map((f) => ({
       ...f,
       side: 'attacker' as const,
     }))
-    const parsed = simulationInputs(fields, edits)
+    const fleet = allyLabel(ally, index)
+    if (unsupportedBattleForce(ally.force, fields))
+      return {
+        inputs: null,
+        error: `${fleet} has unsupported units. Remove it to simulate without it.`,
+      }
+    const parsed = simulationInputs(fields, edits, undefined, true)
     if (!parsed.inputs)
-      return { inputs: null, error: `Allied fleet: ${parsed.error}` }
+      return { inputs: null, error: `${fleet} · ${parsed.error}` }
     inputs[
       ally.side === 'attacker' ? 'attacking_allies' : 'defending_allies'
     ]!.push(parsed.inputs.attacker)

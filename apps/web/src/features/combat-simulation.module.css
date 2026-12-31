@@ -132,7 +132,8 @@
   .stationedShips .field > div:first-child {
     display: contents;
   }
-  .stationedShips .field label {
+  .stationedShips .field label,
+  .stationedShips .field small {
     grid-column: 1 / -1;
   }
   .available {
@@ -572,4 +573,39 @@
   .setupContext .location {
     flex-basis: 100%;
   }
+}
+
+.battle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-4);
+  overflow-wrap: anywhere;
+}
+.battle span,
+.battle p {
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+.battle strong {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--champagne-light);
+}
+.battle p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+
+.battleHeader {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface-page);
+}
+.battleHeader > button {
+  flex-shrink: 0;
+}
+.dialog:has(.battleHeader) {
+  scroll-padding-block: 80px 120px;
 }

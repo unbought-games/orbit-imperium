@@ -99,7 +99,11 @@ export function hasCombatLoot(outcome: unknown, loot: unknown) {
   )
 }
 
-function force(participant: Observation, end: unknown, recovery?: unknown) {
+export function combatForce(
+  participant: Observation,
+  end: unknown,
+  recovery?: unknown,
+) {
   const survived = findCounts(end, participant)
   const recovered = findCounts(recovery, participant)
   const rows = records(participant.units).map((unit) => {
@@ -126,6 +130,7 @@ function force(participant: Observation, end: unknown, recovery?: unknown) {
   })
   return {
     rows,
+    hasRecovery: !!recovered,
     start: total(rows.map((r) => r.start)),
     finish: total(rows.map((r) => r.finish)),
     lost: total(rows.map((r) => r.lost)),
@@ -175,7 +180,7 @@ export function combatReportModel(
     side: String(p.side),
     location: participantLocation(p, payload, shared),
     technology: Array.isArray(p.technology) ? (p.technology as number[]) : null,
-    ...force(p, payload.survivors, payload.recovered),
+    ...combatForce(p, payload.survivors, payload.recovered),
   }))
   const rounds = records(payload.rounds).map((round) => ({
     number: round.number,
@@ -186,7 +191,7 @@ export function combatReportModel(
       owner: String(p.owner ?? ''),
       name: name(p),
       side: String(p.side),
-      ...force(p, round.end),
+      ...combatForce(p, round.end),
       fire: records(round.fire).find((f) => identity(f) === identity(p)),
     })),
   }))

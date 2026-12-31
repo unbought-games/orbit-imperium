@@ -1,7 +1,19 @@
+import {
+  battleFields,
+  battleSimulation,
+  unsupportedBattleForce,
+  type Battle,
+} from './battle-simulation'
+import { BattleContext } from './battle-context'
+import { ErrorDetails } from '../ui/error-details'
 import { ReportActionLabel } from './report-reader-actions'
 import { SimulationDisclosure } from './simulation-disclosure'
-import { allyFields, withSimulationAllies } from './simulation-allies'
-import { useEffect, useRef, useState } from 'react'
+import {
+  allyLabel,
+  allyFields,
+  withSimulationAllies,
+} from './simulation-allies'
+import { useEffect, useRef, useState, useMemo } from 'react'
 import { Swords, ScanEye, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useStore } from 'zustand'
@@ -56,7 +68,7 @@ export function ReportSimulation({
   reportId,
 }: {
   model: Coordinator
-  report: Espionage
+  report: Espionage | Battle
   reportId: string
 }) {
   const [open, setOpen] = useState(false)
@@ -69,14 +81,18 @@ export function ReportSimulation({
     <>
       <Button
         variant="ghost"
-        size="icon-large"
+        size={report.kind === 'Combat' ? 'default' : 'icon-large'}
         ref={trigger}
         aria-label="Simulate combat"
         title="Simulate combat"
         onClick={() => setOpen(true)}
       >
         <Swords size={16} aria-hidden="true" />
-        <ReportActionLabel>Simulate combat</ReportActionLabel>
+        {report.kind === 'Combat' ? (
+          'Simulate combat'
+        ) : (
+          <ReportActionLabel>Simulate combat</ReportActionLabel>
+        )}
       </Button>
       {open && (
         <SimulationDialog
@@ -96,7 +112,7 @@ function SimulationDialog({
   onClose,
 }: {
   model: Coordinator
-  report: Espionage
+  report: Espionage | Battle
   reportId: string
   onClose: () => void
 }) {
@@ -113,7 +129,9 @@ function SimulationDialog({
       aria-labelledby="simulation-title"
       onCancel={onClose}
     >
-      <header>
+      <header
+        className={report.kind === 'Combat' ? styles.battleHeader : undefined}
+      >
         <h2 id="simulation-title">Combat simulation</h2>
         <Button variant="secondary" onClick={onClose}>
           Close
@@ -137,7 +155,7 @@ export function CombatSimulator() {
 
 function SimulationSession(props: {
   model: Coordinator
-  report?: Espionage
+  report?: Espionage | Battle
   reportId?: string
   onClose?: () => void
 }) {
@@ -158,7 +176,7 @@ function SimulationForm({
   onClose,
 }: {
   model: Coordinator
-  report?: Espionage
+  report?: Espionage | Battle
   reportId?: string
   onClose?: () => void
 }) {
@@ -166,11 +184,22 @@ function SimulationForm({
   const now = useStore(model.store, currentServerTime)
   const { body, universeName } = useGameScreen()
   const [reportAttached, setReportAttached] = useState(true)
-  const activeReport = reportAttached ? report : undefined
+  const activeReport =
+    reportAttached && report?.kind === 'Espionage' ? report : undefined
+  const viewer = view?.binding.player
+  const battle = useMemo(
+    () =>
+      report?.kind === 'Combat' && viewer
+        ? battleSimulation(report, viewer)
+        : undefined,
+    [report, viewer],
+  )
   const stale = useStore(model.store, (s) => s.stale)
   const [includeShips, setIncludeShips] = useState(false)
   const [moonTarget, setMoonTarget] = useState<MoonTarget>(
-    report?.target.kind === 'Moon' ? 'Moon' : 'Unknown',
+    (activeReport?.target.kind ?? battle?.targetKind) === 'Moon'
+      ? 'Moon'
+      : 'Unknown',
   )
   const scope = JSON.stringify([
     activeReport,
@@ -189,18 +218,23 @@ function SimulationForm({
     running,
     edit,
     run,
-  } = useCombatSimulation(model, scope)
+  } = useCombatSimulation(model, scope, battle?.allies)
+  const results = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (battle && result) results.current?.scrollIntoView({ block: 'nearest' })
+  }, [battle, result])
   const defenderReport = defenderSource ? undefined : activeReport
-  const fields = simulationFields(
+  const baseFields = simulationFields(
     defenderReport,
     view?.catalog ?? [],
     view?.research ?? [],
-    body?.inventories,
+    battle && (!battle.attacking || stale) ? undefined : body?.inventories,
   ).map((field) =>
     defenderSource && field.side === 'defender'
       ? { ...field, source: 'Imported plan' as const }
       : field,
   )
+  const fields = battle ? battleFields(baseFields, battle) : baseFields
   const worldImport = ownedDefenderImport(view, body?.id, includeShips, stale)
   const prepared = withSimulationAllies(
     simulationInputs(fields, edits, defenderReport?.resources),
@@ -208,11 +242,49 @@ function SimulationForm({
     allies,
     edits,
   )
+  if (
+    battle &&
+    report?.kind === 'Combat' &&
+    (unsupportedBattleForce(
+      battle.attacker,
+      fields.filter((f) => f.side === 'attacker'),
+    ) ||
+      unsupportedBattleForce(
+        battle.defender,
+        fields.filter((f) => f.side === 'defender'),
+      ))
+  ) {
+    return (
+      <div className={styles.content}>
+        <BattleContext
+          battle={battle}
+          report={report}
+          now={now}
+          hasAllies={false}
+        />
+        <p role="status">
+          Some units in this report are unavailable under the current rules.
+          Start with a blank plan to choose replacements.
+        </p>
+        <Link {...routeTarget(universeName, 'combat-simulator', body?.id)}>
+          Start a manual simulation
+        </Link>
+      </div>
+    )
+  }
   const unsupported = defenderReport
     ? unsupportedReportUnits(defenderReport, fields)
     : []
   return (
     <div className={styles.content}>
+      {battle && report?.kind === 'Combat' && (
+        <BattleContext
+          battle={battle}
+          report={report}
+          now={now}
+          hasAllies={allies.length > 0}
+        />
+      )}
       {activeReport && (
         <div
           className={styles.matchup}
@@ -299,80 +371,84 @@ function SimulationForm({
           if (prepared.inputs && !unsupported.length) void run(prepared.inputs)
         }}
       >
-        <div className={styles.setupContext}>
-          {!activeReport && body && view && (
-            <SimulationLocation
-              body={body}
-              owner={view.binding.player}
-              owned
-              label="Origin"
-            />
-          )}
-          <SimulationDisclosure
-            section="import-defender"
-            initiallyOpen={false}
-            className={styles.importDisclosure}
-            summary={`Use my ${body?.kind === 'Moon' ? 'moon' : 'planet'} as defender`}
-          >
-            <div className={styles.importControls}>
-              <p>
-                Load{' '}
-                {body
-                  ? `${bodyName(body)} ${coordinates(body)}`
-                  : 'your selected world'}{' '}
-                as defender. Replaces this defender’s research, defenses and
-                ships. Attacker and allied fleets stay as entered.
-              </p>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={includeShips}
-                  onChange={(event) => setIncludeShips(event.target.checked)}
-                />{' '}
-                Include stationed ships
-              </label>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={!worldImport.values}
-                onClick={() => {
-                  if (worldImport.values) {
-                    replaceDefender(worldImport.values, worldImport.source)
-                    setMoonTarget(worldImport.moonTarget)
-                  }
-                }}
-              >
-                Replace defender from current{' '}
-                {body?.kind === 'Moon' ? 'moon' : 'planet'}
-              </Button>
-              <small>
-                Without stationed ships, all defender ship counts are set to
-                zero.
-              </small>
-              {defenderSource && (
-                <p role="status">
-                  Defender imported from {defenderSource}. Values stay as
-                  entered until you replace them.
+        {!battle && (
+          <div className={styles.setupContext}>
+            {!activeReport && body && view && (
+              <SimulationLocation
+                body={body}
+                owner={view.binding.player}
+                owned
+                label="Origin"
+              />
+            )}
+            <SimulationDisclosure
+              section="import-defender"
+              initiallyOpen={false}
+              className={styles.importDisclosure}
+              summary={`Use my ${body?.kind === 'Moon' ? 'moon' : 'planet'} as defender`}
+            >
+              <div className={styles.importControls}>
+                <p>
+                  Load{' '}
+                  {body
+                    ? `${bodyName(body)} ${coordinates(body)}`
+                    : 'your selected world'}{' '}
+                  as defender. Replaces this defender’s research, defenses and
+                  ships. Attacker and allied fleets stay as entered.
                 </p>
-              )}
-              {worldImport.error && <p>{worldImport.error}</p>}
-              {activeReport && defenderSource && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={includeShips}
+                    onChange={(event) => setIncludeShips(event.target.checked)}
+                  />{' '}
+                  Include stationed ships
+                </label>
                 <Button
                   type="button"
-                  variant="ghost"
+                  variant="secondary"
+                  disabled={!worldImport.values}
                   onClick={() => {
-                    replaceDefender({}, null)
-                    setMoonTarget(
-                      activeReport?.target.kind === 'Moon' ? 'Moon' : 'Unknown',
-                    )
+                    if (worldImport.values) {
+                      replaceDefender(worldImport.values, worldImport.source)
+                      setMoonTarget(worldImport.moonTarget)
+                    }
                   }}
                 >
-                  Replace defender from report
+                  Replace defender from current{' '}
+                  {body?.kind === 'Moon' ? 'moon' : 'planet'}
                 </Button>
-              )}
-            </div>
-          </SimulationDisclosure>
-        </div>
+                <small>
+                  Without stationed ships, all defender ship counts are set to
+                  zero.
+                </small>
+                {defenderSource && (
+                  <p role="status">
+                    Defender imported from {defenderSource}. Values stay as
+                    entered until you replace them.
+                  </p>
+                )}
+                {worldImport.error && <p>{worldImport.error}</p>}
+                {activeReport && defenderSource && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => {
+                      replaceDefender({}, null)
+                      setMoonTarget(
+                        activeReport?.target.kind === 'Moon'
+                          ? 'Moon'
+                          : 'Unknown',
+                      )
+                    }}
+                  >
+                    Replace defender from report
+                  </Button>
+                )}
+              </div>
+            </SimulationDisclosure>
+          </div>
+        )}
         <div className={styles.sides}>
           {(['attacker', 'defender'] as const).map((side) => (
             <fieldset key={side} disabled={running}>
@@ -393,13 +469,11 @@ function SimulationForm({
             key={ally.id}
             disabled={running}
           >
-            <legend>
-              Allied {ally.side === 'attacker' ? 'attacking' : 'defending'}{' '}
-              fleet {index + 1}
-            </legend>
+            <legend>{allyLabel(ally, index)}</legend>
             <p>
-              Enter this owner’s technology and ships. No private player data is
-              imported.
+              {ally.force
+                ? 'Check whether this fleet will take part again. Remove it if it has left.'
+                : 'Enter this owner’s technology and ships. No private player data is imported.'}
             </p>
             <SimulationFields
               allySlot={ally.slot}
@@ -454,11 +528,22 @@ function SimulationForm({
             {running ? 'Simulating…' : 'Simulate'}
           </Button>
           {prepared.error && <p role="status">{prepared.error}</p>}
-          {error && <p role="alert">{error}</p>}
+          {error && (
+            <div>
+              <p role="alert">
+                Simulation failed. Check your connection and try again.
+              </p>
+              <ErrorDetails report={error} />
+            </div>
+          )}
         </div>
       </form>
       {result && (
-        <section aria-label="Simulation results" aria-live="polite">
+        <section
+          ref={results}
+          aria-label="Simulation results"
+          aria-live="polite"
+        >
           <SimulationOutcomes result={result} />
           <SimulationPlanning result={result} moonTarget={moonTarget} />
         </section>
