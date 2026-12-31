@@ -599,7 +599,11 @@ fn combat_encounters(
             .iter_mut()
             .find(|b| b.id == id)
             .ok_or_else(|| invariant("missing encounter economy settlement"))?;
-        loot = raid_loot_for_fleets(settled.checkpoint.amounts, &capacities)?;
+        loot = raid_loot_for_fleets(
+            settled.checkpoint.amounts,
+            &capacities,
+            raid_fills_remaining_metal(r),
+        )?;
         shares = allocate_loot(loot, &capacities)?.into_iter().collect();
         settled.checkpoint.amounts =
             crate::transition::resources(settled.checkpoint.amounts, loot, false)?;

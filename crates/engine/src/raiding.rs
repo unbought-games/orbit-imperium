@@ -2,18 +2,40 @@
 use crate::*;
 use std::collections::BTreeSet;
 
+pub const CLASSIC_RAID_LOOT_PROFILE: &str = "oi-classic-five-pass-v1";
+pub const FILL_METAL_RAID_LOOT_PROFILE: &str = "oi-six-pass-metal-v1";
+
+pub fn raid_fills_remaining_metal(rules: &Ruleset) -> bool {
+    rules
+        .artifact
+        .world
+        .as_ref()
+        .and_then(|world| world.raiding.as_deref())
+        == Some(FILL_METAL_RAID_LOOT_PROFILE)
+}
+
 /// Input/output are micro-resources; fractional stock never becomes loot.
 pub fn raid_loot(stock: Resources, free_capacity: i64) -> Result<Resources, InvariantError> {
-    raid_loot_wide(stock, i128::from(free_capacity))
+    raid_loot_with_policy(stock, free_capacity, false)
+}
+
+/// Planet raid loot under the universe's active policy.
+pub fn raid_loot_with_policy(
+    stock: Resources,
+    free_capacity: i64,
+    fill_metal: bool,
+) -> Result<Resources, InvariantError> {
+    raid_loot_wide(stock, i128::from(free_capacity), fill_metal)
 }
 /// Maximum plunderable stock under the same whole-unit policy, without a cargo limit.
 pub fn available_raid_loot(stock: Resources) -> Result<Resources, InvariantError> {
-    raid_loot_wide(stock, i128::MAX)
+    raid_loot_wide(stock, i128::MAX, false)
 }
 /// Pooled capacity can exceed one fleet's resource range; spendable manifests cannot.
 pub fn raid_loot_for_fleets(
     stock: Resources,
     capacities: &[LootCapacity],
+    fill_metal: bool,
 ) -> Result<Resources, InvariantError> {
     let total = capacities.iter().try_fold(0i128, |sum, c| {
         if c.free_capacity < 0 {
@@ -22,16 +44,22 @@ pub fn raid_loot_for_fleets(
         sum.checked_add(i128::from(c.free_capacity))
             .ok_or_else(|| InvariantError("pooled capacity overflow".into()))
     })?;
-    raid_loot_wide(stock, total)
+    raid_loot_wide(stock, total, fill_metal)
 }
-fn raid_loot_wide(stock: Resources, free_capacity: i128) -> Result<Resources, InvariantError> {
+fn raid_loot_wide(
+    stock: Resources,
+    free_capacity: i128,
+    fill_metal: bool,
+) -> Result<Resources, InvariantError> {
     if free_capacity < 0 || stock.values().iter().any(|n| *n < 0) {
         return Err(InvariantError("negative raid resources".into()));
     }
     let mut caps = stock.values().map(|n| n / (2 * SCALE));
     let mut free = free_capacity / i128::from(SCALE);
     let mut loot = [0i64; 3];
-    for (resource, divisor) in [(0, 3), (1, 2), (2, 1), (0, 2), (1, 1)] {
+    let classic = [(0, 3), (1, 2), (2, 1), (0, 2), (1, 1)];
+    let final_metal = fill_metal.then_some((0, 1));
+    for (resource, divisor) in classic.into_iter().chain(final_metal) {
         let taken = i64::try_from(i128::from(caps[resource]).min(free / divisor))
             .map_err(|_| InvariantError("loot overflow".into()))?;
         loot[resource] = loot[resource]

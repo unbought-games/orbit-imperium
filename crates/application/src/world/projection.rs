@@ -363,6 +363,13 @@ fn world_capabilities(
             reason: "Available".into(),
         });
     }
+    if raid_fills_remaining_metal(rules) {
+        capabilities.push(CapabilityState {
+            capability: "RaidMetalTopOff".into(),
+            enabled: true,
+            reason: "Available".into(),
+        });
+    }
     if rules.attacks() {
         capabilities.push(CapabilityState {
             capability: "Attack".into(),

@@ -602,6 +602,13 @@ it('compares the observed loot mix against each winning fleet and preserves the 
     maximum: 153_138_000_000n,
   })
   expect(twoOutcomes.winningCargoShortfall).toBe(37_988n)
+  expect(
+    planningSummary({
+      ...battle,
+      raid_metal_top_off: true,
+      samples: [{ ...winner, estimated_loot: battle.available_loot }],
+    }).winningCargoShortfall,
+  ).toBe(0n)
   const fullHaul = {
     ...winner,
     surviving_cargo_capacity: '227988000000',
